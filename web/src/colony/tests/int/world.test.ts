@@ -524,3 +524,22 @@ test("golden: the generator is deterministic (rock, food and nests of two hex wo
     assert.deepEqual([fnv(rock), fnv(food), fnv(JSON.stringify(m.nests)), m.foodTotal], want, `seed ${seed}`);
   }
 });
+
+test("a chunk layer's read memo never serves a chunk that was replaced, dropped or cleared (PRD §94)", () => {
+  const l = new ChunkLayer((n) => new Float32Array(n), 0);
+  l.set(3, 4, 7);
+  assert.equal(l.get(3, 4), 7, "read: the chunk is now the one kept");
+  const fresh = new Float32Array(CHUNK * CHUNK).fill(2);
+  l.put(0, 0, fresh);
+  assert.equal(l.get(3, 4), 2, "put in place of the kept chunk");
+  l.drop(0, 0);
+  assert.equal(l.get(3, 4), 0, "dropped: empty again");
+  l.set(5, 5, 9);
+  assert.equal(l.get(5, 5), 9);
+  l.dropAll();
+  assert.equal(l.get(5, 5), 0, "dropAll");
+  // A read of a chunk that does not exist yet, then a write that makes it: the next read sees the write.
+  assert.equal(l.get(CHUNK * 3, 0), 0);
+  l.set(CHUNK * 3, 0, 5);
+  assert.equal(l.get(CHUNK * 3, 0), 5);
+});
