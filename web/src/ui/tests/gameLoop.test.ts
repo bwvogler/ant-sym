@@ -385,3 +385,38 @@ test("advance steps the game by hand and runs the step subscribers: the Lab's st
   assert.equal(steps, 2);
   assert.ok(Math.abs(game.time - (t0 + 2 * MAX_STEP)) < 1e-9);
 });
+
+test("a capture (?profile=1) times every step and frame until its time is up, then lets go of the game", async () => {
+  const { PageProfile } = await import("../pageProfile.ts");
+  const { game, clock, loop } = make({ speed: 4 });
+  loop.start();
+  clock.frame(50);
+  const reports: import("../pageProfile.ts").PageReport[] = [];
+  const p = new PageProfile(game, { speed: 4 }, (r) => reports.push(r), clock.env.now, 1000);
+  loop.measure(p);
+  assert.equal(game.profile, p.passes, "the game's tick is split while the capture runs");
+  clock.frames(25, 50); // the first frame starts the capture; 1 s of wall time after it ends it
+  assert.equal(reports.length, 1);
+  const r = reports[0]!;
+  assert.equal(r.wallSeconds, 1);
+  assert.ok(Math.abs(r.pace - 4) < 1e-9, `0.05 s frames at 4×: pace ${r.pace}`);
+  assert.equal(r.frameGap?.meanMs, 50);
+  assert.equal(r.stepsPerFrame, Math.ceil((0.05 * 4) / MAX_STEP));
+  assert.equal(r.tick?.count, 20 * r.stepsPerFrame);
+  assert.equal(r.passes.ticks, r.tick!.count + r.stepsPerFrame, "the passes count the first frame's steps too");
+  assert.equal(game.profile, null, "done: the game times nothing");
+  clock.frames(3);
+  assert.equal(reports.length, 1, "one report a capture");
+});
+
+test("stopping the loop cancels a capture without a report", async () => {
+  const { PageProfile } = await import("../pageProfile.ts");
+  const { game, clock, loop } = make();
+  loop.start();
+  const reports: unknown[] = [];
+  loop.measure(new PageProfile(game, {}, (r) => reports.push(r), clock.env.now, 1000));
+  clock.frames(3);
+  loop.stop();
+  assert.equal(game.profile, null);
+  assert.equal(reports.length, 0);
+});

@@ -68,6 +68,7 @@ import { AntStep, gatesFor } from "./step.ts";
 import { atGate, crossed } from "./crossing.ts";
 import { localPolicy, localSteer } from "./localRules.ts";
 import { speciesSituation } from "./colonySituation.ts";
+import type { TickProfile } from "./tickProfile.ts";
 export { localPolicy, localSteer } from "./localRules.ts";
 export { SITUATIONS, decodeSituation, encodeSituation, packSituation } from "./situation.ts";
 export {
@@ -287,6 +288,8 @@ export class Colony {
    * interim rule until the world grows a new neighbour when none is left (ja-5hm). The game sets it every rival check (`rivalEvery`).
    */
   raidable = true;
+  /** Where this colony's ticks' time goes, when the game is being profiled (tickProfile.ts): the game hands its own to each colony it steps; null otherwise. */
+  profile: TickProfile | null = null;
   /** the situation handed to a response, refilled for each call (touchProbe): a response reads it and does not keep it */
   /** the ant the shared Touch describes */
   ti = 0;
@@ -1475,6 +1478,9 @@ export class Colony {
 
   /** Advance by dt seconds: ants decide (when their situation changed), steer, lay trail, move; then the fields evaporate and spread, and stored food becomes ants. */
   tick(dt: number, attackCue?: AttackCue): void {
+    // Timing on demand (tickProfile.ts): null unless the game is being profiled; it reads the clock only.
+    const prof = this.profile;
+    const tStart = prof ? prof.now() : 0;
     const p = this.params;
     const rng = this.rng;
     // The layer being stepped (between ticks, and here, home): rebound below for each ant on another layer.
@@ -1521,6 +1527,7 @@ export class Colony {
     s.threatLeak = threatLeak;
     s.crowdKeep = crowdKeep;
     const combatObserver = combatObservers.get(this);
+    const tAnts = prof ? prof.now() : 0;
     for (let i = 0; i < this.n; i++) {
       if (!this.alive[i]) continue;
       // An ant on another layer than the one bound: bind its own (a colony on one layer never does).
@@ -1542,17 +1549,21 @@ export class Colony {
         s.crowdKeep = crowdKeep;
       }
       if (map.sky) unbury(this, i);
+      const pr = prof !== null && prof.samples(i) ? prof : null;
+      const t0 = pr ? pr.now() : 0;
       perceive(this, i, s);
+      const t1 = pr ? pr.now() : 0;
       stanceStep(this, i, s);
       decide(this, i, s, combatObserver, attackCue);
+      const t2 = pr ? pr.now() : 0;
       steer(this, i, s);
-      const moveDigDone = moveDig(this, i, s);
-      if (moveDigDone) continue;
-
-      const arriveDone = arrive(this, i, s);
-      if (arriveDone) continue;
-      this.heading[i] = s.h;
+      const t3 = pr ? pr.now() : 0;
+      // An ant that dug, entered or left a layer, or arrived somewhere has set its own heading.
+      const done = moveDig(this, i, s) || arrive(this, i, s);
+      if (pr) pr.ant(t0, t1, t2, t3, pr.now());
+      if (!done) this.heading[i] = s.h;
     }
+    const tAfter = prof ? prof.now() : 0;
     this.gateHeld = s.heldNow;
     // Colony-wide work from here on is the home layer's (the nest, its count of ants in and out, its brood).
     if (multi) this.bind(this.home);
@@ -1564,13 +1575,20 @@ export class Colony {
       this.outside = out;
     }
     // Every layer's fields evaporate and spread (on one layer, `ph`'s).
+    const tScent = prof ? prof.now() : 0;
     for (const L of this.layers) if (L) L.ph.advance(dt);
+    const tScentEnd = prof ? prof.now() : 0;
     for (let j = this.remains.length - 1; j >= 0; j--) if (this.time - this.remains[j]!.died > CORPSE_ROT) this.remains.splice(j, 1);
     // Growth: the queen and brood (nestLife). A colony with no queen (a bare one on a field) grows no more, and ages only if its species is mortal.
     if (this.housed) {
       nestLife(this, dt);
       middenSmell(this, dt);
     } else if (p.mortalWithoutQueen) ageWorkers(this, dt);
+    if (prof) {
+      prof.part("ants", tAfter - tAnts);
+      prof.part("scent", tScentEnd - tScent);
+      prof.part("upkeep", tAnts - tStart + (tScent - tAfter) + (prof.now() - tScentEnd));
+    }
   }
 
   /** This colony's state for a save (colonySave.ts saveColony). */

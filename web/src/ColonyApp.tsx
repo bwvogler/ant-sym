@@ -18,6 +18,8 @@ import {
   INFECTED,
   type ColonyParams,
 } from "./colony/index.ts";
+import { PerformancePanel } from "./ui/PerformancePanel.tsx";
+import { profileFromUrl } from "./ui/pageProfile.ts";
 import BuilderTray, { ToolDemo } from "./ui/BuilderTray.tsx";
 import { setSoundOn, soundOn } from "./ui/sounds.ts";
 import { setTheme, THEME_LABEL, THEMES, useTheme } from "./ui/theme.ts";
@@ -105,6 +107,9 @@ type DrawerId = "fungus" | "evolve" | "colonies" | "saves" | "settings";
 
 /** The speeds the HUD offers (4× is the game's default; PRD §50); the Lab's World tab has the slider for the rest. */
 const SPEEDS = [1, 2, 4, MAX_SPEED] as const;
+
+/** `?profile=1`: the ten-second performance capture (ui/PerformancePanel.tsx, ja-xsqv.1). */
+const PROFILE = profileFromUrl();
 
 export default function ColonyApp() {
   const colony = useColony();
@@ -381,6 +386,22 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     });
   return (
     <main className="fixed inset-0 overflow-hidden bg-ground text-fg">
+      {PROFILE && (
+        <PerformancePanel
+          loop={loop}
+          game={game}
+          playing={controls.playing}
+          scene={{
+            speed: controls.speed,
+            seed: settings.seed,
+            antsPerColony: settings.antCount,
+            world: controls.world,
+            view: controls.view,
+            dpr: window.devicePixelRatio,
+            viewport: `${window.innerWidth}×${window.innerHeight}`,
+          }}
+        />
+      )}
       {/* The stage: the map and all over it. In Lab mode it gives the workbench the bottom of the screen (PRD §69.7). */}
       <div className={`absolute inset-x-0 top-0 ${lab ? "bottom-[42dvh]" : "bottom-0"}`}>
         <div className="absolute inset-0">

@@ -57,6 +57,7 @@ export const COLONY_SKIP: ReadonlySet<string> = new Set([
   "aphidOdour", // the game's, wired in and rebuilt from its saved clumps (aphids.ts)
   "policyDrew", // set and read within one ask (policyDraw)
   "policyDraw", // code: the draw handed to the mode policy
+  "profile", // the game's tick profile while something times it (tickProfile.ts): handed in each tick, never state
   "rng",
   "own",
   "map",

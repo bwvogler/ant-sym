@@ -3,7 +3,11 @@
 // default (endless: the awake rule on, cap by colony size, flight 280) or the bounded one. It reports the tick's median, 90th percentile and slowest, the ticks over
 // 50 ms, the colonies and how many were awake at the end, the chunks held and the heap after a full collection, and a save's size (JSON, and gzipped).
 //
-// Usage: node --expose-gc scripts/page-bench.mjs [seconds=600] [seed=1] [ants=600] [--world endless|bounded] [--colonies N] [--no-save]
+// Usage: node --expose-gc scripts/page-bench.mjs [seconds=600] [seed=1] [ants=600] [--world endless|bounded] [--colonies N] [--no-save] [--jev] [--profile]
+//
+// --jev binds the colonies to Jev's answers as the page does (ui/useColonyJev.ts: the session's first words, the shipped precache in
+// web/public/precache, the response lanes the page asks), with no backend, so a miss plays the local rule and nothing is spent: the page's
+// policy path, which the local rule alone does not pay (PRD §94). --profile splits the measured ticks by pass and stage (colony/tickProfile.ts).
 //
 // --colonies N (endless): before the first tick wake the listed wild sites nearest the start, one after another, until the game holds N colonies, so the cap has
 // colonies to rank (offline nothing wakes after the start, `ja-pnd9`: the page's default game holds 2 colonies for 10 minutes). As awake-bench.mjs --colonies.
@@ -11,6 +15,11 @@
 // A tick here is a tick if it were all of a frame: the page's frame adds the canvas. One seed, one run: about ±7 % run to run on a quiet machine (PRD §66
 // E4.5). The heap is the V8 heap plus the typed arrays' buffers (where the colonies' and the chunks' numbers live), read after `gc()` when the process has `--expose-gc` (else as it stands, and says so). The first 5 s are a warm-up.
 import { gzipSync } from "node:zlib";
+import { readFileSync } from "node:fs";
+import { GENERIC_ANT, SPECIES, TickProfile } from "../web/src/colony/index.ts";
+import { ColonyJev, PAGE_ASKS_RESPONSE_LANES } from "../web/src/ui/colonyJev.ts";
+import { JevSession } from "../web/src/ui/jevSession.ts";
+import { loadPrecache } from "../web/src/ui/precache.ts";
 import { buildGame, GAME_STRAIN, landingOf } from "../web/src/ui/useColony.ts";
 import { helpAndExit } from "./lib/usage.mjs";
 helpAndExit(import.meta.url);
@@ -25,7 +34,14 @@ const [seconds = 600, seed = 1, ants = 600] = process.argv
 const DT = 1 / 30;
 
 const t0 = performance.now();
-const game = buildGame({ species: "generic", seed, antCount: ants, rival: true, generation: 0, world });
+const game = buildGame({
+  species: "generic",
+  seed,
+  antCount: ants,
+  rival: true,
+  generation: 0,
+  world,
+});
 const built = performance.now() - t0;
 game.land(landingOf(game), GAME_STRAIN, { evolve: true });
 const ci = process.argv.indexOf("--colonies");
@@ -41,6 +57,30 @@ if (ci >= 0) {
     game.wakeSite({ ...next, rx: next.rx, ry: next.ry });
   }
 }
+if (process.argv.includes("--jev")) {
+  const jev = new ColonyJev({}, null);
+  new JevSession(jev).initWords();
+  // The precache read from disk, as the page fetches it (ui/precache.ts loadPrecache).
+  const local = /** @type {typeof fetch} */ (
+    /** @type {unknown} */ (
+      async (/** @type {string} */ url) => ({
+        ok: true,
+        json: async () => JSON.parse(readFileSync(`web/public/precache/${url.slice(url.indexOf("precache/") + 9)}`, "utf8")),
+      })
+    )
+  );
+  const seeded = await loadPrecache(
+    (context, entries, id) => {
+      const sp = id === undefined ? GENERIC_ANT : SPECIES[id];
+      return sp ? jev.seed(context, entries, sp) : 0;
+    },
+    local,
+    "/",
+  );
+  jev.attachColonies(game.colonies, GENERIC_ANT, PAGE_ASKS_RESPONSE_LANES);
+  jev.attachFungus(game.fungus);
+  console.log(`Jev: ${seeded} precached answers bound, no backend`);
+}
 const plane = /** @type {any} */ (game.world.plane);
 const heap = () => {
   const gc = /** @type {any} */ (globalThis).gc;
@@ -55,6 +95,7 @@ const ms = [];
 let missed = 0;
 const steps = Math.round(seconds / DT);
 for (let k = 0; k < steps; k++) {
+  if (process.argv.includes("--profile") && k === warm) game.profile = new TickProfile();
   const before = plane.gen?.misses ?? 0;
   const a = performance.now();
   game.tick(DT);
@@ -85,6 +126,15 @@ console.log(
     `${missed} chunks made on a miss in the ticks; chunks held ${chunks}; heap + buffers ${heap0.toFixed(0)} MB at the start, ${heap1.toFixed(0)} MB at the end${gced ? " (after gc)" : " (no gc: run with --expose-gc)"}`,
 );
 if (ms.length > cut && cut > 0) console.log(`  tick median ms: first 90 s ${split(ms.slice(0, cut))}; after ${split(ms.slice(cut))}`);
+if (game.profile) {
+  const r = game.profile.report();
+  const parts = (/** @type {Record<string, number>} */ o) =>
+    Object.entries(o)
+      .map(([k, v]) => `${k} ${v.toFixed(2)}`)
+      .join(", ");
+  console.log(`  profile, mean ms a tick over ${r.ticks}: ${r.tickMs.toFixed(2)} = ${parts(r.parts)}`);
+  console.log(`  the ant loop by stage (${r.sampled} ants sampled): ${parts(r.stages)}`);
+}
 if (!process.argv.includes("--no-save")) {
   const a = performance.now();
   const json = JSON.stringify(game.save());

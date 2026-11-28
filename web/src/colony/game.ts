@@ -1,4 +1,5 @@
 import { snapshotAttackCue } from "./attackCue.ts";
+import type { TickProfile } from "./tickProfile.ts";
 import { centreX, centreY, R } from "./hex.ts";
 import { around, CountGrid, resolveFights, occupancy, DEFAULT_FIGHT, type FightParams } from "./battle.ts";
 import { cellKey as colonyCell, Colony, localPolicy, PLANE, type ColonyParams, type Layer } from "./colony.ts";
@@ -1034,6 +1035,8 @@ export class Game {
 
   /** Alates that have flown (ja-lo8.9) and wait for the page to found or lose them (GameParams.autoFound off). */
   flights: Flight[] = [];
+  /** Where each tick's time goes, while something profiles the game (tickProfile.ts: the page's ?profile=1, colony-bench --profile); null otherwise. */
+  profile: TickProfile | null = null;
 
   /** The last flight whose queen was lost, and why ("no room beyond the line's ends within her flight"): what the page says. */
   lastLoss: { flight: Flight; reason: string } | null = null;
@@ -1616,6 +1619,9 @@ export class Game {
   }
 
   tick(dt: number): void {
+    // Timing on demand (tickProfile.ts): null unless something is profiling the game; it reads the clock only.
+    const prof = this.profile;
+    const tStart = prof ? prof.now() : 0;
     this.time += dt;
     if (this.crayons.length) stepCrayons(this, dt);
     if (this.aphids.length || this.aphidOdour.dist) {
@@ -1629,7 +1635,10 @@ export class Game {
     // The colonies asleep (freeze) are not stepped: their ants, scent and curtains stand as they were; no one meets them. With none asleep this is the whole list.
     const awake = this.#awake();
     const attackCue = this.params.fight.intent && this.params.fight.counterattack ? snapshotAttackCue(awake) : undefined;
-    for (const c of awake) c.tick(dt, attackCue);
+    for (const c of awake) {
+      c.profile = prof;
+      c.tick(dt, attackCue);
+    }
     // Alates that flew this tick (ja-lo8.9): founded at once with autoFound, else held for the page's pen.
     this.colonies.forEach((c, k) => {
       if (!c.flown.length) return;
@@ -1640,6 +1649,7 @@ export class Game {
       }
       c.flown.length = 0;
     });
+    const tMeet = prof ? prof.now() : 0;
     const fungal = this.fungus.due(dt);
     // Occupancy is needed every tick with a rival (fights, recognition), underground (crowded digging, backfill), or when the fungus steps.
     if (this.colonies.length > 1 || fungal || this.layers.some((m) => m.hasSoil)) this.#refresh();
@@ -1663,6 +1673,7 @@ export class Game {
       // Whether the colonies meet as allies (unity, ja-i0f): read after odours move, from this tick's occupancy.
       this.#meet(dt);
     }
+    const tMeetEnd = prof ? prof.now() : 0;
     // After fights: the dead neither pass load on nor groom (the occupancy grids still count them as groomers for this one step).
     // The fungus steps every few ticks (fungus.ts advance); when it is idle its clock does not run.
     // The midden's spores (nest slices 7–8) are laid as each corpse is buried: see onBury in the constructor.
@@ -1670,15 +1681,22 @@ export class Game {
     this.colonies.forEach((c, k) => {
       if (!this.revealed[k] && c.queen && c.queen.load >= INFECTED) this.revealed[k] = true;
     });
+    const tFungus = prof ? prof.now() : 0;
     if (this.fungus.active) {
       const recs = this.colonies.length > 1 ? this.#recs : null;
       this.fungus.advanceLayers(awake, this.#frozen.size ? this.#grids.map((gs) => this.#awakeOf(gs)) : this.#grids, dt, recs);
     }
+    const tFungusEnd = prof ? prof.now() : 0;
     if (this.#sleep && this.time >= this.#sleepNext) this.#decideSleep();
     if (isEndless(this.map)) this.#chunkStep(this.map);
     if (this.time >= this.#nextRivalCheck) {
       this.#nextRivalCheck = this.time + this.params.rivalEvery;
       this.#aimAll();
+    }
+    if (prof) {
+      prof.part("meeting", tMeetEnd - tMeet);
+      prof.part("fungus", tFungusEnd - tFungus);
+      prof.tick(prof.now() - tStart);
     }
   }
 
