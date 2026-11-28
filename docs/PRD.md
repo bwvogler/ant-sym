@@ -8492,6 +8492,7 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 **M3, first cuts (ja-xsqv.4, 2026-11-28).** All bit-exact: `page-bench --jev --hash` 300 s seed 1 endless `1ca1dc37`, 180 s seed 3 bounded `c668713`, local rule 120 s seed 2 `53663098`, each as on M0; goldens 4/4.
 - **M3a, the policy path:** a weighted answer is parsed once per text and temperature (`weighted.ts`, a bounded memo of a pure function); the steer and response lanes make their situation key once a call (`ui/colonyJev.ts`); each ant's part of its draw hash is hashed once per generation (`Colony.antDraw`, `fnvOn` / `unitFrom`).
 - **M3b:** `ChunkLayer.get` keeps the chunk it read last (from #440).
+- **M3c, the reach search** (`grid.ts`, from #440): a precomputed hex line, a window search that spreads only where it can, and a per-map table of windows checked against the open cells on each hit. Bit-exact (same three hashes). Tick median, three alternated pairs (M3b → M3c): 9.41/8.53/8.39 → 9.14/8.25/8.80 ms: within noise, so the reach search is not where the time is; the kept change is small and tested (`reachShared.test`).
 - `page-bench --jev` tick median, seed 1: 10.9 → about 9.1 ms. Emulated Pixel 6 Pro (`phone-pace`): pace 2.42–2.47× → 2.73–2.86× unthrottled, 0.55× → 0.68× at 4× throttle (tick 51 → 40 ms).
 - Next by the profile: the reach searches (`grid.ts`, about 9 % of the tick), the scent step (`#stepChannel`, 6 %), the policy caches' string keys (`policyCache.get`, 4.8 %).
 
