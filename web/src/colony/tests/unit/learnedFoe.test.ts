@@ -7,10 +7,14 @@ import { CELL, cellOf, centreX, centreY, discOffsets } from "../../hex.ts";
 import {
   binCentre,
   binOf,
+  FOE_GAIN,
   FOE_RADIUS,
+  foeBoundOk,
+  hostCap,
   FOE_SHRINK,
   FOE_STRENGTH,
   foeReduction,
+  foeWeight,
   Recognition,
   STRANGER_EPS,
   type RecognitionParams,
@@ -64,11 +68,11 @@ test("foeReduction: shrink x strength x (1 - d / radius) inside the radius, noth
   assert.equal(foeReduction(0, 0), 0, "strength 0 is no foe");
   assert.equal(foeReduction(FOE_RADIUS, 1), 0, "nothing at the radius");
   assert.equal(foeReduction(0, FOE_STRENGTH), FOE_SHRINK, "all of it on the template");
-  // the floor of the tolerance: even the full pull leaves more than half a band's diagonal, so no ant is a stranger to its own band
+  // the floor of the tolerance: even the full pull leaves more than half a band's diagonal, so no ant is a stranger to its own band; the bound that protects hosts is foeBoundOk
   assert.ok(TOLERANCE - FOE_SHRINK > Math.sqrt(K) / 20);
   assert.ok(
     FOE_RADIUS < TOLERANCE,
-    "design: the reach is under the tolerance, so a nestmate (a tolerance from a plain stranger) is outside it",
+    "design: the reach is under the tolerance (this alone does not protect a nestmate: foeBoundOk, hostCap, does)",
   );
 });
 
@@ -85,11 +89,16 @@ test("look with a foe counts the strangers by a tolerance lowered near the templ
         if (rand() < 0.2) c.calm[i] = rand();
       }
     const w = round % 3 === 0 ? [1, 0.5, 0.25, 0.8] : null;
-    const params: Partial<RecognitionParams> = { odourAxes: K, foeMemory: 300, ...(round % 2 ? { foeShrink: 0.2, foeRadius: 0.4 } : {}) };
+    const params: Partial<RecognitionParams> = {
+      odourAxes: K,
+      foeMemory: 300,
+      ...(round % 2 ? { foeShrink: 0.12, foeRadius: 0.4, foeGain: 1.5 } : {}),
+    };
     const rec = new Recognition(params);
     rec.build(cs);
     const shrink = params.foeShrink ?? FOE_SHRINK;
     const radius = params.foeRadius ?? FOE_RADIUS;
+    const gain = params.foeGain ?? FOE_GAIN;
     for (let q = 0; q < 12; q++) {
       const me = Float64Array.from({ length: K }, rand);
       const foe = Float64Array.from({ length: K }, rand);
@@ -112,7 +121,8 @@ test("look with a foe counts the strangers by a tolerance lowered near the templ
           const wd = (u: number[], v: ArrayLike<number>) =>
             Math.sqrt(u.reduce((s, x, k) => s + (w ? (w[k] as number) : 1) * (x - (v[k] as number)) ** 2, 0));
           const eff = tol - (strength > 0 ? foeReduction(wd(bc, foe), strength, shrink, radius) : 0);
-          if (wd(bc, me) > eff + STRANGER_EPS) want += 1 - c.calm[i];
+          if (wd(bc, me) > eff + STRANGER_EPS)
+            want += (1 - c.calm[i]) * (strength > 0 ? foeWeight(wd(bc, foe), strength, gain, radius) : 1);
         }
       const got = rec.around(cx, cy, map);
       assert.ok(Math.abs(got - want) < 1e-4, `round ${round} look ${q}: ${got} against ${want}`);
@@ -139,7 +149,7 @@ test("a foe near the template makes a borderline kin a stranger; one far from it
   };
   assert.equal(count(null, 0), 0, "kin to a perceiver with no foe");
   assert.equal(count(bandKin, 0), 0, "a template at strength 0 is no foe");
-  assert.equal(count(bandKin, 1), 1, "a template right on the kin, full strength: a stranger");
+  assert.equal(count(bandKin, 1), 1 + FOE_GAIN, "a template right on the kin, full strength: a stranger, counted 1 + FOE_GAIN times");
   const faint = count(bandKin, 0.01);
   assert.equal(faint, 0, "a faint one leaves the benefit of the doubt");
   const far = bandKin.map((v) => v + 0.3);
@@ -401,4 +411,127 @@ test("what the ant senses uses the foe too: enemyHeading points at a borderline 
   };
   assert.equal(make(0), null, "no foe: kin, nothing to charge");
   assert.notEqual(make(1), null, "a foe on them: strangers to charge");
+});
+
+test("foeBoundOk: the defaults keep a host's nest odour out of a template's pull at K = 4 (shrink x (1 - g / radius) <= g, g = 0.10), a larger pull or a K = 1 game with them is refused with a clear error", () => {
+  assert.ok(foeBoundOk(FOE_SHRINK, FOE_RADIUS, 4));
+  assert.ok(
+    Math.abs(FOE_SHRINK * (1 - 0.1 / FOE_RADIUS) - 0.09) < 1e-12,
+    "the review's figure: 0.09 at the nest's nearest, a tolerance of 0.26 left",
+  );
+  assert.ok(!foeBoundOk(0.2, 0.4, 4));
+  assert.ok(!foeBoundOk(0.15, 0.6, 4));
+  assert.ok(foeBoundOk(0.15, 0.1, 4), "a radius no wider than g reaches no host at all");
+  assert.ok(!foeBoundOk(FOE_SHRINK, FOE_RADIUS, 1), "at K = 1 hostCap leaves g = 0.05: the defaults pull too far there");
+  assert.throws(() => new Recognition({ odourAxes: K, foeMemory: 300, foeShrink: 0.2, foeRadius: 0.4 }), /foeShrink 0.2 and foeRadius 0.4/);
+  assert.throws(() => new Recognition({ odourAxes: 1, foeMemory: 300 }), /foeShrink/);
+  assert.doesNotThrow(() => new Recognition({ odourAxes: 1 }), "no foe, no check");
+  assert.doesNotThrow(() => new Recognition({ odourAxes: K, foeMemory: 300 }));
+  // the bound itself, by brute force: an unmasked or displaced host (true distance from the nest at most hostCap) is never a stranger to its own nest's learner
+  // while the bound holds, whatever plain-stranger template the learner holds (random draws; band rounding not counted, see FOE_RADIUS)
+  const rand = mulberry32(77);
+  const cap = hostCap(K);
+  for (let t = 0; t < 20000; t++) {
+    const nest = Array.from({ length: K }, rand);
+    const dir = Array.from({ length: K }, () => rand() - 0.5);
+    const len = Math.sqrt(dir.reduce((s, x) => s + x * x, 0));
+    const host = nest.map((x, k) => x + (dir[k]! / len) * cap * rand());
+    const tpl = Array.from({ length: K }, rand);
+    if (dist(tpl, 0, nest, 0) <= TOLERANCE) continue;
+    const d = dist(host, 0, nest, 0);
+    const eff = TOLERANCE - foeReduction(dist(host, 0, tpl, 0), 1);
+    assert.ok(d <= eff + 1e-9, `host ${d} against tolerance ${eff}`);
+  }
+});
+
+test("foeWeight: 1 + gain x strength x (1 - d / radius) inside the radius, 1 beyond it and at strength 0, never below 1 (oracle on random draws)", () => {
+  const rand = mulberry32(8);
+  for (let t = 0; t < 2000; t++) {
+    const d = rand() * 0.6;
+    const s = rand();
+    const gain = rand() * 5;
+    const radius = 0.05 + rand() * 0.5;
+    const want = d < radius ? 1 + gain * s * (1 - d / radius) : 1;
+    assert.equal(foeWeight(d, s, gain, radius), want);
+    assert.ok(foeWeight(d, s, gain, radius) >= 1);
+  }
+  assert.equal(foeWeight(0, 0), 1);
+  assert.equal(foeWeight(0, 1), 1 + FOE_GAIN);
+  assert.equal(foeWeight(FOE_RADIUS, 1), 1);
+});
+
+test("the extra weight changes how much a stranger counts, never who is one: the same cells hold strangers at any foeGain, and gain 0 is the S4 count", () => {
+  const rand = mulberry32(31);
+  for (let round = 0; round < 25; round++) {
+    const cs = [colony(0, [0.2, 0.3, 0.4, 0.5], 60), colony(1, [0.6, 0.5, 0.4, 0.3], 60)];
+    for (const c of cs)
+      for (let i = 0; i < c.n; i++) {
+        place(c, i, 20 + Math.floor(rand() * 4), 20 + Math.floor(rand() * 4));
+        for (let k = 0; k < K; k++) c.odour[i * K + k] = rand();
+      }
+    const me = Float64Array.from({ length: K }, rand);
+    const foe = Float64Array.from({ length: K }, rand);
+    const strength = 0.3 + rand() * 0.7;
+    const at = (gain: number) => {
+      const rec = new Recognition({ odourAxes: K, foeMemory: 300, foeGain: gain });
+      rec.build(cs);
+      rec.look(me, 0, 0.3, null, foe, 0, strength);
+      return rec;
+    };
+    const none = at(0);
+    const big = at(6);
+    for (let x = 19; x < 25; x++)
+      for (let y = 19; y < 25; y++) {
+        assert.equal(big.get(x, y) > 0, none.get(x, y) > 0, "the same strangers");
+        assert.ok(big.get(x, y) >= none.get(x, y) - 1e-6, "never fewer");
+      }
+    rec0: {
+      const plain = new Recognition({ odourAxes: K, foeMemory: 300 });
+      plain.build(cs);
+      plain.look(me, 0, 0.3, null, foe, 0, strength);
+      const s4 = new Recognition({ odourAxes: K, foeMemory: 300, foeGain: 0 });
+      s4.build(cs);
+      s4.look(me, 0, 0.3, null, foe, 0, strength);
+      assert.ok(Math.abs(s4.around(21, 21, map) - none.around(21, 21, map)) < 1e-9);
+      assert.ok(plain.around(21, 21, map) >= s4.around(21, 21, map) - 1e-9);
+      break rec0;
+    }
+  }
+});
+
+test("the fight hurts more near the foe: a stranger on the template kills 1 + gain times as fast (expected hazard), a stranger far from it and an ant with no foe as before", () => {
+  const hazard = (foeStr: number, template: number[]): number => {
+    const a = colony(0, [0.25, 0.25, 0.25, 0.25], 1, 300);
+    const s = colony(1, [0.85, 0.85, 0.85, 0.85], 1);
+    place(a, 0, 20, 20);
+    place(s, 0, 20, 20);
+    for (let k = 0; k < K; k++) (a.foeVec as Float32Array)[k] = template[k]!;
+    (a.foeStr as Float32Array)[0] = foeStr;
+    const rec = new Recognition({ odourAxes: K, foeMemory: 300 });
+    rec.build([a, s]);
+    rec.look(a.odour, 0, TOLERANCE, null, a.foeVec, 0, foeStr);
+    return rec.around(20, 20, map);
+  };
+  assert.equal(hazard(0, [0.85, 0.85, 0.85, 0.85]), 1, "no foe: one stranger, one enemy");
+  assert.ok(Math.abs(hazard(1, [0.85, 0.85, 0.85, 0.85]) - (1 + FOE_GAIN)) < 1e-5, "on the template at full strength");
+  assert.ok(Math.abs(hazard(0.5, [0.85, 0.85, 0.85, 0.85]) - (1 + 0.5 * FOE_GAIN)) < 1e-6, "half strength, half the extra");
+  assert.equal(hazard(1, [0.25, 0.25, 0.25, 0.25]), 1, "a template far from the stranger: weight 1");
+});
+
+test("the sense weighs the foe too: a calmed stranger (0.4 of an enemy, under ENEMY) near the template is charged by an ant that holds the foe, and ignored by one that does not", () => {
+  const heading = (strength: number): number | null => {
+    const a = colony(0, [0.25, 0.25, 0.25, 0.25], 1, 300);
+    const s = colony(1, [0.85, 0.85, 0.85, 0.85], 1);
+    s.calm[0] = 0.6;
+    place(a, 0, 20, 20);
+    place(s, 0, 22, 20);
+    for (let k = 0; k < K; k++) (a.foeVec as Float32Array)[k] = 0.85;
+    (a.foeStr as Float32Array)[0] = strength;
+    const rec = new Recognition({ odourAxes: K, foeMemory: 300 });
+    rec.build([a, s]);
+    (a as unknown as { enemies: Recognition }).enemies = rec;
+    return enemyHeading(a, 0);
+  };
+  assert.equal(heading(0), null);
+  assert.notEqual(heading(1), null);
 });

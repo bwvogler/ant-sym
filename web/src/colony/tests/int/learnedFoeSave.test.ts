@@ -105,3 +105,27 @@ test("the foe is built on the game's own fights: with directed fights (intent) i
   assert.throws(() => new Game(world(), { recognition: { foeMemory: -1 } }, gameRng(7), [{ antCount: 5 }]), /foeMemory/);
   assert.throws(() => new Game(world(), { recognition: { foeMemory: NaN } }, gameRng(7), [{ antCount: 5 }]), /foeMemory/);
 });
+
+test("Game.tick decays every colony's foes: strengths set on the living ants halve every foeMemory seconds of game time, in a game that runs fights too (the wiring, not decayFoe alone)", () => {
+  const g = small(100);
+  run(g, 1);
+  // every living ant gets a full foe; a fight may teach one again (back to 1) and a newborn takes a slot at 0, so the test reads the many that did neither
+  const marked = g.colonies.map((c) => {
+    const ids = [...Array(c.n).keys()].filter((i) => c.alive[i]);
+    for (const i of ids) (c.foeStr as Float32Array)[i] = 1;
+    return ids;
+  });
+  const near = (v: number, want: number): boolean => Math.abs(v - want) < 0.05;
+  run(g, 100); // one half-life
+  g.colonies.forEach((c, k) => {
+    const half = marked[k]!.filter((i) => near(c.foeStr![i]!, 0.5)).length;
+    assert.ok(half >= 0.4 * marked[k]!.length, `colony ${k}: ${half} of ${marked[k]!.length} ants at one half after one half-life`);
+  });
+  run(g, 100);
+  g.colonies.forEach((c, k) => {
+    const quarter = marked[k]!.filter((i) => near(c.foeStr![i]!, 0.25)).length;
+    assert.ok(quarter >= 0.3 * marked[k]!.length, `colony ${k}: ${quarter} of ${marked[k]!.length} at a quarter after two`);
+  });
+  // a game without a foe memory has no arrays to decay
+  assert.equal(small().colonies[0]!.foeStr, null);
+});
