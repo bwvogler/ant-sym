@@ -74,15 +74,36 @@ export const STRANGER_EPS = 1e-6;
  */
 /** The strength a foe template is set to by a fight (strength is 0..1; design). */
 export const FOE_STRENGTH = 1;
-/** How far a full-strength foe template pulls a perceiver's tolerance down, right on the template (odour distance; design). With the tolerance 0.35 it bottoms at 0.20, above half a band's diagonal at K = 4 (0.10), so no ant is a stranger to its own band. */
+/**
+ * How far a full-strength foe template pulls a perceiver's tolerance down, right on the template (odour distance; design). With the tolerance 0.35 it bottoms at
+ * 0.20, above half a band's diagonal at K = 4 (0.10), so an ant at its own nest's odour is never a stranger to its band. What protects the nest's odour (and so a
+ * host) from a template is not the radius alone but hostCap (below): see foeBoundOk.
+ */
 export const FOE_SHRINK = 0.15;
-/** How far from the template that pull reaches, falling to nothing (odour distance; design): under the tolerance, so a nestmate (further than a tolerance from a plain stranger's odour) is outside it. */
+/**
+ * How far from the template that pull reaches, falling to nothing (odour distance; design). The radius is NOT what keeps nestmates out of reach (it is under the
+ * tolerance, but a nestmate can sit well inside it of a template). A template is learned only from a plain stranger, further than the tolerance from the learner's
+ * own odour, and a host is held within hostCap of its nest, so the nest and its hosts are at least g = tolerance - hostCap(K) (0.10 at K = 4) from any template; the
+ * pull there is at most shrink x (1 - g / radius) = 0.09, which leaves a tolerance of 0.26, above hostCap 0.25 (margin 0.01). That holds only while
+ * shrink x (1 - g / radius) <= g: foeBoundOk, which the Recognition checks for an override. Band-centre rounding (up to 0.10 on top of a displacement) is not in that
+ * bound: a host at the very cap can still be judged a stranger by a nestmate that holds a foe (PRD §91, S4).
+ */
 export const FOE_RADIUS = 0.25;
 
 /** How much a foe template of strength `strength`, `dFoe` away from an odour, pulls the perceiver's tolerance toward that odour down: shrink x strength x (1 - dFoe / radius) inside the radius, else 0. Never negative: the foe never widens a tolerance. */
 export function foeReduction(dFoe: number, strength: number, shrink: number = FOE_SHRINK, radius: number = FOE_RADIUS): number {
   const f = 1 - dFoe / radius;
   return f > 0 ? shrink * strength * f : 0;
+}
+
+/**
+ * Whether foe settings keep a host's nest odour from being made a stranger by a foe (the S4 review's bound): a template is at least `tolerance` from the nest odour
+ * (it is learned from a plain stranger) and a host is within hostCap(K) of it, so the nearest a host can be to a template is g = tolerance - hostCap(K); the pull
+ * there, shrink x (1 - g / radius), must leave a tolerance of at least hostCap(K), that is, be at most g. Band rounding is not counted (see FOE_RADIUS).
+ */
+export function foeBoundOk(shrink: number, radius: number, K: number, tolerance: number = TOLERANCE): boolean {
+  const g = tolerance - hostCap(K);
+  return shrink >= 0 && radius > 0 && shrink * Math.max(0, 1 - g / radius) <= g + 1e-12;
 }
 
 /**
@@ -439,6 +460,15 @@ export class Recognition {
   constructor(params: Partial<RecognitionParams> = {}) {
     this.params = { ...DEFAULT_RECOGNITION, ...params };
     checkAxes(this.params.odourAxes);
+    const fm = this.params.foeMemory;
+    if (fm !== undefined && fm > 0) {
+      const shrink = this.params.foeShrink ?? FOE_SHRINK;
+      const radius = this.params.foeRadius ?? FOE_RADIUS;
+      if (!foeBoundOk(shrink, radius, this.params.odourAxes, this.params.tolerance))
+        throw new Error(
+          `recognition: foeShrink ${shrink} and foeRadius ${radius} pull a host's nest odour toward a foe's template too far (shrink x (1 - g / radius) must be at most g = tolerance - hostCap = ${(this.params.tolerance - hostCap(this.params.odourAxes)).toFixed(3)}, and radius above 0)`,
+        );
+    }
     this.#lookOdour = new Float64Array(this.params.odourAxes);
   }
 

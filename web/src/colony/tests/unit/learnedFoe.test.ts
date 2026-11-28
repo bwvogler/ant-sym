@@ -8,6 +8,8 @@ import {
   binCentre,
   binOf,
   FOE_RADIUS,
+  foeBoundOk,
+  hostCap,
   FOE_SHRINK,
   FOE_STRENGTH,
   foeReduction,
@@ -64,11 +66,11 @@ test("foeReduction: shrink x strength x (1 - d / radius) inside the radius, noth
   assert.equal(foeReduction(0, 0), 0, "strength 0 is no foe");
   assert.equal(foeReduction(FOE_RADIUS, 1), 0, "nothing at the radius");
   assert.equal(foeReduction(0, FOE_STRENGTH), FOE_SHRINK, "all of it on the template");
-  // the floor of the tolerance: even the full pull leaves more than half a band's diagonal, so no ant is a stranger to its own band
+  // the floor of the tolerance: even the full pull leaves more than half a band's diagonal, so no ant is a stranger to its own band; the bound that protects hosts is foeBoundOk
   assert.ok(TOLERANCE - FOE_SHRINK > Math.sqrt(K) / 20);
   assert.ok(
     FOE_RADIUS < TOLERANCE,
-    "design: the reach is under the tolerance, so a nestmate (a tolerance from a plain stranger) is outside it",
+    "design: the reach is under the tolerance (this alone does not protect a nestmate: foeBoundOk, hostCap, does)",
   );
 });
 
@@ -85,7 +87,7 @@ test("look with a foe counts the strangers by a tolerance lowered near the templ
         if (rand() < 0.2) c.calm[i] = rand();
       }
     const w = round % 3 === 0 ? [1, 0.5, 0.25, 0.8] : null;
-    const params: Partial<RecognitionParams> = { odourAxes: K, foeMemory: 300, ...(round % 2 ? { foeShrink: 0.2, foeRadius: 0.4 } : {}) };
+    const params: Partial<RecognitionParams> = { odourAxes: K, foeMemory: 300, ...(round % 2 ? { foeShrink: 0.12, foeRadius: 0.4 } : {}) };
     const rec = new Recognition(params);
     rec.build(cs);
     const shrink = params.foeShrink ?? FOE_SHRINK;
@@ -401,4 +403,35 @@ test("what the ant senses uses the foe too: enemyHeading points at a borderline 
   };
   assert.equal(make(0), null, "no foe: kin, nothing to charge");
   assert.notEqual(make(1), null, "a foe on them: strangers to charge");
+});
+
+test("foeBoundOk: the defaults keep a host's nest odour out of a template's pull at K = 4 (shrink x (1 - g / radius) <= g, g = 0.10), a larger pull or a K = 1 game with them is refused with a clear error", () => {
+  assert.ok(foeBoundOk(FOE_SHRINK, FOE_RADIUS, 4));
+  assert.ok(
+    Math.abs(FOE_SHRINK * (1 - 0.1 / FOE_RADIUS) - 0.09) < 1e-12,
+    "the review's figure: 0.09 at the nest's nearest, a tolerance of 0.26 left",
+  );
+  assert.ok(!foeBoundOk(0.2, 0.4, 4));
+  assert.ok(!foeBoundOk(0.15, 0.6, 4));
+  assert.ok(foeBoundOk(0.15, 0.1, 4), "a radius no wider than g reaches no host at all");
+  assert.ok(!foeBoundOk(FOE_SHRINK, FOE_RADIUS, 1), "at K = 1 hostCap leaves g = 0.05: the defaults pull too far there");
+  assert.throws(() => new Recognition({ odourAxes: K, foeMemory: 300, foeShrink: 0.2, foeRadius: 0.4 }), /foeShrink 0.2 and foeRadius 0.4/);
+  assert.throws(() => new Recognition({ odourAxes: 1, foeMemory: 300 }), /foeShrink/);
+  assert.doesNotThrow(() => new Recognition({ odourAxes: 1 }), "no foe, no check");
+  assert.doesNotThrow(() => new Recognition({ odourAxes: K, foeMemory: 300 }));
+  // the bound itself, by brute force: an unmasked or displaced host (true distance from the nest at most hostCap) is never a stranger to its own nest's learner
+  // while the bound holds, whatever plain-stranger template the learner holds (random draws; band rounding not counted, see FOE_RADIUS)
+  const rand = mulberry32(77);
+  const cap = hostCap(K);
+  for (let t = 0; t < 20000; t++) {
+    const nest = Array.from({ length: K }, rand);
+    const dir = Array.from({ length: K }, () => rand() - 0.5);
+    const len = Math.sqrt(dir.reduce((s, x) => s + x * x, 0));
+    const host = nest.map((x, k) => x + (dir[k]! / len) * cap * rand());
+    const tpl = Array.from({ length: K }, rand);
+    if (dist(tpl, 0, nest, 0) <= TOLERANCE) continue;
+    const d = dist(host, 0, nest, 0);
+    const eff = TOLERANCE - foeReduction(dist(host, 0, tpl, 0), 1);
+    assert.ok(d <= eff + 1e-9, `host ${d} against tolerance ${eff}`);
+  }
 });

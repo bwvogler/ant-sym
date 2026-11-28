@@ -370,6 +370,8 @@ export function resolveFights(
       // A quiet ant (the fungus's, C3) lays (1 − quiet) of it: a skirmish need not recruit the colony.
       // How loudly is its raiseAlarm response (locally: always, × 1).
       // A fight with a stranger teaches the ant its foe (S4): the band of strangers it is fighting, by the plain tolerance (an ant is not taught to fear a borderline kin).
+      // The fight's weight (`enemies >= ENEMY`) may include a kin the foe itself made an enemy, but what is taught is the plain-stranger band round it, or nothing: a real
+      // stranger in contact re-arms the template (intended: it is the one the ant is learning from), a foe-made enemy alone never does.
       if (enemies >= ENEMY && rec && c.foeVec && !buckets && !pressure) {
         const K = c.odourAxes;
         if (rec.dominantStranger(cx, cy, map, c.odour, i * K, rec.params.tolerance, c.odourW, foeCentre)) learnFoe(c, i, foeCentre);
