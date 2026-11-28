@@ -8497,4 +8497,18 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 - `page-bench --jev` tick median, seed 1: 10.9 → about 9.1 ms. Emulated Pixel 6 Pro (`phone-pace`): pace 2.42–2.47× → 2.73–2.86× unthrottled, 0.55× → 0.68× at 4× throttle (tick 51 → 40 ms).
 - Next by the profile: the reach searches (`grid.ts`, about 9 % of the tick), the scent step (`#stepChannel`, 6 %), the policy caches' string keys (`policyCache.get`, 4.8 %).
 
+**M1 measured and dropped (ja-xsqv.2, 2026-11-28).** The idea: `GameLoop` keeps the sim time it owes across frames (today a frame past 50 ms loses the rest for good), with a per-frame step slice. Emulated Pixel 6 Pro, seed 1, on M3d (`phone-pace`, pace of 4× / frame gap mean and p95 ms):
+
+| Loop | no throttle | 4× CPU throttle |
+|---|---|---|
+| M3d: the 50 ms clamp (today) | 3.27–3.39× / 61, 83 | 0.78× / 255, 283–317 |
+| a 12 ms slice | 2.50–2.54× / 26, 33 | 0.48–0.50× / 67–70, 83 |
+| a 24 ms slice | 3.08× / 38, 50 | 0.51× / 65, 83 |
+| owed time carried, cap 0.1 s | 3.35× / 117, 150 | 0.82× / 435, 567 |
+| owed time carried, cap 0.06 s | 3.27× / 73, 100 | 0.74× / 323, 400 |
+
+A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over smoothness). Carrying the backlog gives the pace of today's clamp with longer frames: a machine that cannot keep the speed has no headroom to repay a backlog. So `gameLoop.ts` stays as it is.
+
+**The ceiling.** Each frame steps S ms and draws D ms, so the pace is at most 33.3 × S / (tick ms × (S + D)), and 33.3 / tick ms however the frame is cut. 4× needs a tick of about 8 ms or less on the device, with the drawing taking none of it. A Worker (M4) takes the drawing and the input off the sim's core but not the tick: it needs the tick cut to the same 8 ms on the phone's core. On the emulated Pixel at 4× throttle the tick is 40 ms (M3), which is a ceiling of 0.8×.
+
 **Beads.** `ja-xsqv` and children `.1`–`.5`; related `ja-zqya`, `ja-qpv.5.6`, `ja-qpv.5.7`, `ja-qpv.4.9`, `ja-lp4.18`, `ja-vu6n`.
