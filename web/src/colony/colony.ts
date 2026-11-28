@@ -458,6 +458,12 @@ export class Colony {
   readonly odourAxes: number;
   /** the weights this colony's ants measure an odour distance with (params.odourWeights, checked): null is every axis at 1, the plain distance; every comparison an ant of this colony makes passes it (S3, PRD §91) */
   readonly odourW: Float64Array | null;
+  /**
+   * The learned foe (S4, foe.ts): each ant's foe template (K axes interleaved, as `odour`) and its strength 0..1 (0: none). Both null unless params.foeMemory is above 0,
+   * so a game without it allocates, saves and reads nothing of the kind.
+   */
+  readonly foeVec: Float32Array | null;
+  readonly foeStr: Float32Array | null;
   /** the colony's odour, one number per axis: the nest's gestalt, which ants at the nest relax toward and newborns take */
   readonly nestVec: Float64Array;
   /** where a daughter colony's nest odour drifts to from her mother's (ja-lo8.9.1, recognition.ts driftAimVec), per axis; NaN: it doesn't drift */
@@ -676,6 +682,9 @@ export class Colony {
     this.n = n;
     this.odourAxes = this.params.odourAxes;
     this.odourW = checkOdourWeights(this.params.odourWeights, this.odourAxes);
+    const foe = (this.params.foeMemory ?? 0) > 0;
+    this.foeVec = foe ? new Float32Array(n * this.odourAxes) : null;
+    this.foeStr = foe ? new Float32Array(n) : null;
     this.nestVec = odourVector(this.params.odour, this.odourAxes);
     this.aimVec = new Float64Array(this.odourAxes).fill(NaN);
     Object.assign(this, makeAntArrays(n, this.params));

@@ -1,6 +1,7 @@
 import { snapshotAttackCue } from "./attackCue.ts";
 import { centreX, centreY, R } from "./hex.ts";
 import { around, CountGrid, resolveFights, occupancy, DEFAULT_FIGHT, type FightParams } from "./battle.ts";
+import { decayFoe } from "./foe.ts";
 import { cellKey as colonyCell, Colony, localPolicy, PLANE, type ColonyParams, type Layer } from "./colony.ts";
 import { type Policy, SITUATION_SCHEMA } from "./vocab.ts";
 import { generateCurtain, growWorld, mainGround, type OneWorld, type WorldLine } from "./oneWorld.ts";
@@ -404,6 +405,8 @@ export class Game {
   #recs: Recognition[];
   /** the species' checked odour axis weights, for the measures that belong to no one colony (unity's gap and diameter); each colony's own are `odourW` */
   readonly #odourW: Float64Array | null;
+  /** seconds for an ant's foe memory to halve (recognition.foeMemory, S4); 0: the learned foe is off */
+  readonly #foeMemory: number;
   /** the recognition parameters every layer's Recognition is made from (a line that begins mid-game makes one more) */
   #recognition: Partial<RecognitionParams>;
   params: GameParams;
@@ -477,6 +480,12 @@ export class Game {
     const recognition = { odourAxes: GAME_ODOUR_AXES, ...(tol !== undefined ? { tolerance: tol } : {}), ...params.recognition };
     this.#recognition = recognition;
     this.recognition = new Recognition(recognition);
+    // The learned foe (S4, PRD §91): off unless recognition.foeMemory (seconds to halve) is above 0. It learns from the fights of the game's own rule, not the experimental directed ones.
+    const foeMemory = recognition.foeMemory ?? 0;
+    if (!(foeMemory >= 0) || !Number.isFinite(foeMemory)) throw new Error(`recognition.foeMemory is ${foeMemory}: seconds, 0 or more`);
+    if (foeMemory > 0 && this.params.fight.intent)
+      throw new Error("recognition.foeMemory: the learned foe is built on the game's own fights, not fight.intent");
+    this.#foeMemory = foeMemory;
     // Every layer's recognition (one world's curtain too) takes the same tolerance.
     this.#recs = this.layers.map((_, l) => (l === 0 ? this.recognition : new Recognition(recognition)));
     const tolerance = this.recognition.params.tolerance;
@@ -505,6 +514,7 @@ export class Game {
           nest: nestIdx,
           odour: spec.odour ?? (specs.length > 1 ? k / (specs.length - 1) : 0),
           ...this.#speciesParams(),
+          ...(foeMemory > 0 ? { foeMemory } : {}),
           tolerance, // the game's (the species' own, scaled to the space, unless the game names one) wins over the species' raw param: fights read the per-ant tolerance
           ...spec.colony,
           odourAxes: this.recognition.params.odourAxes, // the game's: every colony of it has the same
@@ -1234,6 +1244,7 @@ export class Game {
       wl.curtain,
       {
         ...this.#speciesParams(),
+        ...(this.#foeMemory > 0 ? { foeMemory: this.#foeMemory } : {}),
         antCount: f.antCount,
         maxAnts: f.maxAnts ?? this.params.species.params.maxAnts ?? Math.round(1.5 * Math.max(f.antCount, this.#firstAnts)),
         nest: at,
@@ -1630,6 +1641,7 @@ export class Game {
     const awake = this.#awake();
     const attackCue = this.params.fight.intent && this.params.fight.counterattack ? snapshotAttackCue(awake) : undefined;
     for (const c of awake) c.tick(dt, attackCue);
+    if (this.#foeMemory > 0) for (const c of awake) decayFoe(c, dt);
     // Alates that flew this tick (ja-lo8.9): founded at once with autoFound, else held for the page's pen.
     this.colonies.forEach((c, k) => {
       if (!c.flown.length) return;

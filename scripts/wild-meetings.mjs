@@ -10,8 +10,12 @@
 //   listed     the sites Game.sites lists (Game.feedSites), mean over the run and per awake colony
 // The rates are per game hour scaled up from `seconds` of play (default 600 s): a short game under-counts, since the fungus is still spreading.
 //
-// Usage: node scripts/wild-meetings.mjs [--seeds 1-4] [--region 4] [--density 1] [--seconds 600] [--ants 400] [--cap 6] [--contact 4] [--json out.json]
-import { Game, gameRng, generateEndlessWorld, odourDistance, STRAINS, PLANE, TOLERANCE } from "../web/src/colony/index.ts";
+//   --foe S plays the learned foe (S4, PRD §91) with a half-life of S seconds, and each game then also reports, at the end, over the awake colonies: ants lost, the
+//   share of living ants holding a live foe, the colony pairs that are enemies by the plain rule (nest odours further than the tolerance), the pairs made enemies by
+//   the foe alone (nests within the tolerance, yet at least 5 % of one colony's ants hold a foe that lowers their tolerance below the gap), and the colonies at war
+//   with every other awake colony, by the plain rule and with the foe (the runaway the S4 gate watches for).
+// Usage: node scripts/wild-meetings.mjs [--seeds 1-4] [--region 4] [--density 1] [--seconds 600] [--ants 400] [--cap 6] [--contact 4] [--foe S] [--json out.json]
+import { Game, gameRng, generateEndlessWorld, odourDistance, foeReduction, STRAINS, PLANE, TOLERANCE } from "../web/src/colony/index.ts";
 import { helpAndExit } from "./lib/usage.mjs";
 import { writeFileSync } from "node:fs";
 helpAndExit(import.meta.url);
@@ -35,6 +39,7 @@ const W = 280;
 const NEST_GROUND = 16;
 const DT = 1 / 30;
 const GAP_S = 10;
+const FOE = Number(arg("foe", 0));
 
 /** One game; the tallies. */
 function play(seed) {
@@ -42,7 +47,10 @@ function play(seed) {
     regionChunks: REGION,
     density: DENSITY,
   });
-  const game = new Game(world, { autoFound: false }, gameRng(seed), [{ antCount: ANTS }, { antCount: ANTS }]);
+  const game = new Game(world, { autoFound: false, ...(FOE > 0 ? { recognition: { foeMemory: FOE } } : {}) }, gameRng(seed), [
+    { antCount: ANTS },
+    { antCount: ANTS },
+  ]);
   game.enableSleep({ cap: CAP });
   game.land(
     0,
@@ -170,6 +178,46 @@ function play(seed) {
     });
     for (const s of spots) episode(entryEp, s.key, now, inside.has(s.key), "entries");
   }
+  // The learned foe's footprint (S4): enemies by the plain rule, enemies only the foe made, and colonies at war with every awake neighbour.
+  const live = game.colonies.map((_, j) => j).filter((j) => !game.isFrozen(j));
+  let living = 0;
+  let armed = 0;
+  const share = (a, b) => {
+    const c = game.colonies[a];
+    if (!c.foeStr) return 0;
+    const K = c.odourAxes;
+    const gap = odourDistance(K, c.nestVec, 0, game.colonies[b].nestVec, 0, c.odourW);
+    let n = 0;
+    let m = 0;
+    for (let i = 0; i < c.n; i++) {
+      if (!c.alive[i]) continue;
+      n++;
+      if (
+        c.foeStr[i] > 0 &&
+        gap <= TOLERANCE &&
+        gap > TOLERANCE - foeReduction(odourDistance(K, c.foeVec, i * K, game.colonies[b].nestVec, 0, c.odourW), c.foeStr[i])
+      )
+        m++;
+    }
+    return n ? m / n : 0;
+  };
+  for (const j of live) {
+    const c = game.colonies[j];
+    if (!c.foeStr) continue;
+    for (let i = 0; i < c.n; i++) if (c.alive[i]) (living++, c.foeStr[i] > 0 && armed++);
+  }
+  const hostile = (a, b, withFoe) => isStranger(`${a}:${b}`) || (withFoe && (share(a, b) >= 0.05 || share(b, a) >= 0.05));
+  let plainPairs = 0;
+  let madePairs = 0;
+  const atWarPlain = new Set();
+  const atWarFoe = new Set();
+  for (const a of live) {
+    const others = live.filter((b) => b !== a);
+    if (others.length && others.every((b) => hostile(a, b, false))) atWarPlain.add(a);
+    if (others.length && others.every((b) => hostile(a, b, true))) atWarFoe.add(a);
+    for (const b of others) if (b > a) isStranger(`${a}:${b}`) ? plainPairs++ : hostile(a, b, true) && madePairs++;
+  }
+  const lost = game.colonies.reduce((s, c) => s + c.losses, 0);
   // an unwoken site's key and its woken colony's key differ ("s.." then "w.."), so a host standing on a site as it wakes counts twice at most
   ms.sort((a, b) => a - b);
   const q = (p) => ms[Math.min(ms.length - 1, Math.floor(p * ms.length))];
@@ -183,6 +231,13 @@ function play(seed) {
     ...tally,
     listed: listed / samples,
     listedPerAwake: listedPerAwake / samples,
+    lost,
+    foeArmed: living ? armed / living : 0,
+    plainPairs,
+    madePairs,
+    pairs: (live.length * (live.length - 1)) / 2,
+    atWarPlain: atWarPlain.size,
+    atWarFoe: atWarFoe.size,
     colonies: game.colonies.length,
     awake: game.colonies.filter((_, j) => !game.isFrozen(j)).length,
     tickMedian: q(0.5),
@@ -205,7 +260,8 @@ for (const seed of seeds) {
   console.log(
     `seed ${seed}: woken ${r.woken} (${r.atStart} in the first 2 s, first at ${r.firstWake?.toFixed(0) ?? "-"} s; body ${r.by.body}, host ${r.by.host}, both ${r.by.both}), host entries ${r.entries} (${(r.entries / hours).toFixed(0)}/h), ` +
       `meetings ${r.meet} (${(r.meet / hours).toFixed(0)}/h; strangers ${r.meetStranger}; hosts ${r.hostMeet}, ${r.meetSeconds} contact-s), sites listed ${r.listed.toFixed(1)} (${r.listedPerAwake.toFixed(1)} per awake), ` +
-      `${r.colonies} colonies, ${r.awake} awake, tick ${r.tickMedian.toFixed(1)}/${r.tickP90.toFixed(1)}/${r.tickMax.toFixed(0)} ms, ${r.over50} over 50 ms, ${r.chunks} chunks`,
+      `${r.colonies} colonies, ${r.awake} awake, ants lost ${r.lost}, foe armed ${(100 * r.foeArmed).toFixed(1)} %, enemy pairs ${r.plainPairs} plain + ${r.madePairs} by the foe of ${r.pairs}, at war with every neighbour ${r.atWarPlain} plain / ${r.atWarFoe} with the foe, ` +
+      ` tick ${r.tickMedian.toFixed(1)}/${r.tickP90.toFixed(1)}/${r.tickMax.toFixed(0)} ms, ${r.over50} over 50 ms, ${r.chunks} chunks`,
   );
 }
 const file = arg("json", "");
