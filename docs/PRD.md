@@ -8467,11 +8467,9 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 
 **The problem (measured).** Not yet measured. Read from the code: the fungus never kills a worker by itself (§5512); a host that dies outside on the plane is rooted at once where it lies and one that dies inside is buried at the midden (`Game` `onDie`, `onBury`); the player cannot reach either. The death-site census (assay A) measures where hosts die today.
 
-**Decisions** (all proposed, needs the owner; see last-walk.md D1–D6):
-- D1 the form: a kind of site by sensed cue, a point the player picks, or both (recommended: both, the kind first).
-- D2 the gate: a strain-gated lethal lever in the mutation tree, off until kept.
-- D3 the cost: the host, and whether mass; the least load.
-- D4 plane only; D5 the Codex says the trick is borrowed; D6 whether outside corpses can be found (not in the first build).
+**Decisions** (see last-walk.md D1–D6):
+- D1 the form: **both, the kind built first** (owner, 2026-11-28).
+- Proposed, needs the owner: D2 a new ant-facing upgrade, two levels (the kind: Infectivity·strong and Stalks·a stalk; the point: level 1 and Mycelium·a web), no menu chip; D3 the host only, one at a time, a cooldown, advanced infection (half the load range, design); D4 plane and workers only; D5 the Codex states the trick is borrowed and opens on first use; D6 findable outside corpses not in the first build.
 
 **The mechanic.** The player takes one host outside on the plane; it loosens (stops its task), walks for at most `WALK` seconds (reach = pace × time) to the site, holds, dies, and `onDie` roots the fungus there. The site is a kind by sensed cue (by a trail, at the nest margin, against rock, away; no new sense) or a point within the reach (the one global read, a vision gap row). Off = no host is taken = main bit for bit.
 

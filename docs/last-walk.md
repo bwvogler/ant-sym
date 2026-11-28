@@ -77,14 +77,27 @@ The question: when a manipulated host is near death, what decides where it dies,
 - **Risks:** (1) a free outpost skips the web's growth (the brush went for this, §50.15): the reach, the lever, the load and the lost ant are the brakes, and P1 must show it; (2) an invisible effect: the walk and the new patch must show on the field, at 4×; (3) a cliff: many hosts taken at once would hollow a colony, so the first build allows one at a time; (4) spending a host that a clean ant's groomer would have saved; (5) it reads as cruelty to a colony of ants that did nothing: the Codex should say what the fungus is.
 - **Measure:** hyphae cells and spore cells at 600 s with and without it (the progression table, `ja-kura`), time to a quarter by the worst seed, workers lost.
 
-## Decisions (owner)
+## Decisions
 
-- **D1: the form of the choice.** A kind (a sensed cue, in the menu), a point (a click on the dying host, then on the ground within its reach), or both. My recommendation: both, the kind first as the local rule, the point as the player's override; the point is the first time the player moves an organism, so it is the owner's call.
-- **D2: the gate.** A lever upgrade in the tree, and where: after the borer? (it needs the lethal tag).
-- **D3: the cost.** The host only, or the host plus mass from a pool; the least load a host must carry.
-- **D4: plane only.** A host below must first be out of the nest (so the walk needs no global read of the hole).
-- **D5: the licence stated in the Codex.** That the game's fungus borrows this from *Ophiocordyceps* and *Pandora*.
-- **D6: should an outside corpse be findable** (blade-running)? Corpse odour is not yet researched for the generic ant ([vision.md](vision.md), "Not yet researched"; `ja-k4k.5.1`), so the first build stays with today's rule.
+- **D1: the form of the choice. Decided (owner, 2026-11-28): both, the kind built first.** The kind of site is the local rule (by a sensed cue, no coordinate); the player's point is a later override on the same walk (`ja-xolq.1.6` waits on `.5`).
+
+**Recommended, needs the owner** (what the sources say for and against each is in the line):
+
+- **D2: the gate. Recommend a new upgrade, *Last walk*, in the ant-facing pool (a host pays for it), two levels: the kind, then the point. Level 1 needs Infectivity·strong and Stalks·a stalk; level 2 needs level 1 and Mycelium·a web. No menu chip.**
+  - *For:* the lethal levers come late in the tree (the odour weapon needs Infectivity·strong, the crown is last: `mutation-tree.md`). The real manipulation pays through the stalk (Hughes 2011: hyphae 2–3 days after death, then a stalk), so a taken host is worth little before a stalk exists, and the gate follows the payoff. The point is the first time the player moves an organism, so it should come after the kind has been used.
+  - *Against:* no source orders these upgrades (the tree is design, `mutation-tree.md`); two deep needs may mean most players never see the verb, which cuts against "more fun now". The menu chip is the player's permission for a *policy* lever (`idle`, `ColonyApp.tsx`); a verb the player triggers by hand needs no second permission.
+- **D3: the cost. Recommend the host only, one taken at a time, a cooldown of its walk plus hold; no mass cost. The host must carry advanced infection: start at half the load range (design), tuned by assay A.**
+  - *For:* in every source the cost of the manipulation is the host's life; none puts a number on a cost to the fungus (not found). A taken host already dies, the new start is paid by the cadaver (`CORPSE.spores`, `CORPSE.mass`), and the hungry fungus (§93) already makes growth earn its place. Real manipulation appears late: 16–24 days after infection (de Bekker 2015), 19–23 (Will 2020), against `INFECTED = 0.05` here, which a host passes in seconds.
+  - *Against:* a mass cost would also stop the verb being free where the ground is rich. Whether a cooldown or the load gate is the better brake is for assay D, not for the literature.
+- **D4: plane only, workers only. Recommend yes.**
+  - *For:* an *Ophiocordyceps* cadaver in a nest never grew (0 of 28, Loreto 2014); generalists' sick ants already leave the nest on their own (Heinze & Walter 2010 and Bos 2012, abstracts; Giehr & Heinze 2018 found *queens* never left), so a host below walking out first is the shown behaviour, and the walk needs no global read of the hole. The queen and alates already have the crown lever.
+  - *Against:* a high-load host below ground is common, so the player must wait for it to come up; the "away" kind covers the nest leaving later.
+- **D5: the Codex states the borrowed trick. Recommend yes: one entry, "Last walk", with a plain line that *Metarhizium* is not shown to do this and the game borrows it from *Ophiocordyceps* and *Pandora*; it opens on the first use (a new cue) and, with the tree hidden ahead, not before.**
+  - *For:* every other entry keeps "real ants" apart from "in game", and the repo marks anything invented **design**. The fungus's likeness to real manipulators is the game's selling point; stating the licence costs a sentence.
+  - *Against:* a line that says "real fungi don't do this" can read as a confession in a learning tool; keep it short and put it under the real-ants heading with the citations.
+- **D6: findable outside corpses. Recommend not in the first build; file it as a follow-up to be taken up if assay D shows outposts are too free.**
+  - *For building it:* it is the one counterplay the literature supports. A raised corpse was discovered 15 % of the time against 90 % on the ground, and a corpse at the nest edge was found sooner than one 0.5 m off (58.75 % against 35 % at 2 h; Csata 2026). Sporulating corpses draw more workers (35.1 % against 13.6 %; Avanzi 2024) and are discarded faster (73.8 % against 47.5 % by day 1, *Solenopsis* pupae; Qiu 2015, abstract). It would also make the *kind* a real choice: the nest margin is found, a far site is not.
+  - *Against, for now:* the generic ant has no researched corpse odour, so this needs a new sense and a note first (`vision.md` "Not yet researched", `ja-k4k.5.1`). Csata's corpses were fresh and uninfected; the discard figures are *Myrmica* and *Solenopsis*; no minutes-to-discard figure for a sporulating adult ant corpse was found. It also reworks how deaths outside work, which moves the golden masters.
 
 ## Open questions
 
