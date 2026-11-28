@@ -549,7 +549,7 @@ function deathsLine(d) {
 
 /**
  * The deaths probe (`--deaths`, ja-xolq.1.3): reads only. It wraps each starting colony's `kill`, `onDie` and `onBury` to call the
- * original first and then record, so the game's own order and random stream are untouched. A host is an ant with load >= INFECTED at
+ * original and record around it (the distance is taken before the original roots the fungus there), so the game's own order and random stream are untouched. A host is an ant with load >= INFECTED at
  * the moment its slot is cleared (its load and strain are still readable there). The nearest hypha is searched on the layer the ant
  * died on, at that moment; the hyphae the game has not grown yet (no --hyphae) give no distance.
  */
@@ -586,13 +586,15 @@ async function deathsProbe(g) {
     };
     const onDie = c.onDie;
     c.onDie = (i, layer, x, y) => {
+      // Measured before the game's own onDie, which roots the fungus on this very cell (the distance would always be 0 after it).
+      const host = c.load[i] >= INFECTED;
+      const d = host && layer === PLANE ? near(layer, x, y) : null;
       if (onDie) onDie(i, layer, x, y);
-      if (c.load[i] < INFECTED) return;
+      if (!host) return;
       out.n++;
       if (lost) out.lost++;
       if (layer !== PLANE) return void out.curtain++;
       if (c.strain[i] === g.fungus.evolution?.strain) out.rooted++;
-      const d = near(layer, x, y);
       if (d === null) out.planeNoHyphae++;
       else out.planeDist.push(d);
     };
