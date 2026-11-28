@@ -8465,7 +8465,7 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 - *Metarhizium* and *Beauveria* hosts leave the nest by themselves; no paper shows either fungus choosing or raising the death site, and *Beauveria* kills "without obvious fungus-adaptive behaviors" (Vermeulen et al. 2025, read in full; Heinze & Walter 2010, Bos et al. 2012 abstracts only, **unverified**). So the verb is **design**, borrowed from other fungi.
 - Placing decides discovery: a corpse raised on grass was discovered 15 % of the time against 90 % on the ground (Csata et al. 2026, read in full; fresh uninfected corpses).
 
-**The problem (measured).** Not yet measured. Read from the code: the fungus never kills a worker by itself (§5512); a host that dies outside on the plane is rooted at once where it lies and one that dies inside is buried at the midden (`Game` `onDie`, `onBury`); the player cannot reach either. The death-site census (assay A) measures where hosts die today.
+**The problem (measured).** The fungus never kills a worker by itself (§5512); a host that dies outside on the plane is rooted at once where it lies and one that dies inside is buried at the midden (`Game` `onDie`, `onBury`); the player cannot reach either. Assay A (§94.1) measures where hosts die today: in a fight, on the plane, far from the web, and rooted each time.
 
 **Decisions** (see last-walk.md D1–D6):
 - D1 the form: **both, the kind built first** (owner, 2026-11-28).
@@ -8482,3 +8482,20 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 **Beads.** `ja-xolq.1` (this, the epic) under `ja-xolq` (better play). Children in build order: the owner's decisions, research gaps, the census assay, the taken-host body state behind a setting, the kind-of-site rule, the player's point, the Codex entry and fog, then the play measure.
 
 **Still open.** The owner's calls D1–D6; the research gaps (Andersen 2009 in full, *Metarhizium* sporulation on ant cadavers by place, a correction to the Khun 2021 citation in `fungus.ts`); every number in the walk (LOOSEN, WALK, HOLD, LAST_WALK_LOAD) is design.
+
+### 94.1 Assay A: the death-site census (ja-xolq.1.3, 2026-11-28)
+
+`scripts/lab/progression.mjs --deaths` (with `--hyphae --evolve`; the default aim `unite`, the default buy order, the two colonies the game starts with). It reads only: a run with it is identical, line for line, to one without it (seeds 1–4, 600 s, checked). For every death of an ant with load ≥ `INFECTED` it records the layer, whether it was a fight or something else (age, hunger, heat), whether the fungus was rooted there at once or the body buried at the midden, and the distance in cells to the nearest hypha on that layer, taken *before* the game roots the fungus there. (A first version took it after and read 0 every time; fixed.)
+
+**Seeds 1–4, 300 s:**
+
+| seed | host deaths | fight / other | plane / curtain | rooted at once | buried | median distance (cells) | within 2 cells | over 6 cells | farthest |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 5 | 5 / 0 | 5 / 0 | 5 | 0 | 31 | 0 % | 100 % | 73 |
+| 2 | 28 | 28 / 0 | 28 / 0 | 28 | 0 | 20 | 11 % | 82 % | 90 |
+| 3 | 12 | 12 / 0 | 12 / 0 | 12 | 0 | 2 | 58 % | 25 % | 75 |
+| 4 | 38 | 38 / 0 | 38 / 0 | 38 | 0 | 6 | 18 % | 47 % | 58 |
+
+(At 600 s, seeds 1–4 had 39, 102, 29 and 107 host deaths, with the same split: all fights, all on the plane, none buried; the distances of that first run are void.)
+
+**What it means for Last walk.** Hosts already die often, outside, far from the web, and each death roots the fungus where it falls. So the verb's novelty is *where and when*, not that a start exists beyond the web; the lost ant is a weak brake; and assay D must compare a chosen site with these random ones. Not measured here: seeds 5–20 (below), a later colony's deaths, other aims or buy orders, and deaths with the lethal levers on.
