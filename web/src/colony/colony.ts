@@ -26,7 +26,7 @@ import {
   PLANE,
   CURTAIN,
 } from "./vocab.ts";
-import { type AntDraw, type Draw, unitOf } from "./weighted.ts";
+import { type AntDraw, type Draw, FNV_START, fnvOn, unitFrom } from "./weighted.ts";
 import type { Schema } from "./schema.ts";
 import { DonorGrid, FeltGrid } from "./hunger.ts";
 import { type Alate, scentShare, MeanGrid } from "./royal.ts";
@@ -567,15 +567,31 @@ export class Colony {
   drawSalt = -1;
   /** the ant antDraw is handing out draws for */
   #drawAnt = 0;
+  /** each ant's part of its draws' hash (antDraw): the FNV state of `${drawSalt}|${i}|${gen}`, its phase, the generation and salt it is for */
+  #drawPartGen: Float64Array;
+  #drawPartHash: Int32Array;
+  #drawPartPhase: Float64Array;
+  #drawPartSalt = -1;
   readonly #antDraw: AntDraw = Object.defineProperty(
     (salt: string): number => {
       if (this.drawSalt < 0) this.drawSalt = this.rng();
       const i = this.#drawAnt;
+      // The ant's part of the hash, `${drawSalt}|${i}|${gen}`, is the same for every draw of its life: hashed once per ant and generation
+      // (PRD §94; the draw was the hash of the whole string each time). A load may set drawSalt: then every ant's part is made again.
+      if (this.#drawPartSalt !== this.drawSalt) {
+        this.#drawPartSalt = this.drawSalt;
+        this.#drawPartGen.fill(-1);
+      }
+      if (this.#drawPartGen[i] !== this.gen[i]) {
+        const h = fnvOn(FNV_START, `${this.drawSalt}|${i}|${this.gen[i]}`);
+        this.#drawPartGen[i] = this.gen[i]!;
+        this.#drawPartHash[i] = h;
+        this.#drawPartPhase[i] = unitFrom(h);
+      }
       // Its own clock: an ant draws afresh every `reroll` seconds, each ant at its own phase (not the whole colony at once).
-      const at = `${this.drawSalt}|${i}|${this.gen[i]}`;
       const r = this.params.reroll;
-      const epoch = r > 0 ? Math.floor(this.time / r + unitOf(at)) : 0;
-      return unitOf(`${at}|${epoch}|${salt}`);
+      const epoch = r > 0 ? Math.floor(this.time / r + this.#drawPartPhase[i]!) : 0;
+      return unitFrom(fnvOn(this.#drawPartHash[i]!, `|${epoch}|${salt}`));
     },
     "temperature",
     { get: () => this.params.sampleTemp },
@@ -677,6 +693,9 @@ export class Colony {
     seeHoles(this);
     const n = this.params.maxAnts;
     this.n = n;
+    this.#drawPartGen = new Float64Array(n).fill(-1);
+    this.#drawPartHash = new Int32Array(n);
+    this.#drawPartPhase = new Float64Array(n);
     this.odourAxes = this.params.odourAxes;
     this.odourW = checkOdourWeights(this.params.odourWeights, this.odourAxes);
     this.nestVec = odourVector(this.params.odour, this.odourAxes);

@@ -496,9 +496,10 @@ export class ColonyJev {
    * no current answer is queued to be asked, under any words, preset or the player's own; while none is, the miss is
    * told to `wantsRun`, which may start one (PR #42 review S7: spend nothing while every situation met is cached).
    */
-  #lookup<S, A extends string>(l: Lane<S, A>, s: S, snapshot?: (s: S) => S): A {
+  #lookup<S, A extends string>(l: Lane<S, A>, s: S, snapshot?: (s: S) => S, known?: string): A {
     if (l.asks && !l.asks(s)) return l.local(s);
-    const key = l.key(s);
+    // `known`: the caller's l.key(s), already made for the draw (a key is a string built per call; PRD §94).
+    const key = known ?? l.key(s);
     const hit = this.#cache(l).get(key);
     const running = this.#state.phase === "running";
     if (running && LANE_KINDS[l.name].countsHits) {
@@ -738,7 +739,11 @@ export class ColonyJev {
       // A lane the species lacks is never asked: the colony keeps the policy the Game gave it (its local rule).
       const { modes, steers } = d;
       if (modes) colony.bindPolicy("mode", this.#modePolicy(modes));
-      if (steers) colony.bindPolicy("steer", (s, draw) => steeringOf(steers.key(s), this.#lookup(steers, s), draw));
+      if (steers)
+        colony.bindPolicy("steer", (s, draw) => {
+          const key = steers.key(s);
+          return steeringOf(key, this.#lookup(steers, s, undefined, key), draw);
+        });
       const base = this.#baseResponses.get(colony) ?? colony.responses;
       this.#baseResponses.set(colony, base);
       const bound = { ...base };
@@ -746,9 +751,11 @@ export class ColonyJev {
         const l = d.actions[hook];
         if (!l) continue;
         (bound as Record<ResponseHook, (t: Touch, draw?: AntDraw) => ResponseAnswer>)[hook] = (t, draw) => {
-          const answer = this.#lookup(l, t, snapshotTouch);
+          // A response lane always asks (no `asks`), so #lookup would make this key first too.
+          const key = l.key(t);
+          const answer = this.#lookup(l, t, snapshotTouch, key);
           if (!answer) return base[hook](t, draw);
-          const choice = responseOf(hook, l.key(t), answer, draw);
+          const choice = responseOf(hook, key, answer, draw);
           if (
             hook === "carry" &&
             t.carrying === "food" &&
