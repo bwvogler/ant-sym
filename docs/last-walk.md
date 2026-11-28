@@ -86,6 +86,13 @@ The question: when a manipulated host is near death, what decides where it dies,
 - **D5: the licence stated in the Codex.** That the game's fungus borrows this from *Ophiocordyceps* and *Pandora*.
 - **D6: should an outside corpse be findable** (blade-running)? Corpse odour is not yet researched for the generic ant ([vision.md](vision.md), "Not yet researched"; `ja-k4k.5.1`), so the first build stays with today's rule.
 
+## Open questions
+
+- The owner's calls D1–D6 above; each is a bead (`ja-xolq.1.1`).
+- To measure first: where hosts die today (assay A), and how far a host walks in its own tick count, so the reach (pace × `WALK`) is a number the field can show. LOOSEN, WALK, HOLD and `LAST_WALK_LOAD` are all **design** until then.
+- To read: Andersen 2009 in full, *Metarhizium* sporulation on ant cadavers by place, the Khun 2021 citation in `fungus.ts` (`ja-xolq.1.2`).
+- Whether the *kind* rule alone is fun enough to ship before the point exists: a play question for the owner once assay D has numbers.
+
 ## Sources
 
 - Hughes et al. 2011, *Behavioral mechanisms and morphological symptoms of zombie ants dying from fungal infection*, BMC Ecol 11:13. [PMC3118224](https://pmc.ncbi.nlm.nih.gov/articles/PMC3118224/) · doi:10.1186/1472-6785-11-13. RFT.
