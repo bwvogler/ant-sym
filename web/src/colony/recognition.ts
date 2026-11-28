@@ -67,6 +67,25 @@ export function binCentre(b: number): number {
 export const STRANGER_EPS = 1e-6;
 
 /**
+ * The learned foe (S4, docs/odour-space.md §5, PRD §91). EVERY number below is DESIGN, not a measurement. What the source gives is a sign and a place: an
+ * ant that was attacked by a colony's ants over five daily one-minute encounters fought that colony more later, and no more another colony (Bey et al. 2025,
+ * *Lasius niger*, lab, a memory of at least 24 h). It gives no strength, no decay, no effect of one attack, and no word on odours NEAR the trained one.
+ * Against it: no rapid learning of unfamiliar colonies in ten days of contact in weaver ants (Newey et al. 2010, abstract only).
+ */
+/** The strength a foe template is set to by a fight (strength is 0..1; design). */
+export const FOE_STRENGTH = 1;
+/** How far a full-strength foe template pulls a perceiver's tolerance down, right on the template (odour distance; design). With the tolerance 0.35 it bottoms at 0.20, above half a band's diagonal at K = 4 (0.10), so no ant is a stranger to its own band. */
+export const FOE_SHRINK = 0.15;
+/** How far from the template that pull reaches, falling to nothing (odour distance; design): under the tolerance, so a nestmate (further than a tolerance from a plain stranger's odour) is outside it. */
+export const FOE_RADIUS = 0.25;
+
+/** How much a foe template of strength `strength`, `dFoe` away from an odour, pulls the perceiver's tolerance toward that odour down: shrink x strength x (1 - dFoe / radius) inside the radius, else 0. Never negative: the foe never widens a tolerance. */
+export function foeReduction(dFoe: number, strength: number, shrink: number = FOE_SHRINK, radius: number = FOE_RADIUS): number {
+  const f = 1 - dFoe / radius;
+  return f > 0 ? shrink * strength * f : 0;
+}
+
+/**
  * The salt of a wild site's odour on axis k (Game.wakeSite, wildOdour): axis 0 keeps 101, the one it always had; the others a block of their own (201 up),
  * which no other hash in the colony uses. Axis 1 used 102 before S2, which is wakeSite's rng stream (`hash4(seed, 102, rx, ry)`).
  */
@@ -266,6 +285,15 @@ export interface RecognitionParams {
   interval: number;
   /** how many numbers an odour is, game-wide (a Game's default is GAME_ODOUR_AXES; 1 is the scalar odour of every game before S2); at most MAX_AXES */
   odourAxes: number;
+  /**
+   * The learned foe (S4 of docs/odour-space.md, PRD §91): seconds for an ant's foe memory to halve; absent or 0 is off, the game of S0-S3 bit for bit. Design,
+   * not a measurement (the source, Bey et al. 2025, tested a memory of at least a day in a lab and measured no decay).
+   */
+  foeMemory?: number;
+  /** how far (odour distance) the foe template pulls a perceiver's tolerance down at full strength, right on the template: FOE_SHRINK when absent (design) */
+  foeShrink?: number;
+  /** how far (odour distance) from the foe template the pull reaches: FOE_RADIUS when absent (design) */
+  foeRadius?: number;
 }
 
 export const DEFAULT_RECOGNITION: RecognitionParams = { tolerance: TOLERANCE, nestDrift: 0.03, interval: 0.1, odourAxes: 1 };
@@ -458,11 +486,23 @@ export class Recognition {
     this.#setOccupied(occupied, calmed ? everyone : null);
   }
 
-  /** From now on, count the bands that are strangers to the odour at odour[at..] (K numbers) at `tolerance`, as a perceiver with axis weights `w` (null: all 1) measures. */
-  look(odour: ArrayLike<number>, at: number, tolerance: number, w: ArrayLike<number> | null = null): void {
+  /**
+   * From now on, count the bands that are strangers to the odour at odour[at..] (K numbers) at `tolerance`, as a perceiver with axis weights `w` (null: all 1) measures.
+   * With a foe template (S4: K numbers at foeVec[foeAt..], strength foeStr above 0) a band within the foe radius of it has the tolerance lowered by foeReduction.
+   */
+  look(
+    odour: ArrayLike<number>,
+    at: number,
+    tolerance: number,
+    w: ArrayLike<number> | null = null,
+    foeVec: ArrayLike<number> | null = null,
+    foeAt = 0,
+    foeStr = 0,
+  ): void {
     const K = this.params.odourAxes;
     const last = this.#lookOdour;
-    if (tolerance === this.#lookTolerance && w === this.#lookWeights) {
+    const foe = foeVec !== null && foeStr > 0;
+    if (!foe && tolerance === this.#lookTolerance && w === this.#lookWeights) {
       let same = true;
       for (let k = 0; k < K; k++)
         if (odour[at + k] !== last[k]) {
@@ -470,6 +510,44 @@ export class Recognition {
           break;
         }
       if (same) return;
+    }
+    if (foe) {
+      const shrink = this.params.foeShrink ?? FOE_SHRINK;
+      const radius = this.params.foeRadius ?? FOE_RADIUS;
+      this.#maskN = strangersFoe(
+        this.#mask,
+        this.#occupied,
+        this.#occupiedGrids,
+        K,
+        odour,
+        at,
+        tolerance,
+        w,
+        foeVec,
+        foeAt,
+        foeStr,
+        shrink,
+        radius,
+      );
+      this.#sameMask = !this.#calmed;
+      if (this.#calmed)
+        this.#maskEveryoneN = strangersFoe(
+          this.#maskEveryone,
+          this.#occupiedEveryone,
+          this.#occupiedEveryoneGrids,
+          K,
+          odour,
+          at,
+          tolerance,
+          w,
+          foeVec,
+          foeAt,
+          foeStr,
+          shrink,
+          radius,
+        );
+      this.#lookTolerance = NaN; // a foe's mask is the ant's own: the next look builds its own
+      return;
     }
     this.#maskN = strangers(this.#mask, this.#occupied, this.#occupiedGrids, this.#centres, K, odour, at, tolerance, w);
     this.#sameMask = !this.#calmed;
@@ -488,6 +566,53 @@ export class Recognition {
     for (let k = 0; k < K; k++) last[k] = odour[at + k];
     this.#lookTolerance = tolerance;
     this.#lookWeights = w;
+  }
+
+  /**
+   * The band of ants that are plain strangers (further than `tolerance` of the odour at odour[at..], the foe NOT counted) with the most weight in the cell (cx, cy)
+   * and its six neighbours, its centre written to out[0..K): who an ant fighting round it was fighting, as the ant itself can tell (S4's cue). False when there is none.
+   * Ties go to the lowest band key. Reads the bands as last built; no mask.
+   */
+  dominantStranger(
+    cx: number,
+    cy: number,
+    map: Bounds,
+    odour: ArrayLike<number>,
+    at: number,
+    tolerance: number,
+    w: ArrayLike<number> | null,
+    out: Float64Array,
+  ): boolean {
+    const K = this.params.odourAxes;
+    const far = tolerance + STRANGER_EPS;
+    const keys = this.#occupied;
+    const o = discOffsets(1)[cy & 1] as Int16Array;
+    let best = 0;
+    let bestKey = -1;
+    for (let b = 0; b < keys.length; b++) {
+      const key = keys[b] as number;
+      const g = this.#occupiedGrids[b] as SumGrid;
+      if (!g.any(cx - 2, cy - 1, cx + 2, cy + 1)) continue;
+      if (keyDistance(key, K, odour, at, w) <= far) continue;
+      let s = 0;
+      for (let k = 0; k < o.length; k += 2) {
+        const x = cx + o[k];
+        const y = cy + o[k + 1];
+        if (inBounds(map, x, y)) s += g.get(x, y);
+      }
+      if (s > best) {
+        best = s;
+        bestKey = key;
+      }
+    }
+    if (bestKey < 0) return false;
+    let r = bestKey;
+    for (let k = 0; k < K; k++) {
+      const digit = r % BINS;
+      r = (r - digit) / BINS;
+      out[k] = binCentre(digit);
+    }
+    return true;
   }
 
   /** Strangers (weighted) in cell (x, y), to the odour last looked at. */
@@ -638,6 +763,10 @@ export class Recognition {
     const params = decode(r.params) as RecognitionParams;
     if (params.odourAxes !== this.params.odourAxes)
       throw new Error(`save: recognition of ${params.odourAxes} odour axes, this game has ${this.params.odourAxes}`);
+    if ((params.foeMemory ?? 0) !== (this.params.foeMemory ?? 0))
+      throw new Error(
+        `save: a save with foeMemory ${params.foeMemory ?? 0}, this game has ${this.params.foeMemory ?? 0} (the learned foe is on in one and not the other)`,
+      );
     this.params = params;
     this.#clock = r.clock as number;
     this.#moving = r.moving as boolean;
@@ -740,6 +869,35 @@ function strangers(
       if (Math.sqrt((w as ArrayLike<number>)[0] * d * d) > far) out[n++] = grids[b] as SumGrid;
     }
   } else for (let b = 0; b < keys.length; b++) if (odourDistance(K, centres, b * K, odour, at, w) > far) out[n++] = grids[b] as SumGrid;
+  return n;
+}
+
+/**
+ * strangers() for a perceiver with a foe template (S4): each band's tolerance is `tolerance` less foeReduction of the band centre's distance to the template.
+ * The foe only ever lowers it. Slower than strangers() (a second distance a band), used for the ants whose foe is live only.
+ */
+function strangersFoe(
+  out: SumGrid[],
+  keys: readonly number[],
+  grids: readonly SumGrid[],
+  K: number,
+  odour: ArrayLike<number>,
+  at: number,
+  tolerance: number,
+  w: ArrayLike<number> | null,
+  foeVec: ArrayLike<number>,
+  foeAt: number,
+  foeStr: number,
+  shrink: number,
+  radius: number,
+): number {
+  let n = 0;
+  for (let b = 0; b < keys.length; b++) {
+    const key = keys[b] as number;
+    const d = keyDistance(key, K, odour, at, w);
+    const tol = tolerance - foeReduction(keyDistance(key, K, foeVec, foeAt, w), foeStr, shrink, radius);
+    if (d > tol + STRANGER_EPS) out[n++] = grids[b] as SumGrid;
+  }
   return n;
 }
 
