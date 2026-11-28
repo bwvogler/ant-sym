@@ -230,6 +230,8 @@ if (process.argv.includes("--cluster")) {
   const NC = Number(arg("cluster", 8));
   const SECONDS = Number(arg("cluster-seconds", 3600));
   const per = 20;
+  const RATE = Number(arg("rate", 1e-12)); // fight deaths per second (the game's is 1.5): with a real rate the ants fall and the foe's extra weight shows as ants lost
+  let lostT = 0;
   const SPREAD = Number(arg("spread", 1)); // the width of the box the odours are drawn from, centred (1: the whole cube)
   let plainT = 0;
   let madeT = 0;
@@ -267,7 +269,7 @@ if (process.argv.includes("--cluster")) {
     for (let t = 0; t < SECONDS; t += 1) {
       cs.forEach((c, k) => occupancy(c, grids[k]));
       rec.build(cs);
-      resolveFights(cs, grids, 1, r2, { rate: 1e-12, alarm: 0 }, rec);
+      resolveFights(cs, grids, 1, r2, { rate: RATE, alarm: 0 }, rec);
       for (const c of cs) decayFoe(c, 1);
     }
     // a's ants against b's ants alone
@@ -276,7 +278,7 @@ if (process.argv.includes("--cluster")) {
       let h = 0;
       const c = cs[a];
       for (let i = 0; i < c.n; i++) {
-        rec.look(c.odour, i * K, rec.params.tolerance, c.odourW, c.foeVec, i * K, c.foeStr[i]);
+        rec.look(c.odour, i * K, rec.params.tolerance, c.odourW, c.foeVec, i * K, c.foeStr ? c.foeStr[i] : 0);
         cellOf(c.x[i], c.y[i]);
         if (rec.around(CELL[0], CELL[1], map) >= ENEMY) h++;
       }
@@ -308,16 +310,18 @@ if (process.argv.includes("--cluster")) {
       if (allPlain) warPlain.add(a);
       if (allFoe) warFoe.add(a);
     }
-    const armed = cs.reduce((s, c) => s + c.foeStr.reduce((x, v) => x + (v > 0 ? 1 : 0), 0), 0) / (NC * per);
+    const armed = cs.reduce((s, c) => s + (c.foeStr ?? []).reduce((x, v) => x + (v > 0 ? 1 : 0), 0), 0) / (NC * per);
+    const lost = cs.reduce((x, c) => x + c.alive.reduce((y, v) => y + (v ? 0 : 1), 0), 0);
+    lostT += lost;
     plainT += plain;
     madeT += made;
     kinT += kin;
     warPlainT += warPlain.size;
     warFoeT += warFoe.size;
     nT += NC;
-    console.log(`${seed} | ${plain} | ${kin} | ${made} | ${warPlain.size} / ${warFoe.size} | ${armed.toFixed(2)}`);
+    console.log(`${seed} | ${plain} | ${kin} | ${made} | ${warPlain.size} / ${warFoe.size} | ${armed.toFixed(2)} | ${lost}`);
   }
   console.log(
-    `total over 20 seeds: strangers ${plainT}, kin pairs ${kinT}, made enemies by the foe ${madeT}, colonies at war with all others ${warPlainT} plain / ${warFoeT} with the foe, of ${nT}`,
+    `total over 20 seeds: strangers ${plainT}, kin pairs ${kinT}, made enemies by the foe ${madeT}, colonies at war with all others ${warPlainT} plain / ${warFoeT} with the foe, of ${nT}; ants lost ${lostT} of ${nT * per}`,
   );
 }
