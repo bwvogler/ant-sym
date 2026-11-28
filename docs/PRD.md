@@ -8489,4 +8489,10 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 - The page's tick is about 1.7× the local rule's, and `page-bench --jev` reproduces it offline (12.31 against 7.38 ms). The difference is in **decide and steer** (+1.3 and +2.8 ms): the page's ants ask the Jev lanes' cached answers (`ui/colonyJev.ts`) where the benches used the local rule. The policy path is about 40 % of the page's tick. So M3 starts with the policy path (#440 measured its weighted-draw and key reuse as 19.0 → 12.4 ms median at 1,200 ants).
 - What follows a tick (the fog's sight) is under 0.2 ms a step; the drawing is a quarter to a third of a frame's work. The frame loop runs its cap of 6 steps every frame, so the frame gap passes the 50 ms `MAX_FRAME` and the sim time over it is lost (M1).
 
+**M3, first cuts (ja-xsqv.4, 2026-11-28).** All bit-exact: `page-bench --jev --hash` 300 s seed 1 endless `1ca1dc37`, 180 s seed 3 bounded `c668713`, local rule 120 s seed 2 `53663098`, each as on M0; goldens 4/4.
+- **M3a, the policy path:** a weighted answer is parsed once per text and temperature (`weighted.ts`, a bounded memo of a pure function); the steer and response lanes make their situation key once a call (`ui/colonyJev.ts`); each ant's part of its draw hash is hashed once per generation (`Colony.antDraw`, `fnvOn` / `unitFrom`).
+- **M3b:** `ChunkLayer.get` keeps the chunk it read last (from #440).
+- `page-bench --jev` tick median, seed 1: 10.9 → about 9.1 ms. Emulated Pixel 6 Pro (`phone-pace`): pace 2.42–2.47× → 2.73–2.86× unthrottled, 0.55× → 0.68× at 4× throttle (tick 51 → 40 ms).
+- Next by the profile: the reach searches (`grid.ts`, about 9 % of the tick), the scent step (`#stepChannel`, 6 %), the policy caches' string keys (`policyCache.get`, 4.8 %).
+
 **Beads.** `ja-xsqv` and children `.1`–`.5`; related `ja-zqya`, `ja-qpv.5.6`, `ja-qpv.5.7`, `ja-qpv.4.9`, `ja-lp4.18`, `ja-vu6n`.
