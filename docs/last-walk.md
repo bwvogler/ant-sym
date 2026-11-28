@@ -40,7 +40,10 @@ The question: when a manipulated host is near death, what decides where it dies,
 
 - The cue an ant senses at the grip (Hughes 2011 says it does not know; Will 2020 finds the phase differs between lab and field).
 - Measured temperature and humidity at death sites against random sites (Andersen 2009 is paywalled).
-- *Metarhizium* conidia per ant cadaver by place (nest, midden, buried, open ground), or any sporulation study on ant cadavers under controlled humidity. **A correction to the code:** `fungus.ts` cites "Khun et al. 2021 … about 1.3 × 10⁸ conidia a cadaver"; Khun et al. 2021 (Sci Rep) is a weevil paper (*Kuschelorhynchus*), not ants. Filed under `ja-a2no.3`'s gaps.
+- *Metarhizium* conidia per ant cadaver by place (nest, midden, buried, open ground), or any sporulation study on ant cadavers under controlled humidity (a second pass, 2026-11-28, found none). **A correction to the code, made:** `fungus.ts` cited "Khun et al. 2021 … about 1.3 × 10⁸ conidia a cadaver" without a host. The paper (Sci Rep, [PMC7838307](https://pmc.ncbi.nlm.nih.gov/articles/PMC7838307/), **RFT**) counts 1.27 × 10⁸ (*M. anisopliae*) and 1.35 × 10⁸ (*B. bassiana*) conidia per conidiated **weevil** (*Kuschelorhynchus macadamiae*) cadaver, lab-incubated, with no effect of place or humidity: right as a weevil figure, not an ant one. The comment now says so.
+- Andersen et al. 2009 beyond its abstract (the open copy was refused by the proxy). Secondary and **unverified**: relocated cadavers on the forest floor disappeared within days and ones in the top bushes developed abnormally, and 25 cm had the least variation in humidity and temperature (Andriolli 2019, doi:10.1016/j.funeco.2019.100871, not read).
+- Chung et al. 2017's result: its abstract is not reachable. Secondary and **unverified**: the host in it is *Dolichoderus thoracicus* with *O. pseudolloydii* in Taiwan, not *Camponotus*, so it is not cited here.
+- The 92 % figure for *Temnothorax* (Heinze & Walter 2010) is in no citing paper checked (six in PMC); it stays unverified in `fungus-policy.md`. The commentary in Curr Biol 20:R104–5 (doi:10.1016/j.cub.2009.12.037) is the next place to look.
 - A minutes-to-discard figure for a sporulating adult ant corpse; whether a *Metarhizium*-killed ant lying far from the nest is ever collected; the distance a sick ant walks before dying, beyond "from day 3 outside" and "within 3 m" (*Ophiocordyceps*).
 - Any ant-scale meaning of summit height on a flat map; whether slope is a sense an ant uses on the surface.
 
@@ -81,7 +84,7 @@ The question: when a manipulated host is near death, what decides where it dies,
 
 - **D1: the form of the choice. Decided (owner, 2026-11-28): both, the kind built first.** The kind of site is the local rule (by a sensed cue, no coordinate); the player's point is a later override on the same walk (`ja-xolq.1.6` waits on `.5`).
 
-**Recommended, needs the owner** (what the sources say for and against each is in the line):
+**Approved as recommended (owner, 2026-11-28: "Decisions are reasonable"). What the sources say for and against each is in the line:**
 
 - **D2: the gate. Recommend a new upgrade, *Last walk*, in the ant-facing pool (a host pays for it), two levels: the kind, then the point. Level 1 needs Infectivity·strong and Stalks·a stalk; level 2 needs level 1 and Mycelium·a web. No menu chip.**
   - *For:* the lethal levers come late in the tree (the odour weapon needs Infectivity·strong, the crown is last: `mutation-tree.md`). The real manipulation pays through the stalk (Hughes 2011: hyphae 2–3 days after death, then a stalk), so a taken host is worth little before a stalk exists, and the gate follows the payoff. The point is the first time the player moves an organism, so it should come after the kind has been used.

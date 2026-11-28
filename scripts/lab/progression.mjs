@@ -28,6 +28,10 @@
 // --lichen only reads (the game is the same bit for bit; ja-vlla.11.2, docs/lichen.md, PRD §90): every 5 s it counts the plane's rock cells
 // beside a hypha cell (the cells an alga film or a wild lichen would sit on, so the chance a hypha meets one), the first time
 // a hypha touched rock, and mutations earned a minute in the last three minutes (the light-income runaway gate, L2).
+// --deaths only reads (the game is the same bit for bit; ja-xolq.1.3, docs/last-walk.md, PRD §94): the death-site census. Every death of an
+// ant with load >= INFECTED, in the two colonies the game starts with (a colony founded later is not counted): the layer, the cause (a fight,
+// or age, hunger and heat), whether the fungus is rooted there at once (a plane death of the evolving strain, game.ts onDie) or the body was
+// buried at the midden (onBury), and, with --hyphae, the distance in cells to the nearest hypha on that layer at the moment of death.
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -67,6 +71,7 @@ if (isMainThread) {
     trace: flag("trace"),
     traffic: flag("traffic"),
     lichen: flag("lichen"),
+    deaths: flag("deaths"),
     ledger: flag("ledger"),
     sporeCost: opt("spore-cost", null),
     earnedShare: opt("earned-share", null),
@@ -115,6 +120,7 @@ if (isMainThread) {
       console.log(
         `  lichen probe: rock cells touched ${r.lichen.touched} (of ${r.lichen.edge} rock cells beside open ground), first touch ${fmt(r.lichen.first)}, mutations a minute in the last 3 min ${r.lichen.lateRate.toFixed(1)}`,
       );
+    if (r.deaths) console.log(deathsLine(r.deaths));
     console.log(`  per minute (share%/resist): ${r.minutes.join("  ")}`);
   }
   const worst = (k) => (results.some((r) => r[k] < 0) ? "never (some seed)" : `${Math.max(...results.map((r) => r[k]))} s`);
@@ -272,6 +278,7 @@ if (isMainThread) {
   };
   const probe = wantTraffic ? await trafficProbe(g) : null;
   const lichen = workerData.lichen ? await lichenProbe(g, seconds) : null;
+  const deaths = workerData.deaths ? await deathsProbe(g) : null;
   // --ledger (ja-a2no.2): reads only. The mass made by source and spent by sink, and what the mycelium holds, at these times.
   const marks = [120, 300, 600, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
   r.ledger = [];
@@ -327,6 +334,7 @@ if (isMainThread) {
   r.lichenFirst = g.fungus.lichenFirst === null ? -1 : Math.round(g.fungus.lichenFirst);
   if (probe) r.traffic = probe.result();
   if (lichen) r.lichen = lichen.result();
+  if (deaths) r.deaths = deaths.result();
   parentPort.postMessage(r);
 }
 
@@ -526,6 +534,93 @@ async function lichenProbe(g, seconds) {
     result() {
       const late = lateFrom ? ((g.fungus.evolution?.earned ?? 0) - lateFrom[1]) / ((g.time - lateFrom[0]) / 60 || 1) : 0;
       return { touched: touched.size, edge, first, lateRate: late };
+    },
+  };
+}
+
+/** The deaths probe's line for one seed (deathsProbe's result). */
+function deathsLine(d) {
+  const pc = (x) => `${Math.round(100 * x)}%`;
+  const dist = d.plane.near
+    ? `distance to the nearest hypha on the plane: median ${d.plane.median} cells, within 2 (the web's sight) ${pc(d.plane.within2)}, over 6 ${pc(d.plane.over6)}, farthest ${d.plane.max}`
+    : "no hyphae on the plane to measure from (run with --hyphae)";
+  return `  deaths probe: ${d.n} host deaths (fight ${d.lost}, other ${d.n - d.lost}): plane ${d.plane.n}, curtain ${d.curtain}; rooted at once ${d.rooted}, buried at the midden ${d.buried}; ${dist}`;
+}
+
+/**
+ * The deaths probe (`--deaths`, ja-xolq.1.3): reads only. It wraps each starting colony's `kill`, `onDie` and `onBury` to call the
+ * original first and then record, so the game's own order and random stream are untouched. A host is an ant with load >= INFECTED at
+ * the moment its slot is cleared (its load and strain are still readable there). The nearest hypha is searched on the layer the ant
+ * died on, at that moment; the hyphae the game has not grown yet (no --hyphae) give no distance.
+ */
+async function deathsProbe(g) {
+  const { INFECTED } = await import("../../web/src/colony/fungus.ts");
+  const { hexDistance, keyCell } = await import("../../web/src/colony/hex.ts");
+  const { PLANE } = await import("../../web/src/colony/vocab.ts");
+  const near = (layer, x, y) => {
+    const h = g.fungus.hyphaeOn(layer);
+    if (!h || h.parent.size === 0) return null;
+    let best = Infinity;
+    for (const k of h.parent.keys()) {
+      const [hx, hy] = keyCell(k);
+      const d = hexDistance(x, y, hx, hy);
+      if (d < best) best = d;
+    }
+    return best;
+  };
+  const out = {
+    n: 0,
+    lost: 0,
+    curtain: 0,
+    rooted: 0,
+    buried: 0,
+    planeDist: [],
+    planeNoHyphae: 0,
+  };
+  for (const c of g.colonies) {
+    let lost = true;
+    const kill = c.kill.bind(c);
+    c.kill = (i, l = true) => {
+      lost = l;
+      return kill(i, l);
+    };
+    const onDie = c.onDie;
+    c.onDie = (i, layer, x, y) => {
+      if (onDie) onDie(i, layer, x, y);
+      if (c.load[i] < INFECTED) return;
+      out.n++;
+      if (lost) out.lost++;
+      if (layer !== PLANE) return void out.curtain++;
+      if (c.strain[i] === g.fungus.evolution?.strain) out.rooted++;
+      const d = near(layer, x, y);
+      if (d === null) out.planeNoHyphae++;
+      else out.planeDist.push(d);
+    };
+    const onBury = c.onBury;
+    c.onBury = (k, layer) => {
+      if (onBury) onBury(k, layer);
+      if (k.load >= INFECTED) out.buried++;
+    };
+  }
+  return {
+    result() {
+      const ds = [...out.planeDist].sort((a, b) => a - b);
+      const share = (f) => (ds.length ? ds.filter(f).length / ds.length : 0);
+      return {
+        n: out.n,
+        lost: out.lost,
+        curtain: out.curtain,
+        rooted: out.rooted,
+        buried: out.buried,
+        plane: {
+          n: ds.length + out.planeNoHyphae,
+          near: ds.length > 0,
+          median: ds.length ? ds[Math.floor(ds.length / 2)] : 0,
+          within2: share((d) => d <= 2),
+          over6: share((d) => d > 6),
+          max: ds.length ? ds[ds.length - 1] : 0,
+        },
+      };
     },
   };
 }
