@@ -8487,15 +8487,33 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 
 `scripts/lab/progression.mjs --deaths` (with `--hyphae --evolve`; the default aim `unite`, the default buy order, the two colonies the game starts with). It reads only: a run with it is identical, line for line, to one without it (seeds 1–4, 600 s, checked). For every death of an ant with load ≥ `INFECTED` it records the layer, whether it was a fight or something else (age, hunger, heat), whether the fungus was rooted there at once or the body buried at the midden, and the distance in cells to the nearest hypha on that layer, taken *before* the game roots the fungus there. (A first version took it after and read 0 every time; fixed.)
 
-**Seeds 1–4, 300 s:**
+**Seeds 1–20, 300 s** (every host death was a fight on the plane and was rooted at once: 347 of 347; none died of age, hunger or heat, none underground, none buried at the midden):
 
-| seed | host deaths | fight / other | plane / curtain | rooted at once | buried | median distance (cells) | within 2 cells | over 6 cells | farthest |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | 5 | 5 / 0 | 5 / 0 | 5 | 0 | 31 | 0 % | 100 % | 73 |
-| 2 | 28 | 28 / 0 | 28 / 0 | 28 | 0 | 20 | 11 % | 82 % | 90 |
-| 3 | 12 | 12 / 0 | 12 / 0 | 12 | 0 | 2 | 58 % | 25 % | 75 |
-| 4 | 38 | 38 / 0 | 38 / 0 | 38 | 0 | 6 | 18 % | 47 % | 58 |
+| seed | host deaths | median distance (cells) | within 2 cells (the web's sight) | over 6 cells | farthest |
+|---|---|---|---|---|---|
+| 1 | 5 | 31 | 0 % | 100 % | 73 |
+| 2 | 28 | 20 | 11 % | 82 % | 90 |
+| 3 | 12 | 2 | 58 % | 25 % | 75 |
+| 4 | 38 | 6 | 18 % | 47 % | 58 |
+| 5 | 64 | 10 | 8 % | 67 % | 96 |
+| 6 | 3 | 37 | 0 % | 100 % | 48 |
+| 7 | 3 | 27 | 0 % | 100 % | 83 |
+| 8 | 9 | 33 | 0 % | 100 % | 96 |
+| 9 | 0 | | | | |
+| 10 | 1 | 88 | 0 % | 100 % | 88 |
+| 11 | 17 | 20 | 6 % | 88 % | 93 |
+| 12 | 0 | | | | |
+| 13 | 14 | 17 | 0 % | 79 % | 46 |
+| 14 | 18 | 26 | 0 % | 100 % | 65 |
+| 15 | 57 | 12 | 11 % | 70 % | 75 |
+| 16 | 4 | 49 | 0 % | 100 % | 88 |
+| 17 | 10 | 19 | 0 % | 60 % | 108 |
+| 18 | 16 | 19 | 0 % | 69 % | 150 |
+| 19 | 16 | 28 | 0 % | 100 % | 97 |
+| 20 | 32 | 9 | 13 % | 63 % | 66 |
+
+Across seeds: host deaths 0 to 64 (median 13; 347 in all); the median distance to the nearest hypha 2 to 88 cells (median of the seeds 20); the share inside the web's 2-cell sight 0 to 58 % (median 0 %); the share over 6 cells 25 to 100 % (median 85 %). Seeds 9 and 12 had no host death in 300 s. The 300 s game reaches a quarter of the colony at 139 to 268 s across these seeds, so some seeds end the window with the fungus only just spread.
 
 (At 600 s, seeds 1–4 had 39, 102, 29 and 107 host deaths, with the same split: all fights, all on the plane, none buried; the distances of that first run are void.)
 
-**What it means for Last walk.** Hosts already die often, outside, far from the web, and each death roots the fungus where it falls. So the verb's novelty is *where and when*, not that a start exists beyond the web; the lost ant is a weak brake; and assay D must compare a chosen site with these random ones. Not measured here: seeds 5–20 (below), a later colony's deaths, other aims or buy orders, and deaths with the lethal levers on.
+**What it means for Last walk.** Hosts already die often, outside, far from the web, and each death roots the fungus where it falls. So the verb's novelty is *where and when*, not that a start exists beyond the web; the lost ant is a weak brake; and assay D must compare a chosen site with these random ones. Not measured here: a later colony's deaths, other aims or buy orders, longer games (a 600 s run on seeds 1–4 had the same split), and deaths with the lethal levers on. Two seeds had no host death at all, so "already free and numerous" holds for most seeds, not all.
