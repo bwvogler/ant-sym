@@ -8457,3 +8457,30 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 **Review of #438 (2026-11-25), recorded.** The hungry fungus no longer spreads late: at 900 s its hyphae are 345 to 954 cells (not hungry 150 to 11,421), the most flowers in a game 7 (42), and seed 9 ends with one patch and no flower; P1, a time to a quarter, does not see this, because the 110 reserve is front-loaded and the body then lives on corpses. **Owner's decision D1:** accept it for 4a and put a late-spread bar in slice 4b's acceptance (`ja-a2no.10`: hyphal cells at 900 s and mutations a minute in the last three minutes within a stated share of the not-hungry game), or raise or spread the reserve now. The flag is off by default. Two things to fix before it is on by default: the panel's mutation rate (`Evolution.pace`) counts ground growth at MUTATION, not EARNED.share; and the knot spore store's cost (`BODY.sporeCost` at `fungus.ts`'s knot fruiting) is not under test.
 
 **Still open.** The owner's five questions (`ja-a2no.1`); the numbers marked design (yield, uptake rate, litter richness, start reserve); the papers not read (energy.md, Open questions).
+
+## 94. Last walk: a dying host is taken to a place, and the place decides what grows (design, ja-xolq.1, 2026-11-28)
+
+**Research basis:** [last-walk.md](last-walk.md):
+- *Ophiocordyceps* hosts die biting a leaf vein about 25 cm up, near solar noon, away from the nest; the fungus grows only outside it (0 of 28 cadavers in a nest grew; Hughes et al. 2011, Loreto et al. 2014, read in full). What the ant senses at the grip is not known.
+- *Metarhizium* and *Beauveria* hosts leave the nest by themselves; no paper shows either fungus choosing or raising the death site, and *Beauveria* kills "without obvious fungus-adaptive behaviors" (Vermeulen et al. 2025, read in full; Heinze & Walter 2010, Bos et al. 2012 abstracts only, **unverified**). So the verb is **design**, borrowed from other fungi.
+- Placing decides discovery: a corpse raised on grass was discovered 15 % of the time against 90 % on the ground (Csata et al. 2026, read in full; fresh uninfected corpses).
+
+**The problem (measured).** Not yet measured. Read from the code: the fungus never kills a worker by itself (§5512); a host that dies outside on the plane is rooted at once where it lies and one that dies inside is buried at the midden (`Game` `onDie`, `onBury`); the player cannot reach either. The death-site census (assay A) measures where hosts die today.
+
+**Decisions** (all proposed, needs the owner; see last-walk.md D1–D6):
+- D1 the form: a kind of site by sensed cue, a point the player picks, or both (recommended: both, the kind first).
+- D2 the gate: a strain-gated lethal lever in the mutation tree, off until kept.
+- D3 the cost: the host, and whether mass; the least load.
+- D4 plane only; D5 the Codex says the trick is borrowed; D6 whether outside corpses can be found (not in the first build).
+
+**The mechanic.** The player takes one host outside on the plane; it loosens (stops its task), walks for at most `WALK` seconds (reach = pace × time) to the site, holds, dies, and `onDie` roots the fungus there. The site is a kind by sensed cue (by a trail, at the nest margin, against rock, away; no new sense) or a point within the reach (the one global read, a vision gap row). Off = no host is taken = main bit for bit.
+
+**Play.** An outpost placed beyond the web, at litter, rock or a trail, at the price of an ant. Brakes: the lever, the load, the reach, one host at a time. Risks: a free outpost that skips the web's growth (§50.15), an invisible walk, a hollowed colony.
+
+**Assays and targets.** (A) a death-site census, no behaviour change; (B) a taken host never passes its reach, one that cannot arrive dies where it stands; (C) the new start roots six tips and the stalk follows; (D) P1 (§63.4) by the worst seed on seeds 1–20, confirmed on a second set. The literature gives shapes (a short walk, a hold, a stalk 2–3 days on), not numbers to fit.
+
+**Cost (estimated).** None in Jev: a verb on a chosen host, no situation field, no lane.
+
+**Beads.** `ja-xolq.1` (this, the epic) under `ja-xolq` (better play). Children in build order: the owner's decisions, research gaps, the census assay, the taken-host body state behind a setting, the kind-of-site rule, the player's point, the Codex entry and fog, then the play measure.
+
+**Still open.** The owner's calls D1–D6; the research gaps (Andersen 2009 in full, *Metarhizium* sporulation on ant cadavers by place, a correction to the Khun 2021 citation in `fungus.ts`); every number in the walk (LOOSEN, WALK, HOLD, LAST_WALK_LOAD) is design.
