@@ -258,6 +258,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   );
   useEffect(() => {
     if (!controls.started || !buildNext.current) return;
+    // Defensive: `started` turns true once per page today, so a later start cannot find the ref set; reset first so it never reopens the tray.
     buildNext.current = false;
     toggleBuilding();
     // eslint-disable-next-line react-hooks/exhaustive-deps
