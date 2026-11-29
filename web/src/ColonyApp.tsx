@@ -91,7 +91,7 @@ import { type GuideNotices, MutationNotice } from "./ui/codex.ts";
 import { chapterToast, FurthestChapter, goalWords, readGoal, type SeenStep } from "./ui/goal.ts";
 import Toasts from "./ui/Toasts.tsx";
 import Notices from "./ui/Notices.tsx";
-import { pushToast, setNoticeLevel, toastPlace, useNoticeLevel } from "./ui/toasts.ts";
+import { type NoticeLevel, pushToast, setNoticeLevel, toastPlace, useNoticeLevel } from "./ui/toasts.ts";
 import { useBuilder } from "./ui/useBuilder.ts";
 import QueenPen from "./ui/QueenPen.tsx";
 import { useFlight } from "./ui/useFlight.ts";
@@ -267,12 +267,21 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     },
     [onStart],
   );
+  const quietedFrom = useRef<NoticeLevel | null>(null);
+  useEffect(() => {
+    if (building || quietedFrom.current === null) return;
+    // Only if the player has not chosen another level meanwhile.
+    if (noticeLevel === "bell") setNoticeLevel(quietedFrom.current);
+    quietedFrom.current = null;
+  }, [building, noticeLevel]);
   useEffect(() => {
     if (!controls.started || !buildNext.current) return;
     // Defensive: `started` turns true once per page today, so a later start cannot find the ref set; reset first so it never reopens the tray.
     buildNext.current = false;
     // A game started from the builder is a child's: normal speed, and the notices only in the bell (owner, 2026-11-29).
     update({ speed: 1 });
+    // Bell only lasts while building: leaving the builder gives back the level the player had (owner, review of #468 D1).
+    quietedFrom.current = noticeLevel;
     setNoticeLevel("bell");
     toggleBuilding();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -468,6 +477,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-stretch gap-2">
           {(!building || oneWorld) && (
             <div className={`pointer-events-auto flex items-center gap-1 px-1.5 py-1 ${FLOAT}`} aria-label="game bar">
+              {/* Space and a queen's flight can pause the game; with no bar while building, a paused game shows its Play (review of #468, S1). */}
+              {building && !controls.playing && <IconButton icon="play" label="Play" onClick={() => update({ playing: true })} />}
               {!building && (
                 <>
                   <span className="hidden items-center gap-1.5 pr-2 pl-1.5 text-[15px] font-semibold tracking-tight md:flex">

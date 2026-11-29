@@ -3270,10 +3270,19 @@ try {
       (await mp.evaluate(() => localStorage.getItem("jevants.notices"))) === "bell",
       "a game started from Build a world keeps notices in the bell only",
     );
+    // A paused game shows its Play while building (nothing else would say it is paused).
+    const play = mp.getByRole("button", { name: "Play", exact: true });
+    const before = await play.count();
+    await mp.keyboard.press("Space");
+    await until(async () => (await play.count()) === 1, "Space pauses and the builder shows a Play button", 3000, 50);
+    await mp.keyboard.press("Space");
+    await until(async () => (await play.count()) === 0, "Space again resumes and the Play button goes", 3000, 50);
+    check(before === 0, "a running game shows no Play button while building");
     // Done, and a new world in the same session does not open the tray again.
     await mp.getByRole("button", { name: "Done building" }).click();
     await until(async () => !(await trayUp()), "Done building closes the tray", 3000, 50);
     check((await mp.getByLabel("game bar").count()) === 1, "closing the builder brings the game bar back");
+    check((await mp.evaluate(() => localStorage.getItem("jevants.notices"))) !== "bell", "and gives back the notices level the player had");
     check(
       (await mp.getByRole("button", { name: "1×", exact: true }).getAttribute("aria-pressed")) === "true",
       "and the game runs at 1× (a Build a world start)",
