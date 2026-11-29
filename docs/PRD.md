@@ -8811,3 +8811,28 @@ D1 decided both forms with the kind first; this is the kind. A taken host goes t
 3. **What this does not show.** A game longer than 600 s (the colonies wake from about 160 s, so 600 s is 7 minutes of them at most); what the fungus does with the woken colonies' ants once it reaches them (none was infected here, nothing was done to infect them); and whether a player finds waking colonies fun or only harder. `ja-xolq.1.12` stays open for the longer game.
 
 **Decisions for the owner, revised.** (a) The verb earns its place as an expansion tool (80 colonies against 7 over twelve seeds with the oracle; 32 with host choice alone). (b) **Do not build a steering lever;** show where sleeping colonies are (fog or the card) so the player's choice of ant does the work; an `adding-mechanics` note first, since it is a new sense. (c) Closed: keep 8 s. (d) No cost seen at 600 s; measure a longer game before shipping the expansion framing.
+
+### 95.7 Finding sleeping colonies: what the fog already knows, not a new sense (design, ja-xolq.1.14, 2026-11-29)
+
+**Research basis:** [finding-colonies.md](finding-colonies.md) (two literature passes; almost every number from an abstract, so **unverified**):
+- No entomopathogen was measured sensing an insect host, an ant nest or nest soil at a distance; *Metarhizium* is sit-and-wait, with directed growth found only toward plant roots, and the detection that is measured runs host to fungus (St Leger & Wang 2020; Fang & St Leger 2010; Mburu et al. 2009, 2011).
+- Ants find a foreign nest by meeting its ants or marks (territory marks in *Oecophylla*, an entrance mark in *Pheidole*), neighbours are told from strangers on contact, and foraging range is the order of the spacing, so a forager rarely nears another entrance (Hölldobler & Wilson 1977; Cammaerts 1998; Gordon 1989; Gordon & Kulig 1996; Cerdá et al. 2002).
+- The searchers that do find nests walk and look: slave-maker scouts go out on slow, tortuous paths, and the cue they use is unidentified (le Moli et al. 1994; Pamminger et al. 2011).
+
+**The problem (measured).** §95.6 (runs 105–109): picking the host nearest a sleeping colony and sending it straight on woke 32 colonies over seeds 1–6, the verb as built 10, no verb 2; steering the host with the most fungus added about 4. The player has the lever (which ant to follow) and lacks the knowledge (the fog hides a sleeping nest until a host or the body senses it).
+
+**Decisions.**
+- No fungus sense of a nest, and no map of sleeping colonies (the fog is not a map; owner, fog-of-war §5.1). (Follows the research and the owner's earlier decisions; no new ask.)
+- Ghost foragers that put a sleeping colony's meetings back, or waking a colony by a host foraging past, are rejected: a global read of nest coordinates, and the owner decided against it (`ja-u5s8`).
+- A stranger-ground cue round a sleeping nest is a design licence with no measured radius: **the owner's call (`ja-xolq.1.14.6`)**, not proposed before Assay A.
+
+**The mechanic.** No new sense. First measure how many sleeping colonies the fog already knows and how a player-realistic pick (the host nearest a **known** colony) compares with the oracle; then, if it pays, mark a known sleeping colony on the minimap and say on the followed ant's card how far it is from the nearest known sleeping nest. "Off" is main bit for bit: nothing drawn, no line added.
+
+**Play.** The player learns of a colony by scouting, as of every other part of the map, and then has a reason to pick one host over another for the last walk. See the note's Play section for what could make it worse (more enemies; the longer game is still to measure, `ja-xolq.1.12`).
+
+**Assays and targets.** Assay A (`ja-xolq.1.14.1`): sleeping wild colonies known by 150 / 300 / 600 s, no verb and the verb as built, seeds 1–6 then 7–12 (reads only). Assay B (`ja-xolq.1.14.2`): the pick by known colonies, straight on, against runs 105–109 (wake counts 2, 10, 14, 32, 38), with quarter, queen and the fights lines. Both land first with golden masters bit-exact.
+
+**Cost (estimated).** None: no Jev lane, no situation field, no new question; display only, from the known colonies the fog already keeps. A cached game still spends nothing.
+
+**Beads.** `ja-xolq.1.14` (this); `.1` Assay A; `.2` Assay B (after `.1`); `.3` research gaps (four papers read in full); `.4` minimap mark and `.5` card line (after `.2`); `.6` owner decision on the stranger-ground cue (after `.1`).
+
