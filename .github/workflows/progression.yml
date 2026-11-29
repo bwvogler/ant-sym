@@ -148,7 +148,7 @@ jobs:
           [[ "$AIM" =~ ^(unite|spread|peace)$ ]] || bad "aim: unite, spread or peace"
           [[ "$BIAS" =~ ^(default|off|count|levels)$ ]] || bad "bias: default, off, count or levels"
           [[ -z "$ORDER" || "$ORDER" =~ ^[a-z]+(,[a-z]+)*$ ]] || bad "order: upgrade ids, comma-separated"
-          [[ "$LASTWALK" =~ ^(|none|trail|mound|rock|away|ahead|toward)$ ]] || bad "lastwalk: empty, none, trail, mound, rock, away, ahead or toward"
+          [[ "$LASTWALK" =~ ^(|none|trail|mound|rock|away|ahead|toward|near|steer)$ ]] || bad "lastwalk: empty, none, trail, mound, rock, away, ahead, toward, near or steer"
           [[ -z "$WALK" || "$WALK" =~ ^[0-9]{1,3}$ ]] || bad "walk: empty or whole seconds up to 999"
           [[ -z "$SPORECOST" || "$SPORECOST" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "sporecost: empty or a number"
           [[ -z "$FREEBUDGET" || "$FREEBUDGET" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "freebudget: empty or a number"
@@ -274,6 +274,12 @@ jobs:
         run: |
           if grep -q '^  wild colonies' out/seed-*.txt; then
             { echo; echo 'Wild colonies, per seed:'; echo '```'; grep -H '^  wild colonies' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      # --endless: what the woken colonies cost (ja-xolq.1.12): colonies, ants, ants with the fungus and fight losses at 300 s, 450 s and the end.
+      - name: fights
+        run: |
+          if grep -q '^  fights @' out/seed-*.txt; then
+            { echo; echo 'Fights, per seed:'; echo '```'; grep -H '^  fights @' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       # The lichen each seed's fungus made (L1, ja-vlla.11.3): the seed's own line carries it once it holds any.
       - name: lichen made

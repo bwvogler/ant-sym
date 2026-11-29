@@ -40,7 +40,7 @@
 // --endless plays the page's default world instead of the bounded one (ja-xolq.1.10, PRD §95.6): the endless plane (generateEndlessWorld) with the awake rule
 // on (Game.enableSleep, the cap by colony size as the page sets it), so a wild colony can be woken by the fungus's body within W of its hole or by an awake host in its
 // nest ground. The seed's line then ends with `  wild colonies: N woken (first at S s)`. --walk N sets the Last walk's walk phase to N seconds (LAST_WALK.walk, design 8:
-// at 7 cells a second the reach is 56, which the oracle's aim turned out not to need: run 104, PRD §95.6). --lastwalk toward is a lab oracle, not a game rule: it takes the host nearest a wild site (not the one with the
+// at 7 cells a second the reach is 56, which the oracle's aim turned out not to need: run 104, PRD §95.6). --lastwalk near and steer split that oracle (ja-xolq.1.13): near only picks the host nearest a wild site and sends it straight on; steer picks the host with the most fungus and steers it; toward does both. Under --endless the seed's lines also give `  fights @T s: colonies (awake), ants, ants with the fungus, losses` at 300 s, 450 s and the end (ja-xolq.1.12; reads only). --lastwalk toward is a lab oracle, not a game rule: it takes the host nearest a wild site (not the one with the
 // most fungus) and steers it at that site every tick of its walk, to ask how far a directed host could carry the fungus before deciding whether the player's point is worth building.
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
 import { readFileSync } from "node:fs";
@@ -137,6 +137,11 @@ if (isMainThread) {
       console.log(
         `  wild colonies: ${r.wild.woken} woken${r.wild.first >= 0 ? ` (first at ${r.wild.first} s)` : ""}, from ${r.wild.start} to start with`,
       );
+    if (r.fights)
+      for (const f of r.fights)
+        console.log(
+          `  fights @${f.t}s: ${f.colonies} colonies (${f.awake} awake), ${f.living} ants, ${f.infected} with the fungus, ${f.losses} lost in fights`,
+        );
     if (r.walk)
       console.log(
         `  last walk (${r.walk.site}): ${r.walkKept ? `kept at ${r.walkKept.split(" ")[0]}` : "not kept"}, ${r.walk.takes} hosts taken${r.walk.first >= 0 ? ` (first at ${r.walk.first} s)` : ""}; losses in fights: colony 0 ${r.walk.losses[0] ?? 0}, colony 1 ${r.walk.losses[1] ?? 0}`,
@@ -307,8 +312,11 @@ if (isMainThread) {
   // --lastwalk: the player's use of the verb (below), and the ids it took, which the deaths probe tells from the fights' hosts.
   const walkSite = workerData.lastwalk && workerData.lastwalk !== "none" ? workerData.lastwalk : null;
   // `toward` is the lab oracle (header): the game's own site is `ahead`, and the harness aims the host at the nearest wild site every tick of its walk.
-  const toward = walkSite === "toward";
-  const takeSite = toward ? "ahead" : walkSite;
+  // `near` and `steer` split the oracle in two (ja-xolq.1.13): `near` only picks the host nearest a wild site and sends it straight on, `steer` picks the host with the most
+  // fungus (as the game's player would) and steers it; `toward` does both.
+  const pickNear = walkSite === "toward" || walkSite === "near";
+  const steerOn = walkSite === "toward" || walkSite === "steer";
+  const takeSite = pickNear || steerOn ? "ahead" : walkSite;
   const directed = [];
   const nearestSite = (x, y) => {
     let best = null;
@@ -327,6 +335,23 @@ if (isMainThread) {
   // --endless: the colonies the game started with, and the wild ones woken since (Game.wakeSite adds a colony), with when the first woke.
   const wild = { start: g.colonies.length, woken: 0, first: -1 };
   let wildSeen = g.colonies.length;
+  // --endless: what the woken colonies cost (ja-xolq.1.12): at these times, the colonies, how many are awake, their ants, the ants carrying the fungus and the fights' losses. Reads only.
+  const fights = [];
+  const fightMarks = [300, 450, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
+  const fightLine = (t) => {
+    let living = 0;
+    let infected = 0;
+    let losses = 0;
+    let awake = 0;
+    for (let q = 0; q < g.colonies.length; q++) {
+      const f = g.fungus.census(g.colonies[q]);
+      living += f.living;
+      infected += f.infected;
+      losses += g.colonies[q].losses;
+      if (!g.isFrozen(q)) awake++;
+    }
+    return { t, colonies: g.colonies.length, awake, living, infected, losses };
+  };
   const deaths = workerData.deaths || workerData.lastwalk ? await deathsProbe(g, walkIds) : null;
   // --ledger (ja-a2no.2): reads only. The mass made by source and spent by sink, and what the mycelium holds, at these times.
   const marks = [120, 300, 600, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
@@ -351,6 +376,7 @@ if (isMainThread) {
       if (wild.first < 0) wild.first = Math.round(g.time);
       wildSeen = g.colonies.length;
     }
+    if (workerData.endless && fightMarks.length && g.time >= fightMarks[0]) fights.push(fightLine(fightMarks.shift()));
     if (probe && k % 150 === 0) probe.sample(r.quarter >= 0);
     if (lichen && k % 150 === 0) lichen.sample();
     if (walkSite && k % 30 === 0 && g.lastWalkKept) {
@@ -363,9 +389,9 @@ if (isMainThread) {
         for (let i = 0; i < c.n; i++) {
           if (!c.alive[i] || c.layer[i] !== 0 || c.taken[i] || c.strain[i] !== strain || c.load[i] < LAST_WALK.load) continue;
           // the most fungus, or (the oracle) the host nearest a wild site
-          const near = toward ? nearestSite(c.x[i], c.y[i]) : null;
-          if (toward && !near) continue;
-          const score = toward ? -near.d : c.load[i];
+          const near = pickNear ? nearestSite(c.x[i], c.y[i]) : null;
+          if (pickNear && !near) continue;
+          const score = pickNear ? -near.d : c.load[i];
           if (!best || score > best.score) best = { q, i, score };
         }
       }
@@ -373,7 +399,7 @@ if (isMainThread) {
         walk.takes++;
         if (walk.first < 0) walk.first = Math.round(g.time);
         walkIds.add(`${best.q}:${best.i}`);
-        if (toward) directed.push({ q: best.q, i: best.i });
+        if (steerOn) directed.push({ q: best.q, i: best.i });
       }
     }
     if (workerData.ledger && marks.length && g.time >= marks[0]) r.ledger.push(ledgerLine(g, marks.shift()));
@@ -424,7 +450,10 @@ if (isMainThread) {
   if (probe) r.traffic = probe.result();
   if (lichen) r.lichen = lichen.result();
   if (deaths) r.deaths = deaths.result();
-  if (workerData.endless) r.wild = wild;
+  if (workerData.endless) {
+    r.wild = wild;
+    r.fights = fights;
+  }
   if (workerData.lastwalk) {
     r.walk = { site: workerData.lastwalk, ...walk, losses: g.colonies.map((c) => c.losses) };
     r.walkKept = r.bought.find((b) => b.endsWith(" lastwalk")) ?? null;
