@@ -63,12 +63,12 @@ export function IconButton({
       aria-describedby={shown && badgeLabel ? said : undefined}
       aria-pressed={active}
       className={`relative grid shrink-0 place-items-center rounded-lg transition-colors ${
-        text ? "size-10 max-sm:h-12 max-sm:w-auto max-sm:min-w-14 max-sm:flex-1 lg:h-auto lg:w-[3.25rem] lg:py-1" : "size-10"
+        text ? "size-10 max-sm:w-auto max-sm:min-w-14 max-sm:flex-1 lg:h-auto lg:w-[3.25rem] lg:py-1" : "size-10"
       } ${active ? "bg-accent text-accent-ink" : "text-fg-2 hover:bg-raised hover:text-fg"} ${className}`}
       {...rest}
     >
       <span className={text ? "flex flex-col items-center gap-0.5" : undefined}>
-        <Icon name={icon} />
+        <Icon name={icon} className={text ? "size-6 sm:size-8 lg:size-7" : undefined} />
         {text && <span className="hidden text-[10px] leading-none max-sm:block lg:block">{text}</span>}
       </span>
       {shown && (
