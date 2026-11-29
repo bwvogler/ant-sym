@@ -32,6 +32,8 @@ export interface ChamberView {
   x: number;
   y: number;
   queen: boolean;
+  /** a host senses it now: the numbers above are the present. False under the fog for a chamber only remembered: the numbers are not shown (ants are never remembered) */
+  live: boolean;
 }
 
 export interface NestView {
@@ -59,13 +61,19 @@ export const ROLE_TEXT: Record<Role, string> = {
 /** The row a world y lies on. */
 const rowOf = (y: number) => Math.round(y / R - 0.5);
 
-/** Whether the fog has sensed a cell (layer, grid column, grid row): a host was near it, then or now. */
-export type SensedCell = (layer: number, gx: number, gy: number) => boolean;
+/** The fog's state of a cell (layer, grid column, grid row): 0 never sensed, 1 remembered, 2 sensed now (fog/knowledge.ts UNKNOWN, REMEMBERED, LIVE). */
+export type SensedCell = (layer: number, gx: number, gy: number) => number;
 
-/** Whether any cell in the chamber's box has been sensed: a chamber the fungus has been in or beside is one it knows. */
-function chamberSensed(ch: { x0: number; x1: number; y0: number; y1: number }, layer: number, sensed: SensedCell): boolean {
-  for (let y = ch.y0; y <= ch.y1; y++) for (let x = ch.x0; x <= ch.x1; x++) if (sensed(layer, x, y)) return true;
-  return false;
+/** The most the fog says of any cell in the chamber's box: 0 a chamber the fungus has never been near, 2 one a host is sensing now. */
+function chamberState(ch: { x0: number; x1: number; y0: number; y1: number }, layer: number, sensed: SensedCell): number {
+  let best = 0;
+  for (let y = ch.y0; y <= ch.y1; y++)
+    for (let x = ch.x0; x <= ch.x1; x++) {
+      const s = sensed(layer, x, y);
+      if (s > best) best = s;
+      if (best >= 2) return best;
+    }
+  return best;
 }
 
 /**
@@ -94,7 +102,8 @@ export function nestView(col: Colony, sensed: SensedCell | null = null): NestVie
   const list: ChamberView[] = [];
   for (const ch of chambers.list) {
     if (ch.colony !== k || ch.cells === 0) continue;
-    if (sensed && !chamberSensed(ch, col.home, sensed)) continue;
+    const state = sensed ? chamberState(ch, col.home, sensed) : 2;
+    if (state === 0) continue;
     const cx = ch.sumX / ch.cells;
     const cy = ch.sumY / ch.cells;
     list.push({
@@ -109,6 +118,7 @@ export function nestView(col: Colony, sensed: SensedCell | null = null): NestVie
       x: centreX(Math.round(cx), Math.round(cy)),
       y: centreY(cy),
       queen: ch.id === queenIn,
+      live: state >= 2,
     });
   }
   list.sort((a, b) => a.depth - b.depth || a.x - b.x);

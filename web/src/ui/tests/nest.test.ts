@@ -100,13 +100,20 @@ test("under the fog the nest lists only the chambers the fungus has sensed (PRD 
   const all = nestView(col)!;
   assert.equal(all.chambers.length, 3, "the table has three chambers");
   // A host has sensed one cell of the royal chamber only.
-  const seen = nestView(col, (layer, gx, gy) => layer === col.home && gx === royal.x0 && gy === royal.y0)!;
+  const seen = nestView(col, (layer, gx, gy) => (layer === col.home && gx === royal.x0 && gy === royal.y0 ? 2 : 0))!;
   assert.deepEqual(
     seen.chambers.map((c) => c.id),
     [royal.id],
     "only the chamber that cell lies in",
   );
-  assert.equal(nestView(col, () => false)!.chambers.length, 0, "nothing sensed: no chamber");
-  assert.equal(nestView(col, () => true)!.chambers.length, 3, "everything sensed: the whole table, as without the fog");
+  assert.equal(nestView(col, () => 0)!.chambers.length, 0, "nothing sensed: no chamber");
+  assert.equal(seen.chambers[0]!.live, true, "a chamber a host senses now shows its numbers");
+  const remembered = nestView(col, (layer, gx, gy) => (layer === col.home && gx === royal.x0 && gy === royal.y0 ? 1 : 0))!;
+  assert.deepEqual(
+    remembered.chambers.map((c) => [c.id, c.live]),
+    [[royal.id, false]],
+    "a chamber only remembered is listed but not live: its ants, brood and food are not shown",
+  );
+  assert.equal(nestView(col, () => 2)!.chambers.length, 3, "everything sensed: the whole table, as without the fog");
   assert.deepEqual(seen.brood, all.brood, "the colony's own numbers are as before");
 });
