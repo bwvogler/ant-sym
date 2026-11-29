@@ -469,27 +469,27 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           {(!building || oneWorld) && (
             <div className={`pointer-events-auto flex items-center gap-1 px-1.5 py-1 ${FLOAT}`} aria-label="game bar">
               {!building && (
-              <>
-              <span className="hidden items-center gap-1.5 pr-2 pl-1.5 text-[15px] font-semibold tracking-tight md:flex">
-                <Icon name="fungus" className="size-5 text-spore" />
-                Jev Ants
-              </span>
-              <IconButton
-                icon={controls.playing ? "pause" : "play"}
-                label={controls.playing ? "Pause" : "Play"}
-                onClick={() => update({ playing: !controls.playing })}
-              />
-              <Segmented
-                label="speed"
-                options={SPEEDS.map((v) => ({
-                  key: String(v),
-                  label: `${v}×`,
-                  on: controls.speed === v,
-                  onPick: () => update({ speed: v }),
-                  className: "max-sm:px-1.5 max-sm:text-[13px]",
-                }))}
-              />
-              </>
+                <>
+                  <span className="hidden items-center gap-1.5 pr-2 pl-1.5 text-[15px] font-semibold tracking-tight md:flex">
+                    <Icon name="fungus" className="size-5 text-spore" />
+                    Jev Ants
+                  </span>
+                  <IconButton
+                    icon={controls.playing ? "pause" : "play"}
+                    label={controls.playing ? "Pause" : "Play"}
+                    onClick={() => update({ playing: !controls.playing })}
+                  />
+                  <Segmented
+                    label="speed"
+                    options={SPEEDS.map((v) => ({
+                      key: String(v),
+                      label: `${v}×`,
+                      on: controls.speed === v,
+                      onPick: () => update({ speed: v }),
+                      className: "max-sm:px-1.5 max-sm:text-[13px]",
+                    }))}
+                  />
+                </>
               )}
               {oneWorld && (
                 <Segmented
@@ -514,36 +514,36 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                 />
               )}
               {!building && (
-              <>
-              <IconButton
-                icon="lens"
-                label="Lens: say what is under the pointer (i)"
-                active={lensOn}
-                onClick={toggleLens}
-                className="ml-1"
-              />
-              <IconButton icon="search" label={`Commands (${MOD_K})`} onClick={() => setPalette(true)} className="max-sm:hidden" />
-              <SimClock className="px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden" />
-              {/* A species with a day (the desert ant, ja-rf5.8): the sun as its ants see it, and the ground's heat now. */}
-              {game.colonies[0]!.params.heatDay > 0 && (
                 <>
-                  <span
-                    className="flex items-center gap-1 px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden"
-                    aria-label="sun"
-                    title="The sun as the desert ants see it (out under a high sun, in when it is low or down), and the ground's heat"
-                  >
-                    <Sun params={game.colonies[0]!.params} />
-                    {/* Only where the species has its own guide entry (review of #194, N2). */}
-                    {ownEntry && <Help to={{ tab: "guide", id: ownEntry }} label={game.params.species.name.toLowerCase()} />}
-                  </span>
-                  {/* On a phone, short (owner, review of #194 D1). */}
-                  <span className="px-1.5 font-mono text-[12px] text-fg-2 tabular-nums sm:hidden" aria-label="sun, short">
-                    <Sun params={game.colonies[0]!.params} short />
-                  </span>
+                  <IconButton
+                    icon="lens"
+                    label="Lens: say what is under the pointer (i)"
+                    active={lensOn}
+                    onClick={toggleLens}
+                    className="ml-1"
+                  />
+                  <IconButton icon="search" label={`Commands (${MOD_K})`} onClick={() => setPalette(true)} className="max-sm:hidden" />
+                  <SimClock className="px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden" />
+                  {/* A species with a day (the desert ant, ja-rf5.8): the sun as its ants see it, and the ground's heat now. */}
+                  {game.colonies[0]!.params.heatDay > 0 && (
+                    <>
+                      <span
+                        className="flex items-center gap-1 px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden"
+                        aria-label="sun"
+                        title="The sun as the desert ants see it (out under a high sun, in when it is low or down), and the ground's heat"
+                      >
+                        <Sun params={game.colonies[0]!.params} />
+                        {/* Only where the species has its own guide entry (review of #194, N2). */}
+                        {ownEntry && <Help to={{ tab: "guide", id: ownEntry }} label={game.params.species.name.toLowerCase()} />}
+                      </span>
+                      {/* On a phone, short (owner, review of #194 D1). */}
+                      <span className="px-1.5 font-mono text-[12px] text-fg-2 tabular-nums sm:hidden" aria-label="sun, short">
+                        <Sun params={game.colonies[0]!.params} short />
+                      </span>
+                    </>
+                  )}
+                  <SlowBadge playing={controls.playing} speed={controls.speed} wide />
                 </>
-              )}
-              <SlowBadge playing={controls.playing} speed={controls.speed} wide />
-              </>
               )}
             </div>
           )}
