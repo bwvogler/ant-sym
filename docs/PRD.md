@@ -8602,3 +8602,36 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 - the clock shown once, and the pace badge only when well behind (`.9`).
 
 The Codex's own unlock pace belongs to the owner's redesign (`ja-xolq.7`, `.8`).
+
+## 95. Phone pace: 4× on a Pixel 6 with 600 + 600 ants (ja-xsqv, 2026-11-28)
+
+**The problem.** On the owner's Pixel 6 XL the game at its default 4× runs at **0.7–2.1×**. 4× is 120 sim ticks a wall second (`MAX_STEP` 1/30, `ui/gameLoop.ts`), so the tick, not the canvas, sets the ceiling: at 120 ticks a second a 6.8 ms tick is 0.8 s of CPU a second before anything is drawn.
+
+**Decisions (owner, 2026-11-28).**
+- **600 ants a colony on every device:** no phone population tier, although #440 measured halving the population as the largest single lever (3.32× at 300 ants against about 2.1× at 600, Chromium at the Pixel 6 Pro viewport).
+- **The tick is cut first, the Web Worker last:** M0 measure (this section), M1 the frame loop keeps the sim time it owes, M2 main-thread drawing cuts, M3 bit-exact tick cuts, M4 the real game's sim in a Worker only if the phone is still short of 4× after M0–M3.
+- **#440 (`perf/worker-preview`) is harvested** into small PRs cut from main, each tick change shown bit-exact, then closed. Not taken: its WebGL2 ground (it made frames slower: draw p95 34–37 ms against Canvas 3.1–5.5 ms) and a DPR change (`dpr=1` gained little).
+- **Done when** the Pixel holds at least 3.8× over 60 s.
+
+**The measures (M0, ja-xsqv.1).**
+- `colony/tickProfile.ts`: a `TickProfile` set on `game.profile` splits each tick into its passes (ants, scent, upkeep, meeting, fungus, other) and the ant loop into stages (perceive, decide, steer, move) on one ant in 16. Null by default; it reads only a clock, so a profiled game hashes as an unprofiled one (`tests/unit/tickProfile.test.ts`) and `colony-bench --page --hash 600 60 1` prints `d56bd7cb` with or without it, 6.79 against 6.80 ms a tick.
+- `node scripts/colony-bench.mjs --profile …` and `page-bench --profile` print the split offline; `page-bench --jev` binds the colonies to the shipped precache as the page does (no backend: a miss plays the local rule, nothing is spent), so the page's policy path is measured without a browser.
+- The page's `?profile=1` (`ui/PerformancePanel.tsx`, `ui/pageProfile.ts`): a ten-second capture of the game as it plays on the device: pace, each step's tick and what follows it (the fog's sight, the journal), each frame's drawing, frame gaps, steps a frame and the tick split; Copy as JSON.
+- `node scripts/phone-pace.mjs [--throttle 4] [--url …]`: the same capture in Chromium as the Pixel 6 Pro, CPU slowed; a stand-in to compare runs, not the phone.
+
+**Baseline (main a72381f + M0, seed 1).**
+
+| Where | Pace at 4× | Tick mean / p95 ms | Drawing mean / p95 ms | Frame gap mean ms | Ant loop: perceive / decide / steer / move ms |
+|---|---|---|---|---|---|
+| Node, bounded one world, local rule (`colony-bench --page 600 60 1`) | n/a | 6.79 / 8.77 (p90) | n/a | n/a | 1.74 / 0.43 / 1.54 / 0.97 |
+| Node, endless page game, local rule (`page-bench 90 1 600 --profile`) | n/a | 7.38 (median 6.61) | n/a | n/a | 1.77 / 0.51 / 1.58 / 1.01 |
+| Node, endless page game, the page's Jev answers (`page-bench 90 1 600 --jev --profile`) | n/a | 12.31 (median 11.70) | n/a | n/a | 1.96 / 1.85 / 4.40 / 1.29 |
+| Chromium, Pixel 6 Pro, no throttle, endless page (`phone-pace --throttle 1`) | 2.42–2.47× | 11.5–11.8 / 17–17.7 | 3.7–4.1 / 6.5–6.8 | 81–83 | 1.93 / 1.7–1.8 / 4.0–4.2 / 1.3 |
+| Chromium, Pixel 6 Pro, 4× CPU throttle | 0.55× | 51.1 / 69.4 | 18.1 / 36.1 | 367 | 6.6 / 8.0 / 20.9 / 7.3 |
+| The Pixel 6 XL itself (`?profile=1`) | to read | | | | |
+
+**What it says.**
+- The page's tick is about 1.7× the local rule's, and `page-bench --jev` reproduces it offline (12.31 against 7.38 ms). The difference is in **decide and steer** (+1.3 and +2.8 ms): the page's ants ask the Jev lanes' cached answers (`ui/colonyJev.ts`) where the benches used the local rule. The policy path is about 40 % of the page's tick. So M3 starts with the policy path (#440 measured its weighted-draw and key reuse as 19.0 → 12.4 ms median at 1,200 ants).
+- What follows a tick (the fog's sight) is under 0.2 ms a step; the drawing is a quarter to a third of a frame's work. The frame loop runs its cap of 6 steps every frame, so the frame gap passes the 50 ms `MAX_FRAME` and the sim time over it is lost (M1).
+
+**Beads.** `ja-xsqv` and children `.1`–`.5`; related `ja-zqya`, `ja-qpv.5.6`, `ja-qpv.5.7`, `ja-qpv.4.9`, `ja-lp4.18`, `ja-vu6n`.

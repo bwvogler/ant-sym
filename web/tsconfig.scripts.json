@@ -18,6 +18,7 @@
     "strict": false,
     "noImplicitAny": false
   },
+  /* The excluded ones drive a browser through Playwright (page.evaluate callbacks are DOM code, not the colony's), as phone-pace.mjs does. */
   "include": ["../scripts/*.mjs"],
-  "exclude": ["../scripts/e2e-one-world.mjs", "../scripts/e2e-devices.mjs", "../scripts/field-shots.mjs"]
+  "exclude": ["../scripts/e2e-one-world.mjs", "../scripts/e2e-devices.mjs", "../scripts/field-shots.mjs", "../scripts/phone-pace.mjs"]
 }
