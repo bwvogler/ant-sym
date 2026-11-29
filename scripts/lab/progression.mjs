@@ -40,7 +40,7 @@
 // --endless plays the page's default world instead of the bounded one (ja-xolq.1.10, PRD §95.6): the endless plane (generateEndlessWorld) with the awake rule
 // on (Game.enableSleep, the cap by colony size as the page sets it), so a wild colony can be woken by the fungus's body within W of its hole or by an awake host in its
 // nest ground. The seed's line then ends with `  wild colonies: N woken (first at S s)`. --walk N sets the Last walk's walk phase to N seconds (LAST_WALK.walk, design 8:
-// at 7 cells a second the reach is 56, far under W = 280). --lastwalk toward is a lab oracle, not a game rule: it takes the host nearest a wild site (not the one with the
+// at 7 cells a second the reach is 56, which the oracle's aim turned out not to need: run 104, PRD §95.6). --lastwalk toward is a lab oracle, not a game rule: it takes the host nearest a wild site (not the one with the
 // most fungus) and steers it at that site every tick of its walk, to ask how far a directed host could carry the fungus before deciding whether the player's point is worth building.
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
 import { readFileSync } from "node:fs";
