@@ -134,6 +134,8 @@ test("a save of other weights is refused, not loaded into a game that then plays
   );
   // All ones is no weights at all (checkOdourWeights): the same game either way, so no refusal.
   small(sniffer([1, 1, 1, 1]), SAME_ON_0).load(copy(plain));
+  const ones = copy(small(sniffer([1, 1, 1, 1]), SAME_ON_0).save());
+  small(GENERIC_ANT, SAME_ON_0).load(copy(ones));
   small(sniffer([1, 0.5, 0.25, 0.1]), SAME_ON_0).load(copy(saved));
 });
 
