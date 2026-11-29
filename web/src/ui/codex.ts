@@ -123,6 +123,69 @@ export function newlyOpen(ids: readonly string[], seen: ReadonlySet<string>, now
 export const listed = (xs: readonly string[]): string =>
   xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 
+/** The notice for entries that opened: up to three by name, else two and a count ("A, B and 3 more"). */
+export function guideNotice(titles: readonly string[]): string {
+  const said = titles.length <= 3 ? listed(titles) : `${titles.slice(0, 2).join(", ")} and ${titles.length - 2} more`;
+  return `New in the field guide: ${said}. The Codex has it.`;
+}
+
+/**
+ * The field guide's notices, a few at a time (PRD §94, ja-77si.4): what opens is held and told as one notice, at most one in `gap` seconds of game
+ * time, so a busy minute is not a stack of toasts. Every entry still opens, and the rail's badge counts them all; this is only the notice.
+ */
+export class GuideNotices {
+  #pending: string[] = [];
+  #at = -Infinity;
+  /** `titleOf` says an entry's title (its id where it has none): what the notice names. */
+  readonly titleOf: (id: string) => string;
+  constructor(titleOf: (id: string) => string = (id) => id) {
+    this.titleOf = titleOf;
+  }
+  /** Hold the ids of entries that just opened. */
+  add(ids: readonly string[]): void {
+    this.#pending.push(...ids);
+  }
+  /**
+   * The notice due at game time `now` (null: nothing held, a host not yet in (`hosted` false: the first notices wait for one), or one told less than `gap`
+   * seconds ago). Taking it clears what it told.
+   */
+  take(now: number, hosted = true, gap = 30): string | null {
+    if (!hosted || !this.#pending.length || now - this.#at < gap) return null;
+    // The host's own entry first, over everything held: an entry that opened before the host (the evolution one, at landing) does not push it out of the notice.
+    const text = guideNotice(hostEntryFirst(this.#pending).map(this.titleOf));
+    this.#pending = [];
+    this.#at = now;
+    return text;
+  }
+}
+
+/** The ids with the entries of the `host` cue first, in their order otherwise: a first host's notice names the host's own entry (review of #460, N2). */
+export const hostEntryFirst = (ids: readonly string[]): string[] => [
+  ...ids.filter((id) => UNLOCK[id]?.cue === "host"),
+  ...ids.filter((id) => UNLOCK[id]?.cue !== "host"),
+];
+
+/**
+ * The mutation notice (PRD §94, ja-77si.4): once each time the fungus has some to keep after it had none, and not before a host is in. A page that finds
+ * mutations to keep when it mounts says nothing for them; one that gets them later (a new game, a load) says it at the first host. Pure, so `node --test` covers it.
+ */
+export class MutationNotice {
+  #noticed: boolean;
+  constructor(startsAffordable: boolean) {
+    this.#noticed = startsAffordable;
+  }
+  /** Whether to tell the player now, given whether any mutation is affordable and whether a host is in. */
+  step(affordable: boolean, hosted: boolean): boolean {
+    if (!affordable) {
+      this.#noticed = false;
+      return false;
+    }
+    if (!hosted || this.#noticed) return false;
+    this.#noticed = true;
+    return true;
+  }
+}
+
 export const SEEN_KEY = "jev-ants:codex-seen";
 export const ALL_KEY = "jev-ants:codex-all";
 
