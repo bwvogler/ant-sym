@@ -305,3 +305,9 @@ test("the page gives one news queue to the watch and to the mutation notice (the
   );
   assert.doesNotMatch(app, /pushToast\("The fungus has mutations to keep/);
 });
+
+test("a notebook started afresh holds back the guide's entries but not the mutation line (ja-77si.13)", () => {
+  const watch = readFileSync(new URL("../useCodex.ts", import.meta.url), "utf8");
+  assert.match(watch, /const open = state\.held \? \[\] : newlyOpen\(/, "held: nothing opens");
+  assert.doesNotMatch(watch, /EVERY_MS \|\| state\.held\) return;/, "and the frame still reaches take");
+});
