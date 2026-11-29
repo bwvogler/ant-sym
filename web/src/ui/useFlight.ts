@@ -1,7 +1,10 @@
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Flight, PLANE, type Game, type OneWorld } from "../colony/index.ts";
 import type { FieldApi, FieldPen } from "./ColonyField.tsx";
-import { type Founded, foundOnMothers, foundOnWords } from "./flight.ts";
+import { type Founded, foundOnMothers, foundOnWords, toldOf } from "./flight.ts";
+import type { KnownColonies } from "./fog/known.ts";
+import { isKnown } from "./fog/knownView.ts";
+import type { SideStats } from "./stats.ts";
 import type { GameLoop } from "./gameLoop.ts";
 import { colonyName } from "./names.ts";
 import { flightCircle, penGate, penGround, penSettle, withinFlight } from "./pen.ts";
@@ -49,6 +52,7 @@ export function useFlight({
   setView,
   field,
   oneWorld,
+  known,
 }: {
   game: Game;
   loop: GameLoop;
@@ -58,6 +62,8 @@ export function useFlight({
   setView: (view: "above" | "below") => void;
   field: RefObject<FieldApi | null>;
   oneWorld: OneWorld;
+  /** the colonies the fungus knows (null: no fog): a flight from one it does not know, without the fungus in her, makes no notice */
+  known: KnownColonies<SideStats> | null;
 }): FlightPen {
   const inAir = useLoopStats(loop, flightInAir);
   const flight: Flight | null = inAir ? (game.flights[0] ?? null) : null;
@@ -67,8 +73,8 @@ export function useFlight({
   const gate = flight ? penGate(flight, game.revealed, devPen ? null : lock, colonyName(flight.mother)) : null;
   // The founding rules are ui/flight.ts's (ja-fnd.6.2); the page shows what they return and resumes once no queen is in the air.
   const apply = useCallback(
-    (r: Founded) => {
-      if (r.notice) pushToast(r.notice.text, r.notice.tone);
+    (r: Founded, told = true) => {
+      if (r.notice && told) pushToast(r.notice.text, r.notice.tone);
       if (r.resume) {
         update({ playing: true });
         setDevPen(false); // the dev hook's pen was for that flight only
@@ -78,8 +84,11 @@ export function useFlight({
   );
   useEffect(() => {
     if (!flight || !gate || gate.open) return;
-    apply(foundOnMothers(game, jev, jev.snapshot().doctrines, flight, gate.reason));
-  }, [flight, gate, game, jev, apply]);
+    apply(
+      foundOnMothers(game, jev, jev.snapshot().doctrines, flight, gate.reason),
+      toldOf(flight, (k) => isKnown(known, k)),
+    );
+  }, [flight, gate, game, jev, apply, known]);
   /** Found flight f's colony at `at` on the player's words `d` (the queen's pen). */
   const foundOn = useCallback(
     (f: Flight, d: DoctrineChoice, at: { x: number; y: number } | null) => apply(foundOnWords(game, jev, f, d, at)),

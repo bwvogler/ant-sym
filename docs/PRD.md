@@ -8547,6 +8547,23 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 
 `npm run e2e:devices` holds the rail and the drawers on phones and tablets. Each PR carries before-and-after screenshots at 1440×900 and 390×844.
 
+**PR 1 built (`ja-77si.1`).**
+- **The rail** has no Colonies button and the palette no Colonies command.
+- **The fungus drawer** gives each known colony a line: ants, food home, and brood.
+- **The followed ant's card** splits two ways (`ui/antCardView.ts`):
+  - In play, a host shows what it does, what it carries, the situation it perceives and what the fungus does in it.
+  - An ant the fungus is not in shows its colony, what it does, what it carries and its odour, and says the Lab has the rest.
+  - With the Lab open the card is as before.
+  - In play a situation chip that would open the Lab is plain text.
+- **A hole's badge** under the fog shows only the colony's name while no host is in it (`badges.ts` `shownParts`).
+- **Flights:** a queen from a colony never sensed, with the fungus not in her, flies with no notice (`flight.ts` `toldOf`).
+- **The goal line** keeps the furthest chapter each game has reached (`ui/goal.ts`). It adds "No host now: wait for an ant." when the last host is gone, and a chapter notice floats only for a new furthest chapter.
+- **Wording:**
+  - The two developer lock messages now read "This copy of the game has no Jev server…" and "Jev isn't set up on this server (it has no API key)…".
+  - The token counts are gone from the aim bar and the drawer.
+  - The doc paths are gone from the start screen.
+- **No change to the colony code:** the goldens are bit-exact and the cost per hour is unchanged.
+
 **Still open.** These are filed under `ja-77si`:
 - the Codex nest tab, which shows chambers no host has been in (`.5`);
 - the minimap's live odour for a remembered nest (`.6`);

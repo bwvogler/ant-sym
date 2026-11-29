@@ -2,7 +2,7 @@
 // shut or on the player's from the pen, and what the page says about it. Plain TypeScript over the Game and the doctrine setter, so
 // the rules are tested without React: ColonyApp keeps the hooks, the camera and the toasts, and shows what these return.
 
-import { type Flight, type Game } from "../colony/index.ts";
+import { type Flight, type Game, INFECTED } from "../colony/index.ts";
 import { colonyName } from "./names.ts";
 import type { ToastTone } from "./toasts.ts";
 import type { DoctrineChoice } from "./useColonyJev.ts";
@@ -59,4 +59,12 @@ export function foundOnWords(game: Game, words: Words, f: Flight, d: DoctrineCho
   const k = game.found(f, at);
   if (k >= 0) words.foundWith(k, d);
   return settled(game, f, k, { text: `${colonyName(k)} is founded, on your words.`, tone: "good" });
+}
+
+/**
+ * Whether the page tells of flight f at all (PRD §94, ja-77si.1): the fungus is in her, or her mother is a colony it knows (`knows`: fog/knownView.ts
+ * isKnown). A queen from a colony the fungus has never sensed flies, founds or is lost unseen: the game goes on without a word.
+ */
+export function toldOf(f: Flight, knows: (k: number) => boolean): boolean {
+  return f.load >= INFECTED || knows(f.mother);
 }

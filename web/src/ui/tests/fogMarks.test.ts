@@ -283,8 +283,11 @@ test("the hole badge under the fog: the whole badge where live, the colony's nam
     return g.rec.log.filter((l) => l.startsWith("fillText(")).length;
   };
   sensed.stamp([at(h.x, h.y)], 1);
+  assert.equal(texts(), 1, "live, with no host in the colony: the name alone (PRD §94)");
+  const owner = game.colonies.find((c) => c.holeCells.some((hc) => hc.px === h.x && hc.py === h.y))!;
+  owner.load[owner.alive.findIndex((a) => a === 1)] = 1; // one host in it
   const live = texts();
-  assert.ok(live >= 2, "live: name and queen at least");
+  assert.ok(live >= 2, "live, with a host in the colony: name and queen at least");
   sensed.stamp([none()], 1 + GRACE + 1);
   assert.equal(texts(), 1, "remembered: the name alone");
   const stalks = () => {

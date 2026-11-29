@@ -77,7 +77,7 @@ test("the backend answering unlocks it at once: the lock, `canAsk` and the snaps
   assert.equal(session.snapshot(), was, "the same facts: the same snapshot");
   assert.equal(told.length, 1, "nobody told");
   session.setBackend(noKey);
-  assert.match(session.snapshot().lock ?? "", /JEV_API_KEY/);
+  assert.match(session.snapshot().lock ?? "", /no API key/);
   assert.equal(c.canAsk, false);
   assert.equal(told.length, 2);
 });
