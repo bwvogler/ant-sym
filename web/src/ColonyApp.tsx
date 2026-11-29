@@ -85,6 +85,7 @@ import Palette, { type Runnable } from "./ui/Palette.tsx";
 import Shortcuts from "./ui/Shortcuts.tsx";
 import { openLearn } from "./ui/learn.ts";
 import { openLab, toggleLab, useLab } from "./ui/labStore.ts";
+import { MutationNotice } from "./ui/codex.ts";
 import { chapterToast, FurthestChapter, goalWords, readGoal, type SeenStep } from "./ui/goal.ts";
 import Toasts from "./ui/Toasts.tsx";
 import Notices from "./ui/Notices.tsx";
@@ -1057,15 +1058,13 @@ function useNotices(loop: GameLoop, affordable: boolean, lock: string | null, ph
   }, [chapter, own, loop, known]);
   // A mutation it can keep is worth a notice, once each time there was none it could afford (ja-lo8.12).
   // The notice waits for the first host (PRD §94, ja-77si.4): at a start the Mutations badge says it, and a toast beside the goal and the guide's is noise.
-  // A game that begins with some to keep (a load) says nothing, as before: the count starts as it finds it.
+  // A page that finds some to keep when it mounts says nothing for them; a later game (or a load) says it at its first host (MutationNotice).
   const hosted = useLoopStats(loop, (s) => hasHost(s) && !loop.carried());
-  const mutationNoticed = useRef(affordable);
+  const mutationNotice = useRef<MutationNotice | null>(null);
+  mutationNotice.current ??= new MutationNotice(affordable);
   useEffect(() => {
-    if (!affordable) mutationNoticed.current = false;
-    else if (hosted && !mutationNoticed.current) {
-      mutationNoticed.current = true;
+    if (mutationNotice.current!.step(affordable, hosted))
       pushToast("The fungus has mutations to keep: choose where they go, in the Mutations drawer.", "good");
-    }
   }, [affordable, hosted]);
   // Losing Jev mid-game (the cap, a stop) is worth a notice; the lock at page load is in the panel already.
   const wasRunning = useRef(false);

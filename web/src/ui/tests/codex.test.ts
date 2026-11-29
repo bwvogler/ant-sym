@@ -8,6 +8,8 @@ import {
   cues,
   GuideNotices,
   guideNotice,
+  hostEntryFirst,
+  MutationNotice,
   listed,
   loadAll,
   loadSeen,
@@ -214,9 +216,11 @@ test("GuideNotices tells the first batch at once, then holds what opens for 30 s
 test("the page holds the guide's notices and the mutation notice until a host is in (the lines the pure tests cannot reach; PRD §94)", () => {
   const watch = readFileSync(new URL("../useCodex.ts", import.meta.url), "utf8");
   assert.match(watch, /const hosted = hasHost\(now\.current\(\)\);/);
-  assert.match(watch, /const text = hosted \? notices\.take\(game\.time\) : null;/);
+  assert.match(watch, /const text = notices\.take\(game\.time, hosted\);/);
+  assert.match(watch, /notices\.add\(hostEntryFirst\(told\)/, "and a first host's notice names the host's own entry first");
   const app = readFileSync(new URL("../../ColonyApp.tsx", import.meta.url), "utf8");
-  assert.match(app, /else if \(hosted && !mutationNoticed\.current\)/, "the mutation notice waits for the first host too");
+  assert.match(app, /mutationNotice\.current!\.step\(affordable, hosted\)/, "the mutation notice waits for the first host too");
+  assert.match(app, /new MutationNotice\(affordable\)/, "and a page that mounts with some to keep says nothing for them");
 });
 
 test("hasHost: the fungus is in some ant of some colony (PRD §94)", async () => {
@@ -224,4 +228,31 @@ test("hasHost: the fungus is in some ant of some colony (PRD §94)", async () =>
   assert.equal(hasHost(null), false);
   assert.equal(hasHost({ sides: [{ infected: 0 }, { infected: 0 }] } as never), false);
   assert.equal(hasHost({ sides: [{ infected: 0 }, { infected: 0.002 }] } as never), true, "any colony, not only the landing one");
+});
+
+test("GuideNotices tells nothing before a host is in, then the first notice at once (review of #460, S2)", () => {
+  const n = new GuideNotices();
+  n.add(["Chambers"]);
+  assert.equal(n.take(1, false), null, "no host: held");
+  assert.equal(n.take(2, false), null, "still held");
+  assert.equal(n.take(3, true), "New in the field guide: Chambers. The Codex has it.", "a host: told at once, not made to wait for a gap");
+});
+
+test("MutationNotice: nothing before the host, one at the host, none while it stays affordable, again once spent and back, none for a mount that starts affordable (review of #460, S2)", () => {
+  const m = new MutationNotice(false);
+  assert.equal(m.step(true, false), false, "affordable but no host yet");
+  assert.equal(m.step(true, true), true, "the host is in: told");
+  assert.equal(m.step(true, true), false, "still affordable: not again");
+  assert.equal(m.step(true, false), false, "the host leaves: not again");
+  assert.equal(m.step(false, true), false, "spent");
+  assert.equal(m.step(true, true), true, "affordable again with a host: told again");
+  const loaded = new MutationNotice(true);
+  assert.equal(loaded.step(true, true), false, "a page that starts with some to keep says nothing for them");
+  assert.equal(loaded.step(false, true), false);
+  assert.equal(loaded.step(true, true), true, "but the next time there are some, it does");
+});
+
+test("hostEntryFirst puts the host cue's entries first and keeps the rest in order (review of #460, N2)", () => {
+  assert.deepEqual(hostEntryFirst(["chambers", "inside", "queen", "brood", "jobs"]), ["jobs", "chambers", "inside", "queen", "brood"]);
+  assert.deepEqual(hostEntryFirst(["alarm"]), ["alarm"]);
 });

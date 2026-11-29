@@ -139,13 +139,43 @@ export class GuideNotices {
   add(titles: readonly string[]): void {
     this.#pending.push(...titles);
   }
-  /** The notice due at game time `now` (null: nothing held, or one was told less than `gap` seconds ago). Taking it clears what it told. */
-  take(now: number, gap = 30): string | null {
-    if (!this.#pending.length || now - this.#at < gap) return null;
+  /**
+   * The notice due at game time `now` (null: nothing held, a host not yet in (`hosted` false: the first notices wait for one), or one told less than `gap`
+   * seconds ago). Taking it clears what it told.
+   */
+  take(now: number, hosted = true, gap = 30): string | null {
+    if (!hosted || !this.#pending.length || now - this.#at < gap) return null;
     const text = guideNotice(this.#pending);
     this.#pending = [];
     this.#at = now;
     return text;
+  }
+}
+
+/** The ids with the entries of the `host` cue first, in their order otherwise: a first host's notice names the host's own entry (review of #460, N2). */
+export const hostEntryFirst = (ids: readonly string[]): string[] => [
+  ...ids.filter((id) => UNLOCK[id]?.cue === "host"),
+  ...ids.filter((id) => UNLOCK[id]?.cue !== "host"),
+];
+
+/**
+ * The mutation notice (PRD §94, ja-77si.4): once each time the fungus has some to keep after it had none, and not before a host is in. A page that finds
+ * mutations to keep when it mounts says nothing for them; one that gets them later (a new game, a load) says it at the first host. Pure, so `node --test` covers it.
+ */
+export class MutationNotice {
+  #noticed: boolean;
+  constructor(startsAffordable: boolean) {
+    this.#noticed = startsAffordable;
+  }
+  /** Whether to tell the player now, given whether any mutation is affordable and whether a host is in. */
+  step(affordable: boolean, hosted: boolean): boolean {
+    if (!affordable) {
+      this.#noticed = false;
+      return false;
+    }
+    if (!hosted || this.#noticed) return false;
+    this.#noticed = true;
+    return true;
   }
 }
 

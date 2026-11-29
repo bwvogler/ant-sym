@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Game } from "../colony/index.ts";
 import { axesOf, odourSpan } from "./odourScale.ts";
-import { codexNumbers, cues, GuideNotices, loadAll, loadSeen, newlyOpen, saveAll, saveSeen, UNLOCK } from "./codex.ts";
+import { codexNumbers, cues, GuideNotices, hostEntryFirst, loadAll, loadSeen, newlyOpen, saveAll, saveSeen, UNLOCK } from "./codex.ts";
 import { guideFor } from "./guide.ts";
 import { hasHost } from "./statSelect.ts";
 import { browserStorage } from "./storage.ts";
@@ -83,9 +83,9 @@ export function useCodexWatch(game: Game, onFrame: (fn: () => void) => () => voi
       last = t;
       const open = newlyOpen(ids, state.seen, cues(game.colonies, codexNumbers(now.current(), odourSpan(axesOf(game)))));
       const told = open.filter((id) => (UNLOCK[id]?.cue ?? "start") !== "start");
-      notices.add(told.map((id) => titles.get(id) ?? id));
+      notices.add(hostEntryFirst(told).map((id) => titles.get(id) ?? id));
       const hosted = hasHost(now.current());
-      const text = hosted ? notices.take(game.time) : null;
+      const text = notices.take(game.time, hosted);
       if (text) pushToast(text, "good");
       if (!open.length) return;
       // With what another tab has saved since (N5): each tab adds to the notebook, none overwrites it. Untested: the e2e

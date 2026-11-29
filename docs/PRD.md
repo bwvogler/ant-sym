@@ -8568,7 +8568,9 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 
 **PR 4 built (`ja-77si.4`).** A start no longer stacks toasts.
 - **Field-guide notices** wait for the first host, and what opens is told as one notice at most once in 30 s of game time (`codex.ts` `GuideNotices`, `guideNotice`: up to three names, else two and a count). Every entry still opens and the rail's badge counts them all.
-- **The mutation notice** waits for the first host too. A game that begins with mutations to keep (a load) says nothing, as before.
+- **The mutation notice** waits for the first host too, and comes once each time there are mutations to keep after there were none (`codex.ts` `MutationNotice`). A page that finds some to keep when it mounts says nothing for them; a later game, or a load that has some and a host, says it once its own stats are in, as before.
+- **A first host's notice names the host's own entry first** (`hostEntryFirst`: "Jobs by age, Chambers and 3 more").
+- **Known limit (D1 in the review):** the first host arrives 0.6 to 2.4 s of real time after landing at 4×, so at a start the goal, the guide's notice and the mutation notice are still on screen together; the change pays off later (guide toasts over eight game minutes fell from 6, 4, 6 to 4, 2, 3 on seeds 1 to 3). One toast for both is `ja-77si.12`. The 30 s gap is game time, so it follows the speed.
 - **Not changed:** the goal toast at the landing stays (it is the one a no-tutorial start floats), and the bell still keeps every notice.
 
 **Still open.** These are filed under `ja-77si`:
