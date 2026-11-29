@@ -47,7 +47,7 @@ export const GUIDE: GuideEntry[] = [
     title: "Food trail",
     swatch: [HEAT],
     onScreen:
-      "The green wash (Trails: “to food”). Ants carrying food home lay it, so it leads out to food. You see any colony's trails only where your hosts have smelled them: around the paths infected ants walk, fading over about 20 s once they move on.",
+      "The green wash (Trails: “to food”). Ants carrying food home lay it, so it leads out to food. You see any colony's trails only where your hosts are smelling them right now: it shows around the paths infected ants walk and is gone from the map when they leave.",
     realAnts:
       "Recruitment trails last minutes, about as long as a trip; long-lived “route memory” trails last hours to days. Black garden ants (Lasius niger) lay about 43 % more trail marks for rich sugar than for weak, and that alone lets a colony pick the richer of two sources.",
     inGame:
