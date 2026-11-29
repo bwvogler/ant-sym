@@ -64,7 +64,6 @@ export const EXTRA_PICTURE = {
   undo: "undo",
   smell: "smell-vision",
   little: "little-hands",
-  done: "done-building",
 } as const;
 
 /** The URL of a tray tool's (or extra button's) icon. */

@@ -8562,6 +8562,7 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
   - The two developer lock messages now read "This copy of the game has no Jev server…" and "Jev isn't set up on this server (it has no API key)…".
   - The token counts are gone from the aim bar and the drawer.
   - The doc paths are gone from the start screen.
+- **The builder's Done button** is the same × that closes every panel, in place of its own check-mark picture (owner, 2026-11-29). Its name stays "Done building".
 - **No change to the colony code:** the goldens are bit-exact and the cost per hour is unchanged.
 
 **Still open.** These are filed under `ja-77si`:
