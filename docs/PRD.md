@@ -8626,12 +8626,47 @@ The Codex's own unlock pace belongs to the owner's redesign (`ja-xolq.7`, `.8`).
 | Node, bounded one world, local rule (`colony-bench --page 600 60 1`) | n/a | 6.79 / 8.77 (p90) | n/a | n/a | 1.74 / 0.43 / 1.54 / 0.97 |
 | Node, endless page game, local rule (`page-bench 90 1 600 --profile`) | n/a | 7.38 (median 6.61) | n/a | n/a | 1.77 / 0.51 / 1.58 / 1.01 |
 | Node, endless page game, the page's Jev answers (`page-bench 90 1 600 --jev --profile`) | n/a | 12.31 (median 11.70) | n/a | n/a | 1.96 / 1.85 / 4.40 / 1.29 |
+| **The Pixel 6 XL with M0 + M3** (#452 preview, 2026-11-29, one capture) | **1.31×** | **23.0 / 34.7** | 8.7 / 13.7 | 153 | 4.0 / 3.7 / 7.9 / 3.6 |
 | Chromium, Pixel 6 Pro, no throttle, endless page (`phone-pace --throttle 1`) | 2.42–2.47× | 11.5–11.8 / 17–17.7 | 3.7–4.1 / 6.5–6.8 | 81–83 | 1.93 / 1.7–1.8 / 4.0–4.2 / 1.3 |
 | Chromium, Pixel 6 Pro, 4× CPU throttle | 0.55× | 51.1 / 69.4 | 18.1 / 36.1 | 367 | 6.6 / 8.0 / 20.9 / 7.3 |
-| The Pixel 6 XL itself (`?profile=1`) | to read | | | | |
+| **The Pixel 6 XL itself** (`?profile=1`, #449 build = main's tick, 2026-11-29, dpr 3.2, 448×846) | **1.07×** | **29.1 / 41** | 8.0 / 14.9 | 188 | 3.9 / 4.8 / 12.7 / 4.5 |
 
 **What it says.**
 - The page's tick is about 1.7× the local rule's, and `page-bench --jev` reproduces it offline (12.31 against 7.38 ms). The difference is in **decide and steer** (+1.3 and +2.8 ms): the page's ants ask the Jev lanes' cached answers (`ui/colonyJev.ts`) where the benches used the local rule. The policy path is about 40 % of the page's tick. So M3 starts with the policy path (#440 measured its weighted-draw and key reuse as 19.0 → 12.4 ms median at 1,200 ants).
 - What follows a tick (the fog's sight) is under 0.2 ms a step; the drawing is a quarter to a third of a frame's work. The frame loop runs its cap of 6 steps every frame, so the frame gap passes the 50 ms `MAX_FRAME` and the sim time over it is lost (M1).
+
+**M3, first cuts (ja-xsqv.4, 2026-11-28).** All bit-exact (the hashes below are for the run lengths named; any length gives equal hashes on main and on the change, and the review of #450 compared 120 s seed 1 endless `ebc382b8`, 120 s seed 3 bounded `fd94ddf6` and local rule 90 s seed 2 `d5d10029` on the main of 2026-11-29): `page-bench --jev --hash` 300 s seed 1 endless `1ca1dc37`, 180 s seed 3 bounded `c668713`, local rule 120 s seed 2 `53663098`, each as on M0; goldens 4/4.
+- **M3a, the policy path:** a weighted answer is parsed once per text and temperature (`weighted.ts`, a bounded memo of a pure function); the steer and response lanes make their situation key once a call (`ui/colonyJev.ts`); each ant's part of its draw hash is hashed once per generation (`Colony.antDraw`, `fnvOn` / `unitFrom`).
+- **M3b:** `ChunkLayer.get` keeps the chunk it read last (from #440).
+- **M3c, the reach search: dropped from #450 (owner, 2026-11-29).** The change (`grid.ts`, from #440: a precomputed hex line, a window search that spreads only where it can, and a per-map table of windows checked against the open cells on each hit) was bit-exact and tested (`reachShared.test`: a reused origin sees a detour open and close), but its tick gain was within noise (median, three alternated pairs, M3b → M3c: 9.41/8.53/8.39 → 9.14/8.25/8.80 ms), and it is the most cache-sensitive code in the PR. It stays out until a profile on the Pixel shows the reach search matters; the branch history has it (`917c2be`).
+- **M3d, the scent step** (`pheromone.ts`, from #440): a channel with no diffusion (the floor marks) only evaporates, with no neighbour reads; elsewhere each row's stencil is bounded by the scent in its three input rows. Same three hashes; `tests/unit/scentStep.test.ts` holds both kernels, old and new, to the plain rule on random ground and scent across chunk borders (an off-by-one in the row bounds fails it). Scent pass, three alternated pairs (M3c → M3d): 0.90/0.90/0.88 → 0.52/0.53/0.52 ms a tick; tick median 8.59/8.65/8.49 → 8.36/8.46/8.28 ms.
+- `page-bench --jev` tick median, seed 1: 10.9 → about 9.1 ms. Emulated Pixel 6 Pro (`phone-pace`): pace 2.42–2.47× → 2.73–2.86× unthrottled, 0.55× → 0.68× at 4× throttle (tick 51 → 40 ms).
+- Next by the profile: the reach searches (`grid.ts`, about 9 % of the tick), the scent step (`#stepChannel`, 6 %), the policy caches' string keys (`policyCache.get`, 4.8 %).
+
+**What the Pixel says (owner's capture, 2026-11-29).** Pace **1.07×** of 4×; 6 steps a frame; the tick is 29.1 ms (p95 41, max 46), the drawing 8.0 ms (p95 14.9), what follows a tick 0.1 ms, the frame gap 188 ms (p95 251).
+- **The tick is the whole story:** 6 × 29 = 175 ms of sim in a 188 ms frame. The ceiling 33.3 / 29.1 is 1.15×; the pace reached is 1.07×. Drawing is 4 % of the frame, so none of M2 can move the pace much.
+- **The Pixel is about 2.4× slower than this container's core** (29.1 against 12.3 ms, the same build with the Jev answers bound). The emulation that matches it is `phone-pace --throttle 2.4`, not 4.
+- **Ants are 90 % of the tick** (25.9 of 28.8 ms); scent, upkeep, meeting and the fungus are 3 ms together. By stage, steer is 12.7 ms (44 %), then decide 4.8, move 4.5 and perceive 3.9. The phone is slower than the container by 2.0× in perceive, 2.6× in decide, 2.9× in steer and 3.5× in move, so the policy and steering work grows most.
+- **What M3 gave on the Pixel (#452 preview, one capture each, the games not at the same sim time):** the tick fell 29.1 → 23.0 ms (−21 %), the pace 1.07× → 1.31×, the ceiling 33.3 / 23.0 = 1.45×. The container's tick fell about a third (12.3 → 8.3 ms), so the phone gained less than projected (the projection was 19–20 ms). By stage, steer fell 12.7 → 7.9 ms, decide 4.8 → 3.7, move 4.5 → 3.6, perceive stayed 3.9 → 4.0; scent (0.5 → 0.7) and the fungus (0.2 → 0.7) rose, which one capture can't tell from the game being further on. Drawing 8.7 ms, frame gap 153 ms.
+- **4× needs a tick of 8.3 ms:** 3.5× less than main's 29 ms on the Pixel. M3 gave 1.27×, so 2.8× is left (23 → 8.3 ms). It cannot come from bit-exact cuts of this size: it is a change in how much work an ant does a tick (fewer ants awake or decided, a longer step, scent read less often), or work moved to more than one core.
+
+**M1 measured and dropped (ja-xsqv.2, 2026-11-28).** The idea: `GameLoop` keeps the sim time it owes across frames (today a frame past 50 ms loses the rest for good), with a per-frame step slice. Emulated Pixel 6 Pro, seed 1, on M3d (`phone-pace`, pace of 4× / frame gap mean and p95 ms):
+
+| Loop | no throttle | 4× CPU throttle |
+|---|---|---|
+| M3d: the 50 ms clamp (today) | 3.27–3.39× / 61, 83 | 0.78× / 255, 283–317 |
+| a 12 ms slice | 2.50–2.54× / 26, 33 | 0.48–0.50× / 67–70, 83 |
+| a 24 ms slice | 3.08× / 38, 50 | 0.51× / 65, 83 |
+| owed time carried, cap 0.1 s | 3.35× / 117, 150 | 0.82× / 435, 567 |
+| owed time carried, cap 0.06 s | 3.27× / 73, 100 | 0.74× / 323, 400 |
+
+A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over smoothness). Carrying the backlog gives the pace of today's clamp with longer frames: a machine that cannot keep the speed has no headroom to repay a backlog. So `gameLoop.ts` stays as it is.
+
+**The ceiling.** Each frame steps S ms and draws D ms, so the pace is at most 33.3 × S / (tick ms × (S + D)), and 33.3 / tick ms however the frame is cut. 4× needs a tick of about 8 ms or less on the device, with the drawing taking none of it. A Worker (M4) takes the drawing and the input off the sim's core but not the tick: it needs the tick cut to the same 8 ms on the phone's core. On the emulated Pixel at 4× throttle the tick is 40 ms (M3), which is a ceiling of 0.8×.
+
+**Sensing every second tick, measured (`ja-lp4.6.16`, 2026-11-29; a throwaway variant, not in the repo).** Each ant reads its sensors on every second tick, staggered by ant (`(i + tick) % 2`), and plays the other ticks on its last readings: its nine sensor values, the alarm it smelt and the odds, as of at most 33 ms before (an ant moves 7 / 30 = 0.23 cells a tick, so it travels 0.47 cells between reads; the sensors sit 3 cells ahead). An ant that had strangers near, a new life or another layer reads afresh.
+- **Speed** (`page-bench --jev --profile`, seed 1, 60 s, three alternated pairs): the perceive stage fell 1.9 → 0.23 ms a tick, but steer rose 3.3–3.5 → 3.9–4.0 ms (what perceive left warm, such as the shared reach search, steer now does itself), so the median tick fell 10.0 → 9.5 ms: **5 %**, against the bead's estimate of 10–20 %. About 1 ms of the Pixel's 23 ms.
+- **Behaviour** (G1, seeds 1–4, 600 s, local rule, same machine and run): food stored at 600 s, median (min) over seeds: colony 1 2,554 (2,284) → 2,227 (1,986), **−13 % (−13 %)**; colony 2 2,925 (2,128) → 2,737 (2,056), −6 % (−3 %). Food carried down −9 % and layer crossings −9 % for colony 1; ants (890 → 888), births (359 → 362) and losses (78.5 → 77.5) did not move. The pass mark (at most 2 foragers holding food over 120 s) passed on 3 of 4 seeds in both arms, failing seed 4 on main and seed 2 with the change.
+- **Read:** the colonies live and grow as before but bring in less food. Four seeds cannot separate that from the swing any change to play brings to a whole game (§59), and 10 seeds and then 11–20 on GitHub would be needed to choose by the worst seed (§42). On this evidence it buys 5 % of the tick at a cost of 6–13 % of the food: not taken as a pace lever.
 
 **Beads.** `ja-xsqv` and children `.1`–`.5`; related `ja-zqya`, `ja-qpv.5.6`, `ja-qpv.5.7`, `ja-qpv.4.9`, `ja-lp4.18`, `ja-vu6n`.

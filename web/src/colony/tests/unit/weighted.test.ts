@@ -5,7 +5,7 @@ import { DEFAULT_COLONY } from "../../params.ts";
 import { localPolicy } from "../../colony.ts";
 import { readMode } from "../../colonyBrain.ts";
 import { mulberry32 } from "../../world.ts";
-import { isWeighted, pick, topOf, weigh, weightedValid, weightsOf } from "../../weighted.ts";
+import { isWeighted, pick, topOf, unitOf as unitOfText, weigh, weightedValid, weightsOf } from "../../weighted.ts";
 import { MODES, type Mode, type Policy } from "../../vocab.ts";
 import { smallOne, ticks } from "../builders.ts";
 
@@ -175,4 +175,68 @@ test("the Lab's setChoice reaches every colony, and colonies founded after it", 
   const later = g.colonies[g.addColony({ x: 80, y: 50, antCount: 5, odour: 0.5 })]!;
   assert.deepEqual([later.params.sampleTemp, later.params.reroll], [0.5, 4]);
   assert.equal(later.policyDraw.temperature, 0.5, "the draw a colony hands its policy carries its temperature");
+});
+
+// The policy path's speed-ups (PRD §95, ja-xsqv.4) are the same draws as before, only made once.
+
+test("unitOf is the finaliser over FNV-1a, and FNV can go on from a prefix's state", async () => {
+  const { unitOf, fnvOn, unitFrom, FNV_START } = await import("../../weighted.ts");
+  for (const [a, b] of [
+    ["0.123|7|2", "|4|carry|out,none"],
+    ["", "x"],
+    ["prefix", ""],
+  ] as const) {
+    assert.equal(unitFrom(fnvOn(fnvOn(FNV_START, a), b)), unitOf(a + b), `${a} + ${b}`);
+  }
+});
+
+test("pick draws the same option from a parsed answer as from its text, at any temperature, and a changed temperature is not served stale", () => {
+  const answer = "follow=0.62,explore=0.3,return=0.08";
+  // The draw before the memo, written out: p^(1/T), summed in order, walked down.
+  const byHand = (u: number, T: number) => {
+    const w = weightsOf(answer)!;
+    const s = w.map(([, p]) => (T === 1 ? p : p ** (1 / T)));
+    let x = u * s.reduce((a, b) => a + b, 0);
+    for (let k = 0; k < w.length; k++) if ((x -= s[k]!) < 0) return w[k]![0];
+    return w[w.length - 1]![0];
+  };
+  for (const T of [1, 0.5, 2, 0.5]) {
+    for (let k = 0; k < 50; k++) {
+      const u = k / 50;
+      assert.equal(
+        pick(answer, () => u, T),
+        byHand(u, T),
+        `u ${u}, T ${T}`,
+      );
+    }
+  }
+  assert.equal(
+    pick("return=1", () => 0.9, 1),
+    "return",
+    "a certain answer is its choice",
+  );
+  assert.equal(
+    pick("return=1", () => 0.9, 1),
+    "return",
+    "and still is, from the memo",
+  );
+});
+
+test("an ant's response draw is the hash of the whole string, also after a load sets another salt", () => {
+  const g = new Game(smallOne(4), {}, mulberry32(9), [{ antCount: 30 }]);
+  const c = g.colonies[0]!;
+  const whole = (i: number, salt: string) => {
+    const at = `${c.drawSalt}|${i}|${c.gen[i]}`;
+    const r = c.params.reroll;
+    const epoch = r > 0 ? Math.floor(c.time / r + unitOfText(at)) : 0;
+    return unitOfText(`${at}|${epoch}|${salt}`);
+  };
+  ticks(g, 60);
+  for (const i of [0, 3, 17]) assert.equal(c.antDraw(i)("carry|out"), whole(i, "carry|out"));
+  // A load (or anything) may set another salt: no ant's cached part may outlive it.
+  c.drawSalt = 0.25;
+  for (const i of [0, 3, 17]) assert.equal(c.antDraw(i)("drop|in"), whole(i, "drop|in"));
+  // A new generation in a slot (an ant died and another was born there) is a new part too.
+  c.gen[3]! += 1;
+  assert.equal(c.antDraw(3)("get|out"), whole(3, "get|out"));
 });

@@ -3,11 +3,12 @@
 // default (endless: the awake rule on, cap by colony size, flight 280) or the bounded one. It reports the tick's median, 90th percentile and slowest, the ticks over
 // 50 ms, the colonies and how many were awake at the end, the chunks held and the heap after a full collection, and a save's size (JSON, and gzipped).
 //
-// Usage: node --expose-gc scripts/page-bench.mjs [seconds=600] [seed=1] [ants=600] [--world endless|bounded] [--colonies N] [--no-save] [--jev] [--profile]
+// Usage: node --expose-gc scripts/page-bench.mjs [seconds=600] [seed=1] [ants=600] [--world endless|bounded] [--colonies N] [--no-save] [--jev] [--profile] [--hash]
 //
 // --jev binds the colonies to Jev's answers as the page does (ui/useColonyJev.ts: the session's first words, the shipped precache in
 // web/public/precache, the response lanes the page asks), with no backend, so a miss plays the local rule and nothing is spent: the page's
 // policy path, which the local rule alone does not pay (PRD §95). --profile splits the measured ticks by pass and stage (colony/tickProfile.ts).
+// --hash prints a hash of the whole game at the end (colony/tests/saveHash.ts): a speed change to the tick or the policy path must leave it as it was.
 //
 // --colonies N (endless): before the first tick wake the listed wild sites nearest the start, one after another, until the game holds N colonies, so the cap has
 // colonies to rank (offline nothing wakes after the start, `ja-pnd9`: the page's default game holds 2 colonies for 10 minutes). As awake-bench.mjs --colonies.
@@ -126,6 +127,7 @@ console.log(
     `${missed} chunks made on a miss in the ticks; chunks held ${chunks}; heap + buffers ${heap0.toFixed(0)} MB at the start, ${heap1.toFixed(0)} MB at the end${gced ? " (after gc)" : " (no gc: run with --expose-gc)"}`,
 );
 if (ms.length > cut && cut > 0) console.log(`  tick median ms: first 90 s ${split(ms.slice(0, cut))}; after ${split(ms.slice(cut))}`);
+if (process.argv.includes("--hash")) console.log(`  hash ${(await import("../web/src/colony/tests/saveHash.ts")).hashGame(game)}`);
 if (game.profile) {
   const r = game.profile.report();
   const parts = (/** @type {Record<string, number>} */ o) =>
