@@ -98,7 +98,7 @@ test("the panels: five drawers, the Codex's guide, and the Lab by whether it is 
   const { by, cmds, calls } = setup();
   assert.deepEqual(
     cmds.filter((c) => c.id.startsWith("drawer-")).map((c) => c.id),
-    ["drawer-fungus", "drawer-evolve", "drawer-colonies", "drawer-saves", "drawer-settings"],
+    ["drawer-fungus", "drawer-evolve", "drawer-saves", "drawer-settings"],
   );
   by("drawer-saves").run();
   assert.deepEqual(calls.splice(0), ["setDrawer saves"]);
@@ -183,9 +183,8 @@ const EXPECTED: [string, string, string | undefined, string, string][] = [
   ["whole", "Map", "0", "zoom out fit home start", "Whole map"],
   ["nest-0", "Map", undefined, "colony hole", `Go to ${colonyName(0)}'s nest`],
   ["nest-1", "Map", undefined, "colony hole", `Go to ${colonyName(1)}'s nest`],
-  ["drawer-fungus", "Panels", undefined, "infection aim", "The fungus"],
+  ["drawer-fungus", "Panels", undefined, "infection aim colonies numbers", "The fungus"],
   ["drawer-evolve", "Panels", undefined, "evolve body upgrades", "Mutations"],
-  ["drawer-colonies", "Panels", undefined, "numbers", "Colonies"],
   ["drawer-saves", "Panels", undefined, "save load continue", "Saved games"],
   ["drawer-settings", "Panels", undefined, "trails passphrase", "Settings"],
   ["learn", "Panels", undefined, "help guide learn", "Codex: the field guide"],

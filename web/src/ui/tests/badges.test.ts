@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { INFECTED, type Colony, type Fungus } from "../../colony/index.ts";
-import { antTag, badgeParts, nestBadge } from "../badges.ts";
+import { antTag, badgeParts, nestBadge, shownParts } from "../badges.ts";
 
 // The map's words over each nest and by the followed ant (PRD §69.2).
 
@@ -43,4 +43,14 @@ test("the followed ant's tag: its number and its mode", () => {
   const c = colony(null, [2, 3, 0, 1]); // shuffled, so a tag read by the ant's index rather than its mode fails
   assert.equal(antTag(c, 1), "#1 · fight");
   assert.equal(antTag(c, 3), "#3 · follow");
+});
+
+test("under the fog a hole's badge names a colony no host is in, and says more only while a host is in it and the hole is in sight", () => {
+  const sick = { name: "Amber", infected: 0.2, queen: "clean" as const };
+  const clean = { name: "Ink", infected: null, queen: "clean" as const };
+  assert.equal(shownParts(sick, false, false).length, 3, "no fog: every part");
+  assert.equal(shownParts(clean, false, true).length, 2, "no fog: the queen of a colony with no host too");
+  assert.deepEqual(shownParts(clean, true, true), [{ text: "Ink", tone: "ink" }], "a live hole with no host in its colony: the name");
+  assert.deepEqual(shownParts(sick, true, false), [{ text: "Amber", tone: "ink" }], "a remembered hole: the name");
+  assert.equal(shownParts(sick, true, true).length, 3, "a live hole of a colony with a host: all of it");
 });

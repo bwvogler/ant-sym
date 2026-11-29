@@ -46,7 +46,7 @@
 //     absence under reduced motion, and on a phone an open sheet not covered by a notice (it waits in the bell).
 //  17. fewer notices (PRD §69.6): the same notice three times is one toast, counted (×3); Important only floats a warning and not a remark;
 //     Bell only floats none (they stay in the page for a screen reader); the choice is kept across a reload.
-//  18. the fog of war (PRD §89, ja-1ypq.3.6), on the default page: the cell under a host is live, ground no host has been near is unknown, a cell a
+//  18. the fog of war (PRD §89, ja-1ypq.3.6; §94: no Colonies drawer in play), on the default page: the cell under a host is live, ground no host has been near is unknown, a cell a
 //     host left is remembered and stays explored; a frame costs about what it does without the fog; and "no ants": a plain ant put on
 //     remembered ground is not drawn (the crop of the field is byte-identical with it and without it), where on live ground it is.
 //  19. the endless world, the page's default (PRD §66 E6, ja-qpv.5.1), a page with no `world` in its address: it plays the endless plane (awake rule on,
@@ -2346,9 +2346,9 @@ try {
   await until(() => hp.evaluate(() => !!window.jevAnts?.game.world), "a game for the phone checks", 20_000, 100);
   await hp.getByRole("button", { name: "Pause", exact: true }).tap();
   await noNotices(hp, "the game's own notices to go before the checks raise theirs");
-  await hp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Colonies", exact: true }).tap();
+  await hp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "The fungus", exact: true }).tap();
   await hp
-    .getByRole("region", { name: "colonies" })
+    .getByRole("region", { name: "the fungus" })
     .waitFor({ timeout: 3000 })
     .catch(() => {});
   await hp.evaluate(() => window.jevAnts.notify("A notice behind a sheet.", "good"));
@@ -2446,6 +2446,11 @@ try {
   const landed = await gp.evaluate(([gx, gy]) => window.jevAnts.fogCell("above", gx, gy), [patch[0], patch[1]]);
   check(landed === 2 || landed === 1, `the landing patch is explored at the start (state ${landed})`);
   check((await gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5))) === 0, "and a cell far from it is not");
+  // PRD §94 (ja-77si.1): no drawer on the play rail lists colonies the fungus has not sensed; The fungus drawer lists the known ones.
+  check(
+    (await gp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Colonies", exact: true }).count()) === 0,
+    "the play rail has no Colonies drawer (the whole table is the Lab's)",
+  );
   await gp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Builder", exact: true }).click();
   await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === null), "the fog to go off with the builder", 3000, 50);
   check(true, "while the builder is on the fog is off (everything shows)");

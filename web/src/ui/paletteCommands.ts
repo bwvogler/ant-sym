@@ -35,7 +35,7 @@ export interface PaletteCtx {
   field: RefObject<FieldApi | null>;
   update: (patch: Partial<ColonyControls>) => void;
   setView: (view: "above" | "below") => void;
-  setDrawer: (d: "fungus" | "evolve" | "colonies" | "saves" | "settings") => void;
+  setDrawer: (d: "fungus" | "evolve" | "saves" | "settings") => void;
   followHost: () => void;
   toggleLab: () => void;
   toggleLens: () => void;
@@ -124,9 +124,8 @@ export function paletteCommands(ctx: PaletteCtx): PaletteCommand[] {
     ),
     ...(
       [
-        ["fungus", "The fungus", "infection aim"],
+        ["fungus", "The fungus", "infection aim colonies numbers"],
         ["evolve", "Mutations", "evolve body upgrades"],
-        ["colonies", "Colonies", "numbers"],
         ["saves", "Saved games", "save load continue"],
         ["settings", "Settings", "trails passphrase"],
       ] as const

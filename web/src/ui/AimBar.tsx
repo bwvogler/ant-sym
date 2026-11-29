@@ -9,11 +9,8 @@ import { useJev, useJevSession } from "./jevContext.tsx";
 // one line until it has focus, then four. From 1024 px wide; narrower, the aim lives in The fungus drawer.
 
 export default function AimBar({
-  tokens,
   leftOpen,
 }: {
-  /** tokens per situation asked, for the field's tooltip */
-  tokens: number;
   /** a drawer is open at the left: the bar keeps clear of it (the inspector stops above the bar instead) */
   leftOpen: boolean;
 }) {
@@ -49,10 +46,7 @@ export default function AimBar({
           enterCommits
           value={aim.text}
           disabled={locked}
-          title={
-            lock ??
-            `What the fungus wants, in your words. Jev reads it and decides what the fungus does inside each ant it lives in. ≈ ${tokens} tokens per situation asked.`
-          }
+          title={lock ?? "What the fungus wants, in your words. Jev reads it and decides what the fungus does inside each ant it lives in."}
           onDraft={(text) => draftAim({ id: "custom", text })}
           onCommit={(text) => setAim({ id: aim.id, text })}
         />

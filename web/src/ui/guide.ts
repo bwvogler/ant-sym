@@ -662,6 +662,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "Whether a mycelium that has colonised a new resource makes a new base there: cord-forming fungi grow out from a colonised bait, past a size threshold, and outgrowth patterns differ between species; nothing read shows an insect-killing fungus doing it. In the game a one-level upgrade after knots.",
   },
   {
+    note: "ui-clarity",
+    title: "The page in views",
+    covers:
+      "What the page shows the player against what the fungus senses: play shows only what hosts and the living body sense, the Lab shows everything and lifts the fog while it is open, and the builder is the children's own screen. A design audit, not biology.",
+  },
+  {
     note: "hyphal-traffic",
     title: "Hyphae and ant traffic",
     covers:

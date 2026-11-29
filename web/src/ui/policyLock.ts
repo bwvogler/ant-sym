@@ -22,11 +22,12 @@ export interface JevStatus {
  */
 export function policyLock(b: Backend | null, s: JevStatus, starting = false): string | null {
   if (b === null) return "Checking for the Jev server…";
-  if (!b.hasBackend) return "No Jev server in this build: the game plays the answers Jev already gave, and policies can't be changed.";
+  if (!b.hasBackend)
+    return "This copy of the game has no Jev server: the fungus plays the answers Jev already gave, and your words can't change them.";
   if (b.needsPass)
     return "Jev is hosted for this page behind a passphrase: enter it above to change policies. Until then the game plays the answers Jev already gave.";
   if (!b.hasKey)
-    return "JEV_API_KEY is not set in the server's environment: the game plays the answers Jev already gave, and policies can't be changed.";
+    return "Jev isn't set up on this server (it has no API key): the fungus plays the answers Jev already gave, and your words can't change them.";
   if (s.phase === "running" || starting) return null;
   if (s.phase === "stopped") {
     const reason = s.run?.stopReason ?? null;

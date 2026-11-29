@@ -43,12 +43,19 @@ export class GameLoop {
   #journal: Journal | null;
   #env: FrameEnv;
   #onFlight: () => void;
+  /**
+   * The page's answer to a queen in the air (useFlight sets it, PRD §94, ja-77si.10): it founds every queen whose pen stays shut on the spot, between two
+   * steps, and returns whether one is left that needs the page (a pen that opens). Only then does play stop. Unset: every flight stops play.
+   */
+  settleFlights: (() => boolean) | null = null;
   #frame: Set<() => void>;
   #playing: boolean;
   #speed: number;
   #raf = 0;
   #running = false;
   #stats: ColonyStats | null = null;
+  /** the stats are the loop before's (`carry`), not yet this game's own */
+  #carried = false;
   #fps = 0;
   #subs = new Set<() => void>();
   #steps = new Set<() => void>();
@@ -71,6 +78,7 @@ export class GameLoop {
     this.#speed = o.speed;
     if (o.carry) {
       this.#stats = o.carry.stats();
+      this.#carried = this.#stats !== null;
       this.#fps = o.carry.fps();
     }
   }
@@ -90,6 +98,11 @@ export class GameLoop {
 
   /** The latest stats (null until the first is taken). */
   stats = (): ColonyStats | null => this.#stats;
+  /**
+   * Whether stats() is still the game before's (a new game or a load shows the last loop's stats until its own first frame): what reads them as this
+   * game's, such as the goal line's furthest chapter (ui/goal.ts), must wait (review of #457, B1).
+   */
+  carried = (): boolean => this.#carried;
   /** Frames drawn in the last second. */
   fps = (): number => this.#fps;
   /** Called when the stats or the frame count change; returns the way to stop (useSyncExternalStore's subscribe). */
@@ -149,8 +162,9 @@ export class GameLoop {
       const steps = Math.max(1, Math.ceil(total / MAX_STEP));
       for (let k = 0; k < steps; k++) {
         this.advance(total / steps);
-        // A new queen has flown (ja-lo8.9): the game waits for the page to found her (the queen's pen, or her mother's words).
-        if (game.flights.length) {
+        // A new queen has flown (ja-lo8.9): the game waits for the page to found her (the queen's pen, or her mother's words). A queen whose pen
+        // stays shut is founded on her mother's words by settleFlights without stopping play; only an open pen does.
+        if (game.flights.length && (this.settleFlights?.() ?? true)) {
           this.#onFlight();
           this.#playing = false;
           this.#lastStats = 0;
@@ -169,6 +183,7 @@ export class GameLoop {
     let changed = false;
     if (t - this.#lastStats > STATS_EVERY) {
       this.#stats = statsOf(game, this.#rate, this.#pace);
+      this.#carried = false;
       this.#lastStats = t;
       changed = true;
     }

@@ -11,8 +11,8 @@ import { describe, type SaveRecord } from "./saves.ts";
 /** One line on each species the start screen offers: what makes it play differently. */
 const SPECIES_BLURB: Record<string, string> = {
   generic: "trails, recruitment and raids",
-  desert: "Cataglyphis: lone foragers with no trails, hostile to strangers (docs/desert-ant.md)",
-  neglectus: "Lasius neglectus: one supercolony, its nests never fight one another (docs/lasius-neglectus.md)",
+  desert: "Cataglyphis: lone foragers with no trails, hostile to strangers",
+  neglectus: "Lasius neglectus: one supercolony, its nests never fight one another",
 };
 
 export default function StartScreen({

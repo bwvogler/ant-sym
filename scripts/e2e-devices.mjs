@@ -185,7 +185,7 @@ try {
           await page.waitForTimeout(300);
           const box = await rect('main section.panel-in, [role="dialog"][aria-label="Codex"]');
           check(within(box), `${title} opens inside the screen`);
-          if (title === "Colonies") await shot("drawer");
+          if (title === "The fungus") await shot("drawer");
           if (title === "Codex") await press(page.getByRole("button", { name: "Close the Codex" }));
         }
         // Settings (the last drawer) is open: dark, then Lab mode.
