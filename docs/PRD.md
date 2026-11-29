@@ -8639,3 +8639,28 @@ D1 decided both forms with the kind first; this is the kind. A taken host goes t
 
 **Decisions for the owner.** (a) The gate: Stalks early costs P1 on 3 seeds; options are to keep it (a player who buys Stalks early pays that, as with any early upgrade), to drop the Stalks need so Last walk follows Infectivity strong alone, or to set the verb later in the tree. (b) The kinds: no place beat another or straight on over 20 seeds, so do not build the player's point (`ja-xolq.1.6`) on this evidence; options are to rework the kinds (a rule that carries the host *out* to new ground did not help either), to ship straight on with the choice only of when, or to keep the choice as play with no claim about growth. (c) Whether a verb worth about 19 starts a game, late, that no measure shows to matter, is worth its place at all, or is for the player's play and not the fungus's growth (the choice of where and when is what it gives; the numbers do not show it pays).
 
+
+### 94.6 The endless-world measure: can a directed host wake wild colonies? (ja-xolq.1.10, 2026-11-29)
+
+**Question.** §94.5 left one thing open: on the endless world a wild colony wakes only when the fungus's body is within W = 280 of its hole or an awake host is within 16 of it (`DEFAULT_SLEEP`), and the verb as built walks a host about 56 cells (8 s). Can the verb wake colonies the body would not?
+
+**Method.** `progression.mjs --endless` (`generateEndlessWorld(seed)` plus `enableSleep({cap: awakeCapFor(600)})`), `--walk N` (`LAST_WALK.walk`), and `--lastwalk toward`, **a lab oracle, not a player policy**: it takes the host nearest a sleeping wild site and steers its heading at the nearest one every tick of the walk (the page cannot do this: a player has no aim over the heading, and the ant does not sense the site; see `ja-xolq.1.6`). GitHub runs 92–95 of 2026-11-29 (`progression.yml`, code pinned to `9754bd9`), seeds 1–6, 600 s, hyphae on, Last walk bought fifth, the rest of the buy order the same in every arm. Each started with 2 colonies. [Run 92](https://github.com/bwvogler/ant-sym/actions/runs/46282007574), [93](https://github.com/bwvogler/ant-sym/actions/runs/46282011778), [94](https://github.com/bwvogler/ant-sym/actions/runs/46282016544), [95](https://github.com/bwvogler/ant-sym/actions/runs/46282020205).
+
+**Wild colonies woken by 600 s (first one at, s), per seed 1–6.**
+
+| arm | 1 | 2 | 3 | 4 | 5 | 6 | total |
+|---|---|---|---|---|---|---|---|
+| 92 no verb (the body alone) | 1 (344) | 1 (161) | 0 | 0 | 0 | 0 | **2** |
+| 93 straight on, walk 8 s (as built) | 4 (335) | 1 (178) | 0 | 0 | 4 (247) | 1 (469) | **10** |
+| 94 toward a wild site, walk 30 s | 6 (235) | 8 (179) | 6 (272) | 5 (283) | 9 (228) | 4 (294) | **38** |
+| 95 toward a wild site, walk 90 s | 5 (295) | 6 (239) | 5 (373) | 5 (343) | 6 (267) | 5 (333) | **32** |
+
+**What it says.**
+1. **The body alone wakes almost nothing in ten minutes** (2 colonies on 6 seeds; 4 seeds none). The world stays asleep unless something carries the fungus out.
+2. **The verb as built helps a little and by luck**: 10 colonies, on 4 of 6 seeds, from a host that happened to die near a hole. It does not reach: 8 s at half pace is far inside W.
+3. **A directed host wakes colonies on every seed**: 4 to 9 a seed at 30 s (38 in all, about 19 times the body's), the first at 179–294 s, before the half-way point of the game. 90 s is **not** better than 30 s (32 colonies, the first later, 239–373 s): the walk is cooldown-limited (20 s) and a longer walk spends the time a host could be taken again, and the host dies farther out where the colony it wakes is not near the web. So the useful reach is about 30 s; past it the cost grows and the yield does not.
+4. **Woken colonies are not free to the player.** Each is another colony fighting the fungus (seed 5: 9 woken). This run counted them; it did not measure what they cost the mycelium or the quarter time, and the awake cap (`awakeCapFor`) bounds how many can be up at once. That is the next measure before this is a feature.
+
+**Caveats.** Six seeds, one run each (no confirmation on 7–12 yet); the oracle reads global state a player cannot see; a smoke test on seed 1 at walk 40 s showed a taken host died a median 198 cells from the nearest hypha, so the reach is real but lands the fungus far from its own web.
+
+**Decisions for the owner.** (a) Does the verb earn its place on the endless world as an *expansion* tool (wake colonies at about 20 times the body's rate) rather than a growth one (§94.5 found little)? (b) If so, how does the player direct it without an oracle: a point the player picks (`ja-xolq.1.6`), or the sites already offered (none of which points at a sleeping colony)? (c) The walk length: 30 s, with 90 s no better. (d) Whether woken colonies' cost to P1 should be measured first (recommended) before any of this is built.
