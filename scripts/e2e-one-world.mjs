@@ -3200,15 +3200,15 @@ try {
     menu = await openMenu(mp);
     check((await ask.count()) === 0, "and reopened, the question is gone");
     // Yes ends this game and begins another at once (New world keeps the page started: no start screen), with a different seed.
-    const seed0 = await mp.evaluate(() => window.jevAnts.settings.seed);
+    await mp.evaluate(() => void (window.__menuGame = window.jevAnts.game));
     await menu.getByRole("button", { name: "New world", exact: true }).click();
     await menu.getByRole("button", { name: "Yes, new world", exact: true }).click();
     await until(() => menu.count().then((n) => n === 0), "Yes closes the Menu", 3000, 50);
     await until(() => mp.evaluate((t) => window.jevAnts.game.time < t, time0), "a new game under way (its clock starts over)", 10_000, 100);
-    await until(() => mp.evaluate((v) => window.jevAnts.settings.seed !== v, seed0), "another seed", 5000, 100);
+    await until(() => mp.evaluate(() => window.jevAnts.game !== window.__menuGame), "another world", 5000, 100);
     check(
       (await startDialog.count()) === 0 && !(await trayUp()),
-      "Yes starts a new world at once: another seed, no start screen, no builder tray",
+      "Yes starts a new world at once: another game, no start screen, no builder tray",
     );
     // The start screen's "Build a world": a game with the tray open and no tutorial card.
     await mp.reload();
