@@ -15,6 +15,7 @@ export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
   fungus: { cue: "start", hint: "open from the start" },
   "fungus-senses": { cue: "start", hint: "open from the start" },
   aim: { cue: "start", hint: "open from the start" },
+  fog: { cue: "start", hint: "open from the start" },
   "one-world": { cue: "start", hint: "open from the start" },
   "desert-ant": { cue: "start", hint: "open from the start" },
   "mass-flow": { cue: "start", hint: "open from the start" }, // the mycelium grows from the landing

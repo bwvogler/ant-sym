@@ -343,6 +343,21 @@ export const GUIDE: GuideEntry[] = [
     ],
   },
   {
+    id: "fog",
+    title: "What you can see",
+    swatch: ["var(--spore)"],
+    onScreen:
+      'The map shows three kinds of ground. Plain grey is ground your fungus and its hosts have never been near: nothing is known of it. Ground in full colour is ground a host or your own body is sensing right now: ants, brood and trails show there. Ground in a duller colour, with no ants or trails, is ground remembered from the last time a host was near: it shows what it held then (the lens says how long ago). A colony\'s name appears once the fungus has found its nest, and its numbers once a host has been in it; they are marked "as of" when no host is in it now.',
+    realAnts:
+      "Nothing found shows a fungus seeing through its hosts, so this is the game's design and not biology (the two cells the body sees round itself are design too). What is real is that a parasite meets the world through its host's body: Ophiocordyceps cells spread through a host's body (not its brain), and an entomopathogen's first contact with a host is by touch on its cuticle.",
+    inGame:
+      "Your hosts are your eyes, each at the reach of its antennae, and your own mycelium sees two cells round itself. Spores on the ground and colonised corpses see nothing. Ants, brood and queens are drawn only where something senses them now, so the map never shows you an ant you could not know about. The Lab (Menu, or the key l) lifts the fog while it is open, and the builder has none: they are for looking, not part of play.",
+    sources: [
+      { note: "fog-of-war", anchor: "3-can-a-fungus-see", label: "Can a fungus see?" },
+      { note: "fog-of-war", anchor: "42-three-states-per-cell", label: "Three states per cell" },
+    ],
+  },
+  {
     id: "aim",
     title: "Your aim",
     swatch: ["var(--spore)"],
