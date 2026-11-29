@@ -19,7 +19,7 @@ import {
 } from "../../colony/index.ts";
 import { toScreen, toWorld } from "../camera.ts";
 import { holeOwner } from "../lens.ts";
-import { badgeParts, nestBadge } from "../badges.ts";
+import { nestBadge, shownParts } from "../badges.ts";
 import { LIVE, UNKNOWN } from "../fog/knowledge.ts";
 import { ASLEEP_DIM, colonyAsleep } from "./asleep.ts";
 import { nestColour } from "./colour.ts";
@@ -172,9 +172,8 @@ export function drawHoleNames(k: FieldCtx, inView: (x: number, y: number) => boo
       continue;
     }
     const tone = { ink: theme.ink, spore: theme.spore, warn: theme.warn, dim: theme.fg3 };
-    // Under the fog a remembered hole shows its colony's name only: how far the fungus is into it and its queen are live numbers (docs/fog-of-war.md §4.4).
-    const parts = badgeParts(nestBadge(col, n, fungus));
-    const shown = k.fog && k.fog.state(PLANE, h.x, h.y) !== LIVE ? parts.slice(0, 1) : parts;
+    // Under the fog a remembered hole, or a live one of a colony no host is in, shows its colony's name only (badges.ts shownParts).
+    const shown = shownParts(nestBadge(col, n, fungus), !!k.fog, !k.fog || k.fog.state(PLANE, h.x, h.y) === LIVE);
     pill(
       k,
       shown.map((p) => ({ text: p.text, fill: tone[p.tone] })),

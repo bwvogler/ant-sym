@@ -468,6 +468,11 @@ export interface ColonyParams {
    * A species' trait (Martin et al. 2008: a few compounds carry recognition): its ants judge strangers on those axes only.
    */
   odourWeights?: readonly number[];
+  /**
+   * The learned foe (S4, PRD §91): seconds for a foe memory to halve; absent or 0: this colony's ants learn none and carry none. The game sets it on every colony it builds
+   * from RecognitionParams.foeMemory (design numbers, recognition.ts FOE_*); a colony built alone sets it itself.
+   */
+  foeMemory?: number;
   /** cells round an ant it checks for enemies (the hex disc of this radius) */
   enemyRange: number;
   /** evaporation and spread of the colony's pheromone channels, per channel and field; those left out keep their defaults */

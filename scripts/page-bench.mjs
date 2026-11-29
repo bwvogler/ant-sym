@@ -7,7 +7,7 @@
 //
 // --jev binds the colonies to Jev's answers as the page does (ui/useColonyJev.ts: the session's first words, the shipped precache in
 // web/public/precache, the response lanes the page asks), with no backend, so a miss plays the local rule and nothing is spent: the page's
-// policy path, which the local rule alone does not pay (PRD §94). --profile splits the measured ticks by pass and stage (colony/tickProfile.ts).
+// policy path, which the local rule alone does not pay (PRD §95). --profile splits the measured ticks by pass and stage (colony/tickProfile.ts).
 //
 // --colonies N (endless): before the first tick wake the listed wild sites nearest the start, one after another, until the game holds N colonies, so the cap has
 // colonies to rank (offline nothing wakes after the start, `ja-pnd9`: the page's default game holds 2 colonies for 10 minutes). As awake-bench.mjs --colonies.

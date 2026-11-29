@@ -9,11 +9,8 @@ import { useJev, useJevSession } from "./jevContext.tsx";
 // one line until it has focus, then four. From 1024 px wide; narrower, the aim lives in The fungus drawer.
 
 export default function AimBar({
-  tokens,
   leftOpen,
 }: {
-  /** tokens per situation asked, for the field's tooltip */
-  tokens: number;
   /** a drawer is open at the left: the bar keeps clear of it (the inspector stops above the bar instead) */
   leftOpen: boolean;
 }) {
@@ -27,11 +24,11 @@ export default function AimBar({
     // The free width along the map's bottom: past the rail (and an open drawer), at most 46 rem. The inspector stops
     // above it (owner, review of #189: D1 b).
     <div
-      className={`pointer-events-none absolute bottom-3 z-10 hidden justify-center lg:flex ${leftOpen ? "left-[27rem]" : "left-16"} right-3`}
+      className={`pointer-events-none absolute bottom-3 z-10 hidden justify-center lg:flex ${leftOpen ? "left-[27.75rem]" : "left-[4.75rem]"} right-3`}
     >
       <div aria-label="fungus aim" className={`pointer-events-auto flex w-full max-w-[46rem] items-end gap-2 px-2 py-1.5 ${FLOAT}`}>
         <span className="flex shrink-0 items-center gap-1 self-center pl-1 text-[11px] font-medium tracking-wide text-spore uppercase">
-          Aim <Help to={{ tab: "policy", id: "fungus" }} label="how the fungus decides" />
+          Aim <Help to={{ tab: "guide", id: "aim" }} label="your aim" />
         </span>
         <PresetPicker
           style="compact"
@@ -49,10 +46,7 @@ export default function AimBar({
           enterCommits
           value={aim.text}
           disabled={locked}
-          title={
-            lock ??
-            `What the fungus wants, in your words. Jev reads it and decides what the fungus does inside each ant it lives in. ≈ ${tokens} tokens per situation asked.`
-          }
+          title={lock ?? "What the fungus wants, in your words. Jev reads it and decides what the fungus does inside each ant it lives in."}
           onDraft={(text) => draftAim({ id: "custom", text })}
           onCommit={(text) => setAim({ id: aim.id, text })}
         />

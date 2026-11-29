@@ -12,7 +12,7 @@
 // --profile splits the measured ticks into the game's passes and the ant loop into its stages (colony/tickProfile.ts), printed after the line.
 // --one is accepted and ignored: one world is the only game (S2.3d).
 //
-// Usage: node scripts/colony-bench.mjs [--page] [--hash] [--profile] [ants per colony=1200] [sim seconds=60] [seed=1] [spores=0] [--axes=N odour axes, default the game's]
+// Usage: node scripts/colony-bench.mjs [--page] [--hash] [--profile] [ants per colony=1200] [sim seconds=60] [seed=1] [spores=0] [--axes=N odour axes, default the game's] [--foe=S the learned foe, half-life S seconds (S4; off by default)]
 import { CURTAIN, PLANE, STRAINS, GAME_REGROW, Game, gameRng, generateOneWorld, mulberry32, TickProfile } from "../web/src/colony/index.ts";
 import { helpAndExit } from "./lib/usage.mjs";
 helpAndExit(import.meta.url);
@@ -21,7 +21,8 @@ const page = process.argv.includes("--page");
 const hash = process.argv.includes("--hash");
 const profile = process.argv.includes("--profile");
 const axes = Number(process.argv.find((a) => a.startsWith("--axes="))?.slice(7));
-const recognition = axes ? { recognition: { odourAxes: axes } } : {};
+const foe = Number(process.argv.find((a) => a.startsWith("--foe="))?.slice(6));
+const recognition = axes || foe ? { recognition: { ...(axes ? { odourAxes: axes } : {}), ...(foe ? { foeMemory: foe } : {}) } } : {};
 const [ants = 1200, seconds = 60, seed = 1, spores = 0] = process.argv
   .slice(2)
   .filter((a) => !a.startsWith("--"))

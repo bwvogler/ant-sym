@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { FLOAT } from "./kit.tsx";
+import { FLOAT, Icon } from "./kit.tsx";
 import { colonyTone, EXTRA_PICTURE, GESTURE, TRAY_PX, trayIconUrl, type TrayItem, type TrayTool } from "./build.ts";
 
 // The builder's tray (docs/builder.md, PRD §73, ja-kjj8.3, ja-kjj8.5): picture-only tools along the bottom of the screen,
@@ -56,7 +56,7 @@ export default function BuilderTray({
       </button>
     );
   };
-  const extra = (label: string, picture: string, onClick: () => void, opts: { pressed?: boolean; disabled?: boolean } = {}) => (
+  const extra = (label: string, picture: string | "close", onClick: () => void, opts: { pressed?: boolean; disabled?: boolean } = {}) => (
     <button
       type="button"
       aria-label={label}
@@ -67,7 +67,7 @@ export default function BuilderTray({
       style={size}
       onClick={onClick}
     >
-      <TrayPicture picture={picture} />
+      {picture === "close" ? <Icon name="close" className="size-[55%] text-fg" /> : <TrayPicture picture={picture} />}
     </button>
   );
   return (
@@ -80,7 +80,8 @@ export default function BuilderTray({
       {extra("Undo", EXTRA_PICTURE.undo, onUndo, { disabled: !canUndo })}
       {!little && extra("Smell vision: see every trail", EXTRA_PICTURE.smell, onSmell, { pressed: smell })}
       {extra(little ? "Big tray" : "Little hands", EXTRA_PICTURE.little, onLittle, { pressed: little })}
-      {extra("Done building", EXTRA_PICTURE.done, onExit)}
+      {/* The × every panel closes with (kit's Icon), not a picture of its own: leaving the builder reads like closing a drawer (owner, 2026-11-29). */}
+      {extra("Done building", "close", onExit)}
     </nav>
   );
 }

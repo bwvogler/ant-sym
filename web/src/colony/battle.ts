@@ -3,9 +3,10 @@ import { BLOCK_BITS, ChunkLayer } from "./chunks.ts";
 import { type Colony, type Layer } from "./colony.ts";
 import { ENEMY } from "./vocab.ts";
 import { CELL, cellKey, centreX, centreY, discOffsets } from "./hex.ts";
-import { bandDistance, bandKey, keyDistance, STRANGER_EPS, SumGrid, type Recognition } from "./recognition.ts";
+import { bandDistance, bandKey, keyDistance, MAX_AXES, STRANGER_EPS, SumGrid, type Recognition } from "./recognition.ts";
 import { blocked, clampCol, clampRow, inBounds, type Bounds } from "./world.ts";
 import { touch } from "./sense.ts";
+import { learnFoe } from "./foe.ts";
 
 // Fights, pure. An ant with enemies in its own cell or the six around it is in a fight:
 // it lays alarm in its own colony's field (so allies smell it and, by stance
@@ -297,6 +298,9 @@ function distancePressure(
  * only the ants on that layer fight, on its map, and their alarm goes into their colony's scent there; the grids and
  * `rec` must be that layer's. Returns the deaths per colony.
  */
+/** The centre of the band a fighting ant learns as its foe (resolveFights), reused. */
+const foeCentre = new Float64Array(MAX_AXES);
+
 export function resolveFights(
   colonies: Colony[],
   grids: CountGrid[],
@@ -342,7 +346,16 @@ export function resolveFights(
         enemies *= rec ? 1 - c.calm[i] : 1;
         if (enemies < 1e-6) continue;
       } else if (rec) {
-        rec.look(c.odour, i * c.odourAxes, rec.params.tolerance, c.odourW);
+        // The learned foe (S4): an ant with a live foe judges the strangers round it by a tolerance lowered near its template (foeStr 0 and foeVec null: as before).
+        rec.look(
+          c.odour,
+          i * c.odourAxes,
+          rec.params.tolerance,
+          c.odourW,
+          c.foeVec,
+          i * c.odourAxes,
+          c.foeStr ? (c.foeStr[i] as number) : 0,
+        );
         enemies = rec.around(cx, cy, map) * (1 - c.calm[i]);
         if (enemies < 1e-6) continue;
       } else {
@@ -356,6 +369,13 @@ export function resolveFights(
       // A calmed encounter (under half an enemy) does not raise the alarm; with no fungus every enemy is whole.
       // A quiet ant (the fungus's, C3) lays (1 − quiet) of it: a skirmish need not recruit the colony.
       // How loudly is its raiseAlarm response (locally: always, × 1).
+      // A fight with a stranger teaches the ant its foe (S4): the band of strangers it is fighting, by the plain tolerance (an ant is not taught to fear a borderline kin).
+      // The fight's weight (`enemies >= ENEMY`) may include a kin the foe itself made an enemy, but what is taught is the plain-stranger band round it, or nothing: a real
+      // stranger in contact re-arms the template (intended: it is the one the ant is learning from), a foe-made enemy alone never does.
+      if (enemies >= ENEMY && rec && c.foeVec && !buckets && !pressure) {
+        const K = c.odourAxes;
+        if (rec.dominantStranger(cx, cy, map, c.odour, i * K, rec.params.tolerance, c.odourW, foeCentre)) learnFoe(c, i, foeCentre);
+      }
       if (enemies >= ENEMY) {
         const loud = (1 - c.quiet[i]) * c.responses.raiseAlarm(touch(c, i, true));
         if (loud > 0) ph.deposit("alarm", c.x[i], c.y[i], p.alarm * dt * loud);
