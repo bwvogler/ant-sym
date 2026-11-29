@@ -27,6 +27,7 @@ import type { JevSession } from "./jevSession.ts";
 import { useSimTick } from "./session.ts";
 import { antOdour, distanceText } from "./odourLens.ts";
 import { OdourBars, OdourSwatch } from "./OdourBars.tsx";
+import type { LastWalkState } from "./lastWalk.ts";
 
 // The followed ant, up close: what it is doing, the situation it was in
 // when it last chose, and who made the choice: Jev's cached answer for
@@ -47,6 +48,8 @@ interface Props {
   /** whether this ant is one of the specimens (PRD §69.5), and the button that pins or unpins it */
   pinned?: boolean;
   onPin?: () => void;
+  /** the Last walk button (PRD §94): what it shows for an ant now, and what pressing it does; absent, no button */
+  lastWalk?: { state: (k: number, i: number) => LastWalkState; take: (k: number, i: number) => void };
 }
 
 const BY: Record<DecidedBy, string> = {
@@ -56,7 +59,7 @@ const BY: Record<DecidedBy, string> = {
   local: "the local rule",
 };
 
-export default function AntCard({ followed, colonies, fungus, onClose, fields, pinned = false, onPin }: Props) {
+export default function AntCard({ followed, colonies, fungus, onClose, fields, pinned = false, onPin, lastWalk }: Props) {
   const { explain, explainFungus } = useJevSession();
   useSimTick(250);
   const col = followedColony(colonies, followed);
@@ -85,6 +88,23 @@ export default function AntCard({ followed, colonies, fungus, onClose, fields, p
           · at ({col.x[i].toFixed(0)}, {col.y[i].toFixed(0)})
         </span>
         <span className="ml-auto flex gap-1.5">
+          {(() => {
+            const w = lastWalk?.state(k, i);
+            return w?.show ? (
+              <button
+                type="button"
+                className="rounded-md border border-line px-2 py-0.5 text-xs text-fg-2 hover:bg-raised disabled:opacity-60 disabled:hover:bg-transparent"
+                disabled={w.disabled}
+                onClick={() => lastWalk?.take(k, i)}
+                title={
+                  w.why ??
+                  "The fungus takes this host: it wanders off, holds still and dies, and the fungus grows out of it where it lies. It costs the ant."
+                }
+              >
+                {w.label}
+              </button>
+            ) : null;
+          })()}
           {onPin && (
             <button
               type="button"

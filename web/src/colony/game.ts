@@ -1754,17 +1754,22 @@ export class Game {
    * one host is taken at a time. `force` skips the upgrade and the cooldown, for the lab and the assays.
    */
   takeHost(k: number, i: number, force = false): string | null {
+    const why = this.whyNotTake(k, i, force);
+    if (why !== null) return why;
+    takeAnt(this.colonies[k] as Colony, i);
+    this.#takenAt = this.time;
+    return null;
+  }
+
+  /** Why takeHost would refuse ant i of colony k now, or null when it would take it (reads, changes nothing: the page's button asks it). */
+  whyNotTake(k: number, i: number, force = false): string | null {
     const c = this.colonies[k];
     if (!c) return "no such colony";
     if (!force) {
       if (!this.lastWalkKept) return "Last walk is not kept";
       if (this.time - this.#takenAt < LAST_WALK.cooldown) return "the last host was taken a moment ago";
     }
-    const why = whyNotTaken(c, i, this.fungus.evolution?.strain);
-    if (why !== null) return why;
-    takeAnt(c, i);
-    this.#takenAt = this.time;
-    return null;
+    return whyNotTaken(c, i, this.fungus.evolution?.strain);
   }
 
   /**

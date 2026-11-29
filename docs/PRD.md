@@ -8528,3 +8528,12 @@ Across seeds: host deaths 0 to 64 (median 13; 347 in all); the median distance t
 - **Golden masters.** Every one is bit-exact except the fungus golden's `evolution` hash at its four checkpoints, which moves because the evolution state now lists one more upgrade (`lastwalk`, level 0); spores, hosts, hyphae, corpses and ants are unchanged. Re-recorded (`GOLDEN_WRITE=1`).
 - **Not yet:** the site (the kinds: `ja-xolq.1.5`; the point: `.6`), the page's button and the Codex entry (`.7`), the play measure (`.8`). Today a taken host walks the way it faces.
 - **Cost:** none in Jev (no situation field, legend or question).
+
+### 94.3 Built: the card's button, the Codex entry, the fog (ja-xolq.1.7, 2026-11-29)
+
+- **The button.** The followed ant's card (`ui/AntCard.tsx`) shows "Take for its last walk" once Last walk is kept, and nothing before (the player cannot see ahead). It is disabled with the reason as its tooltip when the host cannot be taken (too little fungus, underground, another strain, the wait since the last one), and reads "On its last walk" once taken. What it says is `ui/lastWalk.ts` (pure); the check behind it is `Game.whyNotTake`, which `takeHost` now uses and which reads and changes nothing. A press shows a notice saying what will happen, or why not.
+- **The Codex.** A "Last walk" entry (`ui/guide.ts`): what you see, what real ants do (*Ophiocordyceps* hosts die on a leaf vein, a body in a nest never grows, *Metarhizium* is not shown to do it), what the game does, and that it is borrowed (D5). It opens on the first host taken (`ui/codex.ts`, cue `lastWalk`), not on keeping the upgrade.
+- **The fog.** A taken host is an observer the whole walk: it carries at least half the load range, and every ant at `INFECTED` or more already sees. Nothing was built for it; a test holds that it stays seen from its taking to its death (reversing it fails the test).
+- **Tests** (`ui/tests/lastWalkPage.test.ts`, 5): the button hidden before the upgrade; pressable, disabled with a reason, and "on its last walk"; asking changes nothing; the notice; the Codex cue opens the entry on the first taking and not before; the fog. Each was checked by reversing it. Not covered: the button in a browser (the e2e is CI's, and has no step for it yet).
+- **Cost:** none in Jev.
+

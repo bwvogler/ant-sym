@@ -27,6 +27,7 @@ import { SessionContext, useLoopStats, useStats } from "./ui/session.ts";
 import { chapterNameOf, evolutionOf, outcomeOf, simTime, slowPace, wholeStats } from "./ui/statSelect.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import AntCard from "./ui/AntCard.tsx";
+import { lastWalkNotice, lastWalkState } from "./ui/lastWalk.ts";
 import ColonyField, { type FieldApi } from "./ui/ColonyField.tsx";
 import { BareCards, Colonies, SavedGames, type LabProps } from "./ui/LabCards.tsx";
 import LabBench from "./ui/LabBench.tsx";
@@ -617,6 +618,13 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                     fields={game.params.species.lanes.mode?.schema?.fields.map((f) => String(f.name))}
                     pinned={specimens.some((s) => sameAnt(s, followed))}
                     onPin={() => togglePin(followed)}
+                    lastWalk={{
+                      state: (k, i) => lastWalkState(game, k, i),
+                      take: (k, i) => {
+                        const n = lastWalkNotice(i, game.takeHost(k, i));
+                        pushToast(n.text, n.kind);
+                      },
+                    }}
                   />
                 )}
               </>
