@@ -217,7 +217,11 @@ test("the page holds the guide's notices and the mutation notice until a host is
   const watch = readFileSync(new URL("../useCodex.ts", import.meta.url), "utf8");
   assert.match(watch, /const hosted = hasHost\(now\.current\(\)\);/);
   assert.match(watch, /const text = notices\.take\(game\.time, hosted\);/);
-  assert.match(watch, /notices\.add\(hostEntryFirst\(told\)/, "and a first host's notice names the host's own entry first");
+  assert.match(
+    watch,
+    /new GuideNotices\(\(id\) => titles\.get\(id\) \?\? id\)/,
+    "and a first host's notice names the host's own entry first, by title",
+  );
   const app = readFileSync(new URL("../../ColonyApp.tsx", import.meta.url), "utf8");
   assert.match(app, /mutationNotice\.current!\.step\(affordable, hosted\)/, "the mutation notice waits for the first host too");
   assert.match(app, /new MutationNotice\(affordable\)/, "and a page that mounts with some to keep says nothing for them");
@@ -255,4 +259,17 @@ test("MutationNotice: nothing before the host, one at the host, none while it st
 test("hostEntryFirst puts the host cue's entries first and keeps the rest in order (review of #460, N2)", () => {
   assert.deepEqual(hostEntryFirst(["chambers", "inside", "queen", "brood", "jobs"]), ["jobs", "chambers", "inside", "queen", "brood"]);
   assert.deepEqual(hostEntryFirst(["alarm"]), ["alarm"]);
+});
+
+test("GuideNotices names the host's own entry first over what was held before the host (review of #460, N6)", () => {
+  const titles: Record<string, string> = {
+    evolution: "The fungus's body",
+    chambers: "Chambers",
+    inside: "Finding the way inside",
+    jobs: "Jobs by age",
+  };
+  const n = new GuideNotices((id) => titles[id] ?? id);
+  n.add(["evolution"]); // opened at landing, before any host
+  n.add(["chambers", "inside", "jobs"]); // the first host
+  assert.equal(n.take(5, true), "New in the field guide: Jobs by age, The fungus's body and 2 more. The Codex has it.");
 });

@@ -136,9 +136,14 @@ export function guideNotice(titles: readonly string[]): string {
 export class GuideNotices {
   #pending: string[] = [];
   #at = -Infinity;
-  /** Hold the titles of entries that just opened. */
-  add(titles: readonly string[]): void {
-    this.#pending.push(...titles);
+  /** `titleOf` says an entry's title (its id where it has none): what the notice names. */
+  readonly titleOf: (id: string) => string;
+  constructor(titleOf: (id: string) => string = (id) => id) {
+    this.titleOf = titleOf;
+  }
+  /** Hold the ids of entries that just opened. */
+  add(ids: readonly string[]): void {
+    this.#pending.push(...ids);
   }
   /**
    * The notice due at game time `now` (null: nothing held, a host not yet in (`hosted` false: the first notices wait for one), or one told less than `gap`
@@ -146,7 +151,8 @@ export class GuideNotices {
    */
   take(now: number, hosted = true, gap = 30): string | null {
     if (!hosted || !this.#pending.length || now - this.#at < gap) return null;
-    const text = guideNotice(this.#pending);
+    // The host's own entry first, over everything held: an entry that opened before the host (the evolution one, at landing) does not push it out of the notice.
+    const text = guideNotice(hostEntryFirst(this.#pending).map(this.titleOf));
     this.#pending = [];
     this.#at = now;
     return text;

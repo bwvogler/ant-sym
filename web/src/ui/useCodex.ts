@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Game } from "../colony/index.ts";
 import { axesOf, odourSpan } from "./odourScale.ts";
-import { codexNumbers, cues, GuideNotices, hostEntryFirst, loadAll, loadSeen, newlyOpen, saveAll, saveSeen, UNLOCK } from "./codex.ts";
+import { codexNumbers, cues, GuideNotices, loadAll, loadSeen, newlyOpen, saveAll, saveSeen, UNLOCK } from "./codex.ts";
 import { guideFor } from "./guide.ts";
 import { hasHost } from "./statSelect.ts";
 import { browserStorage } from "./storage.ts";
@@ -76,14 +76,14 @@ export function useCodexWatch(game: Game, onFrame: (fn: () => void) => () => voi
     const ids = guideFor((c) => game.colonies[0]!.ph.has(c), game.params.species.id).map((e) => e.id);
     const titles = new Map(guideFor(() => true).map((e) => [e.id, e.title]));
     // The notices wait for the first host and come a few at a time (GuideNotices): a start is not a stack of toasts (PRD §94, ja-77si.4).
-    const notices = new GuideNotices();
+    const notices = new GuideNotices((id) => titles.get(id) ?? id);
     return onFrame(() => {
       const t = performance.now();
       if (t - last < EVERY_MS || state.held) return;
       last = t;
       const open = newlyOpen(ids, state.seen, cues(game.colonies, codexNumbers(now.current(), odourSpan(axesOf(game)))));
       const told = open.filter((id) => (UNLOCK[id]?.cue ?? "start") !== "start");
-      notices.add(hostEntryFirst(told).map((id) => titles.get(id) ?? id));
+      notices.add(told);
       const hosted = hasHost(now.current());
       const text = notices.take(game.time, hosted);
       if (text) pushToast(text, "good");
