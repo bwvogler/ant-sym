@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { centreX, centreY, CURTAIN, INFECTED, MODES, PLANE } from "../../colony/index.ts";
@@ -5,6 +6,8 @@ import {
   ALL_KEY,
   codexNumbers,
   cues,
+  GuideNotices,
+  guideNotice,
   listed,
   loadAll,
   loadSeen,
@@ -183,4 +186,42 @@ test("the Codex's numbers from the stats carry the span, and a lone colony's gap
   assert.deepEqual(codexNumbers(null, 2), { deaths: 0, unityGap: 2, mutations: 0, span: 2 });
   assert.equal(codexNumbers(st, 2).unityGap, 2, "a wipe-out is not the odours drawing together at four axes either");
   assert.deepEqual(codexNumbers(st), { deaths: 30, unityGap: 1, mutations: 0 }, "one axis: no span key, as before");
+});
+
+test("the field guide's notice names up to three entries, else two and a count (PRD §94, ja-77si.4)", () => {
+  assert.equal(guideNotice(["A"]), "New in the field guide: A. The Codex has it.");
+  assert.equal(guideNotice(["A", "B", "C"]), "New in the field guide: A, B and C. The Codex has it.");
+  assert.equal(guideNotice(["A", "B", "C", "D", "E"]), "New in the field guide: A, B and 3 more. The Codex has it.");
+});
+
+test("GuideNotices tells the first batch at once, then holds what opens for 30 s of game time and tells it as one", () => {
+  const n = new GuideNotices();
+  assert.equal(n.take(5), null, "nothing held, nothing to tell");
+  n.add(["Jobs by age"]);
+  assert.equal(n.take(5), "New in the field guide: Jobs by age. The Codex has it.", "the first one is not made to wait");
+  n.add(["Food trail"]);
+  assert.equal(n.take(20), null, "15 s on: held");
+  n.add(["Home trail", "The way home"]);
+  assert.equal(n.take(34), null, "29 s after the last: still held");
+  assert.equal(
+    n.take(35),
+    "New in the field guide: Food trail, Home trail and The way home. The Codex has it.",
+    "30 s on: one notice for the three",
+  );
+  assert.equal(n.take(100), null, "and nothing again");
+});
+
+test("the page holds the guide's notices and the mutation notice until a host is in (the lines the pure tests cannot reach; PRD §94)", () => {
+  const watch = readFileSync(new URL("../useCodex.ts", import.meta.url), "utf8");
+  assert.match(watch, /const hosted = hasHost\(now\.current\(\)\);/);
+  assert.match(watch, /const text = hosted \? notices\.take\(game\.time\) : null;/);
+  const app = readFileSync(new URL("../../ColonyApp.tsx", import.meta.url), "utf8");
+  assert.match(app, /else if \(hosted && !mutationNoticed\.current\)/, "the mutation notice waits for the first host too");
+});
+
+test("hasHost: the fungus is in some ant of some colony (PRD §94)", async () => {
+  const { hasHost } = await import("../statSelect.ts");
+  assert.equal(hasHost(null), false);
+  assert.equal(hasHost({ sides: [{ infected: 0 }, { infected: 0 }] } as never), false);
+  assert.equal(hasHost({ sides: [{ infected: 0 }, { infected: 0.002 }] } as never), true, "any colony, not only the landing one");
 });

@@ -122,6 +122,33 @@ export function newlyOpen(ids: readonly string[], seen: ReadonlySet<string>, now
 export const listed = (xs: readonly string[]): string =>
   xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 
+/** The notice for entries that opened: up to three by name, else two and a count ("A, B and 3 more"). */
+export function guideNotice(titles: readonly string[]): string {
+  const said = titles.length <= 3 ? listed(titles) : `${titles.slice(0, 2).join(", ")} and ${titles.length - 2} more`;
+  return `New in the field guide: ${said}. The Codex has it.`;
+}
+
+/**
+ * The field guide's notices, a few at a time (PRD §94, ja-77si.4): what opens is held and told as one notice, at most one in `gap` seconds of game
+ * time, so a busy minute is not a stack of toasts. Every entry still opens, and the rail's badge counts them all; this is only the notice.
+ */
+export class GuideNotices {
+  #pending: string[] = [];
+  #at = -Infinity;
+  /** Hold the titles of entries that just opened. */
+  add(titles: readonly string[]): void {
+    this.#pending.push(...titles);
+  }
+  /** The notice due at game time `now` (null: nothing held, or one was told less than `gap` seconds ago). Taking it clears what it told. */
+  take(now: number, gap = 30): string | null {
+    if (!this.#pending.length || now - this.#at < gap) return null;
+    const text = guideNotice(this.#pending);
+    this.#pending = [];
+    this.#at = now;
+    return text;
+  }
+}
+
 export const SEEN_KEY = "jev-ants:codex-seen";
 export const ALL_KEY = "jev-ants:codex-all";
 

@@ -71,6 +71,8 @@ export function sameRecord<T>(a: Readonly<Record<string, T>> | null, b: Readonly
 // Selectors the page uses more than once, as module-level functions so a component's selector doesn't change between renders.
 
 /** All of the stats (a leaf that shows many of them draws on every tick, which is what it asks for). */
+/** Whether the fungus is in any ant of any colony: what the first notices wait for (PRD §94, ja-77si.4). */
+export const hasHost = (s: ColonyStats | null): boolean => !!s && s.sides.some((x) => x.infected > 0);
 export const wholeStats = (s: ColonyStats | null): ColonyStats | null => s;
 /** The sim clock, in seconds (0 before the first stats). */
 export const simTime = (s: ColonyStats | null): number => s?.time ?? 0;

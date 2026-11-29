@@ -24,7 +24,7 @@ import { setTheme, THEME_LABEL, THEMES, useTheme } from "./ui/theme.ts";
 import { sunChip } from "./ui/sun.ts";
 import type { GameLoop } from "./ui/gameLoop.ts";
 import { SessionContext, useLoop, useLoopStats, useStats } from "./ui/session.ts";
-import { chapterNameOf, evolutionOf, outcomeOf, simTime, slowPace, wholeStats } from "./ui/statSelect.ts";
+import { chapterNameOf, evolutionOf, hasHost, outcomeOf, simTime, slowPace, wholeStats } from "./ui/statSelect.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import AntCard from "./ui/AntCard.tsx";
 import ColonyField, { type FieldApi } from "./ui/ColonyField.tsx";
@@ -1056,12 +1056,17 @@ function useNotices(loop: GameLoop, affordable: boolean, lock: string | null, ph
     if (r.toast && chapter !== "land") pushToast(goalLine(stats, known, loop), "good");
   }, [chapter, own, loop, known]);
   // A mutation it can keep is worth a notice, once each time there was none it could afford (ja-lo8.12).
-  const couldAfford = useRef(affordable);
+  // The notice waits for the first host (PRD §94, ja-77si.4): at a start the Mutations badge says it, and a toast beside the goal and the guide's is noise.
+  // A game that begins with some to keep (a load) says nothing, as before: the count starts as it finds it.
+  const hosted = useLoopStats(loop, (s) => hasHost(s) && !loop.carried());
+  const mutationNoticed = useRef(affordable);
   useEffect(() => {
-    if (affordable && !couldAfford.current)
+    if (!affordable) mutationNoticed.current = false;
+    else if (hosted && !mutationNoticed.current) {
+      mutationNoticed.current = true;
       pushToast("The fungus has mutations to keep: choose where they go, in the Mutations drawer.", "good");
-    couldAfford.current = affordable;
-  }, [affordable]);
+    }
+  }, [affordable, hosted]);
   // Losing Jev mid-game (the cap, a stop) is worth a notice; the lock at page load is in the panel already.
   const wasRunning = useRef(false);
   useEffect(() => {

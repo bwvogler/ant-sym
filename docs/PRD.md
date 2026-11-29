@@ -8566,6 +8566,11 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 - **The builder's Done button** is the same × that closes every panel, in place of its own check-mark picture (owner, 2026-11-29). Its name stays "Done building".
 - **No change to the colony code:** the goldens are bit-exact and the cost per hour is unchanged.
 
+**PR 4 built (`ja-77si.4`).** A start no longer stacks toasts.
+- **Field-guide notices** wait for the first host, and what opens is told as one notice at most once in 30 s of game time (`codex.ts` `GuideNotices`, `guideNotice`: up to three names, else two and a count). Every entry still opens and the rail's badge counts them all.
+- **The mutation notice** waits for the first host too. A game that begins with mutations to keep (a load) says nothing, as before.
+- **Not changed:** the goal toast at the landing stays (it is the one a no-tutorial start floats), and the bell still keeps every notice.
+
 **Still open.** These are filed under `ja-77si`:
 - the Codex nest tab, which shows chambers no host has been in (`.5`);
 - the minimap's live odour for a remembered nest (`.6`);
