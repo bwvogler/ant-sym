@@ -64,7 +64,12 @@ const EVERY_MS = 500;
  * Watch the game for the Codex's cues: an entry opens the first time its cue shows, with a notice (the starting ones open
  * quietly). Only the entries the game's species sees (guideFor).
  */
-export function useCodexWatch(game: Game, onFrame: (fn: () => void) => () => void, stats: () => ColonyStats | null): void {
+export function useCodexWatch(
+  game: Game,
+  onFrame: (fn: () => void) => () => void,
+  stats: () => ColonyStats | null,
+  notices: GuideNotices,
+): void {
   // The numbers as the loop last took them, read by the frame (a getter, not a value: the watch stays subscribed as they change).
   const now = useRef(stats);
   useEffect(() => {
@@ -74,9 +79,7 @@ export function useCodexWatch(game: Game, onFrame: (fn: () => void) => () => voi
     if (state.held) set({ ...state, held: false }); // a new game: the watch reads again
     let last = -Infinity;
     const ids = guideFor((c) => game.colonies[0]!.ph.has(c), game.params.species.id).map((e) => e.id);
-    const titles = new Map(guideFor(() => true).map((e) => [e.id, e.title]));
-    // The notices wait for the first host and come a few at a time (GuideNotices): a start is not a stack of toasts (PRD §94, ja-77si.4).
-    const notices = new GuideNotices((id) => titles.get(id) ?? id);
+    // The news (this watch's, and the page's mutation line) waits for the first host and comes one toast at a time (GuideNotices): a start is not a stack of toasts.
     return onFrame(() => {
       const t = performance.now();
       if (t - last < EVERY_MS || state.held) return;
@@ -94,5 +97,11 @@ export function useCodexWatch(game: Game, onFrame: (fn: () => void) => () => voi
       saveSeen(storage, seen);
       set({ ...state, seen, fresh: [...state.fresh, ...told] });
     });
-  }, [game, onFrame]);
+  }, [game, onFrame, notices]);
+}
+
+/** A game's news queue (ui/codex.ts GuideNotices) naming guide entries by title: the page makes one per game and gives it to the watch and to the mutation notice. */
+export function newNews(game: Game): GuideNotices {
+  const titles = new Map(guideFor((c) => game.colonies[0]!.ph.has(c), game.params.species.id).map((e) => [e.id, e.title]));
+  return new GuideNotices((id) => titles.get(id) ?? id);
 }
