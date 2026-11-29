@@ -680,7 +680,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           />
         )}
 
-        <LearnDrawer colonies={game.colonies} game={game} known={sensed.known} />
+        <LearnDrawer colonies={game.colonies} game={game} known={sensed.known} knowledge={sensed.knowledge} />
         <LensLayer
           on={lensOn}
           colonies={game.colonies}
