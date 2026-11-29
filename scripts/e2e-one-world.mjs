@@ -55,8 +55,8 @@
 //     a bounded one on the default page); the fog reveals ground at negative y; frame times, printed beside the bounded game's under the same conditions.
 //  20. the colour of a four-axis odour (PRD §91, ja-zg1u.8): two colonies that are strangers but agree on axis 0 are drawn in different colours on the field and the minimap; a
 //     followed ant's card shows its four odour axes against its nest's and the tolerance.
-//  21. the Menu (PRD §94 D3): New world and Restart ask first and the focus lands on Keep playing, Escape and Keep playing clear the question, Yes starts
-//     over; the start screen's "Build a world" opens a started game's builder with no tutorial, and a later Start does not open it again.
+//  21. the Menu (PRD §94 D3): New world and Restart ask first and the focus lands on Keep playing, Escape and Keep playing clear the question, Yes begins
+//     a new world at once; the start screen's "Build a world" opens a started game's builder with no tutorial; a later new world, and a plain Start, do not open it.
 // Sections 1–18 are the bounded game's: they open the page with `?world=bounded`.
 // Steps 1–6 start without the tutorial (each context is a fresh browser, where Start would run it).
 // No fixed waits before a camera is read: each is polled until it holds still or is where it should be.
@@ -3199,28 +3199,42 @@ try {
     await until(() => menu.count().then((n) => n === 0), "Escape closes the Menu with a question open", 3000, 50);
     menu = await openMenu(mp);
     check((await ask.count()) === 0, "and reopened, the question is gone");
-    // Yes ends the game: the start screen is back.
+    // Yes ends this game and begins another at once (New world keeps the page started: no start screen), with a different seed.
+    const seed0 = await mp.evaluate(() => window.jevAnts.settings.seed);
     await menu.getByRole("button", { name: "New world", exact: true }).click();
     await menu.getByRole("button", { name: "Yes, new world", exact: true }).click();
-    await startDialog.waitFor({ timeout: 5000 });
-    check(!(await trayUp()), "Yes starts over: the start screen, and no builder tray");
-    // The start screen's "Build a world": a game with the tray open and no tutorial card, and only that once.
+    await until(() => menu.count().then((n) => n === 0), "Yes closes the Menu", 3000, 50);
+    await until(() => mp.evaluate((t) => window.jevAnts.game.time < t, time0), "a new game under way (its clock starts over)", 10_000, 100);
+    await until(() => mp.evaluate((v) => window.jevAnts.settings.seed !== v, seed0), "another seed", 5000, 100);
+    check(
+      (await startDialog.count()) === 0 && !(await trayUp()),
+      "Yes starts a new world at once: another seed, no start screen, no builder tray",
+    );
+    // The start screen's "Build a world": a game with the tray open and no tutorial card.
+    await mp.reload();
+    await startDialog.waitFor({ timeout: 8000 });
     await mp.getByRole("button", { name: "Build a world (for young players)" }).click();
     await mp.getByRole("navigation", { name: "builder tools" }).waitFor({ timeout: 8000 });
     check(
       (await startDialog.count()) === 0 && (await mp.getByRole("dialog", { name: "tutorial" }).count()) === 0,
       "Build a world opens the builder on a started game, with no tutorial",
     );
+    // Done, and a new world in the same session does not open the tray again.
     await mp.getByRole("button", { name: "Done building" }).click();
     await until(async () => !(await trayUp()), "Done building closes the tray", 3000, 50);
     menu = await openMenu(mp);
     await menu.getByRole("button", { name: "New world", exact: true }).click();
     await menu.getByRole("button", { name: "Yes, new world", exact: true }).click();
-    await startDialog.waitFor({ timeout: 5000 });
-    await mp.getByRole("button", { name: "Start", exact: true }).click();
-    await until(() => mp.evaluate(() => !!window.jevAnts?.game.world), "the next game", 20_000, 100);
+    await until(() => menu.count().then((n) => n === 0), "the second Yes closes the Menu", 3000, 50);
     await mp.waitForTimeout(800);
-    check(!(await trayUp()), "a later Start does not open the builder again");
+    check(!(await trayUp()), "a later new world does not open the builder again");
+    // And a plain Start after a reload opens none.
+    await mp.reload();
+    await startDialog.waitFor({ timeout: 8000 });
+    await mp.getByRole("button", { name: "Start", exact: true }).click();
+    await until(() => mp.evaluate(() => !!window.jevAnts?.game.world), "a plain start", 20_000, 100);
+    await mp.waitForTimeout(800);
+    check(!(await trayUp()), "a plain Start opens no builder");
     await mctx.close();
   }
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);

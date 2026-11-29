@@ -8569,7 +8569,7 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 **PR 3 built (`ja-77si.3`, #458).**
 - **The rail** is The fungus, Mutations, Codex and Menu, with text labels on a phone's tab bar and from 1024 px.
 - **The Menu drawer** holds:
-  - This game: New world and Restart, each asking once, in place, with focus on "Keep playing".
+  - This game: New world and Restart (each starts the new game at once, after asking once, in place, with focus on "Keep playing").
   - Other screens: Builder mode and Lab mode.
   - Saved games.
   - Settings: trails, appearance and sounds.
