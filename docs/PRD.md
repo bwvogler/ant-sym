@@ -8557,6 +8557,7 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
   - In play a situation chip that would open the Lab is plain text.
 - **A hole's badge** under the fog shows only the colony's name while no host is in it (`badges.ts` `shownParts`).
 - **Flights:** a queen from a colony never sensed, with the fungus not in her, flies with no notice (`flight.ts` `toldOf`).
+- **Play stops for a flight only when her pen opens (owner, 2026-11-29, `ja-77si.10`).** `GameLoop.settleFlights`, set by `useFlight`, founds every queen whose pen stays shut on her mother's words, between two steps (`flight.ts` `settleShut`). The loop stops, and tells the page, only if a pen opens. Before, it stopped on every flight and the page founded her a render later.
 - **The goal line** keeps the furthest chapter each game has reached (`ui/goal.ts`). It adds "No host now: wait for an ant." when the last host is gone, and a chapter notice floats only for a new furthest chapter.
 - **Wording:**
   - The two developer lock messages now read "This copy of the game has no Jev server…" and "Jev isn't set up on this server (it has no API key)…".

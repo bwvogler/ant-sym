@@ -401,3 +401,31 @@ test("a carried loop's own first stats are its own: carried() turns false (the g
   assert.equal(second.carried(), false);
   assert.notEqual(second.stats(), first.loop.stats());
 });
+
+test("a flight the page founds on the spot (settleFlights false) does not stop play or tell the page; one that needs a pen does (PRD §94, ja-77si.10)", () => {
+  const { game, clock, loop, flights } = make();
+  loop.start();
+  clock.frame();
+  const c = game.colonies[0]!;
+  const fly = () => game.flights.push({ mother: 0, x: c.nest.x, y: c.nest.y, load: 0, strain: 0, at: game.time, food: 1 });
+  let asked = 0;
+  loop.settleFlights = () => {
+    asked++;
+    game.flights.length = 0; // founded on the spot
+    return false;
+  };
+  fly();
+  const t = game.time;
+  clock.frame(20);
+  assert.equal(asked, 1, "the page is asked");
+  assert.equal(flights.length, 0, "and play is not stopped");
+  clock.frames(3);
+  assert.ok(game.time > t, "the clock goes on");
+  loop.settleFlights = () => true; // a pen opens
+  fly();
+  clock.frame(20);
+  assert.equal(flights.length, 1, "an open pen stops play and tells the page");
+  const t2 = game.time;
+  clock.frames(3);
+  assert.equal(game.time, t2, "the loop stands until the page resumes it");
+});

@@ -4,6 +4,7 @@
 
 import { type Flight, type Game, INFECTED } from "../colony/index.ts";
 import { colonyName } from "./names.ts";
+import type { PenGate } from "./pen.ts";
 import type { ToastTone } from "./toasts.ts";
 import type { DoctrineChoice } from "./useColonyJev.ts";
 
@@ -67,4 +68,29 @@ export function foundOnWords(game: Game, words: Words, f: Flight, d: DoctrineCho
  */
 export function toldOf(f: Flight, knows: (k: number) => boolean): boolean {
   return f.load >= INFECTED || knows(f.mother);
+}
+
+/**
+ * Found, on the spot, every queen in the air whose pen stays shut (`gateOf`: pen.ts penGate), on her mother's words; say what `told` lets the page say.
+ * Returns whether a queen is left whose pen is open: only then must play stop for the player (PRD §94, ja-77si.10; GameLoop.settleFlights).
+ */
+export function settleShut(
+  game: Game,
+  words: Words,
+  doctrines: readonly DoctrineChoice[],
+  gateOf: (f: Flight) => PenGate,
+  told: (f: Flight) => boolean,
+  say: (n: Notice) => void,
+): boolean {
+  let pen = false;
+  for (const f of [...game.flights]) {
+    const gate = gateOf(f);
+    if (gate.open) {
+      pen = true;
+      continue;
+    }
+    const r = foundOnMothers(game, words, doctrines, f, gate.reason);
+    if (r.notice && told(f)) say(r.notice);
+  }
+  return pen;
 }

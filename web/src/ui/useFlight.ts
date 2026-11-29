@@ -1,7 +1,8 @@
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Flight, PLANE, type Game, type OneWorld } from "../colony/index.ts";
 import type { FieldApi, FieldPen } from "./ColonyField.tsx";
-import { type Founded, foundOnMothers, foundOnWords, toldOf } from "./flight.ts";
+import { type Founded, foundOnMothers, foundOnWords, settleShut, toldOf } from "./flight.ts";
+import { useLatest } from "./useLatest.ts";
 import type { KnownColonies } from "./fog/known.ts";
 import { isKnown } from "./fog/knownView.ts";
 import type { SideStats } from "./stats.ts";
@@ -69,6 +70,9 @@ export function useFlight({
   const flight: Flight | null = inAir ? (game.flights[0] ?? null) : null;
   // `devPen` (dev builds only, set by the dev hook's fly(): the Playwright guard) opens the pen without Jev.
   const [devPen, setDevPen] = useState(false);
+  // The same, for the loop's frame, which must see it the moment the hook sets it (before React draws again).
+  const devPenNow = useRef(false);
+  const knownNow = useLatest(known);
   const lock = useJev((s) => s.lock);
   const gate = flight ? penGate(flight, game.revealed, devPen ? null : lock, colonyName(flight.mother)) : null;
   // The founding rules are ui/flight.ts's (ja-fnd.6.2); the page shows what they return and resumes once no queen is in the air.
@@ -78,10 +82,27 @@ export function useFlight({
       if (r.resume) {
         update({ playing: true });
         setDevPen(false); // the dev hook's pen was for that flight only
+        devPenNow.current = false;
       }
     },
     [update],
   );
+  // A queen whose pen stays shut is founded as she flies, between two steps of the loop, so play does not stop for her (PRD §94, ja-77si.10): only an
+  // open pen stops it. The effect below stays for a flight met while the loop is not playing (the Lab's step control).
+  useEffect(() => {
+    loop.settleFlights = () =>
+      settleShut(
+        game,
+        jev,
+        jev.snapshot().doctrines,
+        (f) => penGate(f, game.revealed, devPenNow.current ? null : jev.snapshot().lock, colonyName(f.mother)),
+        (f) => toldOf(f, (k) => isKnown(knownNow.current, k)),
+        (n) => pushToast(n.text, n.tone),
+      );
+    return () => {
+      loop.settleFlights = null;
+    };
+  }, [loop, game, jev, knownNow]);
   useEffect(() => {
     if (!flight || !gate || gate.open) return;
     apply(
@@ -146,5 +167,9 @@ export function useFlight({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [penFor, flight, oneWorld, game, foundOn]);
   const penCard = flight && gate?.open && oneWorld && circle ? { flight, circle } : null;
-  return { flight, gate, circle, pen, penCard, foundHers, onFly, onWords, openDevPen: () => setDevPen(true) };
+  const openDevPen = () => {
+    devPenNow.current = true;
+    setDevPen(true);
+  };
+  return { flight, gate, circle, pen, penCard, foundHers, onFly, onWords, openDevPen };
 }

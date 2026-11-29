@@ -28,3 +28,12 @@ test("the page filters a flight's notice through toldOf, and only the notice (re
   );
   assert.match(hook, /if \(r\.resume\)/, "and play resumes whether told or not");
 });
+
+test("useFlight hands the loop its answer to a flight, over penGate, and the dev pen is read from a ref (PRD §94, ja-77si.10)", () => {
+  const hook = readFileSync(new URL("../useFlight.ts", import.meta.url), "utf8");
+  assert.match(hook, /loop\.settleFlights = \(\) =>\s*settleShut\(/);
+  assert.match(hook, /penGate\(f, game\.revealed, devPenNow\.current \? null : jev\.snapshot\(\)\.lock/);
+  assert.match(hook, /loop\.settleFlights = null;/, "and takes it back when the loop goes");
+  const loop = readFileSync(new URL("../gameLoop.ts", import.meta.url), "utf8");
+  assert.match(loop, /game\.flights\.length && \(this\.settleFlights\?\.\(\) \?\? true\)/, "an unset answer stops play, as before");
+});
