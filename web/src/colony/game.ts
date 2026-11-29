@@ -216,6 +216,8 @@ export interface GameSave {
   private: {
     fightDeaths: number;
     lastFightDeath: number;
+    /** the game time the last host was taken for its last walk (Last walk's cooldown) */
+    takenAt: number;
     metBy?: number[];
     haveMet?: boolean;
     nextRivalCheck: number;
@@ -1738,8 +1740,8 @@ export class Game {
     return this.landed;
   }
 
-  /** The game time the last host was taken (Last walk's cooldown); not saved: a loaded game's cooldown starts afresh. */
-  #takenAt = -Infinity;
+  /** The game time the last host was taken (Last walk's cooldown); saved, so a load keeps one host at a time. A finite "long ago": JSON has no -Infinity. */
+  #takenAt = -1e9;
 
   /** Whether the fungus can take a host now: the Last walk upgrade is kept (docs/last-walk.md D2). The game of a fungus that does not evolve has none. */
   get lastWalkKept(): boolean {
@@ -1893,6 +1895,7 @@ export class Game {
       private: {
         fightDeaths: this.#fightDeaths,
         lastFightDeath: this.#lastFightDeath,
+        takenAt: this.#takenAt,
         metBy: [...this.#metBy],
         haveMet: this.#haveMet,
         nextRivalCheck: this.#nextRivalCheck,
@@ -1998,6 +2001,7 @@ export class Game {
     const p = saved.private;
     this.#fightDeaths = p.fightDeaths;
     this.#lastFightDeath = p.lastFightDeath;
+    this.#takenAt = p.takenAt;
     // Saves before ja-i0f carry no contact: the colonies must meet again (MET over the fading minute) before they can be one.
     this.#metBy = [...(p.metBy ?? [])];
     this.#haveMet = p.haveMet ?? false;

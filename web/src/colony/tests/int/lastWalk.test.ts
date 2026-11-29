@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CURTAIN, PLANE } from "../../colony.ts";
 import { STRAINS, type Fungus } from "../../fungus.ts";
 import { pathTo } from "../../evolution.ts";
-import { Game, gameRng } from "../../game.ts";
+import { Game, gameRng, type GameSave } from "../../game.ts";
 import { LAST_WALK, TAKEN } from "../../lastWalk.ts";
 import { cellOf, CELL, centreX, centreY, DIR_ANGLE, nx, ny } from "../../hex.ts";
 import { generateOneWorld } from "../../oneWorld.ts";
@@ -229,4 +229,30 @@ test("a taken host facing rock is turned aside and never walks into it", () => {
     assert.equal(rockAt(map, CELL[0]!, CELL[1]!), OPEN, "it stepped into rock");
   }
   assert.ok(turned, "the rock turned it aside");
+});
+
+test("a taken host and the cooldown survive a save and a load: no second host may be taken at once", () => {
+  const g = game();
+  unlock(g);
+  const c = g.colonies[0]!;
+  const i = host(g);
+  assert.equal(g.takeHost(0, i), null);
+  runFor(g, 1);
+  const saved = JSON.parse(JSON.stringify(g.save())) as GameSave;
+  const back = game();
+  back.load(JSON.parse(JSON.stringify(saved)) as GameSave);
+  const bc = back.colonies[0]!;
+  assert.equal(bc.taken[i], c.taken[i], "the host is still on its walk");
+  assert.notEqual(bc.taken[i], TAKEN.none);
+  assert.equal(back.lastWalkKept, true, "the upgrade came back");
+  assert.deepEqual(JSON.parse(JSON.stringify(back.save())), saved, "and it saves again as it was");
+  const other = (() => {
+    for (let q = 0; q < bc.n; q++) if (q !== i && bc.alive[q] && bc.layer[q] === PLANE) return q;
+    return -1;
+  })();
+  if (other >= 0) {
+    bc.load[other] = 0.9;
+    bc.strain[other] = back.fungus.evolution!.strain;
+    assert.match(back.takeHost(0, other)!, /a moment ago/, "the cooldown was saved, not reset by the load");
+  }
 });

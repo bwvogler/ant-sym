@@ -184,7 +184,7 @@ test("the game's save holds every private field it declares, or the field is bui
   const body = src.slice(src.indexOf("export class Game "));
   const declared = new Set<string>();
   for (const m of body.matchAll(/^ {2}(?:readonly )?#(\w+)(?!\w|\()/gm)) declared.add(m[1]!);
-  const inPrivate = ["fightDeaths", "lastFightDeath", "metBy", "haveMet", "nextRivalCheck", "regrowClock", "rng", "regrowRng"];
+  const inPrivate = ["fightDeaths", "lastFightDeath", "takenAt", "metBy", "haveMet", "nextRivalCheck", "regrowClock", "rng", "regrowRng"];
   // The occupancy grids and every layer's recognition bands are GameSave.grids (layer 0's recognition is `recognition` too).
   const inGrids = ["grids", "recs"];
   const derived = ["piles", "pileChunks"]; // the food piles as the world began, and (an endless plane) which chunks they were noted from: from the fresh world, chunk by chunk as it is generated
