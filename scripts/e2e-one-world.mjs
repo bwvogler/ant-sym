@@ -1839,17 +1839,13 @@ try {
     "the fungus's own entry is open from the start",
   );
   await guide.getByRole("button", { name: "Close the Codex" }).click();
-  // The first host: Jobs by age opens, with a notice and the rail's badge.
+  // The first host: Jobs by age opens, with a notice and the rail's badge. The notice names up to three entries, else two and a count, so it may not name Jobs by age
+  // (PRD §94, ja-77si.4); the Codex check below is that it opened.
   await cp.evaluate(() => {
     const c = window.jevAnts.game.colonies[0];
     c.load[c.alive.indexOf(1)] = 1;
   });
-  await until(
-    async () => (await cp.getByText(/^New in the field guide: .*Jobs by age/).count()) === 1,
-    "one notice of what opened",
-    3000,
-    50,
-  );
+  await until(async () => (await cp.getByText(/^New in the field guide: /).count()) === 1, "one notice of what opened", 3000, 50);
   await until(
     async () => /new in the field guide/.test((await learnBtn.getAttribute("title")) ?? ""),
     "the rail's Codex carries a badge",
@@ -1858,10 +1854,10 @@ try {
   );
   check(true, "the rail's Codex carries a badge");
   // A first host opens Jobs by age with the entries for where it stands: one notice names them together (review of #206,
-  // S3). A cue that shows half a second later gets its own notice, so count the names in the one that has Jobs by age.
+  // S3). A cue that shows half a second later joins the same notice (GuideNotices), so there is one.
   const jobsNotice =
     (await cp
-      .getByText(/^New in the field guide: .*Jobs by age/)
+      .getByText(/^New in the field guide: /)
       .first()
       .textContent()) ?? "";
   check(/ and /.test(jobsNotice), `one notice for everything that opened together (${jobsNotice.slice(0, 90)})`);
