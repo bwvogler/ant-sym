@@ -28,7 +28,7 @@ export default function AimBar({
     >
       <div aria-label="fungus aim" className={`pointer-events-auto flex w-full max-w-[46rem] items-end gap-2 px-2 py-1.5 ${FLOAT}`}>
         <span className="flex shrink-0 items-center gap-1 self-center pl-1 text-[11px] font-medium tracking-wide text-spore uppercase">
-          Aim <Help to={{ tab: "policy", id: "fungus" }} label="how the fungus decides" />
+          Aim <Help to={{ tab: "guide", id: "aim" }} label="your aim" />
         </span>
         <PresetPicker
           style="compact"

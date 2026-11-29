@@ -343,6 +343,24 @@ export const GUIDE: GuideEntry[] = [
     ],
   },
   {
+    id: "aim",
+    title: "Your aim",
+    swatch: ["var(--spore)"],
+    onScreen:
+      "The aim bar along the bottom of the map (in The fungus drawer on a narrow screen): presets, and a line of your own words. It says what you want the fungus to do. It is locked, with the reason, while Jev can't read new words.",
+    realAnts:
+      "No parasite is given a goal. This is the game's way of steering a fungus, a design and not biology: what real parasites do to a host, changing what it perceives and gives off, is what the aim ends up bending (see the entries on the fungus).",
+    inGame:
+      'Jev reads your words and, for each situation the fungus senses inside a host, sets a level for each lever (see "What the fungus senses, and its levers"). An answer Jev has already given is kept and played for nothing; only new words need Jev, which is why the aim locks when Jev is off. The Lab (the key l, or the palette) has a Policy tab with the exact words Jev is sent: that screen sees everything, fog or no, so it is a place to look when you want to know why, not part of play.',
+    sources: [
+      {
+        note: "fungus-policy",
+        anchor: "2-two-policies-and-the-perceived-state-between-them",
+        label: "Two policies, and the perceived state between them",
+      },
+    ],
+  },
+  {
     id: "fungus-senses",
     title: "What the fungus senses, and its levers",
     swatch: ["var(--spore)"],
