@@ -139,7 +139,10 @@ export function readable(r: SaveRecord): boolean {
  */
 export function loadFailure(e: unknown): string {
   const text = e instanceof Error ? e.message : String(e);
-  const axes = /(\d+) odour axes, this game has (\d+)/.exec(text) ?? /(\d+) odour axes in a game of (\d+)/.exec(text);
+  const axes =
+    /(\d+) odour axes, this game has (\d+)/.exec(text) ??
+    /(\d+) odour axes in a game of (\d+)/.exec(text) ??
+    /odour weights: (\d+) given, the game has (\d+) odour axes/.exec(text);
   if (axes)
     return `That save was made with a different odour space (${axes[1]} odour ${axes[1] === "1" ? "axis" : "axes"}; this game's colonies smell in ${axes[2]}), so it can't be loaded. This is a fresh game of its world.`;
   if (/^save: version /.test(text))

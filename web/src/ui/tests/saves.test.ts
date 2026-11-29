@@ -114,6 +114,11 @@ test("what the page says of a refused load: odour space, version, or the error's
     /4 odour axes; this game's colonies smell in 1/,
   );
   assert.match(loadFailure(new Error("recognition: a colony with 2 odour axes in a game of 4")), /different odour space \(2 odour axes/);
+  assert.match(
+    loadFailure(new Error("odour weights: 4 given, the game has 2 odour axes")),
+    /4 odour axes; this game's colonies smell in 2/,
+    "a weighted save of another axis count",
+  );
   assert.match(loadFailure(new Error("save: version 12, this game reads 16")), /another version of the game/);
   assert.equal(
     loadFailure(new Error("save: something new")),
