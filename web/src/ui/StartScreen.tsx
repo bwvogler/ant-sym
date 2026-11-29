@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { GENERIC_ANT, SPECIES } from "../colony/index.ts";
 import { REPO } from "./guide.ts";
+import { COLONY_SCALES, scaleOf } from "./colonyScale.ts";
 import { colonyName } from "./names.ts";
 import { landingColony } from "./useColony.ts";
 import { describe, type SaveRecord } from "./saves.ts";
@@ -17,6 +18,7 @@ const SPECIES_BLURB: Record<string, string> = {
 
 export default function StartScreen({
   seed,
+  antCount,
   onStart,
   latest,
   onContinue,
@@ -26,8 +28,10 @@ export default function StartScreen({
   /** the colonies a game starts with: the seed chooses which one the fungus lands by */
   colonies: number;
   seed: number;
-  /** Start; `tutorial`: with the tutorial (PRD §61); `species`: the one both colonies are (Species.id) */
-  onStart: (seed: number, tutorial: boolean, species: string) => void;
+  /** ants a colony the game has now (the one the choice starts from) */
+  antCount: number;
+  /** Start; `tutorial`: with the tutorial (PRD §61); `species`: the one both colonies are (Species.id); `ants`: ants a colony */
+  onStart: (seed: number, tutorial: boolean, species: string, ants: number) => void;
   /** no tutorial finished or skipped in this browser: Start runs it */
   firstGame: boolean;
   latest: SaveRecord | null;
@@ -35,6 +39,8 @@ export default function StartScreen({
 }) {
   const [s, setS] = useState(seed);
   const [species, setSpecies] = useState(GENERIC_ANT.id);
+  // A size between the offered ones (the Lab's slider) is kept as it is until another is chosen.
+  const [ants, setAnts] = useState(antCount);
   // The tutorial walks through the generic ant's trails and raids: another species starts without it.
   const generic = species === GENERIC_ANT.id;
   const tutorial = generic && firstGame;
@@ -75,6 +81,23 @@ export default function StartScreen({
           </select>
           <span className="text-xs text-fg-3">{SPECIES_BLURB[species] ?? ""}</span>
         </label>
+        <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-fg-2">
+          <span>Colony size</span>
+          <select
+            className="rounded-md border border-line bg-paper px-2 py-1 text-fg outline-none focus:border-accent"
+            value={ants}
+            onChange={(e) => setAnts(Number(e.target.value))}
+            aria-label="colony size"
+          >
+            {scaleOf(ants) === null && <option value={ants}>{ants} ants a colony</option>}
+            {COLONY_SCALES.map((sc) => (
+              <option key={sc.id} value={sc.ants}>
+                {sc.label}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-fg-3">smaller colonies keep up with the speed on a slow device</span>
+        </label>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm text-fg-2">
             <span>World</span>
@@ -97,7 +120,7 @@ export default function StartScreen({
           <button
             type="button"
             className="ml-auto rounded-md bg-accent px-5 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover"
-            onClick={() => onStart(s, tutorial, species)}
+            onClick={() => onStart(s, tutorial, species, ants)}
             autoFocus={!latest}
           >
             {tutorial ? "Start the tutorial" : "Start"}
@@ -108,7 +131,7 @@ export default function StartScreen({
             <button
               type="button"
               className="text-fg-3 underline-offset-2 hover:text-fg-2 hover:underline"
-              onClick={() => onStart(s, !firstGame, species)}
+              onClick={() => onStart(s, !firstGame, species, ants)}
             >
               {firstGame ? "Start without the tutorial" : "Play the tutorial"}
             </button>

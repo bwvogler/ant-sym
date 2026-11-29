@@ -294,12 +294,14 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
     generation,
   };
 
-  /** The start screen's Start: this seed, the fungus lands; playing at the game's speed, or paused at 1× for the tutorial (PRD §61). */
+  /** The start screen's Start: this seed and colony size, the fungus lands; playing at the game's speed, or paused at 1× for the tutorial (PRD §61). */
   const start = useCallback(
-    (seed: number, tutorial = false, species: string = GENERIC_ANT.id) =>
+    (seed: number, tutorial = false, species: string = GENERIC_ANT.id, antCount?: number) =>
       setControls((c) => ({
         ...freshGame(c),
         species,
+        // The start screen's colony size (colonyScale.ts); absent, the size the page has.
+        antCount: antCount !== undefined && antCount >= 1 ? Math.floor(antCount) : c.antCount,
         // The menu follows the species: rouse on where finders invite, off where they don't (owner, review of #202 D2).
         menu: menuFor(c.menu, (SPECIES[species]?.params.invitePace ?? 0) > 0),
         seed: Math.max(1, Math.floor(seed) || 1),

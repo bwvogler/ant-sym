@@ -240,8 +240,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     return loop.onStep(() => sensed.stampGame(game));
   }, [loop, game, sensed]);
   const onStart = useCallback(
-    (seed: number, withTutorial: boolean, species?: string) => {
-      start(seed, withTutorial, species);
+    (seed: number, withTutorial: boolean, species?: string, ants?: number) => {
+      start(seed, withTutorial, species, ants);
       if (withTutorial) tut.run();
       // The tutorial is the generic ant's: only a generic start without it marks it done (review of #142, S1).
       else if ((species ?? GENERIC_ANT.id) === GENERIC_ANT.id) skipTutorial();
@@ -688,6 +688,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
         {!controls.started && (
           <StartScreen
             seed={controls.seed}
+            antCount={controls.antCount}
             onStart={onStart}
             firstGame={firstGame()}
             colonies={game.colonies.length}

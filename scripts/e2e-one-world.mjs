@@ -55,6 +55,7 @@
 //     a bounded one on the default page); the fog reveals ground at negative y; frame times, printed beside the bounded game's under the same conditions.
 //  20. the colour of a four-axis odour (PRD §91, ja-zg1u.8): two colonies that are strangers but agree on axis 0 are drawn in different colours on the field and the minimap; a
 //     followed ant's card shows its four odour axes against its nest's and the tolerance.
+//  21. the colony size on the start screen (PRD §94, ja-xsqv): 600 ants a colony by default; choosing 200 starts both colonies with 200.
 // Sections 1–18 are the bounded game's: they open the page with `?world=bounded`.
 // Steps 1–6 start without the tutorial (each context is a fresh browser, where Start would run it).
 // No fixed waits before a camera is read: each is polled until it holds still or is where it should be.
@@ -3141,6 +3142,21 @@ try {
       "and its distance to its nest against the tolerance",
     );
     await oc.close();
+  }
+  section("21. the colony size on the start screen (PRD §94)");
+  {
+    const sc = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    const sp = await sc.newPage();
+    sp.on("pageerror", (e) => errors.push(String(e)));
+    await sp.goto(`${base}?fog=0`);
+    const size = sp.getByLabel("colony size");
+    check((await size.inputValue()) === "600", "the start screen's colony size is the full 600 by default");
+    await size.selectOption("200");
+    await sp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
+    await until(() => sp.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null), "the small game, landed");
+    const ants = await sp.evaluate(() => window.jevAnts.game.colonies.map((c) => c.population));
+    check(ants.length >= 2 && ants.every((n) => n > 0 && n <= 200), `each colony starts with 200 ants, not 600 (${ants.join(", ")})`);
+    await sc.close();
   }
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   console.log(`e2e-one-world: all passed in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
