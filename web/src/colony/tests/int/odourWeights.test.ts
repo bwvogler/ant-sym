@@ -112,6 +112,31 @@ test("weights are species config, not state: the derived weights are not saved, 
   assert.equal(hashGame(b), hashGame(a), "and after running on");
 });
 
+test("a save of other weights is refused, not loaded into a game that then plays differently (ja-zg1u.13)", () => {
+  const a = small(sniffer([1, 0.5, 0.25, 0.1]), SAME_ON_0);
+  run(a, 5);
+  const saved = copy(a.save());
+  assert.throws(
+    () => small(sniffer([1, 0.5, 0.25, 0.2]), SAME_ON_0).load(copy(saved)),
+    /odour weights \[1, 0\.5, 0\.25, 0\.1\]/,
+    "other weights",
+  );
+  assert.throws(
+    () => small(GENERIC_ANT, SAME_ON_0).load(copy(saved)),
+    /odour weights \[1, 0\.5, 0\.25, 0\.1\].*none/,
+    "a game without weights",
+  );
+  const plain = copy(small(GENERIC_ANT, SAME_ON_0).save());
+  assert.throws(
+    () => small(sniffer([1, 0.5, 0.25, 0.1]), SAME_ON_0).load(copy(plain)),
+    /saved with odour weights none/,
+    "a save without weights",
+  );
+  // All ones is no weights at all (checkOdourWeights): the same game either way, so no refusal.
+  small(sniffer([1, 1, 1, 1]), SAME_ON_0).load(copy(plain));
+  small(sniffer([1, 0.5, 0.25, 0.1]), SAME_ON_0).load(copy(saved));
+});
+
 test("two colonies of different weights each judge by their own: mixing and the allied contact read the perceiver's weights, not the other colony's", () => {
   // Same on axis 0, far apart on axis 1: A (weights on axis 0) takes B for kin, B (weights on axis 1) takes A for a stranger.
   const odours = [

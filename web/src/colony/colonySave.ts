@@ -1,6 +1,7 @@
 // A colony's save (docs/refactor.md S3.3, ja-fnd.4.12): its public fields, the private state COLONY_STATE lists, each other layer's own state, and back. Moved out of class Colony as functions over the colony, verbatim but for `this` becoming `c`; saveState and loadState stay the colony's methods and call these.
 
 import type { Colony, Layer } from "./colony.ts";
+import { checkOdourWeights } from "./recognition.ts";
 import { decode as decodeSave, encode as encodeSave, fillLike, loadFields, saveFields } from "./save.ts";
 
 /**
@@ -122,6 +123,16 @@ export function loadColony(c: Colony, saved: Record<string, unknown>): void {
   if ("foe" in saved !== (c.foeVec !== null))
     throw new Error(
       `save: a colony ${"foe" in saved ? "saved with" : "saved without"} the learned foe (foeMemory), and this game's is ${c.foeVec ? "on" : "off"}`,
+    );
+  // The axis weights a colony measured with are in its saved params; the game's own (species config) are what its ants would measure with now. A save of other
+  // weights is refused, not loaded into a game that then plays differently from the colony's recorded params (ja-zg1u.13, owner's choice B).
+  const savedParams = decodeSave((saved.fields as { params?: unknown }).params) as { odourWeights?: readonly number[] } | undefined;
+  const sw = checkOdourWeights(savedParams?.odourWeights, c.odourAxes) as ArrayLike<number> | null;
+  const gw = c.odourW ? [...c.odourW] : null;
+  const same = sw === null || gw === null ? sw === gw : sw.length === gw.length && gw.every((x, i) => x === sw[i]);
+  if (!same)
+    throw new Error(
+      `save: a colony saved with odour weights ${sw ? `[${Array.from(sw).join(", ")}]` : "none"}, and this game's are ${gw ? `[${gw.join(", ")}]` : "none"}`,
     );
   loadFields(c, saved.fields as Record<string, unknown>);
   if (c.foeVec && c.foeStr) {
