@@ -93,13 +93,10 @@ export default function AntCard({ followed, colonies, fungus, onClose, fields, p
             return w?.show ? (
               <button
                 type="button"
-                className="rounded-md border border-line px-2 py-0.5 text-xs text-fg-2 hover:bg-raised disabled:opacity-60 disabled:hover:bg-transparent"
-                disabled={w.disabled}
+                className="rounded-md border border-line px-2 py-0.5 text-xs text-fg-2 hover:bg-raised aria-disabled:opacity-60"
+                aria-disabled={w.disabled}
                 onClick={() => lastWalk?.take(k, i)}
-                title={
-                  w.why ??
-                  "The fungus takes this host: it wanders off, holds still and dies, and the fungus grows out of it where it lies. It costs the ant."
-                }
+                title={w.hint}
               >
                 {w.label}
               </button>

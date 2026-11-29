@@ -49,7 +49,7 @@ function host(g: Game, load = 0.8): number {
 test("the button shows nothing until Last walk is kept: the player cannot see ahead", () => {
   const g = landed();
   const i = host(g);
-  assert.deepEqual(lastWalkState(g, 0, i), { show: false, label: "", why: null, disabled: true });
+  assert.equal(lastWalkState(g, 0, i).show, false);
   unlock(g);
   assert.equal(lastWalkState(g, 0, i).show, true);
 });
@@ -60,17 +60,20 @@ test("the button: pressable for a host, disabled with the reason for a clean ant
   const c = g.colonies[0]!;
   const i = host(g);
   const ok = lastWalkState(g, 0, i);
-  assert.deepEqual(ok, { show: true, label: "Take for its last walk", why: null, disabled: false });
+  assert.deepEqual({ ...ok, hint: "" }, { show: true, label: "Take for its last walk", why: null, disabled: false, hint: "" });
+  assert.match(ok.hint, /takes this host/, "its tooltip says what it does");
   c.load[i] = LAST_WALK.load - 0.1;
   const weak = lastWalkState(g, 0, i);
   assert.equal(weak.disabled, true);
   assert.match(weak.why!, /enough of the fungus/);
+  assert.equal(weak.hint, weak.why, "the reason is the tooltip, and a press says it in a notice (the button stays pressable)");
   c.load[i] = 0.8;
   // Asking changes nothing: the host is still takeable, and the clock was not started.
   assert.equal(c.taken[i], TAKEN.none);
   assert.equal(g.takeHost(0, i), null);
   const on = lastWalkState(g, 0, i);
-  assert.deepEqual(on, { show: true, label: "On its last walk", why: null, disabled: true });
+  assert.deepEqual({ ...on, hint: "" }, { show: true, label: "On its last walk", why: null, disabled: true, hint: "" });
+  assert.match(on.hint, /on its last walk/, "its tooltip says so, not the long description");
   // Another ant at once: refused, the wait is the reason.
   g.tick(DT);
   const j = (() => {
