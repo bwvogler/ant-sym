@@ -222,7 +222,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     build,
   } = useBuilder({ game, view: controls.view, belowLayer, field, closeDrawer });
   // The fog is off while building (docs/fog-of-war.md §5.4, owner 2026-11-23); the page below reads it as it is set here.
-  sensed.suspended = building;
+  // The builder and the Lab are the screens that see everything (PRD §73, §94 D1): the fog lifts while either is open and comes back, as it was, when it closes.
+  sensed.suspended = building || lab;
   useEffect(() => {
     if (pointsAt === "evolution") setDrawer("evolve");
     // From lg (1024 px) the aim is the bar under the map, outlined where it is; narrower it is in The fungus drawer, opened
@@ -461,6 +462,14 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             <IconButton icon="lens" label="Lens: say what is under the pointer (i)" active={lensOn} onClick={toggleLens} className="ml-1" />
             <IconButton icon="search" label={`Commands (${MOD_K})`} onClick={() => setPalette(true)} className="max-sm:hidden" />
             <SimClock className="px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden" />
+            {lab && (
+              <span
+                className="rounded-md bg-spore/15 px-2 py-0.5 text-xs font-medium text-spore max-sm:hidden"
+                title="The Lab shows every colony, every ant and the whole map, fog or no. Close it to play as the fungus again."
+              >
+                Lab · you see everything
+              </span>
+            )}
             {/* A species with a day (the desert ant, ja-rf5.8): the sun as its ants see it, and the ground's heat now. */}
             {game.colonies[0]!.params.heatDay > 0 && (
               <>
@@ -925,7 +934,7 @@ function Aim() {
     <div className="mt-5 lg:hidden" aria-label="fungus aim">
       <div className="flex items-center justify-between">
         <SectionHead>
-          Aim <Help to={{ tab: "policy", id: "fungus" }} label="how the fungus decides" />
+          Aim <Help to={{ tab: "guide", id: "aim" }} label="your aim" />
         </SectionHead>
         <PresetPicker
           presets={AIMS}

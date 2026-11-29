@@ -5,7 +5,7 @@ import { ESCAPE_LAYER, useEscape } from "./escape.ts";
 import { History, niceMax, perColony } from "./history.ts";
 import HistoryChart from "./HistoryChart.tsx";
 import { Icon } from "./kit.tsx";
-import { Debug, FungusNumbers, OdourCard, JevCard, JournalCard, Lab as Levers, type LabProps, World } from "./LabCards.tsx";
+import { Colonies, Debug, FungusNumbers, OdourCard, JevCard, JournalCard, Lab as Levers, type LabProps, World } from "./LabCards.tsx";
 import { closeLab, type LabTab, type LabTarget, openLab, useLab } from "./labStore.ts";
 import { colonyName } from "./names.ts";
 import { axesOf, gapTitle, odourSpan } from "./odourScale.ts";
@@ -20,6 +20,7 @@ import { useGameRead, useSimTick } from "./session.ts";
 
 const TABS: [LabTab, string][] = [
   ["history", "History"],
+  ["colonies", "Colonies"],
   ["policy", "Policy"],
   ["world", "World"],
   ["jev", "Jev"],
@@ -177,6 +178,8 @@ export default function LabBench(
         )}
         {tab !== "history" && tab !== "policy" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
+            {/* The whole table of every colony, live: the Lab sees everything (PRD §94), so no fog (known: null). */}
+            {tab === "colonies" && <Colonies known={null} />}
             {tab === "world" && <World {...props} />}
             {tab === "jev" && <JevCard />}
             {tab === "levers" && <Levers {...props} />}

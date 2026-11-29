@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { closeLab, labTarget, openLab, toggleLab } from "../labStore.ts";
@@ -32,4 +33,16 @@ test("a “?” on the policy opens the Lab's Policy tab at its section, and clo
   assert.deepEqual(labTarget(), { tab: "levers" });
   assert.notEqual(labTarget(), levers, "a copy each call: the same target opened twice still reads as a new press");
   closeLab();
+});
+
+test("the Lab's Colonies tab opens by its name, and the page lifts the fog while the Lab or the builder is open (PRD §94 D1)", () => {
+  closeLab();
+  openLab({ tab: "colonies" });
+  assert.deepEqual(labTarget(), { tab: "colonies" });
+  closeLab();
+  const app = readFileSync(new URL("../../ColonyApp.tsx", import.meta.url), "utf8");
+  assert.match(app, /sensed\.suspended = building \|\| lab;/, "the fog is suspended for the Lab as for the builder");
+  assert.match(app, /Lab · you see everything/, "and the HUD says so");
+  const bench = readFileSync(new URL("../LabBench.tsx", import.meta.url), "utf8");
+  assert.match(bench, /<Colonies known=\{null\} \/>/, "the Lab's table has no fog: every colony, live");
 });

@@ -8566,6 +8566,14 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 - **The builder's Done button** is the same × that closes every panel, in place of its own check-mark picture (owner, 2026-11-29). Its name stays "Done building".
 - **No change to the colony code:** the goldens are bit-exact and the cost per hour is unchanged.
 
+**PR 2 built (`ja-77si.2`).**
+- **Fog:** while the Lab is open the fog is suspended, as for the builder, and comes back as it was when it closes (`sensed.suspended = building || lab`). The HUD says "Lab · you see everything".
+- **Colonies tab:** the Lab has a Colonies tab with the whole table the rail used to carry, with no fog.
+- **The aim's "?"** opens a new Codex entry, "Your aim", which is open from the start and says it is design, not biology. The Lab is no longer one click from a player-facing "?"; the Lab's own "?" buttons still open its Policy tab.
+- **Not built:**
+  - Removing the Speed slider and Trails toggle from the Lab's World tab. The Lab is the screen that shows everything, so a second home for them there does no harm, and the fine speed slider has no other home.
+  - A separate home for Jev's lock reason. The lock note now reads in player words (PR 1) and its detail stays in the Lab's Jev tab.
+
 **Still open.** These are filed under `ja-77si`:
 - the Codex nest tab, which shows chambers no host has been in (`.5`);
 - the minimap's live odour for a remembered nest (`.6`);
