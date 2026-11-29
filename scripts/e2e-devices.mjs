@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { helpAndExit } from "./lib/usage.mjs";
 import { startDevServer } from "./lib/devServer.mjs";
 import { FIXTURES, FIXTURE_NAMES, openFixture, TURNS } from "./lib/devices.mjs";
-import { setSeed, setSpecies } from "./lib/startScreen.mjs";
+import { setSeed } from "./lib/startScreen.mjs";
 helpAndExit(import.meta.url);
 
 const require = createRequire(import.meta.url);

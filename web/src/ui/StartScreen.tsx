@@ -64,7 +64,7 @@ export default function StartScreen({
         </div>
         {/* The ants and the world are choices for a returning player: closed, with what is chosen on the summary (PRD §94, ja-77si.11). */}
         <details className="mt-4 text-sm text-fg-2">
-          <summary className="cursor-pointer text-fg-3 hover:text-fg-2">
+          <summary className="cursor-pointer py-2.5 text-fg-3 hover:text-fg-2">
             More options: {SPECIES[species]?.name ?? "ants"}, world {s}
           </summary>
           <label className="mt-3 flex flex-wrap items-center gap-2">
