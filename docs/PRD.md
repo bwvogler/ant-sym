@@ -8515,6 +8515,7 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 | Node, bounded one world, local rule (`colony-bench --page 600 60 1`) | n/a | 6.79 / 8.77 (p90) | n/a | n/a | 1.74 / 0.43 / 1.54 / 0.97 |
 | Node, endless page game, local rule (`page-bench 90 1 600 --profile`) | n/a | 7.38 (median 6.61) | n/a | n/a | 1.77 / 0.51 / 1.58 / 1.01 |
 | Node, endless page game, the page's Jev answers (`page-bench 90 1 600 --jev --profile`) | n/a | 12.31 (median 11.70) | n/a | n/a | 1.96 / 1.85 / 4.40 / 1.29 |
+| **The Pixel 6 XL with M0 + M3** (#452 preview, 2026-11-29, one capture) | **1.31×** | **23.0 / 34.7** | 8.7 / 13.7 | 153 | 4.0 / 3.7 / 7.9 / 3.6 |
 | Chromium, Pixel 6 Pro, no throttle, endless page (`phone-pace --throttle 1`) | 2.42–2.47× | 11.5–11.8 / 17–17.7 | 3.7–4.1 / 6.5–6.8 | 81–83 | 1.93 / 1.7–1.8 / 4.0–4.2 / 1.3 |
 | Chromium, Pixel 6 Pro, 4× CPU throttle | 0.55× | 51.1 / 69.4 | 18.1 / 36.1 | 367 | 6.6 / 8.0 / 20.9 / 7.3 |
 | **The Pixel 6 XL itself** (`?profile=1`, #449 build = main's tick, 2026-11-29, dpr 3.2, 448×846) | **1.07×** | **29.1 / 41** | 8.0 / 14.9 | 188 | 3.9 / 4.8 / 12.7 / 4.5 |
@@ -8535,8 +8536,8 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 - **The tick is the whole story:** 6 × 29 = 175 ms of sim in a 188 ms frame. The ceiling 33.3 / 29.1 is 1.15×; the pace reached is 1.07×. Drawing is 4 % of the frame, so none of M2 can move the pace much.
 - **The Pixel is about 2.4× slower than this container's core** (29.1 against 12.3 ms, the same build with the Jev answers bound). The emulation that matches it is `phone-pace --throttle 2.4`, not 4.
 - **Ants are 90 % of the tick** (25.9 of 28.8 ms); scent, upkeep, meeting and the fungus are 3 ms together. By stage, steer is 12.7 ms (44 %), then decide 4.8, move 4.5 and perceive 3.9. The phone is slower than the container by 2.0× in perceive, 2.6× in decide, 2.9× in steer and 3.5× in move, so the policy and steering work grows most.
-- **What M3 (#450) should give, projected and not measured:** the container's tick falls about a third (12.3 → 8.3 ms), so the Pixel's would be about 19–20 ms and the ceiling about 1.7×.
-- **4× needs a tick of 8.3 ms:** 3.5× less than today's 29 ms on the Pixel, of which M3 is about 1.5×. The rest cannot come from bit-exact cuts of this size: it is a change in how much work an ant does a tick (fewer ants awake or decided, a longer step, scent read less often), or work moved to more than one core.
+- **What M3 gave on the Pixel (#452 preview, one capture each, the games not at the same sim time):** the tick fell 29.1 → 23.0 ms (−21 %), the pace 1.07× → 1.31×, the ceiling 33.3 / 23.0 = 1.45×. The container's tick fell about a third (12.3 → 8.3 ms), so the phone gained less than projected (the projection was 19–20 ms). By stage, steer fell 12.7 → 7.9 ms, decide 4.8 → 3.7, move 4.5 → 3.6, perceive stayed 3.9 → 4.0; scent (0.5 → 0.7) and the fungus (0.2 → 0.7) rose, which one capture can't tell from the game being further on. Drawing 8.7 ms, frame gap 153 ms.
+- **4× needs a tick of 8.3 ms:** 3.5× less than main's 29 ms on the Pixel. M3 gave 1.27×, so 2.8× is left (23 → 8.3 ms). It cannot come from bit-exact cuts of this size: it is a change in how much work an ant does a tick (fewer ants awake or decided, a longer step, scent read less often), or work moved to more than one core.
 
 **M1 measured and dropped (ja-xsqv.2, 2026-11-28).** The idea: `GameLoop` keeps the sim time it owes across frames (today a frame past 50 ms loses the rest for good), with a per-frame step slice. Emulated Pixel 6 Pro, seed 1, on M3d (`phone-pace`, pace of 4× / frame gap mean and p95 ms):
 
