@@ -22,6 +22,7 @@ export default function StartScreen({
   onContinue,
   firstGame,
   colonies,
+  onBuild,
 }: {
   /** the colonies a game starts with: the seed chooses which one the fungus lands by */
   colonies: number;
@@ -32,6 +33,8 @@ export default function StartScreen({
   firstGame: boolean;
   latest: SaveRecord | null;
   onContinue: (r: SaveRecord) => void;
+  /** the builder, for young players (PRD §73, §94 D3): a game with the tray open and no tutorial */
+  onBuild: (seed: number, species: string) => void;
 }) {
   const [s, setS] = useState(seed);
   const [species, setSpecies] = useState(GENERIC_ANT.id);
@@ -114,6 +117,15 @@ export default function StartScreen({
             </button>
           </p>
         ) : null}
+        <p className="mt-2 text-right text-xs">
+          <button
+            type="button"
+            className="text-fg-3 underline-offset-2 hover:text-fg-2 hover:underline"
+            onClick={() => onBuild(s, species)}
+          >
+            Build a world (for young players)
+          </button>
+        </p>
         <p className="mt-3 text-right text-xs">
           <a href={REPO} target="_blank" rel="noopener noreferrer" className="text-fg-3 underline-offset-2 hover:text-fg-2 hover:underline">
             Source on GitHub

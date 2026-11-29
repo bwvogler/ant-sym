@@ -40,11 +40,14 @@ export function IconButton({
   active,
   badge,
   badgeLabel,
+  text,
   className = "",
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   icon: IconName;
   label: string;
+  /** a short word shown under the icon: on a phone's tab bar and from 1024 px, where the rail has the room (PRD §94 D3) */
+  text?: string;
   active?: boolean;
   badge?: ReactNode;
   /** what the badge means, read out as the button's description (its name stays `label`) */
@@ -59,12 +62,15 @@ export function IconButton({
       title={shown && badgeLabel ? `${label}: ${badgeLabel}` : label}
       aria-describedby={shown && badgeLabel ? said : undefined}
       aria-pressed={active}
-      className={`relative grid size-10 shrink-0 place-items-center rounded-lg transition-colors ${
-        active ? "bg-accent text-accent-ink" : "text-fg-2 hover:bg-raised hover:text-fg"
-      } ${className}`}
+      className={`relative grid shrink-0 place-items-center rounded-lg transition-colors ${
+        text ? "size-10 max-sm:h-12 max-sm:w-auto max-sm:min-w-14 max-sm:flex-1 lg:h-auto lg:w-[3.25rem] lg:py-1" : "size-10"
+      } ${active ? "bg-accent text-accent-ink" : "text-fg-2 hover:bg-raised hover:text-fg"} ${className}`}
       {...rest}
     >
-      <Icon name={icon} />
+      <span className={text ? "flex flex-col items-center gap-0.5" : undefined}>
+        <Icon name={icon} />
+        {text && <span className="hidden text-[10px] leading-none max-sm:block lg:block">{text}</span>}
+      </span>
       {shown && (
         <span
           aria-hidden
@@ -153,7 +159,7 @@ export function Drawer({
   return (
     <section
       aria-label={label}
-      className={`panel-in pointer-events-auto absolute inset-x-2 bottom-16 z-10 flex max-h-[min(62dvh,calc(100%-9rem))] flex-col sm:inset-x-auto sm:top-[4.5rem] sm:bottom-3 sm:left-16 sm:max-h-none ${wide ? "sm:w-[22rem] lg:w-[32rem]" : "sm:w-[22rem]"} ${FLOAT}`}
+      className={`panel-in pointer-events-auto absolute inset-x-2 bottom-16 z-10 flex max-h-[min(62dvh,calc(100%-9rem))] flex-col sm:inset-x-auto sm:top-[4.5rem] sm:bottom-3 sm:left-16 sm:max-h-none lg:left-[4.75rem] ${wide ? "sm:w-[22rem] lg:w-[32rem]" : "sm:w-[22rem]"} ${FLOAT}`}
     >
       <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
         <h2 className="text-[15px] font-semibold text-fg">{title}</h2>

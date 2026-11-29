@@ -104,6 +104,19 @@ const freePort = () =>
   });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** The Menu drawer (PRD §94 D3: saved games, settings, the builder and the Lab live in it, not on the rail): open it if it is not open; its region. */
+async function openMenu(page, how = "click") {
+  const region = page.getByRole("region", { name: "menu" });
+  if (!(await region.isVisible()))
+    await page.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Menu", exact: true })[how]();
+  await region.waitFor({ timeout: 5000 });
+  return region;
+}
+/** A button inside the Menu, by name (the Menu opens first). */
+async function menuItem(page, name, how = "click") {
+  const region = await openMenu(page, how);
+  await region.getByRole("button", { name, exact: true })[how]();
+}
 
 /** Poll fn until it returns truthy, or fail with `what` after `ms`. */
 async function until(fn, what, ms = 10_000, every = 100) {
@@ -1113,9 +1126,9 @@ try {
     await dp.evaluate(() => window.jevAnts.game.colonies.every((c) => !c.layers[0].ph.live("food") && !c.layers[0].ph.live("home"))),
     "no food or home trail on the plane",
   );
-  // The world's settings are Lab mode's World tab now (Settings → Lab mode; PRD §69.6).
-  await dp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Settings", exact: true }).click();
-  await dp.getByRole("button", { name: "Lab mode", exact: true }).click();
+  // The world's settings are Lab mode's World tab now (Menu → Lab; PRD §69.6, §94).
+  await openMenu(dp, "click");
+  await dp.getByRole("region", { name: "menu" }).getByRole("button", { name: "Lab", exact: true }).click();
   const det = dp.getByRole("region", { name: "lab" });
   await det.getByRole("tab", { name: "World" }).click();
   await det.getByText("Trails drawn").waitFor({ timeout: 5_000 });
@@ -1532,7 +1545,7 @@ try {
     await bp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
     await until(() => bp.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null), "the builder page's game");
     await bp.getByRole("button", { name: "Pause", exact: true }).tap();
-    await bp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Builder", exact: true }).tap();
+    await menuItem(bp, "Builder", "tap");
     const trayBox = await bp.getByRole("navigation", { name: "builder tools" }).boundingBox();
     check(trayBox !== null && trayBox.y + trayBox.height > h - 4, "the tray sits on the screen's bottom edge");
     check(!(await bp.getByRole("navigation", { name: "panels" }).isVisible()), "in place of the tab bar");
@@ -1806,7 +1819,7 @@ try {
     await tool("Done building");
     check(await bp.getByRole("navigation", { name: "panels" }).isVisible(), "Done building gives the tab bar back");
     // Save to a slot, reload, Continue: the wall is still there.
-    await bp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Saved games", exact: true }).tap();
+    await openMenu(bp, "tap");
     await bp.getByRole("button", { name: "Save here" }).first().tap();
     await until(async () => (await bp.getByText(/^Slot 1 · empty/).count()) === 0, "the save", 5000, 100);
     const walls2 = await g(() => window.jevAnts.game.layers[0].filled);
@@ -2111,7 +2124,7 @@ try {
   await np2.touchscreen.tap(20, 600);
   await until(async () => (await noticeList.count()) === 0, "a tap outside closes the list", 3000, 50);
   // While building, the notices sit between the HUD and the tray.
-  await np2.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Builder", exact: true }).tap();
+  await menuItem(np2, "Builder", "tap");
   const tray = await np2.getByRole("navigation", { name: "builder tools" }).boundingBox();
   const b2 = await raise("A notice while building.");
   const tb2 = await b2.t.boundingBox();
@@ -2290,15 +2303,14 @@ try {
   const theme = () => plp.evaluate(() => [document.documentElement.dataset.theme ?? null, localStorage.getItem("jevants.theme")]);
   const paper = () => plp.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim());
   const lightPaper = await paper();
-  const pnav = plp.getByRole("navigation", { name: "panels" });
-  await pnav.getByRole("button", { name: "Settings", exact: true }).click();
+  await openMenu(plp);
   check(
     (await plp.getByRole("group", { name: "appearance" }).getByRole("button", { name: "System" }).getAttribute("aria-pressed")) === "true",
-    "Settings → Appearance starts on System",
+    "Menu → Appearance starts on System",
   );
   // Motion: a drawer arrives with its animation, from the rail's side.
   check(
-    (await plp.getByRole("region", { name: "settings" }).evaluate((e) => getComputedStyle(e).animationName)) === "panel-in",
+    (await plp.getByRole("region", { name: "menu" }).evaluate((e) => getComputedStyle(e).animationName)) === "panel-in",
     "a drawer fades in (opacity only: nothing moves under a tap)",
   );
   await plp.getByRole("group", { name: "appearance" }).getByRole("button", { name: "Dark" }).click();
@@ -2330,9 +2342,9 @@ try {
   await rp.getByLabel("world seed").fill(String(SEED));
   await rp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => rp.evaluate(() => !!window.jevAnts?.game.world), "a game for the reduced-motion check", 20_000, 100);
-  await rp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Settings", exact: true }).click();
+  await openMenu(rp, "click");
   check(
-    (await rp.getByRole("region", { name: "settings" }).evaluate((e) => getComputedStyle(e).animationName)) === "none",
+    (await rp.getByRole("region", { name: "menu" }).evaluate((e) => getComputedStyle(e).animationName)) === "none",
     "with reduced motion a drawer just appears",
   );
   await rctx.close();
@@ -2451,7 +2463,7 @@ try {
     (await gp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Colonies", exact: true }).count()) === 0,
     "the play rail has no Colonies drawer (the whole table is the Lab's)",
   );
-  await gp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Builder", exact: true }).click();
+  await menuItem(gp, "Builder", "click");
   await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === null), "the fog to go off with the builder", 3000, 50);
   check(true, "while the builder is on the fog is off (everything shows)");
   await gp.getByRole("button", { name: "Done building" }).click();
@@ -2898,7 +2910,7 @@ try {
   await ep.keyboard.press("i");
   check((await planeCounts(ep)) === chunksBefore, "clicks and the lens on ground 20 U from the nests make no chunk");
   // A save and a load round-trip: the save says its world, a reload offers it, and Continue plays it as an endless game.
-  await ep.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Saved games", exact: true }).click();
+  await openMenu(ep, "click");
   await ep.getByRole("button", { name: "Save here" }).first().click();
   await until(async () => (await ep.getByText(/^Slot 1 · empty/).count()) === 0, "the endless save", 5000, 100);
   const saved = await ep.evaluate(() => ({
@@ -2942,7 +2954,7 @@ try {
       "?world=bounded plays the bounded game, flight 140",
     );
     await bp2.getByRole("button", { name: "Pause", exact: true }).click();
-    await bp2.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Saved games", exact: true }).click();
+    await openMenu(bp2, "click");
     await bp2.getByRole("button", { name: "Save here" }).first().click();
     await until(async () => (await bp2.getByText(/^Slot 1 · empty/).count()) === 0, "the bounded save", 5000, 100);
     await bp2.goto(`${base}?fog=0`);
@@ -2997,7 +3009,7 @@ try {
       remembered.length > 0,
       `the hosts have explored and left ground round the landing (${remembered.length} remembered of ${probe.length} probes)`,
     );
-    await fp2.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Saved games", exact: true }).click();
+    await openMenu(fp2, "click");
     await fp2.getByRole("button", { name: "Save here" }).first().click();
     await until(async () => (await fp2.getByText(/^Slot 1 · empty/).count()) === 0, "the endless save under the fog", 5000, 100);
     await fp2.goto(base);

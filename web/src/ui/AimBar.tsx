@@ -24,7 +24,7 @@ export default function AimBar({
     // The free width along the map's bottom: past the rail (and an open drawer), at most 46 rem. The inspector stops
     // above it (owner, review of #189: D1 b).
     <div
-      className={`pointer-events-none absolute bottom-3 z-10 hidden justify-center lg:flex ${leftOpen ? "left-[27rem]" : "left-16"} right-3`}
+      className={`pointer-events-none absolute bottom-3 z-10 hidden justify-center lg:flex ${leftOpen ? "left-[27.75rem]" : "left-[4.75rem]"} right-3`}
     >
       <div aria-label="fungus aim" className={`pointer-events-auto flex w-full max-w-[46rem] items-end gap-2 px-2 py-1.5 ${FLOAT}`}>
         <span className="flex shrink-0 items-center gap-1 self-center pl-1 text-[11px] font-medium tracking-wide text-spore uppercase">

@@ -19,19 +19,17 @@ import {
   type ColonyParams,
 } from "./colony/index.ts";
 import BuilderTray, { ToolDemo } from "./ui/BuilderTray.tsx";
-import { setSoundOn, soundOn } from "./ui/sounds.ts";
-import { setTheme, THEME_LABEL, THEMES, useTheme } from "./ui/theme.ts";
 import { sunChip } from "./ui/sun.ts";
 import type { GameLoop } from "./ui/gameLoop.ts";
 import { SessionContext, useLoop, useLoopStats, useStats } from "./ui/session.ts";
 import { chapterNameOf, evolutionOf, outcomeOf, simTime, slowPace, wholeStats } from "./ui/statSelect.ts";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import AntCard from "./ui/AntCard.tsx";
 import ColonyField, { type FieldApi } from "./ui/ColonyField.tsx";
 import { BareCards, SavedGames, type LabProps } from "./ui/LabCards.tsx";
 import LabBench from "./ui/LabBench.tsx";
 import { History, sampleOf } from "./ui/history.ts";
-import { Button, Drawer, FLOAT, Icon, IconButton, SectionHead } from "./ui/kit.tsx";
+import { Drawer, FLOAT, Icon, IconButton, SectionHead } from "./ui/kit.tsx";
 import { canFollow, type Followed } from "./ui/follow.ts";
 import type { KnownColonies } from "./ui/fog/known.ts";
 import { asOf, endingKnown, knownCodexStats, knowsAll, knownSides } from "./ui/fog/knownView.ts";
@@ -61,6 +59,8 @@ import {
 import { colonyName, colonyTone } from "./ui/names.ts";
 import { passphrase } from "./ui/backend.ts";
 import PassNote from "./ui/PassNote.tsx";
+import MenuDrawer from "./ui/MenuDrawer.tsx";
+import { useTheme } from "./ui/theme.ts";
 import Tip from "./ui/Tip.tsx";
 import UpgradeTree from "./ui/UpgradeTree.tsx";
 import { useWideTree } from "./ui/upgradeBranches.ts";
@@ -70,7 +70,7 @@ import { useColonyJev } from "./ui/useColonyJev.ts";
 import { JevContext, useJev, useJevSession } from "./ui/jevContext.tsx";
 import LearnDrawer from "./ui/LearnDrawer.tsx";
 import Help from "./ui/Help.tsx";
-import { GUIDE, REPO } from "./ui/guide.ts";
+import { GUIDE } from "./ui/guide.ts";
 import { MOD_K } from "./ui/keys.ts";
 import { useKeys } from "./ui/useKeys.ts";
 import { paletteCommands as buildPaletteCommands } from "./ui/paletteCommands.ts";
@@ -99,10 +99,10 @@ import { installDevHook } from "./dev/hook.ts";
 // settings; a tab bar on a phone); the followed ant or the queen's pen in an inspector at its right. The fungus is the
 // player: you shape its policy in words (its aim); Jev reads them and decides what the fungus does in each host it
 // lives in. Each colony's doctrine is its nature, out of the player's reach (docs/new-queens.md). The lab and the full
-// numbers are Lab mode's (the key l, the palette, Settings): a workbench under the map (PRD §69.7).
+// numbers are Lab mode's (the key l, the palette, the Menu): a workbench under the map (PRD §69.7).
 
 /** The drawers the rail opens. */
-type DrawerId = "fungus" | "evolve" | "saves" | "settings";
+type DrawerId = "fungus" | "evolve" | "menu";
 
 /** The speeds the HUD offers (4× is the game's default; PRD §50); the Lab's World tab has the slider for the rest. */
 const SPEEDS = [1, 2, 4, MAX_SPEED] as const;
@@ -244,6 +244,21 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     },
     [start, tut],
   );
+  // The start screen's "Build a world": a game with no tutorial, then the builder's tray once the game is under way (PRD §94 D3).
+  const buildNext = useRef(false);
+  const onBuild = useCallback(
+    (seed: number, species: string) => {
+      buildNext.current = true;
+      onStart(seed, false, species);
+    },
+    [onStart],
+  );
+  useEffect(() => {
+    if (!controls.started || !buildNext.current) return;
+    buildNext.current = false;
+    toggleBuilding();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [controls.started]);
   const onLink = useCallback((view: number, x: number, y: number) => showAt(view, x, y, true), [showAt]);
   /** A followed ant that goes through a hole takes the camera with it, to the other view (always: owner, 2026-11-12). */
   const onCross = useCallback(
@@ -375,6 +390,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
       update,
       setView,
       setDrawer,
+      toggleBuilding,
       followHost,
       toggleLab,
       toggleLens,
@@ -495,7 +511,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           </div>
         </div>
 
-        {/* The rail: each drawer, the Codex, Settings. A tab bar along the bottom on a phone. The builder's tray takes its place. */}
+        {/* The rail: The fungus, Mutations, the Codex and the Menu (PRD §94 D3). A tab bar along the bottom on a phone. The builder's tray takes its place. */}
         {building && (
           <BuilderTray
             items={tray}
@@ -516,31 +532,32 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           hidden={building}
           className={`pointer-events-auto absolute inset-x-2 bottom-2 z-10 flex justify-around p-1 sm:inset-x-auto sm:top-[4.5rem] sm:bottom-auto sm:left-3 sm:max-h-[calc(100%-5.5rem)] sm:flex-col sm:gap-1 sm:overflow-y-auto sm:overscroll-contain ${FLOAT}`}
         >
-          <IconButton icon="build" label="Builder" onClick={toggleBuilding} />
-          <IconButton icon="fungus" label="The fungus" active={drawer === "fungus"} onClick={() => toggle("fungus")} />
+          <IconButton icon="fungus" label="The fungus" text="Fungus" active={drawer === "fungus"} onClick={() => toggle("fungus")} />
           <IconButton
             icon="evolve"
             label="Mutations"
+            text="Mutations"
             active={drawer === "evolve"}
             badge={affordable ? "!" : undefined}
             badgeLabel="mutations to keep"
             onClick={() => toggle("evolve")}
           />
-          <IconButton icon="saves" label="Saved games" active={drawer === "saves"} onClick={() => toggle("saves")} />
           <IconButton
             icon="learn"
             label="Codex"
+            text="Codex"
             badge={codex.fresh.length || undefined}
             badgeLabel={`${codex.fresh.length} new in the field guide`}
             onClick={() => openLearn({ tab: "guide" })}
           />
           <IconButton
             icon="settings"
-            label="Settings"
-            active={drawer === "settings"}
+            label="Menu"
+            text="Menu"
+            active={drawer === "menu"}
             badge={backend?.needsPass ? "!" : undefined}
             badgeLabel="Jev needs the passphrase"
-            onClick={() => toggle("settings")}
+            onClick={() => toggle("menu")}
           />
         </nav>
 
@@ -556,20 +573,22 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             <EvolvePanel evolve={evolve} menu={controls.menu} wide={wideTree} />
           </Drawer>
         )}
-        {drawer === "saves" && (
-          <Drawer label="saves" title="Saved games" onClose={closeDrawer}>
-            <BareCards>
-              <SavedGames {...labProps} />
-            </BareCards>
-          </Drawer>
-        )}
-        {drawer === "settings" && (
-          <Drawer label="settings" title="Settings" onClose={closeDrawer}>
-            <Settings
+        {drawer === "menu" && (
+          <Drawer label="menu" title="Menu" onClose={closeDrawer}>
+            <MenuDrawer
               controls={controls}
               update={update}
+              started={controls.started}
+              restart={() => (setDrawer(null), restart())}
+              newWorld={() => (setDrawer(null), newWorld())}
+              openBuilder={() => (setDrawer(null), toggleBuilding())}
               openLab={() => (clearProbe(), setDrawer(null), openLab())}
               openShortcuts={() => setSheet(true)}
+              saved={
+                <BareCards>
+                  <SavedGames {...labProps} />
+                </BareCards>
+              }
               pass={backend?.needsPass ? <PassNote onSaved={recheckBackend} wrong={passphrase() !== null} /> : null}
             />
           </Drawer>
@@ -667,6 +686,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             colonies={game.colonies.length}
             latest={newestReadable(games.list)}
             onContinue={continueFrom}
+            onBuild={onBuild}
           />
         )}
       </div>
@@ -684,124 +704,6 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
         />
       )}
     </main>
-  );
-}
-
-/** Settings: what the field draws, the fine speed, the links out, and the way into the lab and the numbers (PRD §69). */
-function Settings({
-  controls,
-  update,
-  openLab,
-  openShortcuts,
-  pass,
-}: {
-  controls: { showFoodTrail: boolean; showHomeTrail: boolean; speed: number };
-  update: (patch: { showFoodTrail?: boolean; showHomeTrail?: boolean; speed?: number }) => void;
-  openLab: () => void;
-  openShortcuts: () => void;
-  /** the hosted page's passphrase note, while Jev wants one (the Settings tab carries a badge till then) */
-  pass: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-4">
-      {pass && (
-        <div>
-          <SectionHead>Jev</SectionHead>
-          <div className="mt-2">{pass}</div>
-        </div>
-      )}
-      <div>
-        <SectionHead>Trails drawn</SectionHead>
-        <Segmented
-          label="trails drawn"
-          className="mt-2 text-sm"
-          fill
-          options={[
-            {
-              key: "food",
-              label: "to food",
-              on: controls.showFoodTrail,
-              onPick: () => update({ showFoodTrail: !controls.showFoodTrail }),
-              title: "Laid by ants carrying food home: it leads to food",
-            },
-            {
-              key: "home",
-              label: "to home",
-              on: controls.showHomeTrail,
-              onPick: () => update({ showHomeTrail: !controls.showHomeTrail }),
-              title: "Laid by ants walking out: it leads home",
-            },
-          ]}
-        />
-        <p className="mt-1.5 text-xs text-fg-3">Only where your hosts have smelled them lately.</p>
-      </div>
-      <ThemeSetting />
-      <SoundSetting />
-      <div>
-        <SectionHead>Keys</SectionHead>
-        <Button className="mt-2 w-full" onClick={openShortcuts}>
-          Keyboard shortcuts
-        </Button>
-        <p className="mt-1.5 text-xs text-fg-3">Or press ?. ⌘K (Ctrl+K) opens the command palette: every action, by name.</p>
-      </div>
-      <div>
-        <SectionHead>Deeper</SectionHead>
-        <Button className="mt-2 w-full" onClick={openLab}>
-          Lab mode
-        </Button>
-        <p className="mt-1.5 text-xs text-fg-3">
-          A workbench under the map: the game&apos;s history in charts, a step control, the world&apos;s seed and size, Jev&apos;s spend,
-          the lever menu and the lab&apos;s foundings, the full numbers. Or press l.
-        </p>
-      </div>
-      <a
-        href={REPO}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-1.5 text-xs text-accent underline-offset-2 hover:underline"
-      >
-        The source and the research notes, on GitHub <Icon name="external" className="size-3.5" />
-      </a>
-    </div>
-  );
-}
-
-/** Light or dark (PRD §69.9): the system's by default, or the player's choice, per browser. */
-function ThemeSetting() {
-  const theme = useTheme();
-  return (
-    <div>
-      <SectionHead>Appearance</SectionHead>
-      <Segmented
-        label="appearance"
-        className="mt-2 text-sm"
-        fill
-        options={THEMES.map((t) => ({ key: t, label: THEME_LABEL[t], on: theme === t, onPick: () => setTheme(t) }))}
-      />
-      <p className="mt-1.5 text-xs text-fg-3">System follows the device&apos;s light or dark setting.</p>
-    </div>
-  );
-}
-
-/** The builder's sounds and spoken tool names (PRD §73): on unless turned off, per browser. */
-function SoundSetting() {
-  const [on, setOn] = useState(soundOn);
-  return (
-    <div>
-      <SectionHead>Sounds</SectionHead>
-      <Segmented
-        label="sounds"
-        className="mt-2 text-sm"
-        fill
-        options={([true, false] as const).map((v) => ({
-          key: String(v),
-          label: v ? "on" : "off",
-          on: on === v,
-          onPick: () => (setSoundOn(v), setOn(v)),
-        }))}
-      />
-      <p className="mt-1.5 text-xs text-fg-3">The builder&apos;s tool sounds, and each tool&apos;s name said aloud.</p>
-    </div>
   );
 }
 
