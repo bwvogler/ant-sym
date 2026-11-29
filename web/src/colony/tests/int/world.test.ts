@@ -525,7 +525,7 @@ test("golden: the generator is deterministic (rock, food and nests of two hex wo
   }
 });
 
-test("a chunk layer's read memo never serves a chunk that was replaced, dropped or cleared (PRD §94)", () => {
+test("a chunk layer's read memo never serves a chunk that was replaced, dropped or cleared (PRD §95)", () => {
   const l = new ChunkLayer((n) => new Float32Array(n), 0);
   l.set(3, 4, 7);
   assert.equal(l.get(3, 4), 7, "read: the chunk is now the one kept");

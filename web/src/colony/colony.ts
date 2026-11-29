@@ -583,7 +583,7 @@ export class Colony {
       if (this.drawSalt < 0) this.drawSalt = this.rng();
       const i = this.#drawAnt;
       // The ant's part of the hash, `${drawSalt}|${i}|${gen}`, is the same for every draw of its life: hashed once per ant and generation
-      // (PRD §94; the draw was the hash of the whole string each time). A load may set drawSalt: then every ant's part is made again.
+      // (PRD §95; the draw was the hash of the whole string each time). A load may set drawSalt: then every ant's part is made again.
       if (this.#drawPartSalt !== this.drawSalt) {
         this.#drawPartSalt = this.drawSalt;
         this.#drawPartGen.fill(-1);

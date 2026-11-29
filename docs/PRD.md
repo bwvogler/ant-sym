@@ -6186,6 +6186,8 @@ The owner asked for the map to fill the screen, with drawers and panels for the 
 
 They chose to build it directly, in stages: S1 the shell, S2 on the map, S3 the Codex, S4 Lab, S5 polish. Each stage is one PR, under the epic `ja-mvo9`.
 
+*Revisited 2026-11-29 (§94): the Colonies drawer leaves the rail; the rail is The fungus, Mutations, Codex and a Menu; the Lab lifts the map's fog while it is open.*
+
 ### 69.1 S1: the kit and the full-bleed shell (ja-mvo9.1)
 - **`ui/kit.tsx`:** `SectionHead`, `Button`, `IconButton` (its badge read out as a description), inline-SVG `Icon`s (no dependency), the floating surface style `FLOAT`, and `Drawer`.
   - A `Drawer` is a column under the HUD on a desktop, and a bottom sheet above the tab bar on a phone.
@@ -8081,6 +8083,8 @@ No single lane stands out. Each lane's shipped answers alone store a median 0.93
 
 ## 89. The player sees only what its organisms sense (design, ja-1ypq, 2026-11-23)
 
+*See §94 (2026-11-29) for the readouts that still leak (the Colonies drawer, flight toasts, the ant card, a hole badge) and for the Lab, which lifts the map's fog while it is open.*
+
 **Research basis:** [fog-of-war.md](fog-of-war.md).
 - Strategy games use three states per cell: unknown, remembered (explored, nobody there now) and live. Buildings and terrain are remembered as last seen; units are not (Warcraft II, Age of Empires II, OpenRA, Factorio's chart, which leaves trains off). All from search summaries (**unverified**).
 - *Ophiocordyceps* forms networks through its host's body but not inside the brain, and controls the body "peripherally" (Fredericksen et al. 2017, read in full). Entomopathogens meet a host by contact with its cuticle (Ortiz-Urquiza & Keyhani 2013, read in full). No paper shows a fungus reading its host's senses, and no measured sensing distance for mycelium was found. The fungus's sight is therefore **design**.
@@ -8492,7 +8496,114 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 
 **Still open.** The owner's five questions (`ja-a2no.1`); the numbers marked design (yield, uptake rate, litter richness, start reserve); the papers not read (energy.md, Open questions).
 
-## 94. Phone pace: 4× on a Pixel 6 with 600 + 600 ants (ja-xsqv, 2026-11-28)
+## 94. The page in views: play sees what the fungus senses, the Lab sees everything (design, ja-77si, 2026-11-29)
+
+**The problem.** The audit is in `docs/ui-clarity.md`, from main at `5eaba050`, run and photographed.
+- The page shows the player what the fungus can't sense:
+  - the Colonies drawer, with every colony live;
+  - every colony's queen flights;
+  - the internals of any ant in sight;
+  - a hole badge's queen state.
+- It shows developer text in play: the Jev key, tokens per situation, doc paths.
+- Its goal line goes back from 3 to 2 whenever the last host is groomed clean.
+- Its rail is seven unlabelled icons with the children's builder on top.
+- The omniscient Lab sits beside a fogged map, and the aim's "?" opens it unasked.
+
+**Owner decisions (2026-11-29).**
+- **D1. The Lab stays open to every player** on `l`, the palette and the Menu. While it is open the map's fog lifts too, and it says "you see everything" (in the Lab's own header, so it shows at every width). Closing it gives back the fair view. Sight keeps being recorded meanwhile, as in the builder (§73, §89 D5).
+- **D2. Colonies leaves the rail.** The fungus drawer gains a row per known colony, live while it holds a host and "as of" otherwise (§89 D3). The full table, with Jev's decision rate and situations seen, moves to a Lab tab.
+- **D3. The rail is The fungus, Mutations, Codex and Menu,** with text labels from 1024 px.
+  - The Menu holds Saved games, New game and Restart, Settings, Builder mode, Lab mode, Keyboard shortcuts and About.
+  - The builder is also offered on the start screen.
+
+**Design rule.** A player-facing link never opens the Lab unasked. The aim's "?" opens a Codex entry on the aim, which links deeper to the Lab's Policy tab. The ant card's "why?" is shown only in the Lab.
+
+**Plan.** One PR each, in order. None changes the colony code or Jev's words, so the goldens stay bit-exact and the lanes' cost per hour does not change.
+1. **A fair play view (`ja-77si.1`).**
+   - D2.
+   - Queen-flight toasts only for known colonies, and a pause only when the pen opens.
+   - The ant card: a non-host shows its colony, what it is doing and what it carries. Jev's provenance, coordinates, fatigue and patience show only with the Lab open.
+   - A hole with no host shows its name only.
+   - The goal line keeps the furthest chapter reached and says when the last host is gone. Chapter toasts come only for a new furthest chapter.
+   - Player wording for the aim's lock. No token counts or doc paths in play.
+2. **The Lab as the everything screen (`ja-77si.2`).**
+   - D1.
+   - A Colonies tab.
+   - Jev's cost and the lock's reason move into the Lab.
+   - The World tab loses its Speed and Trails duplicates.
+   - A Codex entry on the aim.
+3. **Rail and Menu (`ja-77si.3`).**
+   - D3.
+   - The palette gains Builder.
+   - Seed and species go under "More options" on the start screen.
+4. **Calmer notices (`ja-77si.4`).**
+   - Field-guide news combined into one toast per 30 s of game time.
+   - A start without the tutorial floats only the goal.
+
+**Checks.** `npm run e2e` is the page's guard, and each PR updates its sections. The Lab section must show three things:
+- the banner;
+- a fogged cell drawn while the Lab is open;
+- the same crop byte for byte after it closes.
+
+`npm run e2e:devices` holds the rail and the drawers on phones and tablets. Each PR carries before-and-after screenshots at 1440×900 and 390×844.
+
+**PR 1 built (`ja-77si.1`).**
+- **The rail** has no Colonies button and the palette no Colonies command.
+- **The fungus drawer** gives each known colony a line: ants, food home, and brood.
+- **The followed ant's card** splits two ways (`ui/antCardView.ts`):
+  - In play, a host shows what it does, what it carries, the situation it perceives and what the fungus does in it.
+  - An ant the fungus is not in shows its colony, what it does, what it carries and its odour, and says the Lab has the rest.
+  - With the Lab open the card is as before.
+  - In play a situation chip that would open the Lab is plain text.
+- **A hole's badge** under the fog shows only the colony's name while no host is in it (`badges.ts` `shownParts`).
+- **Flights:** a queen from a colony never sensed, with the fungus not in her, flies with no notice (`flight.ts` `toldOf`).
+- **Play stops for a flight only when her pen opens (owner, 2026-11-29, `ja-77si.10`).** `GameLoop.settleFlights`, set by `useFlight`, founds every queen whose pen stays shut on her mother's words, between two steps (`flight.ts` `settleShut`). The loop stops, and tells the page, only if a pen opens. Before, it stopped on every flight and the page founded her a render later.
+- **The goal line** keeps the furthest chapter each game has reached (`ui/goal.ts`). It adds "No host now: wait for an ant." when the last host is gone, and a chapter notice floats only for a new furthest chapter.
+- **Wording:**
+  - The two developer lock messages now read "This copy of the game has no Jev server…" and "Jev isn't set up on this server (it has no API key)…".
+  - The token counts are gone from the aim bar and the drawer.
+  - The doc paths are gone from the start screen.
+- **The builder's Done button** is the same × that closes every panel, in place of its own check-mark picture (owner, 2026-11-29). Its name stays "Done building".
+- **No change to the colony code:** the goldens are bit-exact and the cost per hour is unchanged.
+
+**PR 3 built (`ja-77si.3`, #458).**
+- **The rail** is The fungus, Mutations, Codex and Menu, with text labels on a phone's tab bar and from 1024 px.
+- **The Menu drawer** holds:
+  - This game: New world and Restart (each starts the new game at once, after asking once, in place, with focus on "Keep playing").
+  - Other screens: Builder mode and Lab mode.
+  - Saved games.
+  - Settings: trails, appearance and sounds.
+  - Help: the shortcuts and the source link.
+- **The start screen** offers "Build a world (for young players)", which starts a game with no tutorial and opens the builder, once.
+- **The palette** loses Saved games and Settings and gains Menu and Builder.
+- **Not built:** seed and species under "More options" on the start screen (`ja-77si.11`), because nearly every e2e step fills the seed box.
+- **Checks:** e2e section 21 covers the confirm step and the start screen's builder link.
+
+**PR 2 built (`ja-77si.2`).**
+- **Fog:** while the Lab is open the fog is suspended, as for the builder, and comes back as it was when it closes (`sensed.suspended = building || lab`). The Lab's own header says "you see everything" (it shows at every width and does not compete with the clock and the goal line). What tells the player something (Codex unlocks, a flight's notice, an ending) reads the fungus's memory (`SensedMap.fogMemory()`), not the readouts, so opening the Lab unlocks and announces nothing the fungus has not sensed.
+- **Colonies tab:** the Lab has a Colonies tab with the whole table the rail used to carry, with no fog.
+- **The aim's "?"** opens a new Codex entry, "Your aim", which is open from the start and says it is design, not biology. The Lab is no longer one click from a player-facing "?"; the Lab's own "?" buttons still open its Policy tab.
+- **Not built:**
+  - Removing the Speed slider and Trails toggle from the Lab's World tab. The Lab is the screen that shows everything, so a second home for them there does no harm, and the fine speed slider has no other home.
+  - A separate home for Jev's lock reason. The lock note now reads in player words (PR 1) and its detail stays in the Lab's Jev tab.
+
+**PR 4 built (`ja-77si.4`).** A start no longer stacks toasts.
+- **Field-guide notices** wait for the first host, and what opens is told as one notice at most once in 30 s of game time (`codex.ts` `GuideNotices`, `guideNotice`: up to three names, else two and a count). Every entry still opens and the rail's badge counts them all.
+- **The mutation notice** waits for the first host too, and comes once each time there are mutations to keep after there were none (`codex.ts` `MutationNotice`). A page that finds some to keep when it mounts says nothing for them; a later game, or a load that has some and a host, says it once its own stats are in, as before.
+- **A first host's notice names the host's own entry first**, over everything held before it (`hostEntryFirst`, applied to the whole held list in `GuideNotices.take`): "Jobs by age, The fungus's body and 3 more".
+- **Known limit (D1 in the review):** the first host arrives 0.6 to 2.4 s of real time after landing at 4×, so at a start the goal, the guide's notice and the mutation notice are still on screen together; the change pays off later (guide toasts over eight game minutes fell from 6, 4, 6 to 4, 2, 3 on seeds 1 to 3). One toast for both is `ja-77si.12`. The 30 s gap is game time, so it follows the speed.
+- **Not changed:** the goal toast at the landing stays (it is the one a no-tutorial start floats), and the bell still keeps every notice.
+
+**Still open.** These are filed under `ja-77si`:
+- the Codex nest tab, which shows chambers no host has been in (`.5`);
+- the minimap's live odour for a remembered nest (`.6`);
+- the lens's live spores in remembered cells (`.7`);
+- a map key for the three fog shades, which needs a mock for the owner (`.8`);
+- the clock shown once, and the pace badge only when well behind (`.9`).
+
+The Codex's own unlock pace belongs to the owner's redesign (`ja-xolq.7`, `.8`).
+
+## 95. Phone pace: 4× on a Pixel 6 with 600 + 600 ants (ja-xsqv, 2026-11-28)
 
 **The problem.** On the owner's Pixel 6 XL the game at its default 4× runs at **0.7–2.1×**. 4× is 120 sim ticks a wall second (`MAX_STEP` 1/30, `ui/gameLoop.ts`), so the tick, not the canvas, sets the ceiling: at 120 ticks a second a 6.8 ms tick is 0.8 s of CPU a second before anything is drawn.
 

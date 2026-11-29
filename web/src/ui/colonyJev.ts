@@ -498,7 +498,7 @@ export class ColonyJev {
    */
   #lookup<S, A extends string>(l: Lane<S, A>, s: S, snapshot?: (s: S) => S, known?: string): A {
     if (l.asks && !l.asks(s)) return l.local(s);
-    // `known`: the caller's l.key(s), already made for the draw (a key is a string built per call; PRD §94).
+    // `known`: the caller's l.key(s), already made for the draw (a key is a string built per call; PRD §95).
     const key = known ?? l.key(s);
     const hit = this.#cache(l).get(key);
     const running = this.#state.phase === "running";

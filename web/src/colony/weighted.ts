@@ -97,7 +97,7 @@ interface Drawable {
 }
 
 /**
- * The answers drawn from, parsed once (PRD §94, ja-xsqv.4): every ant in a situation draws from the same answer every step, and parsing
+ * The answers drawn from, parsed once (PRD §95, ja-xsqv.4): every ant in a situation draws from the same answer every step, and parsing
  * its text each time was a tenth of the page's policy path. A memo of a pure function of the text and the temperature, so it cannot make
  * one game differ from another; bounded (a Jev run adds answers), dropped whole when full. null: an answer with fewer than two options.
  */

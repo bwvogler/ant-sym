@@ -21,19 +21,17 @@ import {
 import { PerformancePanel } from "./ui/PerformancePanel.tsx";
 import { profileFromUrl } from "./ui/pageProfile.ts";
 import BuilderTray, { ToolDemo } from "./ui/BuilderTray.tsx";
-import { setSoundOn, soundOn } from "./ui/sounds.ts";
-import { setTheme, THEME_LABEL, THEMES, useTheme } from "./ui/theme.ts";
 import { sunChip } from "./ui/sun.ts";
 import type { GameLoop } from "./ui/gameLoop.ts";
-import { SessionContext, useLoopStats, useStats } from "./ui/session.ts";
-import { chapterNameOf, evolutionOf, outcomeOf, simTime, slowPace, wholeStats } from "./ui/statSelect.ts";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { SessionContext, useLoop, useLoopStats, useStats } from "./ui/session.ts";
+import { chapterNameOf, evolutionOf, hasHost, outcomeOf, simTime, slowPace, wholeStats } from "./ui/statSelect.ts";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import AntCard from "./ui/AntCard.tsx";
 import ColonyField, { type FieldApi } from "./ui/ColonyField.tsx";
-import { BareCards, Colonies, SavedGames, type LabProps } from "./ui/LabCards.tsx";
+import { BareCards, SavedGames, type LabProps } from "./ui/LabCards.tsx";
 import LabBench from "./ui/LabBench.tsx";
 import { History, sampleOf } from "./ui/history.ts";
-import { Button, Drawer, FLOAT, Icon, IconButton, SectionHead } from "./ui/kit.tsx";
+import { Drawer, FLOAT, Icon, IconButton, SectionHead } from "./ui/kit.tsx";
 import { canFollow, type Followed } from "./ui/follow.ts";
 import type { KnownColonies } from "./ui/fog/known.ts";
 import { asOf, endingKnown, knownCodexStats, knowsAll, knownSides } from "./ui/fog/knownView.ts";
@@ -63,16 +61,18 @@ import {
 import { colonyName, colonyTone } from "./ui/names.ts";
 import { passphrase } from "./ui/backend.ts";
 import PassNote from "./ui/PassNote.tsx";
+import MenuDrawer from "./ui/MenuDrawer.tsx";
+import { useTheme } from "./ui/theme.ts";
 import Tip from "./ui/Tip.tsx";
 import UpgradeTree from "./ui/UpgradeTree.tsx";
 import { useWideTree } from "./ui/upgradeBranches.ts";
 import { ANTS_TIP, BODY_TIP, FREE_TIP, MUTATION_TIP } from "./ui/upgradeText.ts";
 import { recheckBackend, useBackend } from "./ui/useBackend.ts";
-import { TOKENS_PER_FUNGAL_SITUATION, useColonyJev } from "./ui/useColonyJev.ts";
+import { useColonyJev } from "./ui/useColonyJev.ts";
 import { JevContext, useJev, useJevSession } from "./ui/jevContext.tsx";
 import LearnDrawer from "./ui/LearnDrawer.tsx";
 import Help from "./ui/Help.tsx";
-import { GUIDE, REPO } from "./ui/guide.ts";
+import { GUIDE } from "./ui/guide.ts";
 import { MOD_K } from "./ui/keys.ts";
 import { useKeys } from "./ui/useKeys.ts";
 import { paletteCommands as buildPaletteCommands } from "./ui/paletteCommands.ts";
@@ -87,6 +87,8 @@ import Palette, { type Runnable } from "./ui/Palette.tsx";
 import Shortcuts from "./ui/Shortcuts.tsx";
 import { openLearn } from "./ui/learn.ts";
 import { openLab, toggleLab, useLab } from "./ui/labStore.ts";
+import { MutationNotice } from "./ui/codex.ts";
+import { chapterToast, FurthestChapter, goalWords, readGoal, type SeenStep } from "./ui/goal.ts";
 import Toasts from "./ui/Toasts.tsx";
 import Notices from "./ui/Notices.tsx";
 import { pushToast, toastPlace, useNoticeLevel } from "./ui/toasts.ts";
@@ -96,14 +98,14 @@ import { useFlight } from "./ui/useFlight.ts";
 import { installDevHook } from "./dev/hook.ts";
 
 // The game's main screen (ja-lo8.2; laid out by PRD §69): the map fills the screen; a HUD over its top (play, speed, view,
-// clock, the goal); a rail of drawers at its left (the fungus and its aim, mutations, the colonies, saves, the Codex,
+// clock, the goal); a rail of drawers at its left (the fungus, its aim and the colonies it knows, mutations, saves, the Codex,
 // settings; a tab bar on a phone); the followed ant or the queen's pen in an inspector at its right. The fungus is the
 // player: you shape its policy in words (its aim); Jev reads them and decides what the fungus does in each host it
 // lives in. Each colony's doctrine is its nature, out of the player's reach (docs/new-queens.md). The lab and the full
-// numbers are Lab mode's (the key l, the palette, Settings): a workbench under the map (PRD §69.7).
+// numbers are Lab mode's (the key l, the palette, the Menu): a workbench under the map (PRD §69.7).
 
 /** The drawers the rail opens. */
-type DrawerId = "fungus" | "evolve" | "colonies" | "saves" | "settings";
+type DrawerId = "fungus" | "evolve" | "menu";
 
 /** The speeds the HUD offers (4× is the game's default; PRD §50); the Lab's World tab has the slider for the rest. */
 const SPEEDS = [1, 2, 4, MAX_SPEED] as const;
@@ -184,7 +186,9 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   );
   // The Codex (PRD §69.4): guide entries open as the game first shows what they are about; the rail's Codex says how many are new.
   // The Codex counts the deaths and the odours of the colonies the fungus knows (docs/fog-of-war.md §5.3).
-  const codexStats = useCallback(() => knownCodexStats(loop.stats(), sensed.known), [loop, sensed]);
+  // What tells the player something (the Codex unlocks, a flight's notice, an ending) reads what the fungus has sensed, `fogMemory()`, not `sensed.known`: that reads
+  // null while the Lab or the builder is open, and the unlock a Lab open made would be kept for good (review of #459, S1).
+  const codexStats = useCallback(() => knownCodexStats(loop.stats(), sensed.fogMemory().known), [loop, sensed]);
   useCodexWatch(game, onFrame, codexStats);
   const codex = useCodex();
   // One world's two views (docs/one-world.md §5): a camera switch, the key `v` too (the page's key handler, below).
@@ -226,7 +230,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     build,
   } = useBuilder({ game, view: controls.view, belowLayer, field, closeDrawer });
   // The fog is off while building (docs/fog-of-war.md §5.4, owner 2026-11-23); the page below reads it as it is set here.
-  sensed.suspended = building;
+  // The builder and the Lab are the screens that see everything (PRD §73, §94 D1): the fog lifts while either is open and comes back, as it was, when it closes.
+  sensed.suspended = building || lab;
   useEffect(() => {
     if (pointsAt === "evolution") setDrawer("evolve");
     // From lg (1024 px) the aim is the bar under the map, outlined where it is; narrower it is in The fungus drawer, opened
@@ -248,6 +253,22 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     },
     [start, tut],
   );
+  // The start screen's "Build a world": a game with no tutorial, then the builder's tray once the game is under way (PRD §94 D3).
+  const buildNext = useRef(false);
+  const onBuild = useCallback(
+    (seed: number, species: string) => {
+      buildNext.current = true;
+      onStart(seed, false, species);
+    },
+    [onStart],
+  );
+  useEffect(() => {
+    if (!controls.started || !buildNext.current) return;
+    // Defensive: `started` turns true once per page today, so a later start cannot find the ref set; reset first so it never reopens the tray.
+    buildNext.current = false;
+    toggleBuilding();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [controls.started]);
   const onLink = useCallback((view: number, x: number, y: number) => showAt(view, x, y, true), [showAt]);
   /** A followed ant that goes through a hole takes the camera with it, to the other view (always: owner, 2026-11-12). */
   const onCross = useCallback(
@@ -328,6 +349,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     setView,
     field,
     oneWorld,
+    known: sensed.fogMemory().known,
   });
   // The dev hook (dev/hook.ts): the game and the page's views on window, for the Playwright guard. Dev builds only, not in the Pages build.
   useEffect(() => {
@@ -361,7 +383,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   };
   // A mutation the fungus can keep: the rail's badge (the page draws again only when that changes) and a notice (useNotices).
   const affordable = useLoopStats(loop, (s) => affordableIn(s, controls.menu));
-  useNotices(loop, affordable, jevLock, jevPhase, sensed.known);
+  useNotices(loop, affordable, jevLock, jevPhase, sensed.fogMemory().known);
   const shownLayer = oneWorld ? (controls.view === "above" ? PLANE : belowLayer) : -1;
   // The palette's commands (ui/paletteCommands.ts; commands.ts ranks them): built only while the palette is open (review of #196, N3).
   const paletteCommands = (): Runnable[] =>
@@ -378,6 +400,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
       update,
       setView,
       setDrawer,
+      toggleBuilding,
       followHost,
       toggleLab,
       toggleLens,
@@ -514,7 +537,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           </div>
         </div>
 
-        {/* The rail: each drawer, the Codex, Settings. A tab bar along the bottom on a phone. The builder's tray takes its place. */}
+        {/* The rail: The fungus, Mutations, the Codex and the Menu (PRD §94 D3). A tab bar along the bottom on a phone. The builder's tray takes its place. */}
         {building && (
           <BuilderTray
             items={tray}
@@ -535,32 +558,32 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           hidden={building}
           className={`pointer-events-auto absolute inset-x-2 bottom-2 z-10 flex justify-around p-1 sm:inset-x-auto sm:top-[4.5rem] sm:bottom-auto sm:left-3 sm:max-h-[calc(100%-5.5rem)] sm:flex-col sm:gap-1 sm:overflow-y-auto sm:overscroll-contain ${FLOAT}`}
         >
-          <IconButton icon="build" label="Builder" onClick={toggleBuilding} />
-          <IconButton icon="fungus" label="The fungus" active={drawer === "fungus"} onClick={() => toggle("fungus")} />
+          <IconButton icon="fungus" label="The fungus" text="Fungus" active={drawer === "fungus"} onClick={() => toggle("fungus")} />
           <IconButton
             icon="evolve"
             label="Mutations"
+            text="Mutations"
             active={drawer === "evolve"}
             badge={affordable ? "!" : undefined}
             badgeLabel="mutations to keep"
             onClick={() => toggle("evolve")}
           />
-          <IconButton icon="colonies" label="Colonies" active={drawer === "colonies"} onClick={() => toggle("colonies")} />
-          <IconButton icon="saves" label="Saved games" active={drawer === "saves"} onClick={() => toggle("saves")} />
           <IconButton
             icon="learn"
             label="Codex"
+            text="Codex"
             badge={codex.fresh.length || undefined}
             badgeLabel={`${codex.fresh.length} new in the field guide`}
             onClick={() => openLearn({ tab: "guide" })}
           />
           <IconButton
             icon="settings"
-            label="Settings"
-            active={drawer === "settings"}
+            label="Menu"
+            text="Menu"
+            active={drawer === "menu"}
             badge={backend?.needsPass ? "!" : undefined}
             badgeLabel="Jev needs the passphrase"
-            onClick={() => toggle("settings")}
+            onClick={() => toggle("menu")}
           />
         </nav>
 
@@ -576,27 +599,22 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             <EvolvePanel evolve={evolve} menu={controls.menu} wide={wideTree} />
           </Drawer>
         )}
-        {drawer === "colonies" && (
-          <Drawer label="colonies" title="Colonies" onClose={closeDrawer}>
-            <BareCards>
-              <Colonies known={sensed.known} />
-            </BareCards>
-          </Drawer>
-        )}
-        {drawer === "saves" && (
-          <Drawer label="saves" title="Saved games" onClose={closeDrawer}>
-            <BareCards>
-              <SavedGames {...labProps} />
-            </BareCards>
-          </Drawer>
-        )}
-        {drawer === "settings" && (
-          <Drawer label="settings" title="Settings" onClose={closeDrawer}>
-            <Settings
+        {drawer === "menu" && (
+          <Drawer label="menu" title="Menu" onClose={closeDrawer}>
+            <MenuDrawer
               controls={controls}
               update={update}
+              started={controls.started}
+              restart={() => (setDrawer(null), restart())}
+              newWorld={() => (setDrawer(null), newWorld())}
+              openBuilder={() => (setDrawer(null), toggleBuilding())}
               openLab={() => (clearProbe(), setDrawer(null), openLab())}
               openShortcuts={() => setSheet(true)}
+              saved={
+                <BareCards>
+                  <SavedGames {...labProps} />
+                </BareCards>
+              }
               pass={backend?.needsPass ? <PassNote onSaved={recheckBackend} wrong={passphrase() !== null} /> : null}
             />
           </Drawer>
@@ -638,6 +656,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                     fields={game.params.species.lanes.mode?.schema?.fields.map((f) => String(f.name))}
                     pinned={specimens.some((s) => sameAnt(s, followed))}
                     onPin={() => togglePin(followed)}
+                    full={lab}
                   />
                 )}
               </>
@@ -645,7 +664,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           </div>
         )}
 
-        {!building && <AimBar tokens={TOKENS_PER_FUNGAL_SITUATION} leftOpen={drawer !== null} />}
+        {!building && <AimBar leftOpen={drawer !== null} />}
 
         {!building && tut.tutorial && tut.card && (
           <TutorialCard
@@ -693,6 +712,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             colonies={game.colonies.length}
             latest={newestReadable(games.list)}
             onContinue={continueFrom}
+            onBuild={onBuild}
           />
         )}
       </div>
@@ -710,124 +730,6 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
         />
       )}
     </main>
-  );
-}
-
-/** Settings: what the field draws, the fine speed, the links out, and the way into the lab and the numbers (PRD §69). */
-function Settings({
-  controls,
-  update,
-  openLab,
-  openShortcuts,
-  pass,
-}: {
-  controls: { showFoodTrail: boolean; showHomeTrail: boolean; speed: number };
-  update: (patch: { showFoodTrail?: boolean; showHomeTrail?: boolean; speed?: number }) => void;
-  openLab: () => void;
-  openShortcuts: () => void;
-  /** the hosted page's passphrase note, while Jev wants one (the Settings tab carries a badge till then) */
-  pass: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-4">
-      {pass && (
-        <div>
-          <SectionHead>Jev</SectionHead>
-          <div className="mt-2">{pass}</div>
-        </div>
-      )}
-      <div>
-        <SectionHead>Trails drawn</SectionHead>
-        <Segmented
-          label="trails drawn"
-          className="mt-2 text-sm"
-          fill
-          options={[
-            {
-              key: "food",
-              label: "to food",
-              on: controls.showFoodTrail,
-              onPick: () => update({ showFoodTrail: !controls.showFoodTrail }),
-              title: "Laid by ants carrying food home: it leads to food",
-            },
-            {
-              key: "home",
-              label: "to home",
-              on: controls.showHomeTrail,
-              onPick: () => update({ showHomeTrail: !controls.showHomeTrail }),
-              title: "Laid by ants walking out: it leads home",
-            },
-          ]}
-        />
-        <p className="mt-1.5 text-xs text-fg-3">Only where your hosts have smelled them lately.</p>
-      </div>
-      <ThemeSetting />
-      <SoundSetting />
-      <div>
-        <SectionHead>Keys</SectionHead>
-        <Button className="mt-2 w-full" onClick={openShortcuts}>
-          Keyboard shortcuts
-        </Button>
-        <p className="mt-1.5 text-xs text-fg-3">Or press ?. ⌘K (Ctrl+K) opens the command palette: every action, by name.</p>
-      </div>
-      <div>
-        <SectionHead>Deeper</SectionHead>
-        <Button className="mt-2 w-full" onClick={openLab}>
-          Lab mode
-        </Button>
-        <p className="mt-1.5 text-xs text-fg-3">
-          A workbench under the map: the game&apos;s history in charts, a step control, the world&apos;s seed and size, Jev&apos;s spend,
-          the lever menu and the lab&apos;s foundings, the full numbers. Or press l.
-        </p>
-      </div>
-      <a
-        href={REPO}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-1.5 text-xs text-accent underline-offset-2 hover:underline"
-      >
-        The source and the research notes, on GitHub <Icon name="external" className="size-3.5" />
-      </a>
-    </div>
-  );
-}
-
-/** Light or dark (PRD §69.9): the system's by default, or the player's choice, per browser. */
-function ThemeSetting() {
-  const theme = useTheme();
-  return (
-    <div>
-      <SectionHead>Appearance</SectionHead>
-      <Segmented
-        label="appearance"
-        className="mt-2 text-sm"
-        fill
-        options={THEMES.map((t) => ({ key: t, label: THEME_LABEL[t], on: theme === t, onPick: () => setTheme(t) }))}
-      />
-      <p className="mt-1.5 text-xs text-fg-3">System follows the device&apos;s light or dark setting.</p>
-    </div>
-  );
-}
-
-/** The builder's sounds and spoken tool names (PRD §73): on unless turned off, per browser. */
-function SoundSetting() {
-  const [on, setOn] = useState(soundOn);
-  return (
-    <div>
-      <SectionHead>Sounds</SectionHead>
-      <Segmented
-        label="sounds"
-        className="mt-2 text-sm"
-        fill
-        options={([true, false] as const).map((v) => ({
-          key: String(v),
-          label: v ? "on" : "off",
-          on: on === v,
-          onPick: () => (setSoundOn(v), setOn(v)),
-        }))}
-      />
-      <p className="mt-1.5 text-xs text-fg-3">The builder&apos;s tool sounds, and each tool&apos;s name said aloud.</p>
-    </div>
   );
 }
 
@@ -864,7 +766,8 @@ function SlowBadge({ playing, speed, wide = false }: { playing: boolean; speed: 
 
 /** The top bar's line of where the game stands. */
 function GoalLine({ known }: { known: KnownColonies<SideStats> | null }) {
-  return <span className="truncate">{useStats((s) => goalLine(s, known))}</span>;
+  const loop = useLoop();
+  return <span className="truncate">{useStats((s) => goalLine(s, known, loop))}</span>;
 }
 
 /** The fungus's body and its mutations, or that it has not landed. */
@@ -903,6 +806,11 @@ function FungusStatus({ known }: { known: KnownColonies<SideStats> | null }) {
             </div>
             {!live && <p className="text-[11px] text-fg-3">{asOf(stats.time, at)}: no host of yours is in it now</p>}
             <Bar value={s.infected} thin />
+            {/* What the Colonies drawer said, for this colony only (PRD §94 D2): its hosts tell the fungus how many they are and what is stored. */}
+            <p className="mt-0.5 font-mono text-[11px] text-fg-2 tabular-nums" aria-label="colony numbers">
+              {s.population.toLocaleString()} ants · {s.stored.toLocaleString()} food home
+              {s.queen !== null && ` · brood ${s.brood.join(" / ")}`}
+            </p>
             {s.queen !== null && (
               <p className="mt-0.5 text-[11px] text-fg-3">
                 {s.queen === "lost" ? (
@@ -945,7 +853,7 @@ function Aim() {
     <div className="mt-5 lg:hidden" aria-label="fungus aim">
       <div className="flex items-center justify-between">
         <SectionHead>
-          Aim <Help to={{ tab: "policy", id: "fungus" }} label="how the fungus decides" />
+          Aim <Help to={{ tab: "guide", id: "aim" }} label="your aim" />
         </SectionHead>
         <PresetPicker
           presets={AIMS}
@@ -969,7 +877,7 @@ function Aim() {
       ) : (
         <p className="mt-1 text-xs text-fg-3">
           What the fungus wants, in your words. Jev reads it and decides what the fungus does inside each ant it lives in: what that ant
-          perceives, and what it gives off. ≈ {TOKENS_PER_FUNGAL_SITUATION} tokens per situation asked.
+          perceives, and what it gives off.
         </p>
       )}
     </div>
@@ -1033,16 +941,18 @@ function Evolve({ e, evolve, menu, wide }: { e: EvolutionStats; evolve: (id: str
   );
 }
 
-/** The top bar's one line: where the game stands. Goals proper come with the game's chapters (ja-lo8.5). */
-function goalLine(stats: ColonyStats | null, known: KnownColonies<SideStats> | null): string {
+/** The furthest chapter each game has reached: the goal line never goes back (PRD §94, ui/goal.ts). Keyed by the game's loop. */
+const FURTHEST = new FurthestChapter();
+
+/** The top bar's one line: where the game stands. Goals proper come with the game's chapters (ja-lo8.5); `loop` is the game's. */
+function goalLine(stats: ColonyStats | null, known: KnownColonies<SideStats> | null, loop: GameLoop): string {
   if (!stats) return "";
   // Under the fog an ending is news only about colonies the fungus knows.
-  if (!endingKnown(stats, known)) return goalLine({ ...stats, outcome: "playing" }, known);
+  if (!endingKnown(stats, known)) return goalLine({ ...stats, outcome: "playing" }, known, loop);
   if (stats.outcome === "fallen") return `The ${colonyName(stats.fallen)} colony is gone: there is no one left to unite it with.`;
   if (stats.outcome === "unified")
     return "One colony: the nests smell alike, their ants have met, and nobody has died fighting for a minute.";
-  const c = stats.chapter;
-  return `${c.step < 7 ? `${c.step}. ` : ""}${c.goal}${c.progress > 0 && c.progress < 1 ? ` (${Math.round(100 * c.progress)}%)` : ""}`;
+  return goalWords(readGoal(FURTHEST, loop, stats.chapter, loop.carried()));
 }
 
 /** Notices for what changed: the game's outcome, and Jev's state where it locks the policies. */
@@ -1057,24 +967,32 @@ function useNotices(loop: GameLoop, affordable: boolean, lock: string | null, ph
     // Under the fog the toast waits for the fungus to know the colonies it is about (goalLine says nothing of an ending it does not know).
     const stats = loop.stats();
     if (outcome !== "playing" && stats && endingKnown(stats, known))
-      pushToast(goalLine(stats, known), outcome === "unified" ? "good" : "warn", { important: true });
+      pushToast(goalLine(stats, known, loop), outcome === "unified" ? "good" : "warn", { important: true });
   }, [outcome, loop, known]);
-  // A new chapter is worth a notice.
+  // A new chapter is worth a notice: only one further on than this game has been (a lost last host is said in the goal line, not floated again).
   const chapter = useLoopStats(loop, chapterNameOf);
-  const seenChapter = useRef(chapter);
+  // A new game's loop shows the game before's stats until its own first frame: its first own reading is the baseline (GameLoop.carried).
+  const own = useLoopStats(loop, (s) => s !== null && !loop.carried());
+  const seenStep = useRef<SeenStep | null>(null);
   useEffect(() => {
-    if (chapter === seenChapter.current) return;
-    const first = seenChapter.current === undefined;
-    seenChapter.current = chapter;
-    if (!first && loop.stats() && chapter !== "land") pushToast(goalLine(loop.stats(), known), "good");
-  }, [chapter, loop, known]);
+    const stats = loop.stats();
+    if (!stats) return;
+    const carried = loop.carried();
+    const step = readGoal(FURTHEST, loop, stats.chapter, carried).chapter.step;
+    const r = chapterToast(seenStep.current, loop, step, carried);
+    seenStep.current = r.seen;
+    if (r.toast && chapter !== "land") pushToast(goalLine(stats, known, loop), "good");
+  }, [chapter, own, loop, known]);
   // A mutation it can keep is worth a notice, once each time there was none it could afford (ja-lo8.12).
-  const couldAfford = useRef(affordable);
+  // The notice waits for the first host (PRD §94, ja-77si.4): at a start the Mutations badge says it, and a toast beside the goal and the guide's is noise.
+  // A page that finds some to keep when it mounts says nothing for them; a later game (or a load) says it at its first host (MutationNotice).
+  const hosted = useLoopStats(loop, (s) => hasHost(s) && !loop.carried());
+  const mutationNotice = useRef<MutationNotice | null>(null);
+  mutationNotice.current ??= new MutationNotice(affordable);
   useEffect(() => {
-    if (affordable && !couldAfford.current)
+    if (mutationNotice.current!.step(affordable, hosted))
       pushToast("The fungus has mutations to keep: choose where they go, in the Mutations drawer.", "good");
-    couldAfford.current = affordable;
-  }, [affordable]);
+  }, [affordable, hosted]);
   // Losing Jev mid-game (the cap, a stop) is worth a notice; the lock at page load is in the panel already.
   const wasRunning = useRef(false);
   useEffect(() => {

@@ -186,7 +186,7 @@ export class ChunkLayer<A extends Cells> {
 
   /** The cell at integer coordinates (x, y); callers floor first (a fraction like −0.5 would read cell 0). */
   get(x: number, y: number): number {
-    // Every ant's sensors read through here, mostly a few cells about one ant: the chunk last read is kept (PRD §94; put, drop and
+    // Every ant's sensors read through here, mostly a few cells about one ant: the chunk last read is kept (PRD §95; put, drop and
     // dropAll keep it true). The common case is kept small enough to inline.
     const cx = x >> CHUNK_BITS;
     const cy = y >> CHUNK_BITS;

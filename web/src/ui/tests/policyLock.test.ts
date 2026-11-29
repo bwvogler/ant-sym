@@ -29,8 +29,8 @@ test("policies can change whenever Jev could run: running, starting, idle, or af
 });
 
 test("each lock says why, and the cap reads in dollars", () => {
-  assert.match(policyLock({ hasBackend: false, hasKey: false }, off)!, /No Jev server/);
-  assert.match(policyLock({ hasBackend: true, hasKey: false }, off)!, /JEV_API_KEY/);
+  assert.match(policyLock({ hasBackend: false, hasKey: false }, off)!, /no Jev server/);
+  assert.match(policyLock({ hasBackend: true, hasKey: false }, off)!, /no API key/);
   assert.match(policyLock(server, stopped("spend-cap"))!, /\$0\.10/);
   assert.match(policyLock(server, stopped("user"))!, /Resume/);
   // The overall daily budget (PR #42 review S8): spent, nothing more is asked and the editors lock until tomorrow.

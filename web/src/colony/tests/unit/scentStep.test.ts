@@ -4,7 +4,7 @@ import { DEFAULT_CHANNELS, Pheromones, type ChannelParams } from "../../pheromon
 import { nx, ny } from "../../hex.ts";
 import { mulberry32, ROCK, OPEN, rockAt, worldFromArrays } from "../../world.ts";
 
-// The scent step (pheromone.ts #stepChannel) against the plain rule it implements (PRD §94, ja-xsqv.4): a cell becomes
+// The scent step (pheromone.ts #stepChannel) against the plain rule it implements (PRD §95, ja-xsqv.4): a cell becomes
 // (v + k (mean of its six neighbours − v)) · keep, a neighbour that is rock or off the map counting as the cell itself, rock cells
 // hold nothing, and a level under 1e-6 is zero. The speed-ups (a row's stencil bounded by the scent in it; no neighbour reads at all
 // where nothing diffuses) must give the same field, step after step, across chunk borders.
