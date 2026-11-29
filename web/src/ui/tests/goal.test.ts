@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { chapterOf, type ChapterState } from "../../colony/index.ts";
 import { chapterToast, FurthestChapter, goalWords, heldGoal, readGoal } from "../goal.ts";
@@ -86,4 +87,22 @@ test("a carried reading is said as it is and not remembered; the new game's firs
   assert.equal(r.toast, true, "its own next chapter floats");
   assert.equal(chapterToast(r.seen, fresh, 3, false).toast, false, "the same step again: no notice");
   assert.equal(chapterToast(r.seen, fresh, 2, false).toast, false, "a drop: no notice");
+});
+
+test("a carried reading never floats a notice, even one past the old game's step (a load of a game further on; review of #457, S3)", () => {
+  const old = {};
+  const fresh = {};
+  const seen = chapterToast(null, old, 2, false).seen;
+  let r = chapterToast(seen, fresh, 2, true);
+  assert.equal(r.toast, false);
+  r = chapterToast(r.seen, fresh, 3, false);
+  assert.equal(r.toast, false, "the loaded game's first own reading, at 3, is its baseline: no notice");
+});
+
+test("the page reads the goal and the notices through the carried flag (the lines the pure test cannot reach; review of #457, S3)", () => {
+  const app = readFileSync(new URL("../../ColonyApp.tsx", import.meta.url), "utf8");
+  assert.match(app, /readGoal\(FURTHEST, loop, stats\.chapter, loop\.carried\(\)\)/, "the goal line");
+  assert.match(app, /const carried = loop\.carried\(\);/, "the notices");
+  assert.match(app, /const own = useLoopStats\(loop, \(s\) => s !== null && !loop\.carried\(\)\);/);
+  assert.match(app, /\}, \[chapter, own, loop, known\]\);/, "the notices' effect reruns when the loop's own stats arrive");
 });
