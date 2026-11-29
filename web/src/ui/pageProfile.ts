@@ -32,7 +32,7 @@ export interface PageReport {
   frameGap: Spread | null;
   /** sim steps a frame, on average */
   stepsPerFrame: number;
-  /** the tick by pass and the ant loop by stage */
+  /** the tick by pass and the ant loop by stage; `passes.ticks` is `tick.count` plus the steps of the first frame, which starts the capture but is not in the wall time */
   passes: TickReport;
 }
 

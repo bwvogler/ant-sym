@@ -411,6 +411,22 @@ test("a capture (?profile=1) times every step and frame until its time is up, th
   assert.equal(reports.length, 1, "one report a capture");
 });
 
+test("a finished capture is let go: the loop reads its clock no more (review of #449)", async () => {
+  const { PageProfile } = await import("../pageProfile.ts");
+  const { game, clock, loop } = make({ speed: 4 });
+  loop.start();
+  clock.frame(50);
+  let reads = 0;
+  const now = () => (reads++, clock.env.now());
+  const reports: unknown[] = [];
+  loop.measure(new PageProfile(game, {}, (r) => reports.push(r), now, 200));
+  clock.frames(8, 50);
+  assert.equal(reports.length, 1);
+  const after = reads;
+  clock.frames(4, 50);
+  assert.equal(reads, after, "no step or frame is timed once the report is out");
+});
+
 test("stopping the loop cancels a capture without a report", async () => {
   const { PageProfile } = await import("../pageProfile.ts");
   const { game, clock, loop } = make();
