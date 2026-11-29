@@ -4,6 +4,7 @@ import {
   PLANE,
   UPGRADES,
   type Pool,
+  type Site,
   type Upgrade,
   LETHAL_LEVERS,
   canKeep,
@@ -27,7 +28,7 @@ import { SessionContext, useLoopStats, useStats } from "./ui/session.ts";
 import { chapterNameOf, evolutionOf, outcomeOf, simTime, slowPace, wholeStats } from "./ui/statSelect.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import AntCard from "./ui/AntCard.tsx";
-import { lastWalkNotice, lastWalkState } from "./ui/lastWalk.ts";
+import { lastWalkNotice, lastWalkState, loadSite, saveSite } from "./ui/lastWalk.ts";
 import ColonyField, { type FieldApi } from "./ui/ColonyField.tsx";
 import { BareCards, Colonies, SavedGames, type LabProps } from "./ui/LabCards.tsx";
 import LabBench from "./ui/LabBench.tsx";
@@ -144,6 +145,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   const noticeLevel = useNoticeLevel();
   // One drawer open at a time, beside the map (PRD §69).
   const [drawer, setDrawer] = useState<DrawerId | null>(null);
+  // Where a host taken for its last walk goes (ui/lastWalk.ts): kept per browser.
+  const [walkSite, setWalkSite] = useState<Site>(loadSite);
   const wideTree = useWideTree();
   const toggle = useCallback((d: DrawerId) => setDrawer((cur) => (cur === d ? null : d)), []);
   const closeDrawer = useCallback(() => setDrawer(null), []);
@@ -621,8 +624,13 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                     lastWalk={{
                       state: (k, i) => lastWalkState(game, k, i),
                       take: (k, i) => {
-                        const n = lastWalkNotice(i, game.takeHost(k, i));
+                        const n = lastWalkNotice(i, game.takeHost(k, i, { site: walkSite }), walkSite);
                         pushToast(n.text, n.kind);
+                      },
+                      site: walkSite,
+                      onSite: (s) => {
+                        setWalkSite(s);
+                        saveSite(s);
                       },
                     }}
                   />

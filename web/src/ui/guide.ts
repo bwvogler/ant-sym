@@ -399,11 +399,11 @@ export const GUIDE: GuideEntry[] = [
     id: "last-walk",
     title: "Last walk",
     onScreen:
-      "Once you keep Last walk, the followed ant's card has a button, \u201cTake for its last walk\u201d. The ant stops what it was doing and wanders off, walks on a little way, holds still and dies, and the fungus grows out of it where it lies. It works on a host outside, carrying a lot of the fungus, one at a time, with a short wait between.",
+      "Once you keep Last walk, the followed ant's card has a button, \u201cTake for its last walk\u201d, and a choice beside it of where the host goes: to a trail, to the nest's mound, to rock, away from trails, or straight on. The ant stops what it was doing and wanders off, walks to that place, holds still and dies, and the fungus grows out of it where it lies. It works on a host outside, carrying a lot of the fungus, one at a time, with a short wait between.",
     realAnts:
       "Some fungi that kill ants send the host somewhere to die. Ants killed by Ophiocordyceps die biting the underside of a leaf vein about 25 cm up, near midday, and a body left in the nest does not make the fungus's spore-bearing stalk. The fungus in this game is modelled on Metarhizium, and nobody has shown Metarhizium doing this: its sick ants leave the nest on their own to die. So Last walk is borrowed from other fungi, a game idea and not a fact about Metarhizium.",
     inGame:
-      "The host wanders at half pace, walks on the way it faces, holds still and dies; the fungus roots where it lies, as for any host that dies outside. Hosts already die in fights and the fungus roots wherever they fall, usually far from its web, so what Last walk adds is the choice of when. It needs Infectivity (strong) and a stalk. The walk has no destination of its own yet.",
+      "The host wanders at half pace, then walks, steered by what it senses and nothing more: up the trails it smells (to a trail), towards where its own sense of the way home puts its hole and stopping when it feels its colony's mound underfoot (to the nest's mound), on until it touches rock (to rock), or down the trails and out of the network (away from trails). Then it holds still and dies; the fungus roots where it lies, as for any host that dies outside. Hosts already die in fights and the fungus roots wherever they fall, usually far from its web, so what Last walk adds is where and when. It needs Infectivity (strong) and a stalk.",
     sources: [
       {
         note: "last-walk",

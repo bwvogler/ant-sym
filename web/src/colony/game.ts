@@ -29,7 +29,7 @@ import { cellKey, cellOf, CELL, hexDistance, keyX, keyY } from "./hex.ts";
 import { decode, encode, fillLike } from "./save.ts";
 import { ALATE_RESERVE, type Flight } from "./royal.ts";
 import { seeHoles } from "./layers.ts";
-import { LAST_WALK, takeAnt, whyNotTaken } from "./lastWalk.ts";
+import { LAST_WALK, type Site, takeAnt, whyNotTaken } from "./lastWalk.ts";
 import { DEFAULT_SLEEP, SleepRule, type SleepParams, type SleepState } from "./sleep.ts";
 import { stepCrayons, type CrayonLine } from "./builder.ts";
 import { aphidOdour, stepAphids, updateAphidOdour, type AphidClump } from "./aphids.ts";
@@ -1765,10 +1765,10 @@ export class Game {
    * ant outside on the plane carrying the fungus you play at LAST_WALK.load or more, and LAST_WALK.cooldown seconds since the last one, so
    * one host is taken at a time. `force` skips the upgrade and the cooldown, for the lab and the assays.
    */
-  takeHost(k: number, i: number, force = false): string | null {
+  takeHost(k: number, i: number, { force = false, site = "ahead" }: { force?: boolean; site?: Site } = {}): string | null {
     const why = this.whyNotTake(k, i, force);
     if (why !== null) return why;
-    takeAnt(this.colonies[k] as Colony, i);
+    takeAnt(this.colonies[k] as Colony, i, site);
     this.#takenAt = this.time;
     return null;
   }

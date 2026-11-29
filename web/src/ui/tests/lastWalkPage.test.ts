@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { INFECTED, LAST_WALK, pathTo, PLANE, TAKEN, type Game } from "../../colony/index.ts";
+import { INFECTED, LAST_WALK, pathTo, PLANE, SITES, TAKEN, type Game } from "../../colony/index.ts";
 import { cues, newlyOpen, UNLOCK } from "../codex.ts";
 import { GUIDE } from "../guide.ts";
 import { hostSight } from "../fog/observers.ts";
 import { REACH_MARGIN } from "../fungusSight.ts";
-import { lastWalkNotice, lastWalkState } from "../lastWalk.ts";
+import { lastWalkNotice, lastWalkState, loadSite, SITE_ORDER, SITE_TEXT } from "../lastWalk.ts";
 import { buildGame, GAME_STRAIN } from "../useColony.ts";
 
 // The Last walk on the page (PRD §94, ja-xolq.1.7): the card's button, the Codex entry that opens on its first use, and a taken host
@@ -119,7 +119,7 @@ test("a taken host is an observer the whole walk: the player sees where it goes,
   const g = landed();
   const c = g.colonies[0]!;
   const i = host(g);
-  assert.equal(g.takeHost(0, i, true), null);
+  assert.equal(g.takeHost(0, i, { force: true }), null);
   const total = LAST_WALK.loosen + LAST_WALK.walk + LAST_WALK.hold;
   let steps = 0;
   let last: { x: number; y: number } | null = null;
@@ -137,4 +137,14 @@ test("a taken host is an observer the whole walk: the player sees where it goes,
   }
   assert.ok(steps > total * 20, "it was watched for most of its walk");
   assert.ok(last, "it was seen up to its end");
+});
+
+test("the places the card offers: every site has its words, each listed once, and the default is a trail", () => {
+  assert.deepEqual([...SITE_ORDER].sort(), [...SITES].sort(), "the card lists every site the game has, once");
+  for (const site of SITES) {
+    assert.ok(SITE_TEXT[site].label.length > 0 && SITE_TEXT[site].hint.length > 0, `${site} has its label and its hint`);
+  }
+  assert.equal(loadSite(), "trail", "nothing kept (no browser storage here): to a trail");
+  assert.match(lastWalkNotice(3, null, "rock").text, /to rock/, "the notice names the place it was sent to");
+  assert.match(lastWalkNotice(3, null, "away").text, /away from trails/);
 });

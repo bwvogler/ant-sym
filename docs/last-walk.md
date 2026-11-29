@@ -54,12 +54,24 @@ The question: when a manipulated host is near death, what decides where it dies,
 | Phase | What the host does | Biology | Rule (all **design** unless marked) |
 |---|---|---|---|
 | Loosen | stops its task and wanders, as sick ants do | Hughes 2011; Bos 2012; Heinze & Walter 2010 | for `loosen` seconds a random walk at half pace; it lays no trail and takes nothing up (a taken ant leaves the tick's stages for its own step) |
-| Walk | goes to the site | Hughes 2011 (under 3 m from first seen) | at its own pace for `walk` seconds, towards the site once there is one (the kinds, `ja-xolq.1.5`), else the way it faces; rock turns it aside; the **reach** is pace × time |
+| Walk | goes to the site | Hughes 2011 (under 3 m from first seen) | at its own pace for `walk` seconds, steered by its site (below), or the way it faces for `ahead`; rock turns it aside (but `rock` holds there); the **reach** is pace × time |
 | Grip | stops, holds, dies | Hughes 2011 (alive up to 6 h after the bite; hyphae 2–3 days) | holds `hold` seconds, then dies; `onDie` roots the fungus there (today's rule), the stalk follows (`STALK`) |
 
 **The site**, in two forms (D1):
 1. **A kind, by sensed cue, no coordinates.** *By a trail* (stop where a food or home trail is strongest), *at the nest margin* (the colony's own mound smell strongest, [nest-search](nest-search.md)), *against rock* (walls, the wall-following sense), *away* (leave the trail network: the generalist's self-isolation). Each reads a row already in [the sense table](vision.md#what-an-ant-can-sense); none is new. *Against rock* is the stand-in for a summit.
 2. **A point the player picks**, within the reach. It reads a coordinate no ant could sense. Bounded by the reach and on a host that is already lost, it is the one such read, recorded as a gap row in `vision.md` (design licence, D1).
+
+**The kinds, as built** (`ja-xolq.1.5`, `lastWalk.ts` `steerBySite`). The player picks one with the button; each reads only a sense the host has, never the target's coordinate. All thresholds are **design**.
+
+| Kind | Cue (sense) | The host | Holds |
+|---|---|---|---|
+| to a trail | food and home trail levels at its cell and the six beside it (the antennae's reach) | turns to the strongest neighbour | where none is stronger and at least `trailFelt` (0.25) is felt |
+| to the nest's mound | its own vector's belief of where its hole is (`believePlane`) and the spoil underfoot (`onOwnMound`) | walks toward the believed hole | on feeling its colony's mound |
+| to rock | touch | walks the way it faces | when a step is into rock or the edge |
+| away from trails | trail levels, as the first | turns to the weakest neighbour | where none is weaker and under `trailFelt / 4` is felt, which is at once on ground with none (it is already away) |
+| straight on | none | the way it faces | at the end of its walk |
+
+A host that arrives holds at once (so it dies after its hold alone); one that does not holds at the end of its walk. A trail it cannot feel leaves its heading as it was, so *to a trail* with nothing to smell is *straight on* step for step (tested). `trailFelt` is read from the game: under ants walking 90 s into a game the food trail is 0 at the median (90th percentile 0.56) and the home trail 0.55 (90th percentile 2.5). *To rock* has no sense of rock beyond touch (none is in the sense table), so it finds rock only in the way it faces; the first build does not follow a wall.
 
 **Gate.** Strain-gated and lethal, like `cull` and `crown` (`fungus-policy.md` §9.3): a lever upgrade in the mutation tree, off until kept (D2). A host must carry at least `LAST_WALK_LOAD` of the fungus (D3).
 

@@ -10,13 +10,28 @@
 
 import type { Colony } from "./colony.ts";
 import { gauss } from "./grid.ts";
-import { CELL, cellOf } from "./hex.ts";
+import { believePlane } from "./homing.ts";
+import { CELL, cellOf, centreX, centreY, nx, ny } from "./hex.ts";
+import type { Pheromones } from "./pheromone.ts";
 import type { AntStep } from "./step.ts";
 import { OPEN, rockAt } from "./world.ts";
 import { PLANE } from "./vocab.ts";
 
 /** The phases of a taken host (`Colony.taken`; 0 is not taken). */
 export const TAKEN = { none: 0, loosen: 1, walk: 2, grip: 3 } as const;
+
+/**
+ * Where a taken host goes, by what it senses (docs/last-walk.md, "The site"; owner D1, 2026-11-28: the kinds first). No kind reads a
+ * coordinate of its target: each steers on a sense the host already has.
+ * - ahead: the way it faces (the first build's walk).
+ * - trail: up the trails it smells (food and home levels at its cell and the six round it); it holds where none is stronger and one is felt.
+ * - mound: towards where its own vector says its hole is, and it holds when it feels its colony's mound underfoot (the nest's margin).
+ * - rock: the way it faces, until it touches rock (or the edge); it holds there.
+ * - away: down the trails it smells, out of the network; it holds where none is felt.
+ */
+export const SITE = { ahead: 0, trail: 1, mound: 2, rock: 3, away: 4 } as const;
+export type Site = keyof typeof SITE;
+export const SITES = Object.keys(SITE) as Site[];
 
 /**
  * The walk's numbers. All design (docs/last-walk.md "What was not found": no paper gives them for any ant). Seconds are game time; the
@@ -36,6 +51,8 @@ export const LAST_WALK = {
   walk: 8,
   /** it holds still this long, then dies */
   hold: 4,
+  /** a trail is felt at this much of food and home together at a cell (design: under walking ants 90 s into a game it is 0 at the median for food and 0.55 for home, 90th percentile 0.56 and 2.5) */
+  trailFelt: 0.25,
   /** at least this long after one host is taken before the next: the first build takes one at a time (last-walk.md D3) */
   cooldown: 20,
 } as const;
@@ -51,9 +68,62 @@ export function whyNotTaken(col: Colony, i: number, strain: number | undefined):
 }
 
 /** Take ant i: it begins to loosen. The caller has checked `whyNotTaken`. */
-export function takeAnt(col: Colony, i: number): void {
+export function takeAnt(col: Colony, i: number, site: Site = "ahead"): void {
   col.taken[i] = TAKEN.loosen;
   col.takenT[i] = LAST_WALK.loosen;
+  col.takenKind[i] = SITE[site];
+}
+
+/** The food and home trails together at cell (x, y) of the bound layer: what an antenna on it smells. */
+const trailAt = (ph: Pheromones, x: number, y: number): number => ph.fields.food.get(x, y) + ph.fields.home.get(x, y);
+
+/** Hold still where it is: the walk is over (the host arrived, or touched rock). */
+function grip(col: Colony, i: number): void {
+  col.taken[i] = TAKEN.grip;
+  col.takenT[i] = LAST_WALK.hold;
+}
+
+/**
+ * The walk's heading for ant i by its site, and whether it has arrived (then it holds at once). Reads only what the host senses: trail
+ * levels at its own cell and the six beside it, its own vector's belief of where its hole is (believePlane) and the mound underfoot
+ * (onOwnMound); rock is met by touch, in the step. A trail it cannot feel leaves the heading as it was.
+ */
+function steerBySite(col: Colony, i: number, s: AntStep, h: number): { h: number; arrived: boolean } {
+  const kind = col.takenKind[i];
+  const x = col.x[i]!;
+  const y = col.y[i]!;
+  if (kind === SITE.trail || kind === SITE.away) {
+    const cx = col.cellX[i]!;
+    const cy = col.cellY[i]!;
+    const here = trailAt(s.ph, cx, cy);
+    const up = kind === SITE.trail;
+    let best = here;
+    let bx = 0;
+    let by = 0;
+    let found = false;
+    for (let d = 0; d < 6; d++) {
+      const ax = nx(cx, cy, d);
+      const ay = ny(cy, d);
+      const l = trailAt(s.ph, ax, ay);
+      if (up ? l > best : l < best) {
+        best = l;
+        bx = ax;
+        by = ay;
+        found = true;
+      }
+    }
+    if (found) return { h: Math.atan2(centreY(by) - y, centreX(bx, by) - x), arrived: false };
+    // No neighbour is better: a trail it is on (trail), or ground with none (away), is where it holds; elsewhere it walks on.
+    return { h, arrived: up ? here >= LAST_WALK.trailFelt : here < LAST_WALK.trailFelt / 4 };
+  }
+  if (kind === SITE.mound) {
+    const nest = (col.layers[PLANE] ?? col.layers[col.home])!.nest;
+    const d = Math.hypot(x - nest.x, y - nest.y);
+    if (col.onOwnMound(x, y, d)) return { h, arrived: true };
+    const b = believePlane(col, i, nest);
+    return { h: Math.atan2(b.y - y, b.x - x), arrived: false };
+  }
+  return { h, arrived: false };
 }
 
 /**
@@ -86,6 +156,10 @@ export function takenStep(col: Colony, i: number, s: AntStep): void {
   if (phase === TAKEN.loosen) {
     h += gauss(s.rng) * LAST_WALK.loosenTurn;
     speed *= LAST_WALK.loosenPace;
+  } else {
+    const by = steerBySite(col, i, s, h);
+    if (by.arrived) return grip(col, i);
+    h = by.h;
   }
   // The step, as Move and dig takes it on open ground: rounded to Float32 as stored, and rock or the edge turns the ant aside.
   const nx = Math.fround(col.x[i]! + Math.cos(h) * speed * dt);
@@ -100,6 +174,9 @@ export function takenStep(col: Colony, i: number, s: AntStep): void {
     col.cellY[i] = ly;
     col.cellAtX[i] = nx;
     col.cellAtY[i] = ny;
+  } else if (phase === TAKEN.walk && col.takenKind[i] === SITE.rock) {
+    // Touched rock (or the edge): it holds here, against it.
+    return grip(col, i);
   } else h += Math.PI / 2 + s.rng() * Math.PI;
   col.heading[i] = h;
 }
