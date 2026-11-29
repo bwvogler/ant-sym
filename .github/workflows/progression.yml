@@ -92,6 +92,13 @@ on:
       lastwalk:
         description: "Play Last walk as a player might (--lastwalk, docs/last-walk.md, PRD §94.5): none (keep the upgrade, never use it), or a place to send the host: trail, mound, rock, away, ahead. Put `stalks,lastwalk` in `order` where it should be kept. Empty: not played"
         default: ""
+      walk:
+        description: "Seconds a taken host walks (--walk; the lab's reach test, PRD §94.6). Empty: the game's 8. `lastwalk: toward` is a lab oracle that steers the host at the nearest wild colony"
+        default: ""
+      endless:
+        description: "Play the endless world with wild colonies asleep (--endless, PRD §94.6) and report how many woke"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -118,6 +125,8 @@ jobs:
           TRAFFIC: ${{ inputs.traffic }}
           LICHEN: ${{ inputs.lichen }}
           LASTWALK: ${{ inputs.lastwalk }}
+          WALK: ${{ inputs.walk }}
+          ENDLESS: ${{ inputs.endless }}
           NOFOCI: ${{ inputs.nofoci }}
           ORDER: ${{ inputs.order }}
           SPLIT: ${{ inputs.split }}
@@ -139,7 +148,8 @@ jobs:
           [[ "$AIM" =~ ^(unite|spread|peace)$ ]] || bad "aim: unite, spread or peace"
           [[ "$BIAS" =~ ^(default|off|count|levels)$ ]] || bad "bias: default, off, count or levels"
           [[ -z "$ORDER" || "$ORDER" =~ ^[a-z]+(,[a-z]+)*$ ]] || bad "order: upgrade ids, comma-separated"
-          [[ "$LASTWALK" =~ ^(|none|trail|mound|rock|away|ahead)$ ]] || bad "lastwalk: empty, none, trail, mound, rock, away or ahead"
+          [[ "$LASTWALK" =~ ^(|none|trail|mound|rock|away|ahead|toward)$ ]] || bad "lastwalk: empty, none, trail, mound, rock, away, ahead or toward"
+          [[ -z "$WALK" || "$WALK" =~ ^[0-9]{1,3}$ ]] || bad "walk: empty or whole seconds up to 999"
           [[ -z "$SPORECOST" || "$SPORECOST" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "sporecost: empty or a number"
           [[ -z "$FREEBUDGET" || "$FREEBUDGET" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "freebudget: empty or a number"
           [[ -z "$EARNEDSHARE" || "$EARNEDSHARE" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "earnedshare: empty or a number"
@@ -154,6 +164,8 @@ jobs:
           [ "$TRAFFIC" = "true" ] && args="$args --traffic"
           [ "$LICHEN" = "true" ] && args="$args --lichen"
           [ -n "$LASTWALK" ] && args="$args --lastwalk $LASTWALK"
+          [ -n "$WALK" ] && args="$args --walk $WALK"
+          [ "$ENDLESS" = "true" ] && args="$args --endless"
           [ "$NOFOCI" = "true" ] && args="$args --no-foci"
           [ "$BIAS" != "default" ] && args="$args --bias $BIAS"
           [ -n "$ORDER" ] && args="$args --order $ORDER"
@@ -256,6 +268,12 @@ jobs:
         run: |
           if grep -q '^  last walk' out/seed-*.txt; then
             { echo; echo 'Last walk, per seed:'; echo '```'; grep -H -E '^  (last walk|taken hosts|deaths probe)' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      # --endless: how many wild colonies woke, and when the first did.
+      - name: wild colonies
+        run: |
+          if grep -q '^  wild colonies' out/seed-*.txt; then
+            { echo; echo 'Wild colonies, per seed:'; echo '```'; grep -H '^  wild colonies' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       # The lichen each seed's fungus made (L1, ja-vlla.11.3): the seed's own line carries it once it holds any.
       - name: lichen made

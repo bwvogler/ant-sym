@@ -37,6 +37,11 @@
 // and once it is kept, every second the host carrying the most of the player's fungus (outside, at LAST_WALK.load or more) is taken for its last
 // walk to that place when the cooldown allows. `none` keeps the upgrade and never uses it (the price of buying it, alone). Implies the deaths probe,
 // which then also says where the taken hosts died against where the fights' hosts did (the web's reach before the fungus rooted there).
+// --endless plays the page's default world instead of the bounded one (ja-xolq.1.10, PRD §94.6): the endless plane (generateEndlessWorld) with the awake rule
+// on (Game.enableSleep, the cap by colony size as the page sets it), so a wild colony can be woken by the fungus's body within W of its hole or by an awake host in its
+// nest ground. The seed's line then ends with `  wild colonies: N woken (first at S s)`. --walk N sets the Last walk's walk phase to N seconds (LAST_WALK.walk, design 8:
+// at 7 cells a second the reach is 56, far under W = 280). --lastwalk toward is a lab oracle, not a game rule: it takes the host nearest a wild site (not the one with the
+// most fungus) and steers it at that site every tick of its walk, to ask how far a directed host could carry the fungus before deciding whether the player's point is worth building.
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -78,6 +83,8 @@ if (isMainThread) {
     lichen: flag("lichen"),
     deaths: flag("deaths"),
     lastwalk: opt("lastwalk", null),
+    endless: flag("endless"),
+    walk: opt("walk", null),
     ledger: flag("ledger"),
     sporeCost: opt("spore-cost", null),
     earnedShare: opt("earned-share", null),
@@ -126,6 +133,7 @@ if (isMainThread) {
       console.log(
         `  lichen probe: rock cells touched ${r.lichen.touched} (of ${r.lichen.edge} rock cells beside open ground), first touch ${fmt(r.lichen.first)}, mutations a minute in the last 3 min ${r.lichen.lateRate.toFixed(1)}`,
       );
+    if (r.wild) console.log(`  wild colonies: ${r.wild.woken} woken${r.wild.first >= 0 ? ` (first at ${r.wild.first} s)` : ""}, from ${r.wild.start} to start with`);
     if (r.walk)
       console.log(
         `  last walk (${r.walk.site}): ${r.walkKept ? `kept at ${r.walkKept.split(" ")[0]}` : "not kept"}, ${r.walk.takes} hosts taken${r.walk.first >= 0 ? ` (first at ${r.walk.first} s)` : ""}; losses in fights: colony 0 ${r.walk.losses[0] ?? 0}, colony 1 ${r.walk.losses[1] ?? 0}`,
@@ -142,6 +150,8 @@ if (isMainThread) {
   const { LAST_WALK } = await import("../../web/src/colony/lastWalk.ts");
   const { STRAIN_DEFAULT } = await import("../../web/src/colony/fungalPolicy.ts");
   const { generateOneWorld } = await import("../../web/src/colony/oneWorld.ts");
+  const { generateEndlessWorld } = await import("../../web/src/colony/endlessWorld.ts");
+  const { awakeCapFor } = await import("../../web/src/colony/sleep.ts");
   const {
     seed,
     seconds,
@@ -168,13 +178,14 @@ if (isMainThread) {
     noFoci,
   } = workerData;
   if (landing !== null) (await import("../../web/src/colony/game.ts")).LANDING.radius = landing;
+  if (workerData.walk) LAST_WALK.walk = Number(workerData.walk);
   if (price) {
     const { PRICE } = await import("../../web/src/colony/evolution.ts");
     [PRICE.base, PRICE.ratio] = price.split(",").map(Number);
   }
   const answers = new Map(JSON.parse(readFileSync(new URL(`../../web/public/precache/fungus-${aim}.json`, import.meta.url), "utf8")));
   const g = new Game(
-    generateOneWorld(seed),
+    workerData.endless ? generateEndlessWorld(seed) : generateOneWorld(seed),
     {
       regrow: GAME_REGROW,
       autoFound: false,
@@ -192,6 +203,7 @@ if (isMainThread) {
     gameRng(seed, 0),
     [{ antCount: 600 }, { antCount: 600 }],
   );
+  if (workerData.endless) g.enableSleep({ cap: awakeCapFor(600) }); // as ui/useColony.ts buildGame does for the endless plane
   const menu = g.fungus.menu;
   g.fungus.bindPolicy("fungus", (s) => answers.get(fungalKey(s, askedLevers(menu, s.task === "queen"))) ?? STRAIN_DEFAULT);
   if (growth) {
@@ -291,17 +303,51 @@ if (isMainThread) {
   const lichen = workerData.lichen ? await lichenProbe(g, seconds) : null;
   // --lastwalk: the player's use of the verb (below), and the ids it took, which the deaths probe tells from the fights' hosts.
   const walkSite = workerData.lastwalk && workerData.lastwalk !== "none" ? workerData.lastwalk : null;
+  // `toward` is the lab oracle (header): the game's own site is `ahead`, and the harness aims the host at the nearest wild site every tick of its walk.
+  const toward = walkSite === "toward";
+  const takeSite = toward ? "ahead" : walkSite;
+  const directed = [];
+  const nearestSite = (x, y) => {
+    let best = null;
+    let bd = Infinity;
+    for (const t of g.sites ?? []) {
+      const d = Math.hypot(t.x - x, t.y - y);
+      if (d < bd) {
+        bd = d;
+        best = t;
+      }
+    }
+    return best ? { site: best, d: bd } : null;
+  };
   const walkIds = new Set();
   const walk = { takes: 0, first: -1 };
+  // --endless: the colonies the game started with, and the wild ones woken since (Game.wakeSite adds a colony), with when the first woke.
+  const wild = { start: g.colonies.length, woken: 0, first: -1 };
+  let wildSeen = g.colonies.length;
   const deaths = workerData.deaths || workerData.lastwalk ? await deathsProbe(g, walkIds) : null;
   // --ledger (ja-a2no.2): reads only. The mass made by source and spent by sink, and what the mycelium holds, at these times.
   const marks = [120, 300, 600, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
   r.ledger = [];
   const queue = [...order];
   // --lastwalk with the upgrade nowhere in the order: after everything else.
-  if (workerData.lastwalk && !queue.includes("lastwalk")) queue.push("stalks", "lastwalk");
+  if (workerData.lastwalk && !queue.includes("lastwalk")) queue.push("lastwalk");
   for (let k = 0; g.time < seconds; k++) {
+    // The oracle's steering: a directed host on its walk heads for the nearest wild site, set before the tick that steps it.
+    for (let d = directed.length - 1; d >= 0; d--) {
+      const { q, i } = directed[d];
+      const c = g.colonies[q];
+      if (!c.alive[i] || !c.taken[i]) directed.splice(d, 1);
+      else if (c.taken[i] === 2) {
+        const t = nearestSite(c.x[i], c.y[i]);
+        if (t) c.heading[i] = Math.atan2(t.site.y - c.y[i], t.site.x - c.x[i]);
+      }
+    }
     g.tick(DT);
+    if (g.colonies.length > wildSeen) {
+      wild.woken += g.colonies.length - wildSeen;
+      if (wild.first < 0) wild.first = Math.round(g.time);
+      wildSeen = g.colonies.length;
+    }
     if (probe && k % 150 === 0) probe.sample(r.quarter >= 0);
     if (lichen && k % 150 === 0) lichen.sample();
     if (walkSite && k % 30 === 0 && g.lastWalkKept) {
@@ -309,16 +355,22 @@ if (isMainThread) {
       const strain = g.fungus.evolution?.strain;
       let best = null;
       for (let q = 0; q < g.colonies.length; q++) {
+        if (g.isFrozen(q)) continue;
         const c = g.colonies[q];
         for (let i = 0; i < c.n; i++) {
           if (!c.alive[i] || c.layer[i] !== 0 || c.taken[i] || c.strain[i] !== strain || c.load[i] < LAST_WALK.load) continue;
-          if (!best || c.load[i] > best.load) best = { q, i, load: c.load[i] };
+          // the most fungus, or (the oracle) the host nearest a wild site
+          const near = toward ? nearestSite(c.x[i], c.y[i]) : null;
+          if (toward && !near) continue;
+          const score = toward ? -near.d : c.load[i];
+          if (!best || score > best.score) best = { q, i, score };
         }
       }
-      if (best && g.takeHost(best.q, best.i, { site: walkSite }) === null) {
+      if (best && g.takeHost(best.q, best.i, { site: takeSite }) === null) {
         walk.takes++;
         if (walk.first < 0) walk.first = Math.round(g.time);
         walkIds.add(`${best.q}:${best.i}`);
+        if (toward) directed.push({ q: best.q, i: best.i });
       }
     }
     if (workerData.ledger && marks.length && g.time >= marks[0]) r.ledger.push(ledgerLine(g, marks.shift()));
@@ -369,6 +421,7 @@ if (isMainThread) {
   if (probe) r.traffic = probe.result();
   if (lichen) r.lichen = lichen.result();
   if (deaths) r.deaths = deaths.result();
+  if (workerData.endless) r.wild = wild;
   if (workerData.lastwalk) {
     r.walk = { site: workerData.lastwalk, ...walk, losses: g.colonies.map((c) => c.losses) };
     r.walkKept = r.bought.find((b) => b.endsWith(" lastwalk")) ?? null;
