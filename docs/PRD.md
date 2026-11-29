@@ -8582,3 +8582,43 @@ D1 decided both forms with the kind first; this is the kind. A taken host goes t
 - **Not measured:** how often each kind lands where its cue says in a real game (the play measure `.8`), and whether a host carrying the fungus is still at `LAST_WALK.load` on arrival (nothing lowers it on the walk).
 - **Cost:** none in Jev.
 
+### 94.5 The play measure (ja-xolq.1.8, 2026-11-29)
+
+**Method.** `progression.mjs --lastwalk` (§94.5's tooling, commit `cbd4df8`), run on GitHub (`progression.yml`, runs 78–85 of 2026-11-29), seeds 1–10, 600 s, the page's shipped answers, hyphae on, aim unite. The fungus keeps upgrades in an order; the Last walk arms put `stalks,lastwalk` right after the first `fruiting` (the earliest the tree allows after the default's opening; Last walk needs Infectivity strong and a stalk). Where it is used, every second the host carrying the most of the player's fungus (outside, at 0.5 or more) is taken to the place, when the 20 s wait allows. Eight arms, so each effect stands alone: **A** the default order (no Stalks, no Last walk), **B** the early order with Stalks only, **C** Last walk bought and never used (the price alone), **D–H** used, to a trail, the nest's mound, rock, away from trails and straight on.
+
+**Progression (P1: no seed more than 10 % slower to a quarter).**
+
+| | A default | B Stalks only | C bought, unused | D–H used |
+|---|---|---|---|---|
+| quarter, worst seed (seed 9) | 268 s | 312 s | 320 s | 320 s |
+| quarter, median | 155.5 s | 165 s | 165 s | 165 s |
+| queen, worst seed | 288 s | 333 s | 339 s | 339 s |
+
+- **The verb costs almost nothing.** C against B (the same Stalks, plus Last walk bought): no seed is more than 2.6 % slower to a quarter (seed 9, 312 to 320 s); seed 8 is 0.7 % faster.
+- **Its prerequisites do.** B against A: **3 seeds are more than 10 % slower to a quarter** (seeds 7, 8 and 9: +15.2 %, +15.2 %, +16.4 %; with Last walk, +19.4 % on seed 9). That is Fruiting and Stalks bought early, not the verb: the default order buys no Stalks. The gate's Stalks need (§94, D2) is what breaks P1's bound when taken early.
+- **Using the verb changes no quarter time**: D–H have C's quarter times seed for seed. On every seed the first host was taken (155–351 s) after the quarter (109–320 s), because a host carrying 0.5 of the fungus exists only once it has spread.
+
+**Use.** The wait (20 s) limits it: 19, 21, 21, 21, 21, 19, 19, 14, 13 and 22 hosts a game on seeds 1–10 (about 19 a game), first at 155–351 s, in every arm. 1 to 2 a game on some seeds were killed in a fight on the walk and are counted both as taken and as a fight death.
+
+**What it does to the mycelium at 600 s** (medians over seeds 1–10; "up on k/10" is against C seed by seed):
+
+| arm | hyphae cells, median (mean without seed 8) | spore cells, median (mean) | spore cells up on | hosts' starts, median distance to the web before rooted (the fights' hosts) |
+|---|---|---|---|---|
+| A default | 290 (652) | 57.5 (101) | | |
+| B Stalks only | 232 (275) | 277 (406) | | |
+| C bought, unused | 178 (208) | 236 (284) | | |
+| D to a trail | 212.5 (279) | 420.5 (439) | 9/10 | 11 cells (9.5) |
+| E to the nest's mound | 191 (262) | 302 (362) | 7/10 | **8 (14)** |
+| F to rock | 176 (198) | 338 (395) | 8/10 | 16 (9.5) |
+| G away from trails | 224.5 (258) | 333 (421) | 8/10 | 10.5 (9) |
+| H straight on | **325 (343)** | **525.5 (494)** | 9/10 | **19.5 (9)** |
+
+**What it says.**
+1. **Using the verb adds spore cells** on 7 to 9 of 10 seeds in every arm (mean ×1.28 to ×1.74 against C), and a little hyphae (up on 4 to 6 of 10; seed 8's flower explosion, 1,400 to 1,800 cells in several arms, dominates the means, so they are given without it). Each taken host roots the fungus where it lies, as every fight death already does.
+2. **No place beat straight on.** Straight on had the most spore cells and hyphae, and put starts the farthest from the web (19.5 cells against 9 for the fights'); to the nest's mound put them nearest (8); rock was far (16) but did not grow more. Distance from the web fits growth better than any cue does. So, as built, choosing a place is not worth more than the walk's default, and the premise of the kinds (a chosen site beats the random deaths fights give) is **not supported**.
+3. **The verb does nothing before the quarter and a little after.** Its effect is on the late game, bounded by the 20 s wait to about 19 hosts.
+
+**Caveats.** Ten seeds (confirm on 11–20: below); one player policy (always the host with the most fungus, as soon as it may); one aim and one buy order; the medians over 10 games are noisy (hyphae cells range 93 to 1,839). The count of taken hosts includes the few killed in fights on the walk. Spore cells count cells with spores at the end, which a root puts out wherever the host lies.
+
+**Decisions for the owner.** (a) The gate: Stalks early costs P1 on 3 seeds; options are to keep it (a player who buys Stalks early pays that, as with any early upgrade), to drop the Stalks need so Last walk follows Infectivity strong alone, or to set the verb later in the tree. (b) The kinds: do not build the player's point (`ja-xolq.1.6`) until some place beats straight on; options are to rework the kinds (a rule that carries the host *out* to new ground), to ship straight on with the choice only of when, or to leave the choice. (c) Whether a verb worth about 19 spore-bearing starts a game, late, is worth its place at all.
+
