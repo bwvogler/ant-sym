@@ -185,7 +185,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   // null while the Lab or the builder is open, and the unlock a Lab open made would be kept for good (review of #459, S1).
   const codexStats = useCallback(() => knownCodexStats(loop.stats(), sensed.fogMemory().known), [loop, sensed]);
   // The page's news toasts for this game: the field guide's and the mutation line come as one (GuideNotices, PRD §94).
-  const news = useMemo(() => newNews(), [game]);
+  const news = useMemo(() => newNews(game), [game]);
   useCodexWatch(game, onFrame, codexStats, news);
   const codex = useCodex();
   // One world's two views (docs/one-world.md §5): a camera switch, the key `v` too (the page's key handler, below).

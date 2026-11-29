@@ -101,7 +101,7 @@ export function useCodexWatch(
 }
 
 /** A game's news queue (ui/codex.ts GuideNotices) naming guide entries by title: the page makes one per game and gives it to the watch and to the mutation notice. */
-export function newNews(): GuideNotices {
-  const titles = new Map(guideFor(() => true).map((e) => [e.id, e.title]));
+export function newNews(game: Game): GuideNotices {
+  const titles = new Map(guideFor((c) => game.colonies[0]!.ph.has(c), game.params.species.id).map((e) => [e.id, e.title]));
   return new GuideNotices((id) => titles.get(id) ?? id);
 }
