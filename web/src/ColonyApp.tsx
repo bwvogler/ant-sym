@@ -81,13 +81,13 @@ import { clock } from "./ui/clock.ts";
 import Specimens from "./ui/Specimens.tsx";
 import { sameAnt, unpin } from "./ui/specimens.ts";
 import { useSpecimens } from "./ui/useSpecimens.ts";
-import { useCodex, useCodexWatch } from "./ui/useCodex.ts";
+import { newNews, useCodex, useCodexWatch } from "./ui/useCodex.ts";
 import { clearProbe, offerProbe } from "./ui/lensStore.ts";
 import Palette, { type Runnable } from "./ui/Palette.tsx";
 import Shortcuts from "./ui/Shortcuts.tsx";
 import { openLearn } from "./ui/learn.ts";
 import { openLab, toggleLab, useLab } from "./ui/labStore.ts";
-import { MutationNotice } from "./ui/codex.ts";
+import { type GuideNotices, MutationNotice } from "./ui/codex.ts";
 import { chapterToast, FurthestChapter, goalWords, readGoal, type SeenStep } from "./ui/goal.ts";
 import Toasts from "./ui/Toasts.tsx";
 import Notices from "./ui/Notices.tsx";
@@ -189,7 +189,9 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   // What tells the player something (the Codex unlocks, a flight's notice, an ending) reads what the fungus has sensed, `fogMemory()`, not `sensed.known`: that reads
   // null while the Lab or the builder is open, and the unlock a Lab open made would be kept for good (review of #459, S1).
   const codexStats = useCallback(() => knownCodexStats(loop.stats(), sensed.fogMemory().known), [loop, sensed]);
-  useCodexWatch(game, onFrame, codexStats);
+  // The page's news toasts for this game: the field guide's and the mutation line come as one (GuideNotices, PRD §94).
+  const news = useMemo(() => newNews(game), [game]);
+  useCodexWatch(game, onFrame, codexStats, news);
   const codex = useCodex();
   // One world's two views (docs/one-world.md §5): a camera switch, the key `v` too (the page's key handler, below).
   const oneWorld = game.world;
@@ -383,7 +385,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   };
   // A mutation the fungus can keep: the rail's badge (the page draws again only when that changes) and a notice (useNotices).
   const affordable = useLoopStats(loop, (s) => affordableIn(s, controls.menu));
-  useNotices(loop, affordable, jevLock, jevPhase, sensed.fogMemory().known);
+  useNotices(loop, affordable, jevLock, jevPhase, sensed.fogMemory().known, news);
   const shownLayer = oneWorld ? (controls.view === "above" ? PLANE : belowLayer) : -1;
   // The palette's commands (ui/paletteCommands.ts; commands.ts ranks them): built only while the palette is open (review of #196, N3).
   const paletteCommands = (): Runnable[] =>
@@ -957,7 +959,14 @@ function goalLine(stats: ColonyStats | null, known: KnownColonies<SideStats> | n
 }
 
 /** Notices for what changed: the game's outcome, and Jev's state where it locks the policies. */
-function useNotices(loop: GameLoop, affordable: boolean, lock: string | null, phase: string, known: KnownColonies<SideStats> | null): void {
+function useNotices(
+  loop: GameLoop,
+  affordable: boolean,
+  lock: string | null,
+  phase: string,
+  known: KnownColonies<SideStats> | null,
+  news: GuideNotices,
+): void {
   // The page draws again when the outcome or the chapter changes, not on every tick: the text is read from the stats then.
   const outcome = useLoopStats(loop, outcomeOf);
   const seenOutcome = useRef(outcome);
@@ -991,9 +1000,8 @@ function useNotices(loop: GameLoop, affordable: boolean, lock: string | null, ph
   const mutationNotice = useRef<MutationNotice | null>(null);
   mutationNotice.current ??= new MutationNotice(affordable);
   useEffect(() => {
-    if (mutationNotice.current!.step(affordable, hosted))
-      pushToast("The fungus has mutations to keep: choose where they go, in the Mutations drawer.", "good");
-  }, [affordable, hosted]);
+    if (mutationNotice.current!.step(affordable, hosted)) news.addMutation();
+  }, [affordable, hosted, news]);
   // Losing Jev mid-game (the cap, a stop) is worth a notice; the lock at page load is in the panel already.
   const wasRunning = useRef(false);
   useEffect(() => {
