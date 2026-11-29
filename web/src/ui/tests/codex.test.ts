@@ -8,6 +8,8 @@ import {
   cues,
   GuideNotices,
   guideNotice,
+  MUTATION_AFTER,
+  MUTATION_ALONE,
   hostEntryFirst,
   MutationNotice,
   listed,
@@ -272,4 +274,34 @@ test("GuideNotices names the host's own entry first over what was held before th
   n.add(["evolution"]); // opened at landing, before any host
   n.add(["chambers", "inside", "jobs"]); // the first host
   assert.equal(n.take(5, true), "New in the field guide: Jobs by age, The fungus's body and 2 more. The Codex has it.");
+});
+
+test("the mutation line joins the guide's news: one toast, once a host is in, held within the gap like any other (ja-77si.12)", () => {
+  const n = new GuideNotices((id) => id);
+  n.addMutation();
+  assert.equal(n.take(0, false), null, "no host: held");
+  assert.equal(n.take(1, true), MUTATION_ALONE, "alone at the host: its own line");
+  n.addMutation();
+  assert.equal(n.take(10, true), null, "told 9 s ago: held");
+  n.add(["Chambers"]);
+  assert.equal(
+    n.take(31, true),
+    "New in the field guide: Chambers. The Codex has it. " + MUTATION_AFTER,
+    "the guide's news and the mutation line, in one toast",
+  );
+  assert.equal(n.take(100, true), null, "and nothing again");
+  const g = new GuideNotices((id) => id);
+  g.add(["Alarm"]);
+  assert.equal(g.take(1, true), "New in the field guide: Alarm. The Codex has it.", "the guide's news alone has no mutation line");
+});
+
+test("the page gives one news queue to the watch and to the mutation notice (the lines the pure tests cannot reach; ja-77si.12)", () => {
+  const app = readFileSync(new URL("../../ColonyApp.tsx", import.meta.url), "utf8");
+  assert.match(app, /useCodexWatch\(game, onFrame, codexStats, news\);/);
+  assert.match(
+    app,
+    /if \(mutationNotice\.current!\.step\(affordable, hosted\)\) news\.addMutation\(\);/,
+    "the mutation notice no longer floats a toast of its own",
+  );
+  assert.doesNotMatch(app, /pushToast\("The fungus has mutations to keep/);
 });
