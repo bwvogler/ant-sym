@@ -33,6 +33,7 @@ export {
 } from "./hyphae.ts";
 export * from "./journal.ts";
 export * from "./lanes.ts";
+export * from "./lastWalk.ts";
 export * from "./levers.ts";
 export * from "./oneWorld.ts";
 export * from "./pheromone.ts";

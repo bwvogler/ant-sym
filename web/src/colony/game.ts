@@ -28,6 +28,7 @@ import { cellKey, cellOf, CELL, hexDistance, keyX, keyY } from "./hex.ts";
 import { decode, encode, fillLike } from "./save.ts";
 import { ALATE_RESERVE, type Flight } from "./royal.ts";
 import { seeHoles } from "./layers.ts";
+import { LAST_WALK, takeAnt, whyNotTaken } from "./lastWalk.ts";
 import { DEFAULT_SLEEP, SleepRule, type SleepParams, type SleepState } from "./sleep.ts";
 import { stepCrayons, type CrayonLine } from "./builder.ts";
 import { aphidOdour, stepAphids, updateAphidOdour, type AphidClump } from "./aphids.ts";
@@ -87,9 +88,9 @@ export const DEFAULT_GAME: GameParams = {
 /**
  * Bump when what a save holds changes: an older save is refused, not misread. 5: one-world saves and the grids (U4b);
  * 6: the gate at the top of the shaft (ja-web: each ant's pass, the carriers down the hole, the raid counters); 7: each
- * searching ant's point in its loops (ja-lp4.11); 8: each ant's remembered food spot (ja-lp4.15); 9: each ant's stored places and retrace state (ja-lp4.16); 10: the species' id (ja-fnd.5.3.3); 11: one wide cellKey for every packed cell (E1.3, ja-qpv.1.3); 12: mass flow's loads, patch sources and hole links, and each tip's idle rounds (ja-tgw9; a 11 save would load with flow on and no patch to feed); 13: the broodOdour channel's field and settings (ja-k4k.15.2; a 12 save has no settings for it and threw on its first tick: review of #192, B1); 14: the rival check's clock is `nextRivalCheck`, and the strategist's fields are gone (S2.3b: a 13 save would load with no clock and never refresh `raidable`); 15: the params no longer carry the pair's three fields, the first colony's count, the rival flag and the rival's count (S4, docs/game-colonies.md: the colonies a game starts with are a list, never saved; a 14 save would bring the three back into `params`); 16: the odour is a vector (S1 of the odour space, ja-zg1u.3: each colony saves `nestVec`, `aimVec` and `odourAxes`, the recognition its `odourAxes`, the bands by sparse key; a 15 save has a scalar nest odour and bands by index); older saves are not read (owner, 2026-11-10: nobody plays the game yet).
+ * searching ant's point in its loops (ja-lp4.11); 8: each ant's remembered food spot (ja-lp4.15); 9: each ant's stored places and retrace state (ja-lp4.16); 10: the species' id (ja-fnd.5.3.3); 11: one wide cellKey for every packed cell (E1.3, ja-qpv.1.3); 12: mass flow's loads, patch sources and hole links, and each tip's idle rounds (ja-tgw9; a 11 save would load with flow on and no patch to feed); 13: the broodOdour channel's field and settings (ja-k4k.15.2; a 12 save has no settings for it and threw on its first tick: review of #192, B1); 14: the rival check's clock is `nextRivalCheck`, and the strategist's fields are gone (S2.3b: a 13 save would load with no clock and never refresh `raidable`); 15: the params no longer carry the pair's three fields, the first colony's count, the rival flag and the rival's count (S4, docs/game-colonies.md: the colonies a game starts with are a list, never saved; a 14 save would bring the three back into `params`); 16: the odour is a vector (S1 of the odour space, ja-zg1u.3: each colony saves `nestVec`, `aimVec` and `odourAxes`, the recognition its `odourAxes`, the bands by sparse key; a 15 save has a scalar nest odour and bands by index); 17: each ant's taken-host phase and timer (ja-xolq.1.4, docs/last-walk.md; a 16 save has neither array); older saves are not read (owner, 2026-11-10: nobody plays the game yet).
  */
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 /** The game's parameters as a save holds them: the species is code (functions), so it is left out. */
 function withoutSpecies(p: GameParams): Omit<GameParams, "species"> {
@@ -1735,6 +1736,33 @@ export class Game {
     this.fungus.root(x, y, LANDING.radius, 0, toward);
     this.landed = { colony: k, x, y, at: this.time };
     return this.landed;
+  }
+
+  /** The game time the last host was taken (Last walk's cooldown); not saved: a loaded game's cooldown starts afresh. */
+  #takenAt = -Infinity;
+
+  /** Whether the fungus can take a host now: the Last walk upgrade is kept (docs/last-walk.md D2). The game of a fungus that does not evolve has none. */
+  get lastWalkKept(): boolean {
+    return (this.fungus.evolution?.level("lastwalk") ?? 0) >= 1;
+  }
+
+  /**
+   * Last walk (docs/last-walk.md, PRD §94): take ant i of colony k for its last walk, or say why not (null: taken). It needs the upgrade, an
+   * ant outside on the plane carrying the fungus you play at LAST_WALK.load or more, and LAST_WALK.cooldown seconds since the last one, so
+   * one host is taken at a time. `force` skips the upgrade and the cooldown, for the lab and the assays.
+   */
+  takeHost(k: number, i: number, force = false): string | null {
+    const c = this.colonies[k];
+    if (!c) return "no such colony";
+    if (!force) {
+      if (!this.lastWalkKept) return "Last walk is not kept";
+      if (this.time - this.#takenAt < LAST_WALK.cooldown) return "the last host was taken a moment ago";
+    }
+    const why = whyNotTaken(c, i, this.fungus.evolution?.strain);
+    if (why !== null) return why;
+    takeAnt(c, i);
+    this.#takenAt = this.time;
+    return null;
   }
 
   /**

@@ -697,6 +697,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "A plan for a hungry fungus: in soil it mostly waits as spores, and the carbon it grows on comes from living roots, from cadavers (a small, finite resource that ants can bury) and, with a partner, from an alga. Carbon becomes mycelium at a yield below one, and starved hyphae are recycled. The game's free growth is to be replaced by growth that must reach a source. A first slice (a cheap spore and a landing reserve) is built behind a setting that is off; the rest is planned.",
   },
   {
+    note: "last-walk",
+    title: "Last walk: where a dying host goes",
+    covers:
+      "A plan for the fungus to take one dying host and choose where it dies: Ophiocordyceps hosts die on a leaf vein about 25 cm up near solar noon and cadavers in a nest never grow, Metarhizium hosts leave the nest by themselves and no paper shows the fungus choosing the place, and a corpse raised on grass is found 15 % of the time against 90 % on the ground; the game's own census of where hosts die.",
+  },
+  {
     note: "builder",
     title: "Builder mode",
     covers:

@@ -53,9 +53,9 @@ The question: when a manipulated host is near death, what decides where it dies,
 
 | Phase | What the host does | Biology | Rule (all **design** unless marked) |
 |---|---|---|---|
-| Loosen | stops its task, wanders from the nest, as sick ants do | Hughes 2011; Bos 2012; Heinze & Walter 2010 | for `LOOSEN` seconds it keeps its own steering but no task and no deposits |
-| Walk | goes to the site | Hughes 2011 (under 3 m from first seen) | at its own pace towards the site for at most `WALK` seconds: the **reach** is pace × time |
-| Grip | stops, holds, dies | Hughes 2011 (alive up to 6 h after the bite; hyphae 2–3 days) | holds `HOLD` seconds, then dies; `onDie` roots the fungus there (today's rule), the stalk follows (`STALK`) |
+| Loosen | stops its task and wanders, as sick ants do | Hughes 2011; Bos 2012; Heinze & Walter 2010 | for `loosen` seconds a random walk at half pace; it lays no trail and takes nothing up (a taken ant leaves the tick's stages for its own step) |
+| Walk | goes to the site | Hughes 2011 (under 3 m from first seen) | at its own pace for `walk` seconds, towards the site once there is one (the kinds, `ja-xolq.1.5`), else the way it faces; rock turns it aside; the **reach** is pace × time |
+| Grip | stops, holds, dies | Hughes 2011 (alive up to 6 h after the bite; hyphae 2–3 days) | holds `hold` seconds, then dies; `onDie` roots the fungus there (today's rule), the stalk follows (`STALK`) |
 
 **The site**, in two forms (D1):
 1. **A kind, by sensed cue, no coordinates.** *By a trail* (stop where a food or home trail is strongest), *at the nest margin* (the colony's own mound smell strongest, [nest-search](nest-search.md)), *against rock* (walls, the wall-following sense), *away* (leave the trail network: the generalist's self-isolation). Each reads a row already in [the sense table](vision.md#what-an-ant-can-sense); none is new. *Against rock* is the stand-in for a summit.

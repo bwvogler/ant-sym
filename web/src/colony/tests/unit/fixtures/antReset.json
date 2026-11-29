@@ -555,6 +555,12 @@
   ],
   "routeStalls": [
    0
+  ],
+  "taken": [
+   0
+  ],
+  "takenT": [
+   0
   ]
  },
  "asIs": {
@@ -1113,6 +1119,12 @@
   ],
   "routeStalls": [
    42
+  ],
+  "taken": [
+   42
+  ],
+  "takenT": [
+   43
   ]
  }
 }

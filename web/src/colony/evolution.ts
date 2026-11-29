@@ -38,7 +38,7 @@ export interface Need {
 }
 
 /** A spread trait an upgrade sets. */
-export type Trait = "transmission" | "decay" | "evasion" | "spores" | "capacity" | "knots" | "stalks" | "lichen" | "foci";
+export type Trait = "transmission" | "decay" | "evasion" | "spores" | "capacity" | "knots" | "stalks" | "lichen" | "foci" | "lastwalk";
 
 export interface Upgrade {
   id: string;
@@ -209,6 +209,25 @@ export const UPGRADES: readonly Upgrade[] = [
     values: [0, 1],
   },
   {
+    // Last walk (ja-xolq.1, PRD §94, docs/last-walk.md; owner 2026-11-28, D2): its value is the level game.ts takeHost reads (0 none, 1 the fungus
+    // may take one host at the end of its life and the host walks, holds and dies where it goes). Lethal: it costs an ant. Needs Infectivity
+    // strong (the lethal levers come late) and a stalk (its payoff is a corpse that fruits outside). Design: no paper shows *Metarhizium* doing it.
+    id: "lastwalk",
+    kind: "spread",
+    name: "Last walk",
+    blurb:
+      "whether the fungus can take one dying host at a time: it wanders off, walks on, holds still and dies, and the fungus grows out of it where it lies",
+    steps: ["none", "a host's last walk"],
+    needs: [
+      [
+        { id: "infectivity", level: 2 },
+        { id: "stalks", level: 1 },
+      ],
+    ],
+    trait: "lastwalk",
+    values: [0, 1],
+  },
+  {
     // Stalks (ja-2bw.10, PRD §63.12): its value is the level fungus.ts STALK reads (0 none, 1 a stalk, 2 a tall stalk).
     id: "stalks",
     kind: "spread",
@@ -369,6 +388,8 @@ export interface Traits {
   lichen: number;
   /** the Foci level (fungus.ts #settle, PRD §92): 0 none, 1 a closed flower of hyphae becomes a patch */
   foci: number;
+  /** the Last walk level (game.ts takeHost, PRD §94): 0 none, 1 the fungus may take a dying host */
+  lastwalk: number;
 }
 
 export interface EvolutionSave {
@@ -548,7 +569,18 @@ export class Evolution {
 
   /** The spread traits at the levels chosen. */
   traits(): Traits {
-    const out: Traits = { transmission: 0, decay: 0, evasion: 0, spores: 0, capacity: 0, knots: 0, stalks: 0, lichen: 0, foci: 0 };
+    const out: Traits = {
+      transmission: 0,
+      decay: 0,
+      evasion: 0,
+      spores: 0,
+      capacity: 0,
+      knots: 0,
+      stalks: 0,
+      lichen: 0,
+      foci: 0,
+      lastwalk: 0,
+    };
     for (const u of UPGRADES) if (u.trait && u.values) out[u.trait] = u.values[this.level(u.id)];
     return out;
   }

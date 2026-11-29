@@ -61,6 +61,7 @@ import { loadColony, saveColony } from "./colonySave.ts";
 export { COLONY_SKIP, COLONY_STATE, LAYER_STATE } from "./colonySave.ts";
 import { stanceStep } from "./stance.ts";
 import { decide } from "./decide.ts";
+import { takenStep } from "./lastWalk.ts";
 import { steer } from "./steer.ts";
 import { moveDig } from "./move.ts";
 import { arrive } from "./arrive.ts";
@@ -1540,6 +1541,11 @@ export class Colony {
         s.sgate = sgate;
         s.threatLeak = threatLeak;
         s.crowdKeep = crowdKeep;
+      }
+      // A host the fungus has taken for its last walk leaves the stages for its own step (lastWalk.ts); nobody is taken until Game.takeHost.
+      if (this.taken[i]) {
+        takenStep(this, i, s);
+        continue;
       }
       if (map.sky) unbury(this, i);
       perceive(this, i, s);

@@ -6,9 +6,9 @@ import { ANT_FIELDS, makeAntArrays, NO_KEY } from "../../ants.ts";
 
 const P = { odour: 2, odourAxes: 1, tolerance: 3, routeStep: 4, routeMax: 5 };
 
-test("the table has 143 per-ant arrays, each n long (routePlaces n × 2 × routeMax steps)", () => {
+test("the table has 145 per-ant arrays, each n long (routePlaces n × 2 × routeMax steps)", () => {
   const a = makeAntArrays(3, P);
-  assert.equal(Object.keys(ANT_FIELDS).length, 143);
+  assert.equal(Object.keys(ANT_FIELDS).length, 145);
   for (const [k, v] of Object.entries(a)) {
     if (k !== "routePlaces") assert.equal((v as ArrayLike<number>).length, 3, k);
   }

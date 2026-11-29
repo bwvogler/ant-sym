@@ -134,7 +134,7 @@ export function readable(r: SaveRecord): boolean {
 
 /**
  * What the page says when Game.load refuses a save it listed (useColony): in words a player can use, not the error's own. A save made with another number
- * of odour axes carries the same SAVE_VERSION as this game's (a one-axis game from before the odour space has version 16 like a four-axis one), so the
+ * of odour axes carries the same SAVE_VERSION as this game's (a one-axis game from before the odour space has the same version as a four-axis one), so the
  * version check lets it through and the load refuses it: say that its odour space differs. `e` is whatever the load threw.
  */
 export function loadFailure(e: unknown): string {
