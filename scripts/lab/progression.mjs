@@ -133,7 +133,10 @@ if (isMainThread) {
       console.log(
         `  lichen probe: rock cells touched ${r.lichen.touched} (of ${r.lichen.edge} rock cells beside open ground), first touch ${fmt(r.lichen.first)}, mutations a minute in the last 3 min ${r.lichen.lateRate.toFixed(1)}`,
       );
-    if (r.wild) console.log(`  wild colonies: ${r.wild.woken} woken${r.wild.first >= 0 ? ` (first at ${r.wild.first} s)` : ""}, from ${r.wild.start} to start with`);
+    if (r.wild)
+      console.log(
+        `  wild colonies: ${r.wild.woken} woken${r.wild.first >= 0 ? ` (first at ${r.wild.first} s)` : ""}, from ${r.wild.start} to start with`,
+      );
     if (r.walk)
       console.log(
         `  last walk (${r.walk.site}): ${r.walkKept ? `kept at ${r.walkKept.split(" ")[0]}` : "not kept"}, ${r.walk.takes} hosts taken${r.walk.first >= 0 ? ` (first at ${r.walk.first} s)` : ""}; losses in fights: colony 0 ${r.walk.losses[0] ?? 0}, colony 1 ${r.walk.losses[1] ?? 0}`,
