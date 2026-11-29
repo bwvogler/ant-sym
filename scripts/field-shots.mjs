@@ -30,6 +30,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join, resolve } from "node:path";
 import { helpAndExit } from "./lib/usage.mjs";
 import { startDevServer } from "./lib/devServer.mjs";
+import { setSeed, setSpecies } from "./lib/startScreen.mjs";
 helpAndExit(import.meta.url);
 
 const require = createRequire(import.meta.url);
@@ -508,12 +509,12 @@ if (mode === "check") {
 async function freshGame(page, url, species) {
   await page.goto(`${url}?fog=0&world=bounded`); // the bounded game (the endless world is the page's default, PRD §66 E6), the whole map: the fog is the page's default (PRD §89), and the base the guard compares with has none
   if (species) {
-    await page.getByRole("combobox", { name: "species" }).selectOption(species);
-    await page.getByLabel("world seed").fill(String(SEED));
+    await setSpecies(page, species);
+    await setSeed(page, SEED);
     await page.getByRole("button", { name: "Start", exact: true }).click();
     await page.waitForFunction((id) => window.jevAnts?.game.params.species.id === id && window.jevAnts.game.landed !== null, species);
   } else {
-    await page.getByLabel("world seed").fill(String(SEED));
+    await setSeed(page, SEED);
     await page.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
     await page.waitForFunction(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null);
   }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { GENERIC_ANT, SPECIES } from "../colony/index.ts";
-import { REPO } from "./guide.ts";
 import { COLONY_SCALES, scaleOf } from "./colonyScale.ts";
+import { REPO } from "./guide.ts";
 import { colonyName } from "./names.ts";
 import { landingColony } from "./useColony.ts";
 import { describe, type SaveRecord } from "./saves.ts";
@@ -68,61 +68,69 @@ export default function StartScreen({
           </p>
           <p>The colonies' own minds are closed to you, until you reach a queen.</p>
         </div>
-        <label className="mt-4 flex flex-wrap items-center gap-2 text-sm text-fg-2">
-          <span>Ants</span>
-          <select
-            className="rounded-md border border-line bg-paper px-2 py-1 text-fg outline-none focus:border-accent"
-            value={species}
-            onChange={(e) => setSpecies(e.target.value)}
-            aria-label="species"
-          >
-            {Object.values(SPECIES).map((sp) => (
-              <option key={sp.id} value={sp.id}>
-                {sp.name}
-              </option>
-            ))}
-          </select>
-          <span className="text-xs text-fg-3">{SPECIES_BLURB[species] ?? ""}</span>
-        </label>
-        <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-fg-2">
-          <span>Colony size</span>
-          <select
-            className="rounded-md border border-line bg-paper px-2 py-1 text-fg outline-none focus:border-accent"
-            value={ants}
-            onChange={(e) => setAnts(Number(e.target.value))}
-            aria-label="colony size"
-          >
-            {scaleOf(ants) === null && <option value={ants}>{ants} ants a colony</option>}
-            {COLONY_SCALES.map((sc) => (
-              <option key={sc.id} value={sc.ants}>
-                {sc.label}
-              </option>
-            ))}
-          </select>
-          <span className="text-xs text-fg-3">smaller colonies keep up with the speed on a slow device</span>
-        </label>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-fg-2">
-            <span>World</span>
-            <input
-              className="w-24 rounded-md border border-line bg-paper px-2 py-1 font-mono text-fg outline-none focus:border-accent"
-              type="number"
-              min={1}
-              value={s}
-              onChange={(e) => setS(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
-              aria-label="world seed"
-            />
+        {/* The ants and the world are choices for a returning player: closed, with what is chosen on the summary (PRD §94, ja-77si.11). */}
+        <details className="mt-4 text-sm text-fg-2">
+          <summary className="cursor-pointer py-2.5 text-fg-3 hover:text-fg-2">
+            More options: {SPECIES[species]?.name ?? "ants"}, {ants} ants a colony, world {s}
+          </summary>
+          <label className="mt-3 flex flex-wrap items-center gap-2">
+            <span>Ants</span>
+            <select
+              className="rounded-md border border-line bg-paper px-2 py-1 text-fg outline-none focus:border-accent"
+              value={species}
+              onChange={(e) => setSpecies(e.target.value)}
+              aria-label="species"
+            >
+              {Object.values(SPECIES).map((sp) => (
+                <option key={sp.id} value={sp.id}>
+                  {sp.name}
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-fg-3">{SPECIES_BLURB[species] ?? ""}</span>
           </label>
+          <label className="mt-3 flex flex-wrap items-center gap-2">
+            <span>Colony size</span>
+            <select
+              className="rounded-md border border-line bg-paper px-2 py-1 text-fg outline-none focus:border-accent"
+              value={ants}
+              onChange={(e) => setAnts(Number(e.target.value))}
+              aria-label="colony size"
+            >
+              {scaleOf(ants) === null && <option value={ants}>{ants} ants a colony</option>}
+              {COLONY_SCALES.map((sc) => (
+                <option key={sc.id} value={sc.ants}>
+                  {sc.label}
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-fg-3">smaller colonies keep up with the speed on a slow device</span>
+          </label>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2">
+              <span>World</span>
+              <input
+                className="w-24 rounded-md border border-line bg-paper px-2 py-1 font-mono text-fg outline-none focus:border-accent"
+                type="number"
+                min={1}
+                value={s}
+                onChange={(e) => setS(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+                aria-label="world seed"
+              />
+            </label>
+            <button
+              type="button"
+              className="rounded-md border border-line px-2 py-1 text-xs text-fg-2 hover:bg-raised"
+              onClick={() => setS(1 + Math.floor(Math.random() * 99_999))}
+            >
+              another
+            </button>
+          </div>
+        </details>
+        <div className="mt-4 flex justify-end">
           <button
             type="button"
-            className="rounded-md border border-line px-2 py-1 text-xs text-fg-2 hover:bg-raised"
-            onClick={() => setS(1 + Math.floor(Math.random() * 99_999))}
-          >
-            another
-          </button>
-          <button
-            type="button"
-            className="ml-auto rounded-md bg-accent px-5 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover"
+            className="rounded-md bg-accent px-5 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover"
             onClick={() => onStart(s, tutorial, species, ants)}
             autoFocus={!latest}
           >

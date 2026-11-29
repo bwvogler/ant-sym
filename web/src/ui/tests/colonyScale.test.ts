@@ -31,6 +31,12 @@ test("Start gives the colony size it was asked for, keeps the page's when none i
   assert.equal(startControls(page, 7, false, "generic", 250.9).antCount, 250, "a fraction is floored");
   assert.equal(startControls(page, 7, false, "generic", 0).antCount, 450, "nonsense is ignored");
   assert.equal(startControls(page, 7, true, "generic", 200).antCount, 200, "with the tutorial too");
+  const t = startControls(page, 7, true, "generic", 200);
+  assert.deepEqual([t.playing, t.speed], [false, 1], "the tutorial starts paused at 1×");
   const s = startControls(page, 7, false, "generic", 200);
-  assert.deepEqual([s.started, s.playing, s.seed, s.line], [true, true, 7, 0], "and the rest of Start is as it was");
+  assert.deepEqual(
+    [s.started, s.playing, s.speed, s.seed, s.line],
+    [true, true, DEFAULT_COLONY_CONTROLS.speed, 7, 0],
+    "and the rest of Start is as it was",
+  );
 });

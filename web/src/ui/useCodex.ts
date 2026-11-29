@@ -82,9 +82,10 @@ export function useCodexWatch(
     // The news (this watch's, and the page's mutation line) waits for the first host and comes one toast at a time (GuideNotices): a start is not a stack of toasts.
     return onFrame(() => {
       const t = performance.now();
-      if (t - last < EVERY_MS || state.held) return;
+      if (t - last < EVERY_MS) return;
       last = t;
-      const open = newlyOpen(ids, state.seen, cues(game.colonies, codexNumbers(now.current(), odourSpan(axesOf(game)))));
+      // A notebook started afresh during this game opens nothing until the next one, but the page's mutation line is still due (ja-77si.13).
+      const open = state.held ? [] : newlyOpen(ids, state.seen, cues(game.colonies, codexNumbers(now.current(), odourSpan(axesOf(game)))));
       const told = open.filter((id) => (UNLOCK[id]?.cue ?? "start") !== "start");
       notices.add(told);
       const hosted = hasHost(now.current());

@@ -76,6 +76,7 @@ import { fileURLToPath } from "node:url";
 import { binCentre, binOf } from "../web/src/colony/index.ts";
 import { nestRgb, odourRgb, odourToneRgb, quantiseTone } from "../web/src/ui/field/colour.ts";
 import { helpAndExit } from "./lib/usage.mjs";
+import { setColonySize, setSeed, setSpecies } from "./lib/startScreen.mjs";
 helpAndExit(import.meta.url);
 
 const require = createRequire(import.meta.url);
@@ -290,7 +291,7 @@ try {
 
   // ——— 1. A one-world game, seed fixed: it opens above ———
   section("1. a one-world game");
-  await page.getByLabel("world seed").fill(String(SEED));
+  await setSeed(page, SEED);
   // The seed chooses the colony the fungus lands by (PRD §65): seed 3 of two colonies lands by the second, Amber.
   check(
     /hole of the Amber colony/.test((await page.getByRole("dialog", { name: "Start" }).textContent()) ?? ""),
@@ -946,7 +947,7 @@ try {
   });
   tu.on("pageerror", (e) => errors.push(String(e)));
   await tu.goto(bounded);
-  await tu.getByLabel("world seed").fill(String(SEED));
+  await setSeed(tu, SEED);
   await tu.getByRole("button", { name: "Start the tutorial", exact: true }).click();
   const tcard = tu.getByRole("dialog", { name: "tutorial" });
   const bar = (name) => tu.getByRole("group", { name: "speed" }).getByRole("button", { name, exact: true });
@@ -1114,7 +1115,7 @@ try {
   const dp = await dctx.newPage();
   dp.on("pageerror", (e) => errors.push(String(e)));
   await dp.goto(url);
-  await dp.getByRole("combobox", { name: "species" }).selectOption("desert");
+  await setSpecies(dp, "desert");
   check(
     (await dp.getByRole("button", { name: "Start without the tutorial", exact: true }).count()) === 0,
     "no tutorial for the desert ant",
@@ -1211,7 +1212,7 @@ try {
   const lp = await lctx.newPage();
   lp.on("pageerror", (e) => errors.push(String(e)));
   await lp.goto(url);
-  await lp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(lp, SEED);
   await lp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => lp.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null), "a game for the palette");
   const rail = (name) => lp.getByRole("navigation", { name: "panels" }).getByRole("button", { name, exact: true });
@@ -1839,7 +1840,7 @@ try {
   const cp = await cctx.newPage();
   cp.on("pageerror", (e) => errors.push(String(e)));
   await cp.goto(url);
-  await cp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(cp, SEED);
   await cp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => cp.evaluate(() => window.jevAnts?.game.landed !== null), "a game for the Codex");
   // Paused once the spores land: the game's own first host (~3 s) would race the checks below (review of #206, S4).
@@ -1945,7 +1946,7 @@ try {
   const sp = await sctx.newPage();
   sp.on("pageerror", (e) => errors.push(String(e)));
   await sp.goto(url);
-  await sp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(sp, SEED);
   await sp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => sp.evaluate(() => window.jevAnts?.game.landed !== null), "a game for the specimens");
   await sp.getByRole("button", { name: "Pause", exact: true }).click(); // no ant dies or is born under the checks
@@ -2140,7 +2141,7 @@ try {
   const lbp = await bctx2.newPage();
   lbp.on("pageerror", (e) => errors.push(String(e)));
   await lbp.goto(url);
-  await lbp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(lbp, SEED);
   await lbp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => lbp.evaluate(() => (window.jevAnts?.game.time ?? 0) > 4), "a game a few seconds in, for the Lab", 20_000, 100);
   const canvasH = () =>
@@ -2308,7 +2309,7 @@ try {
   const plp = await plctx.newPage();
   plp.on("pageerror", (e) => errors.push(String(e)));
   await plp.goto(url);
-  await plp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(plp, SEED);
   await plp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => plp.evaluate(() => !!window.jevAnts?.game.world), "a game for the polish checks", 20_000, 100);
   const theme = () => plp.evaluate(() => [document.documentElement.dataset.theme ?? null, localStorage.getItem("jevants.theme")]);
@@ -2350,7 +2351,7 @@ try {
   const rp = await rctx.newPage();
   rp.on("pageerror", (e) => errors.push(String(e)));
   await rp.goto(url);
-  await rp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(rp, SEED);
   await rp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => rp.evaluate(() => !!window.jevAnts?.game.world), "a game for the reduced-motion check", 20_000, 100);
   await openMenu(rp, "click");
@@ -2364,7 +2365,7 @@ try {
   const hp = await hctx.newPage();
   hp.on("pageerror", (e) => errors.push(String(e)));
   await hp.goto(url);
-  await hp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(hp, SEED);
   await hp.getByRole("button", { name: "Start without the tutorial", exact: true }).tap();
   await until(() => hp.evaluate(() => !!window.jevAnts?.game.world), "a game for the phone checks", 20_000, 100);
   await hp.getByRole("button", { name: "Pause", exact: true }).tap();
@@ -2401,7 +2402,7 @@ try {
   const fp = await fctx.newPage();
   fp.on("pageerror", (e) => errors.push(String(e)));
   await fp.goto(url);
-  await fp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(fp, SEED);
   await fp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => fp.evaluate(() => !!window.jevAnts?.game.world), "a game for the notices checks", 20_000, 100);
   await fp.getByRole("button", { name: "Pause", exact: true }).click();
@@ -2456,7 +2457,7 @@ try {
     p.on("pageerror", (e) => errors.push(String(e)));
     // `query` is the fog's own (the page's default, or ?fog=0); the world is the bounded one (the endless sections open their own pages)
     await p.goto(`${base}${query}${query ? "&" : "?"}world=bounded`);
-    await p.getByLabel("world seed").fill(String(SEED));
+    await setSeed(p, SEED);
     await p.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
     await until(() => p.evaluate(() => !!window.jevAnts?.game.world), "a game for the fog checks", 20_000, 100);
     await p.getByRole("button", { name: "Pause", exact: true }).click();
@@ -2668,7 +2669,7 @@ try {
   await lnp.addInitScript(`window.__onField = ${onField.toString()};`);
   lnp.on("pageerror", (e) => errors.push(String(e)));
   await lnp.goto(url);
-  await lnp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(lnp, SEED);
   await lnp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => lnp.evaluate(() => !!window.jevAnts?.game.world), "a game for line picking", 20_000, 100);
   await lnp.getByRole("button", { name: "Pause", exact: true }).click();
@@ -2761,7 +2762,7 @@ try {
     const p = await c.newPage();
     p.on("pageerror", (e) => errors.push(String(e)));
     await p.goto(`${base}${query}`);
-    await p.getByLabel("world seed").fill(String(seed));
+    await setSeed(p, seed);
     await p.getByRole("button", { name, exact: true }).click();
     await until(
       () => p.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null),
@@ -3190,7 +3191,7 @@ try {
     const mp = await mctx.newPage();
     mp.on("pageerror", (e) => errors.push(String(e)));
     await mp.goto(`${base}?fog=0&world=bounded`);
-    await mp.getByLabel("world seed").fill(String(SEED));
+    await setSeed(mp, SEED);
     await mp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
     await until(() => mp.evaluate(() => !!window.jevAnts?.game.world), "a game for the Menu checks", 20_000, 100);
     await mp.getByRole("button", { name: "Pause", exact: true }).click();
@@ -3275,9 +3276,8 @@ try {
     const sp = await sc.newPage();
     sp.on("pageerror", (e) => errors.push(String(e)));
     await sp.goto(`${base}?fog=0`);
-    const size = sp.getByLabel("colony size");
-    check((await size.inputValue()) === "600", "the start screen's colony size is the full 600 by default");
-    await size.selectOption("200");
+    check((await sp.getByLabel("colony size").inputValue()) === "600", "the start screen's colony size is the full 600 by default");
+    await setColonySize(sp, 200);
     await sp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
     await until(() => sp.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null), "the small game, landed");
     const ants = await sp.evaluate(() => window.jevAnts.game.colonies.map((c) => c.population));
@@ -3288,7 +3288,7 @@ try {
     const bp = await bc.newPage();
     bp.on("pageerror", (e) => errors.push(String(e)));
     await bp.goto(`${base}?fog=0`);
-    await bp.getByLabel("colony size").selectOption("200");
+    await setColonySize(bp, 200);
     await bp.getByRole("button", { name: "Build a world (for young players)" }).click();
     await until(() => bp.evaluate(() => !!window.jevAnts?.game.world), "the built world's game");
     const built = await bp.evaluate(() => window.jevAnts.game.colonies.map((c) => c.population));
