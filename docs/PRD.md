@@ -8597,11 +8597,11 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 **Later changes (2026-11-29).**
 - **Start screen:** the ants and the world sit under "More options: Ant, world 1" (`ja-77si.11`), so a first-time player sees the story, Start, the tutorial choice and Build a world. The scripts set them through `scripts/lib/startScreen.mjs`.
 - **A fresh notebook** no longer loses the mutation line (`ja-77si.13`).
+- **The Codex nest tab under the fog** (`ja-77si.5`): it lists only the chambers a host has been in or beside (`nestView(col, sensed)` scans each chamber's box in the fog's knowledge), and shows a chamber's ants, brood and food, and the queen's mark, only while a cell of it is sensed now, with a dash otherwise (ants are never remembered). A colony with none sensed says so. With the Lab or builder open the whole table shows as before.
+- **A Codex entry for the fog** (`ja-77si.8`, first half): "What you can see" explains unknown, live and remembered ground, from the start. The on-screen key waits.
 - **Closed with no code:** the pace badge already shows only below 85% of the asked speed and the clock already shows once in play (`.9`); the minimap's remembered-nest colour and the lens's remembered spores are not worth building (`.6`, `.7`).
 
-**Still open.** These are filed under `ja-77si`:
-- the Codex nest tab, which shows chambers no host has been in (`.5`);
-- a map key for the three fog shades: a Codex entry first, an on-screen key only if play shows the need (`.8`).
+**Still open.** Filed under `ja-77si`: an on-screen map key for the three fog shades, only if play shows the need now the Codex entry is in (`.8`). Also open: the Food trail entry still says trails fade over about 20 s, which the fog entry now contradicts, and e2e §18's "remembered cell well inside the map" step is flaky (`ja-avkn`).
 
 The Codex's own unlock pace belongs to the owner's redesign (`ja-xolq.7`, `.8`).
 
