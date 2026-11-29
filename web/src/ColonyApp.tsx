@@ -180,7 +180,9 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   );
   // The Codex (PRD §69.4): guide entries open as the game first shows what they are about; the rail's Codex says how many are new.
   // The Codex counts the deaths and the odours of the colonies the fungus knows (docs/fog-of-war.md §5.3).
-  const codexStats = useCallback(() => knownCodexStats(loop.stats(), sensed.known), [loop, sensed]);
+  // What tells the player something (the Codex unlocks, a flight's notice, an ending) reads what the fungus has sensed, `fogMemory()`, not `sensed.known`: that reads
+  // null while the Lab or the builder is open, and the unlock a Lab open made would be kept for good (review of #459, S1).
+  const codexStats = useCallback(() => knownCodexStats(loop.stats(), sensed.fogMemory().known), [loop, sensed]);
   useCodexWatch(game, onFrame, codexStats);
   const codex = useCodex();
   // One world's two views (docs/one-world.md §5): a camera switch, the key `v` too (the page's key handler, below).
@@ -325,7 +327,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     setView,
     field,
     oneWorld,
-    known: sensed.known,
+    known: sensed.fogMemory().known,
   });
   // The dev hook (dev/hook.ts): the game and the page's views on window, for the Playwright guard. Dev builds only, not in the Pages build.
   useEffect(() => {
@@ -359,7 +361,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   };
   // A mutation the fungus can keep: the rail's badge (the page draws again only when that changes) and a notice (useNotices).
   const affordable = useLoopStats(loop, (s) => affordableIn(s, controls.menu));
-  useNotices(loop, affordable, jevLock, jevPhase, sensed.known);
+  useNotices(loop, affordable, jevLock, jevPhase, sensed.fogMemory().known);
   const shownLayer = oneWorld ? (controls.view === "above" ? PLANE : belowLayer) : -1;
   // The palette's commands (ui/paletteCommands.ts; commands.ts ranks them): built only while the palette is open (review of #196, N3).
   const paletteCommands = (): Runnable[] =>
@@ -462,14 +464,6 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             <IconButton icon="lens" label="Lens: say what is under the pointer (i)" active={lensOn} onClick={toggleLens} className="ml-1" />
             <IconButton icon="search" label={`Commands (${MOD_K})`} onClick={() => setPalette(true)} className="max-sm:hidden" />
             <SimClock className="px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden" />
-            {lab && (
-              <span
-                className="rounded-md bg-spore/15 px-2 py-0.5 text-xs font-medium text-spore max-sm:hidden"
-                title="The Lab shows every colony, every ant and the whole map, fog or no. Close it to play as the fungus again."
-              >
-                Lab · you see everything
-              </span>
-            )}
             {/* A species with a day (the desert ant, ja-rf5.8): the sun as its ants see it, and the ground's heat now. */}
             {game.colonies[0]!.params.heatDay > 0 && (
               <>

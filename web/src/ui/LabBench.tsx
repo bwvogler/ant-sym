@@ -104,6 +104,13 @@ export default function LabBench(
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-3 py-1.5">
         <h2 className="font-semibold text-fg max-sm:order-1">Lab</h2>
+        {/* Where the Lab says it lifts the fog (PRD §94 D1): its own header shows at every width, and does not compete with the clock and the goal line. */}
+        <span
+          className="rounded-md bg-spore/15 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-spore max-sm:order-2"
+          title="The Lab shows every colony, every ant and the whole map, fog or no. Close it to play as the fungus again."
+        >
+          you see everything
+        </span>
         <div className="flex overflow-x-auto rounded-md border border-line text-[13px] max-sm:order-3" role="tablist" aria-label="lab tabs">
           {tabs.map(([t, name]) => (
             <button
@@ -111,7 +118,7 @@ export default function LabBench(
               type="button"
               role="tab"
               aria-selected={tab === t}
-              className={`px-2.5 py-1 ${tab === t ? "bg-accent text-accent-ink" : "text-fg-2 hover:bg-raised"}`}
+              className={`px-2.5 py-1 max-sm:px-1.5 max-sm:text-xs ${tab === t ? "bg-accent text-accent-ink" : "text-fg-2 hover:bg-raised"}`}
               onClick={() => setTab(t)}
             >
               {name}

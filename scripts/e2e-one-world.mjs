@@ -2465,17 +2465,17 @@ try {
   await gp.getByRole("button", { name: "Done building" }).click();
   await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === 0), "the fog to come back with Done", 3000, 50);
   check(true, "and it is back, as it was, when the builder is closed");
-  // The Lab sees everything too (PRD §94 D1): the fog lifts while it is open, the HUD says so, and it comes back, as it was, with the Lab closed.
+  // The Lab sees everything too (PRD §94 D1): the fog lifts while it is open, the Lab's header says so, and it comes back, as it was, with the Lab closed.
   await gp.keyboard.press("l");
   await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === null), "the fog to lift with the Lab", 3000, 50);
   check(
-    await gp.getByText("Lab · you see everything").isVisible(),
-    "while the Lab is open the fog is off and the HUD says the Lab sees everything",
+    await gp.getByRole("region", { name: "lab" }).getByText("you see everything", { exact: true }).isVisible(),
+    "while the Lab is open the fog is off and its header says it sees everything",
   );
   await gp.keyboard.press("l");
   await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === 0), "the fog to come back with the Lab closed", 3000, 50);
   check(
-    (await gp.getByText("Lab · you see everything").count()) === 0,
+    (await gp.getByText("you see everything", { exact: true }).count()) === 0,
     "and it is back, as it was, with the Lab closed, and the line is gone",
   );
   // Every living host on the plane: its cell. The real frames before the Pause make which ant is first, and where, vary from run to run.
