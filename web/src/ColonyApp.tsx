@@ -91,7 +91,7 @@ import { type GuideNotices, MutationNotice } from "./ui/codex.ts";
 import { chapterToast, FurthestChapter, goalWords, readGoal, type SeenStep } from "./ui/goal.ts";
 import Toasts from "./ui/Toasts.tsx";
 import Notices from "./ui/Notices.tsx";
-import { pushToast, toastPlace, useNoticeLevel } from "./ui/toasts.ts";
+import { type NoticeLevel, pushToast, setNoticeLevel, toastPlace, useNoticeLevel } from "./ui/toasts.ts";
 import { useBuilder } from "./ui/useBuilder.ts";
 import QueenPen from "./ui/QueenPen.tsx";
 import { useFlight } from "./ui/useFlight.ts";
@@ -219,6 +219,9 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     traces,
     aphidsNow,
     building,
+    crayon,
+    setCrayon,
+    crayonColours,
     toggleBuilding,
     undoBuild,
     picked,
@@ -264,10 +267,22 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     },
     [onStart],
   );
+  const quietedFrom = useRef<NoticeLevel | null>(null);
+  useEffect(() => {
+    if (building || quietedFrom.current === null) return;
+    // Only if the player has not chosen another level meanwhile.
+    if (noticeLevel === "bell") setNoticeLevel(quietedFrom.current);
+    quietedFrom.current = null;
+  }, [building, noticeLevel]);
   useEffect(() => {
     if (!controls.started || !buildNext.current) return;
     // Defensive: `started` turns true once per page today, so a later start cannot find the ref set; reset first so it never reopens the tray.
     buildNext.current = false;
+    // A game started from the builder is a child's: normal speed, and the notices only in the bell (owner, 2026-11-29).
+    update({ speed: 1 });
+    // Bell only lasts while building: leaving the builder gives back the level the player had (owner, review of #468 D1).
+    quietedFrom.current = noticeLevel;
+    setNoticeLevel("bell");
     toggleBuilding();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [controls.started]);
@@ -450,7 +465,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             pen={pen}
             lens={lensOn}
             onProbe={offerProbe}
-            toolsAt="top-[7.25rem] left-1/2 -translate-x-1/2 items-center sm:top-[4.5rem]"
+            toolsAt={building ? "top-3 left-3" : "top-[7.25rem] left-1/2 -translate-x-1/2 items-center sm:top-[4.5rem]"}
             build={build}
             traces={traces}
             aphids={aphidsNow}
@@ -458,83 +473,103 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           {demo && <ToolDemo key={demo.at} tool={demo.tool} />}
         </div>
 
-        {/* The HUD: time and the goal, over the map's top edge. */}
+        {/* The HUD: time and the goal, over the map's top edge. While building only the bell stays: no clock, speed or goal (owner, 2026-11-29). */}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-stretch gap-2">
-          <div className={`pointer-events-auto flex items-center gap-1 px-1.5 py-1 ${FLOAT}`} aria-label="game bar">
-            <span className="hidden items-center gap-1.5 pr-2 pl-1.5 text-[15px] font-semibold tracking-tight md:flex">
-              <Icon name="fungus" className="size-5 text-spore" />
-              Jev Ants
-            </span>
-            <IconButton
-              icon={controls.playing ? "pause" : "play"}
-              label={controls.playing ? "Pause" : "Play"}
-              onClick={() => update({ playing: !controls.playing })}
-            />
-            <Segmented
-              label="speed"
-              options={SPEEDS.map((v) => ({
-                key: String(v),
-                label: `${v}×`,
-                on: controls.speed === v,
-                onPick: () => update({ speed: v }),
-                className: "max-sm:px-1.5 max-sm:text-[13px]",
-              }))}
-            />
-            {oneWorld && (
-              <Segmented
-                label="view"
-                className="ml-1"
-                options={(["above", "below"] as const).map((v) => ({
-                  key: v,
-                  label: (
+          {(!building || oneWorld) && (
+            <div className={`pointer-events-auto flex items-center gap-1 px-1.5 py-1 ${FLOAT}`} aria-label="game bar">
+              {/* Space and a queen's flight can pause the game; with no bar while building, a paused game shows its Play (review of #468, S1). */}
+              {building && !controls.playing && <IconButton icon="play" label="Play" onClick={() => update({ playing: true })} />}
+              {!building && (
+                <>
+                  <span className="hidden items-center gap-1.5 pr-2 pl-1.5 text-[15px] font-semibold tracking-tight md:flex">
+                    <Icon name="fungus" className="size-5 text-spore" />
+                    Jev Ants
+                  </span>
+                  <IconButton
+                    icon={controls.playing ? "pause" : "play"}
+                    label={controls.playing ? "Pause" : "Play"}
+                    onClick={() => update({ playing: !controls.playing })}
+                  />
+                  <Segmented
+                    label="speed"
+                    options={SPEEDS.map((v) => ({
+                      key: String(v),
+                      label: `${v}×`,
+                      on: controls.speed === v,
+                      onPick: () => update({ speed: v }),
+                      className: "max-sm:px-1.5 max-sm:text-[13px]",
+                    }))}
+                  />
+                </>
+              )}
+              {oneWorld && (
+                <Segmented
+                  label="view"
+                  className="ml-1"
+                  options={(["above", "below"] as const).map((v) => ({
+                    key: v,
+                    label: (
+                      <>
+                        <Icon name={v} className="size-5" />
+                        <span className="max-sm:sr-only">{v}</span>
+                      </>
+                    ),
+                    on: controls.view === v,
+                    onPick: () => setView(v),
+                    className: "flex items-center justify-center gap-1 max-sm:px-1.5",
+                    title:
+                      v === "above"
+                        ? "The surface from above: foraging, trails, the mound and the line through the holes (v)"
+                        : "Underground: the curtain under the line, unrolled, with every nest (v)",
+                  }))}
+                />
+              )}
+              {!building && (
+                <>
+                  <IconButton
+                    icon="lens"
+                    label="Lens: say what is under the pointer (i)"
+                    active={lensOn}
+                    onClick={toggleLens}
+                    className="ml-1"
+                  />
+                  <IconButton icon="search" label={`Commands (${MOD_K})`} onClick={() => setPalette(true)} className="max-sm:hidden" />
+                  <SimClock className="px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden" />
+                  {/* A species with a day (the desert ant, ja-rf5.8): the sun as its ants see it, and the ground's heat now. */}
+                  {game.colonies[0]!.params.heatDay > 0 && (
                     <>
-                      <Icon name={v} className="size-5" />
-                      <span className="max-sm:sr-only">{v}</span>
+                      <span
+                        className="flex items-center gap-1 px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden"
+                        aria-label="sun"
+                        title="The sun as the desert ants see it (out under a high sun, in when it is low or down), and the ground's heat"
+                      >
+                        <Sun params={game.colonies[0]!.params} />
+                        {/* Only where the species has its own guide entry (review of #194, N2). */}
+                        {ownEntry && <Help to={{ tab: "guide", id: ownEntry }} label={game.params.species.name.toLowerCase()} />}
+                      </span>
+                      {/* On a phone, short (owner, review of #194 D1). */}
+                      <span className="px-1.5 font-mono text-[12px] text-fg-2 tabular-nums sm:hidden" aria-label="sun, short">
+                        <Sun params={game.colonies[0]!.params} short />
+                      </span>
                     </>
-                  ),
-                  on: controls.view === v,
-                  onPick: () => setView(v),
-                  className: "flex items-center justify-center gap-1 max-sm:px-1.5",
-                  title:
-                    v === "above"
-                      ? "The surface from above: foraging, trails, the mound and the line through the holes (v)"
-                      : "Underground: the curtain under the line, unrolled, with every nest (v)",
-                }))}
-              />
-            )}
-            <IconButton icon="lens" label="Lens: say what is under the pointer (i)" active={lensOn} onClick={toggleLens} className="ml-1" />
-            <IconButton icon="search" label={`Commands (${MOD_K})`} onClick={() => setPalette(true)} className="max-sm:hidden" />
-            <SimClock className="px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden" />
-            {/* A species with a day (the desert ant, ja-rf5.8): the sun as its ants see it, and the ground's heat now. */}
-            {game.colonies[0]!.params.heatDay > 0 && (
-              <>
-                <span
-                  className="flex items-center gap-1 px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden"
-                  aria-label="sun"
-                  title="The sun as the desert ants see it (out under a high sun, in when it is low or down), and the ground's heat"
-                >
-                  <Sun params={game.colonies[0]!.params} />
-                  {/* Only where the species has its own guide entry (review of #194, N2). */}
-                  {ownEntry && <Help to={{ tab: "guide", id: ownEntry }} label={game.params.species.name.toLowerCase()} />}
-                </span>
-                {/* On a phone, short (owner, review of #194 D1). */}
-                <span className="px-1.5 font-mono text-[12px] text-fg-2 tabular-nums sm:hidden" aria-label="sun, short">
-                  <Sun params={game.colonies[0]!.params} short />
-                </span>
-              </>
-            )}
-            <SlowBadge playing={controls.playing} speed={controls.speed} wide />
-          </div>
-          {/* The goal, and the bell at the top right: on a phone they share the second row. */}
-          <div className="flex min-w-0 basis-full items-stretch gap-2 sm:flex-1 sm:basis-0">
-            <div
-              className={`pointer-events-auto flex min-w-0 flex-1 items-center px-3 py-2 text-[13px] text-fg-2 ${FLOAT}`}
-              aria-label="goal"
-            >
-              <SimClock className="mr-2 font-mono text-fg-3 tabular-nums sm:hidden" />
-              <SlowBadge playing={controls.playing} speed={controls.speed} />
-              <GoalLine known={sensed.known} />
+                  )}
+                  <SlowBadge playing={controls.playing} speed={controls.speed} wide />
+                </>
+              )}
             </div>
+          )}
+          {/* The goal, and the bell at the top right: on a phone they share the second row. */}
+          <div className={`flex min-w-0 items-stretch gap-2 ${building ? "ml-auto" : "basis-full sm:flex-1 sm:basis-0"}`}>
+            {!building && (
+              <div
+                className={`pointer-events-auto flex min-w-0 flex-1 items-center px-3 py-2 text-[13px] text-fg-2 ${FLOAT}`}
+                aria-label="goal"
+              >
+                <SimClock className="mr-2 font-mono text-fg-3 tabular-nums sm:hidden" />
+                <SlowBadge playing={controls.playing} speed={controls.speed} />
+                <GoalLine known={sensed.known} />
+              </div>
+            )}
             <Notices />
           </div>
         </div>
@@ -547,6 +582,9 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             little={little}
             smell={smell}
             canUndo={builder.canUndo}
+            crayon={crayon}
+            crayonColours={crayonColours}
+            onCrayon={setCrayon}
             odours={game.colonies.map((c) => c.nestOdour)}
             onPick={pickTool}
             onUndo={undoBuild}
