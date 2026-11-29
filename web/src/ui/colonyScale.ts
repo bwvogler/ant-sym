@@ -1,4 +1,4 @@
-// The colony sizes the start screen offers (PRD §94, ja-xsqv): ants a colony. The tick grows with the ants, about in step (500 ants a
+// The colony sizes the start screen offers (PRD §95, ja-xsqv): ants a colony. The tick grows with the ants, about in step (500 ants a
 // colony cost 40 % less than 600 and 300 cost half, on a desktop core), so a slow device, a phone above all, plays a smaller colony at the
 // speed asked where the full one falls behind it. The game is the same game at any size: the Lab's slider keeps the fine control.
 

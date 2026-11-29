@@ -206,9 +206,10 @@ test("the Colonies card shows the food stored always, and the world's food total
   );
 });
 
-test("the page hands the fog to the Colonies card (the line the pure test cannot reach)", () => {
+test("the Colonies card is not on the play rail, and reads food through foodView (the lines the pure test cannot reach)", () => {
   const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
-  assert.match(read("../../ColonyApp.tsx"), /<Colonies known=\{sensed\.known\} \/>/);
+  // PRD §94 D2: in play the colonies the fungus knows are The fungus drawer's rows; the whole table is the Lab's.
+  assert.doesNotMatch(read("../../ColonyApp.tsx"), /<Colonies[\s>]/);
   const card = read("../LabCards.tsx");
   assert.match(card, /foodView\(stats, known\)/, "the card reads the numbers through foodView");
   assert.doesNotMatch(

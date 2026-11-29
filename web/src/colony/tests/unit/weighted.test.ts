@@ -177,7 +177,7 @@ test("the Lab's setChoice reaches every colony, and colonies founded after it", 
   assert.equal(later.policyDraw.temperature, 0.5, "the draw a colony hands its policy carries its temperature");
 });
 
-// The policy path's speed-ups (PRD §94, ja-xsqv.4) are the same draws as before, only made once.
+// The policy path's speed-ups (PRD §95, ja-xsqv.4) are the same draws as before, only made once.
 
 test("unitOf is the finaliser over FNV-1a, and FNV can go on from a prefix's state", async () => {
   const { unitOf, fnvOn, unitFrom, FNV_START } = await import("../../weighted.ts");

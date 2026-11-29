@@ -1,8 +1,9 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Game } from "../colony/index.ts";
 import { axesOf, odourSpan } from "./odourScale.ts";
-import { codexNumbers, cues, listed, loadAll, loadSeen, newlyOpen, saveAll, saveSeen, UNLOCK } from "./codex.ts";
+import { codexNumbers, cues, GuideNotices, loadAll, loadSeen, newlyOpen, saveAll, saveSeen, UNLOCK } from "./codex.ts";
 import { guideFor } from "./guide.ts";
+import { hasHost } from "./statSelect.ts";
 import { browserStorage } from "./storage.ts";
 import { pushToast } from "./toasts.ts";
 import type { ColonyStats } from "./useColony.ts";
@@ -74,20 +75,24 @@ export function useCodexWatch(game: Game, onFrame: (fn: () => void) => () => voi
     let last = -Infinity;
     const ids = guideFor((c) => game.colonies[0]!.ph.has(c), game.params.species.id).map((e) => e.id);
     const titles = new Map(guideFor(() => true).map((e) => [e.id, e.title]));
+    // The notices wait for the first host and come a few at a time (GuideNotices): a start is not a stack of toasts (PRD §94, ja-77si.4).
+    const notices = new GuideNotices((id) => titles.get(id) ?? id);
     return onFrame(() => {
       const t = performance.now();
       if (t - last < EVERY_MS || state.held) return;
       last = t;
       const open = newlyOpen(ids, state.seen, cues(game.colonies, codexNumbers(now.current(), odourSpan(axesOf(game)))));
+      const told = open.filter((id) => (UNLOCK[id]?.cue ?? "start") !== "start");
+      notices.add(told);
+      const hosted = hasHost(now.current());
+      const text = notices.take(game.time, hosted);
+      if (text) pushToast(text, "good");
       if (!open.length) return;
       // With what another tab has saved since (N5): each tab adds to the notebook, none overwrites it. Untested: the e2e
       // drives one tab.
       const seen = new Set([...loadSeen(storage), ...state.seen, ...open]);
       saveSeen(storage, seen);
-      const told = open.filter((id) => (UNLOCK[id]?.cue ?? "start") !== "start");
       set({ ...state, seen, fresh: [...state.fresh, ...told] });
-      // One notice for what opened together (one cue often opens several entries).
-      if (told.length) pushToast(`New in the field guide: ${listed(told.map((id) => titles.get(id) ?? id))}. The Codex has it.`, "good");
     });
   }, [game, onFrame]);
 }

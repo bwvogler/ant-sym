@@ -26,7 +26,7 @@ test("live server with a key", async () => {
 test("live server without a key", async () => {
   const b = await detectBackend(reply(200, { ok: true, hasKey: false }));
   assert.deepEqual(b, { hasBackend: true, hasKey: false });
-  assert.match(policyLock(b, running)!, /JEV_API_KEY/);
+  assert.match(policyLock(b, running)!, /no API key/);
 });
 
 test("static host: 404, HTML body, or network error all mean no backend", async () => {
@@ -39,7 +39,7 @@ test("static host: 404, HTML body, or network error all mean no backend", async 
     }) as typeof fetch),
     none,
   );
-  assert.match(policyLock(none, running)!, /No Jev server/);
+  assert.match(policyLock(none, running)!, /no Jev server/);
 });
 
 test("policies stay locked while the probe is pending; isDemo only after it answers", () => {

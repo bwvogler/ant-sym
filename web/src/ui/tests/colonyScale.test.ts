@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { COLONY_SCALES, scaleOf } from "../colonyScale.ts";
 import { DEFAULT_COLONY_CONTROLS } from "../useColony.ts";
 
-// The start screen's colony sizes (PRD §94): the first is the game's default, so a player who chooses nothing plays the game as it was.
+// The start screen's colony sizes (PRD §95): the first is the game's default, so a player who chooses nothing plays the game as it was.
 
 test("the first colony size is the game's default, the sizes fall, and each is within the Lab's slider", () => {
   assert.equal(COLONY_SCALES[0]!.ants, DEFAULT_COLONY_CONTROLS.antCount);
