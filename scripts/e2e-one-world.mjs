@@ -46,7 +46,7 @@
 //     absence under reduced motion, and on a phone an open sheet not covered by a notice (it waits in the bell).
 //  17. fewer notices (PRD §69.6): the same notice three times is one toast, counted (×3); Important only floats a warning and not a remark;
 //     Bell only floats none (they stay in the page for a screen reader); the choice is kept across a reload.
-//  18. the fog of war (PRD §89, ja-1ypq.3.6; §94: no Colonies drawer in play), on the default page: the cell under a host is live, ground no host has been near is unknown, a cell a
+//  18. the fog of war (PRD §89, ja-1ypq.3.6; §94: no Colonies drawer in play, the Lab lifts it), on the default page: the cell under a host is live, ground no host has been near is unknown, a cell a
 //     host left is remembered and stays explored; a frame costs about what it does without the fog; and "no ants": a plain ant put on
 //     remembered ground is not drawn (the crop of the field is byte-identical with it and without it), where on live ground it is.
 //  19. the endless world, the page's default (PRD §66 E6, ja-qpv.5.1), a page with no `world` in its address: it plays the endless plane (awake rule on,
@@ -2184,6 +2184,7 @@ try {
   );
   // Each tab shows its cards.
   for (const [tab, card] of [
+    ["Colonies", "colony stats"],
     ["World", "world"],
     ["Jev", "colony jev"],
     ["Levers", "levers"],
@@ -2192,12 +2193,19 @@ try {
     await bench.getByRole("tab", { name: tab }).click();
     check((await bench.getByRole("region", { name: card }).count()) === 1, `the ${tab} tab`);
   }
-  // The policy is the Lab's Policy tab (PRD §69.8): a "?" on the policy opens it at its section, and the Codex has none.
-  await lbp.getByRole("button", { name: "Lab: how the fungus decides" }).first().click();
+  // The aim's "?" is the Codex's entry on the aim: a player-facing link never opens the Lab unasked (PRD §94).
+  await lbp.getByRole("button", { name: "Codex: your aim" }).first().click();
+  const aimGuide = lbp.getByRole("dialog", { name: "Codex" });
+  await aimGuide.waitFor({ timeout: 3000 });
+  check(((await aimGuide.textContent()) ?? "").includes("Your aim"), "the aim's “?” opens the Codex at the entry on the aim");
+  await lbp.getByRole("button", { name: "Close the Codex" }).click();
+  // The policy is the Lab's Policy tab (PRD §69.8): a "?" on the policy, in the Lab, opens it at its section, and the Codex has none.
+  await bench.getByRole("tab", { name: "Levers" }).click();
+  await bench.getByRole("button", { name: "Lab: the fungus's policy" }).first().click();
   check(
     (await bench.getByRole("tab", { name: "Policy" }).getAttribute("aria-selected")) === "true" &&
       (await bench.locator("details#lab-fungus").evaluate((d) => d.open)),
-    "the aim's “?” opens the Lab's Policy tab at the fungus's section",
+    "the Lab's “?” on the fungus's levers opens its Policy tab at the fungus's section",
   );
   check(
     await lbp.evaluate(() => document.activeElement?.closest("details")?.id === "lab-fungus"),
@@ -2457,6 +2465,19 @@ try {
   await gp.getByRole("button", { name: "Done building" }).click();
   await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === 0), "the fog to come back with Done", 3000, 50);
   check(true, "and it is back, as it was, when the builder is closed");
+  // The Lab sees everything too (PRD §94 D1): the fog lifts while it is open, the Lab's header says so, and it comes back, as it was, with the Lab closed.
+  await gp.keyboard.press("l");
+  await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === null), "the fog to lift with the Lab", 3000, 50);
+  check(
+    await gp.getByRole("region", { name: "lab" }).getByText("you see everything", { exact: true }).isVisible(),
+    "while the Lab is open the fog is off and its header says it sees everything",
+  );
+  await gp.keyboard.press("l");
+  await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === 0), "the fog to come back with the Lab closed", 3000, 50);
+  check(
+    (await gp.getByText("you see everything", { exact: true }).count()) === 0,
+    "and it is back, as it was, with the Lab closed, and the line is gone",
+  );
   // Every living host on the plane: its cell. The real frames before the Pause make which ant is first, and where, vary from run to run.
   const hostCells = () =>
     gp.evaluate(() => {
