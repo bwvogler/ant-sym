@@ -1,4 +1,4 @@
-// The start screen's ants and world sit under "More options" (PRD §94, ja-77si.11): a script that sets either opens them first. Shared by the e2e guards and
+// The start screen's ants, colony size and world sit under "More options" (PRD §94, ja-77si.11): a script that sets either opens them first. Shared by the e2e guards and
 // the screenshot tool so a change to the screen is made in one place.
 
 /** Open the start screen's "More options" if they are closed. */
@@ -19,4 +19,10 @@ export async function setSeed(page, seed) {
 export async function setSpecies(page, id) {
   await openOptions(page);
   await page.getByRole("combobox", { name: "species" }).selectOption(id);
+}
+
+/** Choose the colony size (ants a colony, one of ui/colonyScale.ts) on the start screen. */
+export async function setColonySize(page, ants) {
+  await openOptions(page);
+  await page.getByLabel("colony size").selectOption(String(ants));
 }

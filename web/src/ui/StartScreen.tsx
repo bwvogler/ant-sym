@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { GENERIC_ANT, SPECIES } from "../colony/index.ts";
+import { COLONY_SCALES, scaleOf } from "./colonyScale.ts";
 import { REPO } from "./guide.ts";
 import { colonyName } from "./names.ts";
 import { landingColony } from "./useColony.ts";
@@ -17,6 +18,7 @@ const SPECIES_BLURB: Record<string, string> = {
 
 export default function StartScreen({
   seed,
+  antCount,
   onStart,
   latest,
   onContinue,
@@ -27,17 +29,21 @@ export default function StartScreen({
   /** the colonies a game starts with: the seed chooses which one the fungus lands by */
   colonies: number;
   seed: number;
-  /** Start; `tutorial`: with the tutorial (PRD §61); `species`: the one both colonies are (Species.id) */
-  onStart: (seed: number, tutorial: boolean, species: string) => void;
+  /** ants a colony the game has now (the one the choice starts from) */
+  antCount: number;
+  /** Start; `tutorial`: with the tutorial (PRD §61); `species`: the one both colonies are (Species.id); `ants`: ants a colony */
+  onStart: (seed: number, tutorial: boolean, species: string, ants: number) => void;
   /** no tutorial finished or skipped in this browser: Start runs it */
   firstGame: boolean;
   latest: SaveRecord | null;
   onContinue: (r: SaveRecord) => void;
   /** the builder, for young players (PRD §73, §94 D3): a game with the tray open and no tutorial */
-  onBuild: (seed: number, species: string) => void;
+  onBuild: (seed: number, species: string, ants: number) => void;
 }) {
   const [s, setS] = useState(seed);
   const [species, setSpecies] = useState(GENERIC_ANT.id);
+  // A size between the offered ones (the Lab's slider) is kept as it is until another is chosen. Read once, at mount: the screen mounts afresh for each new world.
+  const [ants, setAnts] = useState(antCount);
   // The tutorial walks through the generic ant's trails and raids: another species starts without it.
   const generic = species === GENERIC_ANT.id;
   const tutorial = generic && firstGame;
@@ -65,7 +71,7 @@ export default function StartScreen({
         {/* The ants and the world are choices for a returning player: closed, with what is chosen on the summary (PRD §94, ja-77si.11). */}
         <details className="mt-4 text-sm text-fg-2">
           <summary className="cursor-pointer py-2.5 text-fg-3 hover:text-fg-2">
-            More options: {SPECIES[species]?.name ?? "ants"}, world {s}
+            More options: {SPECIES[species]?.name ?? "ants"}, {ants} ants a colony, world {s}
           </summary>
           <label className="mt-3 flex flex-wrap items-center gap-2">
             <span>Ants</span>
@@ -82,6 +88,23 @@ export default function StartScreen({
               ))}
             </select>
             <span className="text-xs text-fg-3">{SPECIES_BLURB[species] ?? ""}</span>
+          </label>
+          <label className="mt-3 flex flex-wrap items-center gap-2">
+            <span>Colony size</span>
+            <select
+              className="rounded-md border border-line bg-paper px-2 py-1 text-fg outline-none focus:border-accent"
+              value={ants}
+              onChange={(e) => setAnts(Number(e.target.value))}
+              aria-label="colony size"
+            >
+              {scaleOf(ants) === null && <option value={ants}>{ants} ants a colony</option>}
+              {COLONY_SCALES.map((sc) => (
+                <option key={sc.id} value={sc.ants}>
+                  {sc.label}
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-fg-3">smaller colonies keep up with the speed on a slow device</span>
           </label>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2">
@@ -108,7 +131,7 @@ export default function StartScreen({
           <button
             type="button"
             className="rounded-md bg-accent px-5 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover"
-            onClick={() => onStart(s, tutorial, species)}
+            onClick={() => onStart(s, tutorial, species, ants)}
             autoFocus={!latest}
           >
             {tutorial ? "Start the tutorial" : "Start"}
@@ -119,7 +142,7 @@ export default function StartScreen({
             <button
               type="button"
               className="text-fg-3 underline-offset-2 hover:text-fg-2 hover:underline"
-              onClick={() => onStart(s, !firstGame, species)}
+              onClick={() => onStart(s, !firstGame, species, ants)}
             >
               {firstGame ? "Start without the tutorial" : "Play the tutorial"}
             </button>
@@ -129,7 +152,7 @@ export default function StartScreen({
           <button
             type="button"
             className="text-fg-3 underline-offset-2 hover:text-fg-2 hover:underline"
-            onClick={() => onBuild(s, species)}
+            onClick={() => onBuild(s, species, ants)}
           >
             Build a world (for young players)
           </button>

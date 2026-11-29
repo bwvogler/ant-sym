@@ -8671,4 +8671,29 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 - **Behaviour** (G1, seeds 1–4, 600 s, local rule, same machine and run): food stored at 600 s, median (min) over seeds: colony 1 2,554 (2,284) → 2,227 (1,986), **−13 % (−13 %)**; colony 2 2,925 (2,128) → 2,737 (2,056), −6 % (−3 %). Food carried down −9 % and layer crossings −9 % for colony 1; ants (890 → 888), births (359 → 362) and losses (78.5 → 77.5) did not move. The pass mark (at most 2 foragers holding food over 120 s) passed on 3 of 4 seeds in both arms, failing seed 4 on main and seed 2 with the change.
 - **Read:** the colonies live and grow as before but bring in less food. Four seeds cannot separate that from the swing any change to play brings to a whole game (§59), and 10 seeds and then 11–20 on GitHub would be needed to choose by the worst seed (§42). On this evidence it buys 5 % of the tick at a cost of 6–13 % of the food: not taken as a pace lever.
 
+**Colony size on the start screen (owner, 2026-11-29: "let the user select colony scale"; `ja-xsqv`).** The start screen offers Full (600 ants a colony, the default and the game as it was), Half (300) and Small (200), from `ui/colonyScale.ts`; Start passes the choice to `start()`, which sets `antCount` as the Lab's slider does (a new game; saves keep it). Nothing is chosen for the player (no device detection), and the game is the same at any size.
+- **Tick by colony size** (`page-bench --jev`, seed 1, endless, the container's core, median ms): 200 ants 3.8, 300 ants 5.3, 450 ants 7.9, 600 ants 9.9. It grows about in step with the ants.
+- **Half (300 ants) on the Pixel (#456 preview, 2026-11-29, one capture):** pace **2.05×** of 4×, tick 13.3 ms (p95 22.4, 23.0 ms at 600), drawing 8.8 ms, frame gap 98 ms (153 at 600), 6 steps a frame. The ants' part fell 19.3 → 9.9 ms, in step with the ants; the rest of the tick (scent 1.4, upkeep 0.6, meeting 0.5, fungus 0.5, other 0.3: 3.3 ms, 3.6 at 600) does not shrink with the colony. A tick of 12 ms had been projected from scaling the whole tick.
+- **The pace model, fitted to the three captures** (1.07× at 29.1 ms, 1.31× at 23.0, 2.05× at 13.3): while the machine is behind, a frame steps 6 times (the 50 ms clamp, 0.2 sim s) and costs 6 × tick plus about 18 ms of its own (drawing 8–9 ms, and about 9 ms between frames that no subscriber accounts for), so pace = 0.2 / (6 × tick + 0.018). It gives 1.04×, 1.28× and 2.04× against the 1.07×, 1.31× and 2.05× read: within 3 %. 4× needs a frame of 50 ms or less, so **a tick of about 5.3 ms** (not 8.3 ms: the per-frame cost counts, and 6 steps must fit the clamp), or a clamp above 50 ms, or less per-frame cost.
+- **Where a frame goes** (a throwaway Chromium capture: the Pixel 6 Pro profile, CPU slowed 2.4× to stand in for the Pixel, `Performance.getMetrics` and a trace over the 10 s capture, per frame, ms; seed 1, endless):
+
+| | 600 ants | 300 ants |
+|---|---|---|
+| frame gap (pace) | 240 (0.83×) | 148 (1.35×) |
+| main thread busy | 239 (idle 0.7) | 148 (idle 0.5) |
+| the 6 sim ticks | 196 (82 %) | 108 (73 %) |
+| the field's drawing | 14.5 | 12.8 |
+| other script (`FireAnimationFrame` less the two above) | 4.7 | 4.5 |
+| layout, style, paint, compositing | 1.3 | 1.1 |
+| GC on the main thread | about 2 | about 1.4 |
+| main-thread time that is none of these | about 20 | about 21 |
+
+- **The frame is the main thread, all of it:** it is never idle, and JavaScript is 90 % of it. Layout, style, paint and compositing are about 1 ms, so the page's DOM and React are not the cost.
+- **The model's 18 ms a frame (9 ms of it unexplained) is, on this stand-in, the field's drawing (12.8–14.5 ms slowed, about 6 ms unslowed), other script (about 4.5) and about 20 ms of main-thread time outside JavaScript that this trace does not label** (not layout, style, paint, commit or main-thread GC). It may be headless Chromium's software canvas, which the Pixel's GPU does not share; only a trace from the phone itself (Chrome's remote debugging on the Android device, Performance panel) can say. Unattributed, it is 8 % of a frame at 600 ants and 14 % at 300.
+- **The per-frame cost is 17 % of a 600-ant frame and 27 % of a 300-ant one**, so it grows in weight as the colony shrinks: at 200 ants it will be about a third.
+- **Frames are 150–250 ms (4–7 a second) at 6 steps each:** the page is heavy to steer at any size here, and the pace of 4× is bought with long frames. A slice per frame (M1, dropped) is the other side of that.
+
+- **Projected from the model (not measured):** 200 ants, tick about 9.7 ms (ants 6.4 + 3.3 fixed), pace about 2.6×; 150 ants about 3.0×; 100 ants about 3.5×. 4× by colony size alone would take under 60 ants, because 3.3 ms of the tick does not scale. So size is a lever for 2–3×, and the fixed part, the per-frame cost and the 50 ms clamp are what is left for 4×.
+- **Open:** the tutorial runs at any size (its steps were written for 600: the fungus reaching a host may take longer with fewer ants); the awake cap is `awakeCapFor(ants)`, 6 at 200, 300 and 600 (settled: size does not change it); a loaded save keeps its own size.
+
 **Beads.** `ja-xsqv` and children `.1`–`.5`; related `ja-zqya`, `ja-qpv.5.6`, `ja-qpv.5.7`, `ja-qpv.4.9`, `ja-lp4.18`, `ja-vu6n`.

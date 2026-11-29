@@ -57,6 +57,7 @@
 //     followed ant's card shows its four odour axes against its nest's and the tolerance.
 //  21. the Menu (PRD §94 D3): New world and Restart ask first and the focus lands on Keep playing, Escape and Keep playing clear the question, Yes begins
 //     a new world at once; the start screen's "Build a world" opens a started game's builder with no tutorial; a later new world, and a plain Start, do not open it.
+//  22. the colony size on the start screen (PRD §95, ja-xsqv): 600 ants a colony by default; choosing 200 starts both colonies with 200, also from "Build a world".
 // Sections 1–18 are the bounded game's: they open the page with `?world=bounded`.
 // Steps 1–6 start without the tutorial (each context is a fresh browser, where Start would run it).
 // No fixed waits before a camera is read: each is polled until it holds still or is where it should be.
@@ -75,7 +76,7 @@ import { fileURLToPath } from "node:url";
 import { binCentre, binOf } from "../web/src/colony/index.ts";
 import { nestRgb, odourRgb, odourToneRgb, quantiseTone } from "../web/src/ui/field/colour.ts";
 import { helpAndExit } from "./lib/usage.mjs";
-import { setSeed, setSpecies } from "./lib/startScreen.mjs";
+import { setColonySize, setSeed, setSpecies } from "./lib/startScreen.mjs";
 helpAndExit(import.meta.url);
 
 const require = createRequire(import.meta.url);
@@ -3268,6 +3269,34 @@ try {
     await mp.waitForTimeout(800);
     check(!(await trayUp()), "a plain Start opens no builder");
     await mctx.close();
+  }
+  section("22. the colony size on the start screen (PRD §95)");
+  {
+    const sc = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    const sp = await sc.newPage();
+    sp.on("pageerror", (e) => errors.push(String(e)));
+    await sp.goto(`${base}?fog=0`);
+    check((await sp.getByLabel("colony size").inputValue()) === "600", "the start screen's colony size is the full 600 by default");
+    await setColonySize(sp, 200);
+    await sp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
+    await until(() => sp.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null), "the small game, landed");
+    const ants = await sp.evaluate(() => window.jevAnts.game.colonies.map((c) => c.population));
+    check(ants.length >= 2 && ants.every((n) => n === 200), `each colony starts with 200 ants, not 600 (${ants.join(", ")})`);
+    await sc.close();
+    // "Build a world" takes the chosen size too (review of #455, S1): the start screen is the one place it is chosen.
+    const bc = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    const bp = await bc.newPage();
+    bp.on("pageerror", (e) => errors.push(String(e)));
+    await bp.goto(`${base}?fog=0`);
+    await setColonySize(bp, 200);
+    await bp.getByRole("button", { name: "Build a world (for young players)" }).click();
+    await until(() => bp.evaluate(() => !!window.jevAnts?.game.world), "the built world's game");
+    const built = await bp.evaluate(() => window.jevAnts.game.colonies.map((c) => c.population));
+    check(
+      built.length >= 2 && built.every((n) => n === 200),
+      `Build a world starts both colonies with the chosen 200 (${built.join(", ")})`,
+    );
+    await bc.close();
   }
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   console.log(`e2e-one-world: all passed in ${((Date.now() - t0) / 1000).toFixed(1)} s`);

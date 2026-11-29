@@ -247,8 +247,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     return loop.onStep(() => sensed.stampGame(game));
   }, [loop, game, sensed]);
   const onStart = useCallback(
-    (seed: number, withTutorial: boolean, species?: string) => {
-      start(seed, withTutorial, species);
+    (seed: number, withTutorial: boolean, species?: string, ants?: number) => {
+      start(seed, withTutorial, species, ants);
       if (withTutorial) tut.run();
       // The tutorial is the generic ant's: only a generic start without it marks it done (review of #142, S1).
       else if ((species ?? GENERIC_ANT.id) === GENERIC_ANT.id) skipTutorial();
@@ -258,9 +258,9 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   // The start screen's "Build a world": a game with no tutorial, then the builder's tray once the game is under way (PRD §94 D3).
   const buildNext = useRef(false);
   const onBuild = useCallback(
-    (seed: number, species: string) => {
+    (seed: number, species: string, ants?: number) => {
       buildNext.current = true;
-      onStart(seed, false, species);
+      onStart(seed, false, species, ants);
     },
     [onStart],
   );
@@ -709,6 +709,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
         {!controls.started && (
           <StartScreen
             seed={controls.seed}
+            antCount={controls.antCount}
             onStart={onStart}
             firstGame={firstGame()}
             colonies={game.colonies.length}
