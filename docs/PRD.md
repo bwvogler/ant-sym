@@ -8510,7 +8510,7 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 - The omniscient Lab sits beside a fogged map, and the aim's "?" opens it unasked.
 
 **Owner decisions (2026-11-29).**
-- **D1. The Lab stays open to every player** on `l`, the palette and the Menu. While it is open the map's fog lifts too, and the HUD says "Lab · you see everything". Closing it gives back the fair view. Sight keeps being recorded meanwhile, as in the builder (§73, §89 D5).
+- **D1. The Lab stays open to every player** on `l`, the palette and the Menu. While it is open the map's fog lifts too, and it says "you see everything" (in the Lab's own header, so it shows at every width). Closing it gives back the fair view. Sight keeps being recorded meanwhile, as in the builder (§73, §89 D5).
 - **D2. Colonies leaves the rail.** The fungus drawer gains a row per known colony, live while it holds a host and "as of" otherwise (§89 D3). The full table, with Jev's decision rate and situations seen, moves to a Lab tab.
 - **D3. The rail is The fungus, Mutations, Codex and Menu,** with text labels from 1024 px.
   - The Menu holds Saved games, New game and Restart, Settings, Builder mode, Lab mode, Keyboard shortcuts and About.
@@ -8578,6 +8578,14 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 - **The palette** loses Saved games and Settings and gains Menu and Builder.
 - **Not built:** seed and species under "More options" on the start screen (`ja-77si.11`), because nearly every e2e step fills the seed box.
 - **Checks:** e2e section 21 covers the confirm step and the start screen's builder link.
+
+**PR 2 built (`ja-77si.2`).**
+- **Fog:** while the Lab is open the fog is suspended, as for the builder, and comes back as it was when it closes (`sensed.suspended = building || lab`). The Lab's own header says "you see everything" (it shows at every width and does not compete with the clock and the goal line). What tells the player something (Codex unlocks, a flight's notice, an ending) reads the fungus's memory (`SensedMap.fogMemory()`), not the readouts, so opening the Lab unlocks and announces nothing the fungus has not sensed.
+- **Colonies tab:** the Lab has a Colonies tab with the whole table the rail used to carry, with no fog.
+- **The aim's "?"** opens a new Codex entry, "Your aim", which is open from the start and says it is design, not biology. The Lab is no longer one click from a player-facing "?"; the Lab's own "?" buttons still open its Policy tab.
+- **Not built:**
+  - Removing the Speed slider and Trails toggle from the Lab's World tab. The Lab is the screen that shows everything, so a second home for them there does no harm, and the fine speed slider has no other home.
+  - A separate home for Jev's lock reason. The lock note now reads in player words (PR 1) and its detail stays in the Lab's Jev tab.
 
 **Still open.** These are filed under `ja-77si`:
 - the Codex nest tab, which shows chambers no host has been in (`.5`);
