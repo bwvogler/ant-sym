@@ -48,6 +48,16 @@ for (const diffusion of [0, 0.4]) {
       if (rockAt(map, x, y) === OPEN) ph.deposit("food", x, y, 0.5 + rng() * 5);
     }
     for (let x = 60; x < 68; x++) for (let y = 62; y < 66; y++) if (rockAt(map, x, y) === OPEN) ph.deposit("food", x, y, 3);
+    // Cells at the evaporation floor (review of #450, S1): a level under 1e-6 is zero, so these read 0 after the first step. Lone open cells with
+    // nothing on them, in the first chunk and past its border, so the kernels' flush is held for the interior and the diffusing path alike.
+    for (const [x0, y0, level] of [
+      [10, 10, 1.0e-6],
+      [70, 70, 5.0e-7],
+    ] as const) {
+      let x = x0;
+      while (rockAt(map, x, y0) !== OPEN || ph.fields.food.get(x, y0) !== 0) x++;
+      ph.depositCell("food", x, y0, level);
+    }
     const dt = 0.05;
     const k = Math.min(0.25, diffusion * dt);
     const keep = Math.max(0, 1 - params.evaporation * dt);
