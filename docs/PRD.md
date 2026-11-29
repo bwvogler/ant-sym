@@ -8594,11 +8594,13 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 - **One toast at the first host (`ja-77si.12`).** The mutation line joins the guide's news in the same queue (`GuideNotices.addMutation`), so a start floats the goal and one toast: "New in the field guide: Jobs by age, The fungus's body and 3 more. The Codex has it. The fungus also has mutations to keep: choose where they go, in the Mutations drawer." It waits for a host and for the 30 s gap like the guide's news. The first host still arrives 0.6 to 2.4 s of real time after landing at 4×, so it is still a second or two after the goal toast; a wall-clock gap, in place of game time, is not built.
 - **Not changed:** the goal toast at the landing stays (it is the one a no-tutorial start floats), and the bell still keeps every notice.
 
+**Later changes (2026-11-29).**
+- **Start screen:** the ants and the world sit under "More options: Ant, world 1" (`ja-77si.11`), so a first-time player sees the story, Start, the tutorial choice and Build a world. The scripts set them through `scripts/lib/startScreen.mjs`.
+- **A fresh notebook** no longer loses the mutation line (`ja-77si.13`).
+- **Closed with no code:** the pace badge already shows only below 85% of the asked speed and the clock already shows once in play (`.9`); the minimap's remembered-nest colour and the lens's remembered spores are not worth building (`.6`, `.7`).
+
 **Still open.** These are filed under `ja-77si`:
 - the Codex nest tab, which shows chambers no host has been in (`.5`);
-- the minimap's live odour for a remembered nest (`.6`);
-- the lens's live spores in remembered cells (`.7`);
-- a map key for the three fog shades, which needs a mock for the owner (`.8`);
-- the clock shown once, and the pace badge only when well behind (`.9`).
+- a map key for the three fog shades: a Codex entry first, an on-screen key only if play shows the need (`.8`).
 
 The Codex's own unlock pace belongs to the owner's redesign (`ja-xolq.7`, `.8`).
