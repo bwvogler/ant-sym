@@ -1,7 +1,7 @@
 import { shortcuts } from "./keys.ts";
 import { Icon, Kbd, Modal } from "./kit.tsx";
 
-// The shortcuts sheet (PRD §69.3, ja-mvo9.2): the key ?, the palette, or Settings. Read from keys.ts's table, the one the
+// The shortcuts sheet (PRD §69.3, ja-mvo9.2): the key ?, the palette, or the Menu. Read from keys.ts's table, the one the
 // page's key handler answers, so the two can't drift apart.
 
 export default function Shortcuts({ speeds, onClose }: { speeds: readonly number[]; onClose: () => void }) {

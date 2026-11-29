@@ -6186,6 +6186,8 @@ The owner asked for the map to fill the screen, with drawers and panels for the 
 
 They chose to build it directly, in stages: S1 the shell, S2 on the map, S3 the Codex, S4 Lab, S5 polish. Each stage is one PR, under the epic `ja-mvo9`.
 
+*Revisited 2026-11-29 (§94): the Colonies drawer leaves the rail; the rail is The fungus, Mutations, Codex and a Menu; the Lab lifts the map's fog while it is open.*
+
 ### 69.1 S1: the kit and the full-bleed shell (ja-mvo9.1)
 - **`ui/kit.tsx`:** `SectionHead`, `Button`, `IconButton` (its badge read out as a description), inline-SVG `Icon`s (no dependency), the floating surface style `FLOAT`, and `Drawer`.
   - A `Drawer` is a column under the HUD on a desktop, and a bottom sheet above the tab bar on a phone.
@@ -8081,6 +8083,8 @@ No single lane stands out. Each lane's shipped answers alone store a median 0.93
 
 ## 89. The player sees only what its organisms sense (design, ja-1ypq, 2026-11-23)
 
+*See §94 (2026-11-29) for the readouts that still leak (the Colonies drawer, flight toasts, the ant card, a hole badge) and for the Lab, which lifts the map's fog while it is open.*
+
 **Research basis:** [fog-of-war.md](fog-of-war.md).
 - Strategy games use three states per cell: unknown, remembered (explored, nobody there now) and live. Buildings and terrain are remembered as last seen; units are not (Warcraft II, Age of Empires II, OpenRA, Factorio's chart, which leaves trains off). All from search summaries (**unverified**).
 - *Ophiocordyceps* forms networks through its host's body but not inside the brain, and controls the body "peripherally" (Fredericksen et al. 2017, read in full). Entomopathogens meet a host by contact with its cuticle (Ortiz-Urquiza & Keyhani 2013, read in full). No paper shows a fungus reading its host's senses, and no measured sensing distance for mycelium was found. The fungus's sight is therefore **design**.
@@ -8492,14 +8496,121 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 
 **Still open.** The owner's five questions (`ja-a2no.1`); the numbers marked design (yield, uptake rate, litter richness, start reserve); the papers not read (energy.md, Open questions).
 
-## 94. Last walk: a dying host is taken to a place, and the place decides what grows (design, ja-xolq.1, 2026-11-28)
+## 94. The page in views: play sees what the fungus senses, the Lab sees everything (design, ja-77si, 2026-11-29)
+
+**The problem.** The audit is in `docs/ui-clarity.md`, from main at `5eaba050`, run and photographed.
+- The page shows the player what the fungus can't sense:
+  - the Colonies drawer, with every colony live;
+  - every colony's queen flights;
+  - the internals of any ant in sight;
+  - a hole badge's queen state.
+- It shows developer text in play: the Jev key, tokens per situation, doc paths.
+- Its goal line goes back from 3 to 2 whenever the last host is groomed clean.
+- Its rail is seven unlabelled icons with the children's builder on top.
+- The omniscient Lab sits beside a fogged map, and the aim's "?" opens it unasked.
+
+**Owner decisions (2026-11-29).**
+- **D1. The Lab stays open to every player** on `l`, the palette and the Menu. While it is open the map's fog lifts too, and it says "you see everything" (in the Lab's own header, so it shows at every width). Closing it gives back the fair view. Sight keeps being recorded meanwhile, as in the builder (§73, §89 D5).
+- **D2. Colonies leaves the rail.** The fungus drawer gains a row per known colony, live while it holds a host and "as of" otherwise (§89 D3). The full table, with Jev's decision rate and situations seen, moves to a Lab tab.
+- **D3. The rail is The fungus, Mutations, Codex and Menu,** with text labels from 1024 px.
+  - The Menu holds Saved games, New game and Restart, Settings, Builder mode, Lab mode, Keyboard shortcuts and About.
+  - The builder is also offered on the start screen.
+
+**Design rule.** A player-facing link never opens the Lab unasked. The aim's "?" opens a Codex entry on the aim, which links deeper to the Lab's Policy tab. The ant card's "why?" is shown only in the Lab.
+
+**Plan.** One PR each, in order. None changes the colony code or Jev's words, so the goldens stay bit-exact and the lanes' cost per hour does not change.
+1. **A fair play view (`ja-77si.1`).**
+   - D2.
+   - Queen-flight toasts only for known colonies, and a pause only when the pen opens.
+   - The ant card: a non-host shows its colony, what it is doing and what it carries. Jev's provenance, coordinates, fatigue and patience show only with the Lab open.
+   - A hole with no host shows its name only.
+   - The goal line keeps the furthest chapter reached and says when the last host is gone. Chapter toasts come only for a new furthest chapter.
+   - Player wording for the aim's lock. No token counts or doc paths in play.
+2. **The Lab as the everything screen (`ja-77si.2`).**
+   - D1.
+   - A Colonies tab.
+   - Jev's cost and the lock's reason move into the Lab.
+   - The World tab loses its Speed and Trails duplicates.
+   - A Codex entry on the aim.
+3. **Rail and Menu (`ja-77si.3`).**
+   - D3.
+   - The palette gains Builder.
+   - Seed and species go under "More options" on the start screen.
+4. **Calmer notices (`ja-77si.4`).**
+   - Field-guide news combined into one toast per 30 s of game time.
+   - A start without the tutorial floats only the goal.
+
+**Checks.** `npm run e2e` is the page's guard, and each PR updates its sections. The Lab section must show three things:
+- the banner;
+- a fogged cell drawn while the Lab is open;
+- the same crop byte for byte after it closes.
+
+`npm run e2e:devices` holds the rail and the drawers on phones and tablets. Each PR carries before-and-after screenshots at 1440×900 and 390×844.
+
+**PR 1 built (`ja-77si.1`).**
+- **The rail** has no Colonies button and the palette no Colonies command.
+- **The fungus drawer** gives each known colony a line: ants, food home, and brood.
+- **The followed ant's card** splits two ways (`ui/antCardView.ts`):
+  - In play, a host shows what it does, what it carries, the situation it perceives and what the fungus does in it.
+  - An ant the fungus is not in shows its colony, what it does, what it carries and its odour, and says the Lab has the rest.
+  - With the Lab open the card is as before.
+  - In play a situation chip that would open the Lab is plain text.
+- **A hole's badge** under the fog shows only the colony's name while no host is in it (`badges.ts` `shownParts`).
+- **Flights:** a queen from a colony never sensed, with the fungus not in her, flies with no notice (`flight.ts` `toldOf`).
+- **Play stops for a flight only when her pen opens (owner, 2026-11-29, `ja-77si.10`).** `GameLoop.settleFlights`, set by `useFlight`, founds every queen whose pen stays shut on her mother's words, between two steps (`flight.ts` `settleShut`). The loop stops, and tells the page, only if a pen opens. Before, it stopped on every flight and the page founded her a render later.
+- **The goal line** keeps the furthest chapter each game has reached (`ui/goal.ts`). It adds "No host now: wait for an ant." when the last host is gone, and a chapter notice floats only for a new furthest chapter.
+- **Wording:**
+  - The two developer lock messages now read "This copy of the game has no Jev server…" and "Jev isn't set up on this server (it has no API key)…".
+  - The token counts are gone from the aim bar and the drawer.
+  - The doc paths are gone from the start screen.
+- **The builder's Done button** is the same × that closes every panel, in place of its own check-mark picture (owner, 2026-11-29). Its name stays "Done building".
+- **No change to the colony code:** the goldens are bit-exact and the cost per hour is unchanged.
+
+**PR 3 built (`ja-77si.3`, #458).**
+- **The rail** is The fungus, Mutations, Codex and Menu, with text labels on a phone's tab bar and from 1024 px.
+- **The Menu drawer** holds:
+  - This game: New world and Restart (each starts the new game at once, after asking once, in place, with focus on "Keep playing").
+  - Other screens: Builder mode and Lab mode.
+  - Saved games.
+  - Settings: trails, appearance and sounds.
+  - Help: the shortcuts and the source link.
+- **The start screen** offers "Build a world (for young players)", which starts a game with no tutorial and opens the builder, once.
+- **The palette** loses Saved games and Settings and gains Menu and Builder.
+- **Not built:** seed and species under "More options" on the start screen (`ja-77si.11`), because nearly every e2e step fills the seed box.
+- **Checks:** e2e section 21 covers the confirm step and the start screen's builder link.
+
+**PR 2 built (`ja-77si.2`).**
+- **Fog:** while the Lab is open the fog is suspended, as for the builder, and comes back as it was when it closes (`sensed.suspended = building || lab`). The Lab's own header says "you see everything" (it shows at every width and does not compete with the clock and the goal line). What tells the player something (Codex unlocks, a flight's notice, an ending) reads the fungus's memory (`SensedMap.fogMemory()`), not the readouts, so opening the Lab unlocks and announces nothing the fungus has not sensed.
+- **Colonies tab:** the Lab has a Colonies tab with the whole table the rail used to carry, with no fog.
+- **The aim's "?"** opens a new Codex entry, "Your aim", which is open from the start and says it is design, not biology. The Lab is no longer one click from a player-facing "?"; the Lab's own "?" buttons still open its Policy tab.
+- **Not built:**
+  - Removing the Speed slider and Trails toggle from the Lab's World tab. The Lab is the screen that shows everything, so a second home for them there does no harm, and the fine speed slider has no other home.
+  - A separate home for Jev's lock reason. The lock note now reads in player words (PR 1) and its detail stays in the Lab's Jev tab.
+
+**PR 4 built (`ja-77si.4`).** A start no longer stacks toasts.
+- **Field-guide notices** wait for the first host, and what opens is told as one notice at most once in 30 s of game time (`codex.ts` `GuideNotices`, `guideNotice`: up to three names, else two and a count). Every entry still opens and the rail's badge counts them all.
+- **The mutation notice** waits for the first host too, and comes once each time there are mutations to keep after there were none (`codex.ts` `MutationNotice`). A page that finds some to keep when it mounts says nothing for them; a later game, or a load that has some and a host, says it once its own stats are in, as before.
+- **A first host's notice names the host's own entry first**, over everything held before it (`hostEntryFirst`, applied to the whole held list in `GuideNotices.take`): "Jobs by age, The fungus's body and 3 more".
+- **Known limit (D1 in the review):** the first host arrives 0.6 to 2.4 s of real time after landing at 4×, so at a start the goal, the guide's notice and the mutation notice are still on screen together; the change pays off later (guide toasts over eight game minutes fell from 6, 4, 6 to 4, 2, 3 on seeds 1 to 3). One toast for both is `ja-77si.12`. The 30 s gap is game time, so it follows the speed.
+- **Not changed:** the goal toast at the landing stays (it is the one a no-tutorial start floats), and the bell still keeps every notice.
+
+**Still open.** These are filed under `ja-77si`:
+- the Codex nest tab, which shows chambers no host has been in (`.5`);
+- the minimap's live odour for a remembered nest (`.6`);
+- the lens's live spores in remembered cells (`.7`);
+- a map key for the three fog shades, which needs a mock for the owner (`.8`);
+- the clock shown once, and the pace badge only when well behind (`.9`).
+
+The Codex's own unlock pace belongs to the owner's redesign (`ja-xolq.7`, `.8`).
+
+## 95. Last walk: a dying host is taken to a place, and the place decides what grows (design, ja-xolq.1, 2026-11-28)
 
 **Research basis:** [last-walk.md](last-walk.md):
 - *Ophiocordyceps* hosts die biting a leaf vein about 25 cm up, near solar noon, away from the nest; the fungus makes spores only outside it (of 28 cadavers in a nest none grew a stroma that could form spores, though 6 of 14 without ants grew a stunted one; Hughes et al. 2011, Loreto et al. 2014, read in full). What the ant senses at the grip is not known.
 - *Metarhizium* and *Beauveria* hosts leave the nest by themselves; no paper shows either fungus choosing or raising the death site, and *Beauveria* kills "without obvious fungus-adaptive behaviors" (Vermeulen et al. 2025, read in full; Heinze & Walter 2010, Bos et al. 2012 abstracts only, **unverified**). So the verb is **design**, borrowed from other fungi.
 - Placing decides discovery: a corpse raised on grass was discovered 15 % of the time against 90 % on the ground (Csata et al. 2026, read in full; fresh uninfected corpses).
 
-**The problem (measured).** The fungus never kills a worker by itself (§64, "N1's target, revised"); a host that dies outside on the plane is rooted at once where it lies and one that dies inside is buried at the midden (`Game` `onDie`, `onBury`); the player cannot reach either. Assay A (§94.1) measures where hosts die today: in a fight, on the plane, far from the web, and rooted each time.
+**The problem (measured).** The fungus never kills a worker by itself (§64, "N1's target, revised"); a host that dies outside on the plane is rooted at once where it lies and one that dies inside is buried at the midden (`Game` `onDie`, `onBury`); the player cannot reach either. Assay A (§95.1) measures where hosts die today: in a fight, on the plane, far from the web, and rooted each time.
 
 **Decisions** (see last-walk.md D1–D6):
 - D1 the form: **both, the kind built first** (owner, 2026-11-28).
@@ -8517,7 +8628,7 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 
 **Still open.** The owner's calls D1–D6; the research gaps (Andersen 2009 in full, *Metarhizium* sporulation on ant cadavers by place, a correction to the Khun 2021 citation in `fungus.ts`); every number in the walk (LOOSEN, WALK, HOLD, LAST_WALK_LOAD) is design.
 
-### 94.1 Assay A: the death-site census (ja-xolq.1.3, 2026-11-28)
+### 95.1 Assay A: the death-site census (ja-xolq.1.3, 2026-11-28)
 
 `scripts/lab/progression.mjs --deaths` (with `--hyphae --evolve`; the default aim `unite`, the default buy order, the two colonies the game starts with). It reads only: a run with it is identical, line for line, to one without it (seeds 1–4, 600 s, checked). For every death of an ant with load ≥ `INFECTED` it records the layer, whether it was a fight or something else (age, hunger, heat), whether the fungus was rooted there at once or the body buried at the midden, and the distance in cells to the nearest hypha on that layer, taken *before* the game roots the fungus there. (A first version took it after and read 0 every time; fixed.)
 
@@ -8552,18 +8663,18 @@ Across seeds: host deaths 0 to 64 (median 13; 347 in all); the median distance t
 
 **What it means for Last walk.** Hosts already die often, outside, far from the web, and each death roots the fungus where it falls. So the verb's novelty is *where and when*, not that a start exists beyond the web; the lost ant is a weak brake; and assay D must compare a chosen site with these random ones. Not measured here: a later colony's deaths, other aims or buy orders, longer games (a 600 s run on seeds 1–4 had the same split), and deaths with the lethal levers on. Two seeds had no host death at all, so "already free and numerous" holds for most seeds, not all.
 
-### 94.2 Built: a taken host (ja-xolq.1.4, 2026-11-29)
+### 95.2 Built: a taken host (ja-xolq.1.4, 2026-11-29)
 
 `web/src/colony/lastWalk.ts`, `Game.takeHost(k, i, force?)`, the *Last walk* upgrade, one level, in the ants' pool (`evolution.ts`).
 - **The state.** Two per-ant arrays, `taken` (0 none, 1 loosen, 2 walk, 3 grip) and `takenT` (seconds left in the phase). A taken ant leaves the tick's stages (`Colony.tick`) for `takenStep`: it lays no trail, takes nothing up and asks no policy. Nobody is taken until `takeHost`, so a game without it is the game as before.
 - **The walk** (all design, `LAST_WALK`): loosen 4 s (a random walk at half pace), walk 8 s (the way it faces; rock turns it aside), hold 4 s, then it dies and `onDie` roots the fungus where it lies (the existing rule). At 7 cells a second the reach is at most 56 cells of path, less in a straight line once turns and rock are counted.
-- **Who and when.** An ant outside on the plane, carrying the player's strain at 0.5 or more of the load range, not already taken; the upgrade must be kept; 20 s since the last one, so one at a time. `force` skips the upgrade and the cooldown for the lab and the assays. The cooldown's clock (`takenAt`) is saved with the game, so a load keeps one host at a time; a taken host's phase and timer are saved with its colony's arrays (save version 17). The upgrade needs Infectivity·strong (D2; it needed Stalks·a stalk too until §94.5, 2026-11-29: Stalks early cost three seeds more than 10 % to a quarter and added nothing to the verb) and has no menu chip.
+- **Who and when.** An ant outside on the plane, carrying the player's strain at 0.5 or more of the load range, not already taken; the upgrade must be kept; 20 s since the last one, so one at a time. `force` skips the upgrade and the cooldown for the lab and the assays. The cooldown's clock (`takenAt`) is saved with the game, so a load keeps one host at a time; a taken host's phase and timer are saved with its colony's arrays (save version 17). The upgrade needs Infectivity·strong (D2; it needed Stalks·a stalk too until §95.5, 2026-11-29: Stalks early cost three seeds more than 10 % to a quarter and added nothing to the verb) and has no menu chip.
 - **Tests** (`tests/int/lastWalk.test.ts`, 8): refused without the upgrade; the tree names what is missing; who may be taken and why not; one at a time; underground refused; every phase in order and the death at the end of the hold; the reach bound; a new start where it lies; a host facing rock is turned aside; nobody taken leaves `taken` at 0 and positions equal an untouched twin's. Each was checked by reversing the behaviour it holds (the stage branch, the death, the cooldown, the rock check: the last was first missed and the rock test added). CI's first run of this PR failed one test the unit tier does not run, `save.test.ts` (every private field of `Game` must be saved or named as rebuilt: `takenAt` had been neither); fixed by saving it, with a test that a save and a load keep the host and the cooldown.
 - **Golden masters.** Every one is bit-exact except the fungus golden's `evolution` hash at its four checkpoints, which moves because the evolution state now lists one more upgrade (`lastwalk`, level 0); spores, hosts, hyphae, corpses and ants are unchanged. Re-recorded (`GOLDEN_WRITE=1`).
-- **Not yet at the time:** the site (the kinds: §94.4; the point: `.6`), the page's button and the Codex entry (§94.3), the play measure (`.8`). A taken host walked the way it faces.
+- **Not yet at the time:** the site (the kinds: §95.4; the point: `.6`), the page's button and the Codex entry (§95.3), the play measure (`.8`). A taken host walked the way it faces.
 - **Cost:** none in Jev (no situation field, legend or question).
 
-### 94.3 Built: the card's button, the Codex entry, the fog (ja-xolq.1.7, 2026-11-29)
+### 95.3 Built: the card's button, the Codex entry, the fog (ja-xolq.1.7, 2026-11-29)
 
 - **The button.** The followed ant's card (`ui/AntCard.tsx`) shows "Take for its last walk" once Last walk is kept, and nothing before (the player cannot see ahead). When the host cannot be taken (too little fungus, underground, another strain, the wait since the last one) it is greyed and `aria-disabled` but stays pressable (review of #451, N6: a `disabled` button shows no tooltip on touch and has no keyboard focus), so the reason is its tooltip and a press says it in a notice; it reads "On its last walk", with its own tooltip, once taken. What it says is `ui/lastWalk.ts` (pure); the check behind it is `Game.whyNotTake`, which `takeHost` now uses and which reads and changes nothing. A press shows a notice saying what will happen, or why not.
 - **The Codex.** A "Last walk" entry (`ui/guide.ts`): what you see, what real ants do (*Ophiocordyceps* hosts die on a leaf vein, a body in a nest makes no stroma that could form spores, *Metarhizium* is not shown to do it), what the game does, and that it is borrowed (D5). It opens on the first host taken (`ui/codex.ts`, cue `lastWalk`), not on keeping the upgrade.
@@ -8571,7 +8682,7 @@ Across seeds: host deaths 0 to 64 (median 13; 347 in all); the median distance t
 - **Tests** (`ui/tests/lastWalkPage.test.ts`, 5): the button hidden before the upgrade; pressable, disabled with a reason, and "on its last walk"; asking changes nothing; the notice; the Codex cue opens the entry on the first taking and not before; the fog. Each was checked by reversing it. Not covered: the button in a browser (the e2e is CI's, and has no step for it yet).
 - **Cost:** none in Jev.
 
-### 94.4 Built: the sites, by a kind (ja-xolq.1.5, 2026-11-29)
+### 95.4 Built: the sites, by a kind (ja-xolq.1.5, 2026-11-29)
 
 D1 decided both forms with the kind first; this is the kind. A taken host goes to a place by what it senses, with no coordinate of the target (`lastWalk.ts`: `SITE`, `steerBySite`; the table is in last-walk.md "The kinds, as built").
 - **The kinds:** to a trail (up the food and home trail levels it smells), to the nest's mound (toward its own vector's belief of its hole, holding when it feels the mound underfoot), to rock (the way it faces until it touches rock), away from trails (down the trail levels), and straight on (the first build's walk). Each holds early on arriving. No new sense: trail levels, the home vector and the mound underfoot are in the sense table; rock is touch.
@@ -8582,9 +8693,9 @@ D1 decided both forms with the kind first; this is the kind. A taken host goes t
 - **Not measured:** how often each kind lands where its cue says in a real game (the play measure `.8`), and whether a host carrying the fungus is still at `LAST_WALK.load` on arrival (nothing lowers it on the walk).
 - **Cost:** none in Jev.
 
-### 94.5 The play measure (ja-xolq.1.8, 2026-11-29)
+### 95.5 The play measure (ja-xolq.1.8, 2026-11-29)
 
-**Method.** `progression.mjs --lastwalk` (§94.5's tooling, commit `cbd4df8`), run on GitHub (`progression.yml`, runs 78–85 of 2026-11-29), seeds 1–10, 600 s, the page's shipped answers, hyphae on, aim unite. The fungus keeps upgrades in an order; the Last walk arms put `stalks,lastwalk` right after the first `fruiting` (the earliest the tree allows after the default's opening; Last walk needed Infectivity strong and a stalk until `dea1b59`, when the owner dropped the stalk; these runs, at `cbd4df8`, kept it). Where it is used, every second the host carrying the most of the player's fungus (outside, at 0.5 or more) is taken to the place, when the 20 s wait allows. Eight arms, so each effect stands alone: **A** the default order (no Stalks, no Last walk), **B** the early order with Stalks only, **C** Last walk bought and never used (the price alone), **D–H** used, to a trail, the nest's mound, rock, away from trails and straight on.
+**Method.** `progression.mjs --lastwalk` (§95.5's tooling, commit `cbd4df8`), run on GitHub (`progression.yml`, runs 78–85 of 2026-11-29), seeds 1–10, 600 s, the page's shipped answers, hyphae on, aim unite. The fungus keeps upgrades in an order; the Last walk arms put `stalks,lastwalk` right after the first `fruiting` (the earliest the tree allows after the default's opening; Last walk needed Infectivity strong and a stalk until `dea1b59`, when the owner dropped the stalk; these runs, at `cbd4df8`, kept it). Where it is used, every second the host carrying the most of the player's fungus (outside, at 0.5 or more) is taken to the place, when the 20 s wait allows. Eight arms, so each effect stands alone: **A** the default order (no Stalks, no Last walk), **B** the early order with Stalks only, **C** Last walk bought and never used (the price alone), **D–H** used, to a trail, the nest's mound, rock, away from trails and straight on.
 
 **Progression (P1: no seed more than 10 % slower to a quarter).**
 
@@ -8595,7 +8706,7 @@ D1 decided both forms with the kind first; this is the kind. A taken host goes t
 | queen, worst seed | 288 s | 333 s | 339 s | 339 s |
 
 - **The verb costs almost nothing.** C against B (the same Stalks, plus Last walk bought): no seed is more than 2.6 % slower to a quarter (seed 9, 312 to 320 s); seed 8 is 0.7 % faster.
-- **Its prerequisites do.** B against A: **3 seeds are more than 10 % slower to a quarter** (seeds 7, 8 and 9: +15.2 %, +15.2 %, +16.4 %; with Last walk, +19.4 % on seed 9). That is Fruiting and Stalks bought early, not the verb: the default order buys no Stalks. The gate's Stalks need (§94, D2) is what breaks P1's bound when taken early.
+- **Its prerequisites do.** B against A: **3 seeds are more than 10 % slower to a quarter** (seeds 7, 8 and 9: +15.2 %, +15.2 %, +16.4 %; with Last walk, +19.4 % on seed 9). That is Fruiting and Stalks bought early, not the verb: the default order buys no Stalks. The gate's Stalks need (§95, D2) is what breaks P1's bound when taken early.
 - **Using the verb changes no quarter time**: D–H have C's quarter times seed for seed. On every seed the first host was taken (155–351 s) after the quarter (109–320 s), because a host carrying 0.5 of the fungus exists only once it has spread.
 
 **Use.** The wait (20 s) limits it: 19, 21, 21, 21, 21, 19, 19, 14, 13 and 22 hosts a game on seeds 1–10 (about 19 a game), first at 155–351 s, in every arm. 1 to 2 a game on some seeds were killed in a fight on the walk and are counted both as taken and as a fight death.
@@ -8637,12 +8748,12 @@ D1 decided both forms with the kind first; this is the kind. A taken host goes t
 
 **Read together (20 seeds).** The verb as built does not move progression, and its effect on the late mycelium is small and not the same in the two seed sets: the first ten show more spore cells, the second ten do not. About 18 to 23 starts a game is a small addition beside the fights' (a median of 60 to 140 host deaths a game, each rooted where it falls), except in the quiet games (seeds 7, 10, 12, 16: 2 to 10 fight deaths), where the verb supplies most of the starts. **No place is shown better than another, or than straight on.**
 
-**Decisions for the owner.** (a) The gate (**decided by the owner on 2026-11-29: the Stalks need is dropped, Infectivity strong alone, `dea1b59`; the shipped gate's own P1 run is §94.5's last line, `ja-xolq.1.11`**): Stalks early costs P1 on 3 seeds; options are to keep it (a player who buys Stalks early pays that, as with any early upgrade), to drop the Stalks need so Last walk follows Infectivity strong alone, or to set the verb later in the tree. (b) The kinds: no place beat another or straight on over 20 seeds, so do not build the player's point (`ja-xolq.1.6`) on this evidence; options are to rework the kinds (a rule that carries the host *out* to new ground did not help either), to ship straight on with the choice only of when, or to keep the choice as play with no claim about growth. (c) Whether a verb worth about 19 starts a game, late, that no measure shows to matter, is worth its place at all, or is for the player's play and not the fungus's growth (the choice of where and when is what it gives; the numbers do not show it pays).
+**Decisions for the owner.** (a) The gate (**decided by the owner on 2026-11-29: the Stalks need is dropped, Infectivity strong alone, `dea1b59`; the shipped gate's own P1 run is §95.5's last line, `ja-xolq.1.11`**): Stalks early costs P1 on 3 seeds; options are to keep it (a player who buys Stalks early pays that, as with any early upgrade), to drop the Stalks need so Last walk follows Infectivity strong alone, or to set the verb later in the tree. (b) The kinds: no place beat another or straight on over 20 seeds, so do not build the player's point (`ja-xolq.1.6`) on this evidence; options are to rework the kinds (a rule that carries the host *out* to new ground did not help either), to ship straight on with the choice only of when, or to keep the choice as play with no claim about growth. (c) Whether a verb worth about 19 starts a game, late, that no measure shows to matter, is worth its place at all, or is for the player's play and not the fungus's growth (the choice of where and when is what it gives; the numbers do not show it pays).
 
 
-### 94.6 The endless-world measure: can a directed host wake wild colonies? (ja-xolq.1.10, 2026-11-29)
+### 95.6 The endless-world measure: can a directed host wake wild colonies? (ja-xolq.1.10, 2026-11-29)
 
-**Question.** §94.5 left one thing open: on the endless world a wild colony wakes only when the fungus's body is within W = 280 of its hole or an awake host is within 16 of it (`DEFAULT_SLEEP`), and the verb as built walks a host about 56 cells (8 s). Can the verb wake colonies the body would not?
+**Question.** §95.5 left one thing open: on the endless world a wild colony wakes only when the fungus's body is within W = 280 of its hole or an awake host is within 16 of it (`DEFAULT_SLEEP`), and the verb as built walks a host about 56 cells (8 s). Can the verb wake colonies the body would not?
 
 **Method.** `progression.mjs --endless` (`generateEndlessWorld(seed)` plus `enableSleep({cap: awakeCapFor(600)})`), `--walk N` (`LAST_WALK.walk`), and `--lastwalk toward`, **a lab oracle, not a player policy**: it takes the host nearest a sleeping wild site and steers its heading at the nearest one every tick of the walk (the page cannot do this: a player has no aim over the heading, and the ant does not sense the site; see `ja-xolq.1.6`). GitHub runs 92–95 of 2026-11-29 (`progression.yml`, code pinned to `9754bd9`), seeds 1–6, 600 s, hyphae on, Last walk bought fifth, the rest of the buy order the same in every arm. Each started with 2 colonies. [Run 92](https://github.com/bwvogler/ant-sym/actions/runs/46282007574), [93](https://github.com/bwvogler/ant-sym/actions/runs/46282011778), [94](https://github.com/bwvogler/ant-sym/actions/runs/46282016544), [95](https://github.com/bwvogler/ant-sym/actions/runs/46282020205).
 
@@ -8663,4 +8774,4 @@ D1 decided both forms with the kind first; this is the kind. A taken host goes t
 
 **Caveats.** Six seeds, one run each (no confirmation on 7–12 yet); the oracle reads global state a player cannot see; a local smoke test on seed 1 at walk 40 s (not a GitHub run, not reproduced) had a taken host die a median 198 cells from the nearest hypha: if that holds, the reach lands the fungus far from its own web.
 
-**Decisions for the owner.** (a) Does the verb earn its place on the endless world as an *expansion* tool (wake colonies at about 20 times the body's rate) rather than a growth one (§94.5 found little)? (b) If so, how does the player direct it without an oracle: a point the player picks (`ja-xolq.1.6`), or the sites already offered (none of which points at a sleeping colony)? (c) The walk length: 30 s, with 90 s no better. (d) Whether woken colonies' cost to P1 should be measured first (recommended) before any of this is built.
+**Decisions for the owner.** (a) Does the verb earn its place on the endless world as an *expansion* tool (wake colonies at about 20 times the body's rate) rather than a growth one (§95.5 found little)? (b) If so, how does the player direct it without an oracle: a point the player picks (`ja-xolq.1.6`), or the sites already offered (none of which points at a sleeping colony)? (c) The walk length: 30 s, with 90 s no better. (d) Whether woken colonies' cost to P1 should be measured first (recommended) before any of this is built.

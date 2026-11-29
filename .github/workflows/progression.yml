@@ -90,13 +90,13 @@ on:
         type: boolean
         default: false
       lastwalk:
-        description: "Play Last walk as a player might (--lastwalk, docs/last-walk.md, PRD §94.5): none (keep the upgrade, never use it), or a place to send the host: trail, mound, rock, away, ahead. Put `stalks,lastwalk` in `order` where it should be kept. Empty: not played"
+        description: "Play Last walk as a player might (--lastwalk, docs/last-walk.md, PRD §95.5): none (keep the upgrade, never use it), or a place to send the host: trail, mound, rock, away, ahead. Put `stalks,lastwalk` in `order` where it should be kept. Empty: not played"
         default: ""
       walk:
-        description: "Seconds a taken host walks (--walk; the lab's reach test, PRD §94.6). Empty: the game's 8. `lastwalk: toward` is a lab oracle that steers the host at the nearest wild colony"
+        description: "Seconds a taken host walks (--walk; the lab's reach test, PRD §95.6). Empty: the game's 8. `lastwalk: toward` is a lab oracle that steers the host at the nearest wild colony"
         default: ""
       endless:
-        description: "Play the endless world with wild colonies asleep (--endless, PRD §94.6) and report how many woke"
+        description: "Play the endless world with wild colonies asleep (--endless, PRD §95.6) and report how many woke"
         type: boolean
         default: false
 

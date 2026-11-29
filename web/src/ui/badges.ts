@@ -33,6 +33,15 @@ export function badgeParts(b: NestBadge): { text: string; tone: "ink" | "spore" 
   return parts;
 }
 
+/**
+ * The badge's parts as the field draws them under the fog (`fogged`): a remembered hole (`live` false) shows its colony's name only (docs/fog-of-war.md
+ * §4.4), and so does a live hole of a colony with no host in it, whose queen no host has seen (PRD §94, ja-77si.1). Without the fog, every part.
+ */
+export function shownParts(b: NestBadge, fogged: boolean, live: boolean): ReturnType<typeof badgeParts> {
+  const parts = badgeParts(b);
+  return fogged && (!live || b.infected === null) ? parts.slice(0, 1) : parts;
+}
+
 /** The followed ant's tag: its number and what it is doing. */
 export function antTag(c: Colony, i: number): string {
   return `#${i} · ${MODES[c.mode[i]] ?? "?"}`;

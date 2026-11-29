@@ -28,16 +28,16 @@
 // --lichen only reads (the game is the same bit for bit; ja-vlla.11.2, docs/lichen.md, PRD §90): every 5 s it counts the plane's rock cells
 // beside a hypha cell (the cells an alga film or a wild lichen would sit on, so the chance a hypha meets one), the first time
 // a hypha touched rock, and mutations earned a minute in the last three minutes (the light-income runaway gate, L2).
-// --deaths only reads (the game is the same bit for bit; ja-xolq.1.3, docs/last-walk.md, PRD §94): the death-site census. Every death of an
+// --deaths only reads (the game is the same bit for bit; ja-xolq.1.3, docs/last-walk.md, PRD §95): the death-site census. Every death of an
 // ant with load >= INFECTED, in the two colonies the game starts with (a colony founded later is not counted): the layer, the cause (a fight,
 // or age, hunger and heat), whether the fungus is rooted there at once (a plane death of the evolving strain, game.ts onDie) or the body was
 // buried at the midden (onBury), and, with --hyphae, the distance in cells to the nearest hypha on that layer at the moment of death.
-// --lastwalk <none|trail|mound|rock|away|ahead> plays the Last walk verb as a player might (ja-xolq.1.8, docs/last-walk.md, PRD §94.5): the
+// --lastwalk <none|trail|mound|rock|away|ahead> plays the Last walk verb as a player might (ja-xolq.1.8, docs/last-walk.md, PRD §95.5): the
 // upgrade is kept like any other (put `stalks,lastwalk` in --order where it should come; with neither in the order, they are added at its end),
 // and once it is kept, every second the host carrying the most of the player's fungus (outside, at LAST_WALK.load or more) is taken for its last
 // walk to that place when the cooldown allows. `none` keeps the upgrade and never uses it (the price of buying it, alone). Implies the deaths probe,
 // which then also says where the taken hosts died against where the fights' hosts did (the web's reach before the fungus rooted there).
-// --endless plays the page's default world instead of the bounded one (ja-xolq.1.10, PRD §94.6): the endless plane (generateEndlessWorld) with the awake rule
+// --endless plays the page's default world instead of the bounded one (ja-xolq.1.10, PRD §95.6): the endless plane (generateEndlessWorld) with the awake rule
 // on (Game.enableSleep, the cap by colony size as the page sets it), so a wild colony can be woken by the fungus's body within W of its hole or by an awake host in its
 // nest ground. The seed's line then ends with `  wild colonies: N woken (first at S s)`. --walk N sets the Last walk's walk phase to N seconds (LAST_WALK.walk, design 8:
 // at 7 cells a second the reach is 56, far under W = 280). --lastwalk toward is a lab oracle, not a game rule: it takes the host nearest a wild site (not the one with the

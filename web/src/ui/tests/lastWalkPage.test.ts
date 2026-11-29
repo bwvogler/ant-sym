@@ -8,7 +8,7 @@ import { REACH_MARGIN } from "../fungusSight.ts";
 import { lastWalkNotice, lastWalkState, loadSite, SITE_ORDER, SITE_TEXT } from "../lastWalk.ts";
 import { buildGame, GAME_STRAIN } from "../useColony.ts";
 
-// The Last walk on the page (PRD §94, ja-xolq.1.7): the card's button, the Codex entry that opens on its first use, and a taken host
+// The Last walk on the page (PRD §95, ja-xolq.1.7): the card's button, the Codex entry that opens on its first use, and a taken host
 // seeing through the fog as it walks.
 
 const DT = 1 / 30;

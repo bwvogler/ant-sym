@@ -209,9 +209,9 @@ export const UPGRADES: readonly Upgrade[] = [
     values: [0, 1],
   },
   {
-    // Last walk (ja-xolq.1, PRD §94, docs/last-walk.md; owner 2026-11-28, D2): its value is the level game.ts takeHost reads (0 none, 1 the fungus
+    // Last walk (ja-xolq.1, PRD §95, docs/last-walk.md; owner 2026-11-28, D2): its value is the level game.ts takeHost reads (0 none, 1 the fungus
     // may take one host at the end of its life and the host walks, holds and dies where it goes). Lethal: it costs an ant. Needs Infectivity
-    // strong alone (the lethal levers come late). It needed a stalk too until the play measure (PRD §94.5, 2026-11-29): Stalks bought early cost
+    // strong alone (the lethal levers come late). It needed a stalk too until the play measure (PRD §95.5, 2026-11-29): Stalks bought early cost
     // three seeds more than 10 % to a quarter and added nothing to the verb. Design: no paper shows *Metarhizium* doing it.
     id: "lastwalk",
     kind: "spread",
@@ -384,7 +384,7 @@ export interface Traits {
   lichen: number;
   /** the Foci level (fungus.ts #settle, PRD §92): 0 none, 1 a closed flower of hyphae becomes a patch */
   foci: number;
-  /** the Last walk level (game.ts takeHost, PRD §94): 0 none, 1 the fungus may take a dying host */
+  /** the Last walk level (game.ts takeHost, PRD §95): 0 none, 1 the fungus may take a dying host */
   lastwalk: number;
 }
 

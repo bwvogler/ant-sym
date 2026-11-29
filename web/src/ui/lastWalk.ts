@@ -1,7 +1,7 @@
 import { type Game, type Site, SITES, TAKEN } from "../colony/index.ts";
 import { persisted } from "./storage.ts";
 
-// The Last walk button on the followed ant's card (docs/last-walk.md, PRD §94; ja-xolq.1.7). Pure: what the button says and whether it
+// The Last walk button on the followed ant's card (docs/last-walk.md, PRD §95; ja-xolq.1.7). Pure: what the button says and whether it
 // can be pressed, from the game, so `node --test` covers it; the card draws it and the page presses it (Game.takeHost).
 
 /** What the card shows for ant `i` of colony `k`. Nothing before the upgrade is kept (the player cannot see ahead). */
