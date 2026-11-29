@@ -8692,6 +8692,6 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 - **Frames are 150–250 ms (4–7 a second) at 6 steps each:** the page is heavy to steer at any size here, and the pace of 4× is bought with long frames. A slice per frame (M1, dropped) is the other side of that.
 
 - **Projected from the model (not measured):** 200 ants, tick about 9.7 ms (ants 6.4 + 3.3 fixed), pace about 2.6×; 150 ants about 3.0×; 100 ants about 3.5×. 4× by colony size alone would take under 60 ants, because 3.3 ms of the tick does not scale. So size is a lever for 2–3×, and the fixed part, the per-frame cost and the 50 ms clamp are what is left for 4×.
-- **Open:** the tutorial runs at any size (its steps were written for 600: the fungus reaching a host may take longer with fewer ants); the awake cap is `awakeCapFor(ants)` (6 at 200, 300 and 600); a loaded save keeps its own size.
+- **Open:** the tutorial runs at any size (its steps were written for 600: the fungus reaching a host may take longer with fewer ants); the awake cap is `awakeCapFor(ants)`, 6 at 200, 300 and 600 (settled: size does not change it); a loaded save keeps its own size.
 
 **Beads.** `ja-xsqv` and children `.1`–`.5`; related `ja-zqya`, `ja-qpv.5.6`, `ja-qpv.5.7`, `ja-qpv.4.9`, `ja-lp4.18`, `ja-vu6n`.

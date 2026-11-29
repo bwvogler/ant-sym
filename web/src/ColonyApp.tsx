@@ -258,9 +258,9 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   // The start screen's "Build a world": a game with no tutorial, then the builder's tray once the game is under way (PRD §94 D3).
   const buildNext = useRef(false);
   const onBuild = useCallback(
-    (seed: number, species: string) => {
+    (seed: number, species: string, ants?: number) => {
       buildNext.current = true;
-      onStart(seed, false, species);
+      onStart(seed, false, species, ants);
     },
     [onStart],
   );

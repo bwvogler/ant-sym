@@ -30,7 +30,7 @@ import { drawBends, drawHoleNames, drawLine, drawPen, drawStripAnts } from "../f
 import { hasChamberLabels } from "../fieldGoTo.ts";
 import { canTiltMap } from "../mapVoxel.ts";
 import { specimenRow } from "../specimens.ts";
-import { applyPatch, clampLine, DEFAULT_COLONY_CONTROLS, freshGame, NEW_GAME_KEYS, startsNewGame } from "../useColony.ts";
+import { applyPatch, clampLine, DEFAULT_COLONY_CONTROLS, freshGame, NEW_GAME_KEYS, startControls, startsNewGame } from "../useColony.ts";
 import { rigHost, type RigRefs } from "../useCameraRig.ts";
 import { RecordedCanvas, RecordedPath, callsOf, recordingContext } from "./recordingContext.ts";
 
@@ -343,7 +343,10 @@ test("a new game begins on line 0 (Restart, New world, Start, and a Lab setting 
     assert.ok(from >= 0, name);
     return src.slice(from, src.indexOf("useCallback(", from + 30) > 0 ? src.indexOf("useCallback(", from + 30) : undefined);
   };
-  for (const name of ["start", "restart", "newWorld"]) assert.ok(/freshGame/.test(bodyOf(name)), `${name} starts the new game on line 0`);
+  for (const name of ["restart", "newWorld"]) assert.ok(/freshGame/.test(bodyOf(name)), `${name} starts the new game on line 0`);
+  // Start builds its controls in startControls (colony size, PRD §95), which starts the new game on line 0.
+  assert.ok(/startControls\(/.test(bodyOf("start")), "start gives the controls startControls makes");
+  assert.equal(startControls(ended, 1).line, 0, "start starts the new game on line 0");
   assert.ok(!/freshGame/.test(bodyOf("loadSave")), "a load keeps the line (the record holds none)");
   assert.ok(/applyPatch\(c, patch\)/.test(bodyOf("update")), "update applies a patch through applyPatch");
   // the same controls rebuild the game: they are its memo's dependencies

@@ -38,11 +38,11 @@ export default function StartScreen({
   latest: SaveRecord | null;
   onContinue: (r: SaveRecord) => void;
   /** the builder, for young players (PRD §73, §94 D3): a game with the tray open and no tutorial */
-  onBuild: (seed: number, species: string) => void;
+  onBuild: (seed: number, species: string, ants: number) => void;
 }) {
   const [s, setS] = useState(seed);
   const [species, setSpecies] = useState(GENERIC_ANT.id);
-  // A size between the offered ones (the Lab's slider) is kept as it is until another is chosen.
+  // A size between the offered ones (the Lab's slider) is kept as it is until another is chosen. Read once, at mount: the screen mounts afresh for each new world.
   const [ants, setAnts] = useState(antCount);
   // The tutorial walks through the generic ant's trails and raids: another species starts without it.
   const generic = species === GENERIC_ANT.id;
@@ -144,7 +144,7 @@ export default function StartScreen({
           <button
             type="button"
             className="text-fg-3 underline-offset-2 hover:text-fg-2 hover:underline"
-            onClick={() => onBuild(s, species)}
+            onClick={() => onBuild(s, species, ants)}
           >
             Build a world (for young players)
           </button>

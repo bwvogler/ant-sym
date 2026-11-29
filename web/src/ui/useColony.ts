@@ -86,6 +86,30 @@ export { landingColony, landingOf } from "./landing.ts";
 /** A new game (Restart, New world, Start, a load) begins on its first line: `controls.line` belongs to the game that ended, and is not saved. */
 export const freshGame = (c: ColonyControls): ColonyControls => ({ ...c, line: 0 });
 
+/**
+ * The controls the start screen's Start gives: a fresh game on this seed and species, playing at the game's speed or paused at 1× for the tutorial (PRD §61),
+ * with the colony size it chose (`antCount`, colonyScale.ts; absent or under 1, the size the page has; a size between the offered ones is kept as given).
+ */
+export function startControls(
+  c: ColonyControls,
+  seed: number,
+  tutorial = false,
+  species: string = GENERIC_ANT.id,
+  antCount?: number,
+): ColonyControls {
+  return {
+    ...freshGame(c),
+    species,
+    antCount: antCount !== undefined && antCount >= 1 ? Math.floor(antCount) : c.antCount,
+    // The menu follows the species: rouse on where finders invite, off where they don't (owner, review of #202 D2).
+    menu: menuFor(c.menu, (SPECIES[species]?.params.invitePace ?? 0) > 0),
+    seed: Math.max(1, Math.floor(seed) || 1),
+    started: true,
+    playing: !tutorial,
+    speed: tutorial ? 1 : GAME_SPEED,
+  };
+}
+
 /** The line the below view shows: `line`, held within a world of `lines` lines (a new world may have fewer than the page was on). */
 export const clampLine = (line: number, lines: number): number => Math.max(0, Math.min(line, lines - 1));
 
@@ -297,18 +321,7 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
   /** The start screen's Start: this seed and colony size, the fungus lands; playing at the game's speed, or paused at 1× for the tutorial (PRD §61). */
   const start = useCallback(
     (seed: number, tutorial = false, species: string = GENERIC_ANT.id, antCount?: number) =>
-      setControls((c) => ({
-        ...freshGame(c),
-        species,
-        // The start screen's colony size (colonyScale.ts); absent, the size the page has.
-        antCount: antCount !== undefined && antCount >= 1 ? Math.floor(antCount) : c.antCount,
-        // The menu follows the species: rouse on where finders invite, off where they don't (owner, review of #202 D2).
-        menu: menuFor(c.menu, (SPECIES[species]?.params.invitePace ?? 0) > 0),
-        seed: Math.max(1, Math.floor(seed) || 1),
-        started: true,
-        playing: !tutorial,
-        speed: tutorial ? 1 : GAME_SPEED,
-      })),
+      setControls((c) => startControls(c, seed, tutorial, species, antCount)),
     [],
   );
 
