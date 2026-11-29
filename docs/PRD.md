@@ -8751,6 +8751,8 @@ D1 decided both forms with the kind first; this is the kind. A taken host goes t
 **Decisions for the owner.** (a) The gate (**decided by the owner on 2026-11-29: the Stalks need is dropped, Infectivity strong alone, `dea1b59`; the shipped gate's own P1 run is §95.5's last line, `ja-xolq.1.11`**): Stalks early costs P1 on 3 seeds; options are to keep it (a player who buys Stalks early pays that, as with any early upgrade), to drop the Stalks need so Last walk follows Infectivity strong alone, or to set the verb later in the tree. (b) The kinds: no place beat another or straight on over 20 seeds, so do not build the player's point (`ja-xolq.1.6`) on this evidence; options are to rework the kinds (a rule that carries the host *out* to new ground did not help either), to ship straight on with the choice only of when, or to keep the choice as play with no claim about growth. (c) Whether a verb worth about 19 starts a game, late, that no measure shows to matter, is worth its place at all, or is for the player's play and not the fungus's growth (the choice of where and when is what it gives; the numbers do not show it pays).
 
 
+**The shipped gate's P1 (run 103, review S1, `ja-xolq.1.11`).** The gate as shipped (Infectivity strong alone, no Stalks): the default order with `lastwalk` right after the second `infectivity`, kept and never played, seeds 1–10, 600 s, code `22169f7` ([run 103](https://github.com/bwvogler/ant-sym/actions/runs/46284659894)), against arm A (run 78, the default order). **Quarter: identical on 9 of 10 seeds; seed 9 +2.2 % (268 s to 274 s), the worst; median 155.5 s in both.** Queen: from −1.2 % (seed 4) to +4.8 % (seed 6), worst seed 9 +3.8 % (288 s to 299 s). No seed is near 10 %: **dropping the Stalks need is justified by a measurement of the shipped path**, not only inferred from arm C against arm B.
+
 ### 95.6 The endless-world measure: can a directed host wake wild colonies? (ja-xolq.1.10, 2026-11-29)
 
 **Question.** §95.5 left one thing open: on the endless world a wild colony wakes only when the fungus's body is within W = 280 of its hole or an awake host is within 16 of it (`DEFAULT_SLEEP`), and the verb as built walks a host about 56 cells (8 s). Can the verb wake colonies the body would not?
@@ -8775,3 +8777,19 @@ D1 decided both forms with the kind first; this is the kind. A taken host goes t
 **Caveats.** Six seeds, one run each (no confirmation on 7–12 yet); the oracle reads global state a player cannot see; a local smoke test on seed 1 at walk 40 s (not a GitHub run, not reproduced) had a taken host die a median 198 cells from the nearest hypha: if that holds, the reach lands the fungus far from its own web.
 
 **Decisions for the owner.** (a) Does the verb earn its place on the endless world as an *expansion* tool (wake colonies at about 20 times the body's rate) rather than a growth one (§95.5 found little)? (b) If so, how does the player direct it without an oracle: a point the player picks (`ja-xolq.1.6`), or the sites already offered (none of which points at a sleeping colony)? (c) The walk length: 30 s, with 90 s no better. (d) Whether woken colonies' cost to P1 should be measured first (recommended) before any of this is built.
+
+**Follow-up (runs 100–103, code `22169f7`, 2026-11-29; the review's S1 and the three runs the owner approved).**
+
+| arm (seeds 1–6, 600 s) | run | woken, per seed 1–6 | total |
+|---|---|---|---|
+| no verb | [92](https://github.com/bwvogler/ant-sym/actions/runs/46282007574) | 1, 1, 0, 0, 0, 0 | 2 |
+| straight on, 8 s (as built) | [93](https://github.com/bwvogler/ant-sym/actions/runs/46282011778) | 4, 1, 0, 0, 4, 1 | 10 |
+| **straight on, 30 s** | [100](https://github.com/bwvogler/ant-sym/actions/runs/46284649273) | 4, 3, 0, 1, 1, 0 | **9** |
+| toward a wild site, 30 s | [94](https://github.com/bwvogler/ant-sym/actions/runs/46282016544) | 6, 8, 6, 5, 9, 4 | 38 |
+| toward a wild site, 90 s | [95](https://github.com/bwvogler/ant-sym/actions/runs/46282020205) | 5, 6, 5, 5, 6, 5 | 32 |
+
+Seeds 7–12 (no verb, [run 101](https://github.com/bwvogler/ant-sym/actions/runs/46284653284)): 1, 0, 0, 1, 3, 0 = **5 woken**; the same arm with the oracle at 30 s ([run 102](https://github.com/bwvogler/ant-sym/actions/runs/46284656533)) was still running when this was written and is not read here.
+
+1. **Walk length alone adds nothing; the aim does.** Straight on at 30 s (a walk of about 210 cells) woke 9, as straight on at 8 s did (10) and far under the oracle at 30 s (38). So decision (c)'s question is not "how long" but "toward what": a longer walk straight on goes nowhere useful. *Not run:* the oracle at 8 s, which says whether a directed host needs the longer walk at all (about 56 cells reach only a colony already near).
+2. **Woken colonies cost the quarter and the queen nothing, but this measure cannot see their cost.** The quarter and the queen times are identical in runs 92, 93, 94, 95 and 100 on every seed (queen differs by 1–2 s on seed 6 only). Colonies wake at 161–373 s, and the quarter is reached at 78–174 s, mostly before the first wakes, so P1 is blind to them. What a woken colony does is fight: the late columns (hyphae and spore cells at 600 s) are dominated by a few seeds' flower explosions (seed 1: 88 to 1,483 hyphae cells across arms; seed 3: 201 to 1,585) and show no consistent effect (median hyphae 159 with no verb, 120.5 at 30 s directed). **Decision (d) stands, and what to measure is the fights**: the hosts' losses in fights, the fungus's share of ants, and a game that runs past 600 s, not P1.
+3. **The Stalks-need drop is measured (S1, above).**
