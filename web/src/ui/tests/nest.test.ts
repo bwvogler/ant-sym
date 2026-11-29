@@ -80,3 +80,33 @@ test("the nest card says a frozen colony is asleep, and says nothing of one that
   assert.match(asleepNote(g, 1)!, /^Extinct: no ant, no brood and no queen are left/);
   assert.match(asleepNote({ isFrozen: () => true, colonies: [] as never }, 5)!, /^Asleep:/, "no such colony: asleep, not extinct");
 });
+
+test("under the fog the nest lists only the chambers the fungus has sensed (PRD §94, ja-77si.5)", () => {
+  const w = generateOneWorld(2, { plane: { size: { w: 160, h: 100 } } });
+  const at = { plane: w.plane, line: w.line };
+  const col = new Colony(w.curtain, { antCount: 40, nest: 0 }, mulberry32(1), undefined, at);
+  for (let t = 0; t < 300; t++) col.tick(1 / 10);
+  const chambers = w.curtain.chambers!;
+  const royal = chambers.list.find((c) => c.colony === 0 && c.cells > 0)!;
+  // Two more chambers of the colony, apart from the royal one and from each other (the digging is slow: they are put in the table).
+  const far = [
+    [royal.x0 + 20, royal.y0 + 12],
+    [royal.x0 - 20, royal.y0 + 24],
+  ] as const;
+  for (const [x, y] of far) {
+    const ch = chambers.add(0, y);
+    chambers.claim(ch.id, x, y, () => true);
+  }
+  const all = nestView(col)!;
+  assert.equal(all.chambers.length, 3, "the table has three chambers");
+  // A host has sensed one cell of the royal chamber only.
+  const seen = nestView(col, (layer, gx, gy) => layer === col.home && gx === royal.x0 && gy === royal.y0)!;
+  assert.deepEqual(
+    seen.chambers.map((c) => c.id),
+    [royal.id],
+    "only the chamber that cell lies in",
+  );
+  assert.equal(nestView(col, () => false)!.chambers.length, 0, "nothing sensed: no chamber");
+  assert.equal(nestView(col, () => true)!.chambers.length, 3, "everything sensed: the whole table, as without the fog");
+  assert.deepEqual(seen.brood, all.brood, "the colony's own numbers are as before");
+});

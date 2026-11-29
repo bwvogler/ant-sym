@@ -7,8 +7,9 @@ import Help from "./Help.tsx";
 import { closeLearn, openLearn, useLearn, type LearnTab } from "./learn.ts";
 import { colonyName, colonyTone } from "./names.ts";
 import type { KnownColonies } from "./fog/known.ts";
+import { type Knowledge, UNKNOWN } from "./fog/knowledge.ts";
 import { isKnown, lastKnownText } from "./fog/knownView.ts";
-import { asleepNote, nestView, ROLE_TEXT, type NestView } from "./nest.ts";
+import { asleepNote, nestView, ROLE_TEXT, type NestView, type SensedCell } from "./nest.ts";
 import type { SideStats } from "./stats.ts";
 import { css, ROLE_RGB } from "./palette.ts";
 import Segmented from "./Segmented.tsx";
@@ -26,6 +27,8 @@ interface Props {
   game: Game;
   /** under the fog of war: the colonies the fungus knows (null: all); the nest tab shows only those, as last known where no host is in them */
   known?: KnownColonies<SideStats> | null;
+  /** under the fog: what the fungus has sensed of the map (null: all); the nest tab lists only the chambers it has sensed (PRD §94, ja-77si.5) */
+  knowledge?: Knowledge | null;
 }
 
 const TABS: [Exclude<LearnTab, "policy">, string][] = [
@@ -245,16 +248,22 @@ function Row({ k, children }: { k: string; children: ReactNode }) {
 
 // ——— nest ———
 
+/** The fog's memory as nestView's test of a cell (null without the fog, or with it suspended: everything counts as sensed). */
+const sensedCells = (k: Knowledge | null): SensedCell | null => (k ? (l, gx, gy) => k.state(l, gx, gy) !== UNKNOWN : null);
+
 function NestTab(props: Props & { focus?: string }) {
   useSimTick(500);
   const known = props.known ?? null;
   // Under the fog a colony the fungus does not know has no card, and one it knows but has no host in shows its last known numbers, not the chamber table.
-  const views = props.colonies.map((c, k) => (isKnown(known, k) && (!known || known.get(k)?.live) ? nestView(c) : null));
+  const views = props.colonies.map((c, k) =>
+    isKnown(known, k) && (!known || known.get(k)?.live) ? nestView(c, sensedCells(props.knowledge ?? null)) : null,
+  );
   return (
     <div className="flex flex-col gap-3">
       <p className="rounded-md bg-accent-soft px-3 py-2 text-xs text-accent">
-        This is the whole nest as you see it, read from the game's chamber table. An ant sees none of it: underground it senses only the
-        role of the chamber it stands in, from its floor's smell.{" "}
+        This is the nest as your hosts have shown it to you, read from the game's chamber table. An ant sees none of it: underground it
+        senses only the role of the chamber it stands in, from its floor's smell. Under the fog only the chambers a host has been in or
+        beside are listed.{" "}
         <a className="underline" href={docUrl("vision", "what-an-ant-can-sense")} target="_blank" rel="noreferrer">
           What an ant can sense
         </a>

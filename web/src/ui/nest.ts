@@ -59,8 +59,21 @@ export const ROLE_TEXT: Record<Role, string> = {
 /** The row a world y lies on. */
 const rowOf = (y: number) => Math.round(y / R - 0.5);
 
-/** Colony col's nest, or null on a map without chambers (the top-down maps). */
-export function nestView(col: Colony): NestView | null {
+/** Whether the fog has sensed a cell (layer, grid column, grid row): a host was near it, then or now. */
+export type SensedCell = (layer: number, gx: number, gy: number) => boolean;
+
+/** Whether any cell in the chamber's box has been sensed: a chamber the fungus has been in or beside is one it knows. */
+function chamberSensed(ch: { x0: number; x1: number; y0: number; y1: number }, layer: number, sensed: SensedCell): boolean {
+  for (let y = ch.y0; y <= ch.y1; y++) for (let x = ch.x0; x <= ch.x1; x++) if (sensed(layer, x, y)) return true;
+  return false;
+}
+
+/**
+ * Colony col's nest, or null on a map without chambers (the top-down maps). Under the fog (`sensed` given) the chamber table lists only the chambers the
+ * fungus has sensed (PRD §94, ja-77si.5): the table is read from the whole map, and a chamber no host has been near is not the player's to see. The colony's own
+ * numbers (queen, brood, ants inside) are as before.
+ */
+export function nestView(col: Colony, sensed: SensedCell | null = null): NestView | null {
   const chambers = col.map.chambers;
   if (!chambers) return null;
   const k = col.params.nest;
@@ -81,6 +94,7 @@ export function nestView(col: Colony): NestView | null {
   const list: ChamberView[] = [];
   for (const ch of chambers.list) {
     if (ch.colony !== k || ch.cells === 0) continue;
+    if (sensed && !chamberSensed(ch, col.home, sensed)) continue;
     const cx = ch.sumX / ch.cells;
     const cy = ch.sumY / ch.cells;
     list.push({
