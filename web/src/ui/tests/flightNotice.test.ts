@@ -32,6 +32,7 @@ test("the page filters a flight's notice through toldOf, and only the notice (re
 test("useFlight hands the loop its answer to a flight, over penGate, and the dev pen is read from a ref (PRD §94, ja-77si.10)", () => {
   const hook = readFileSync(new URL("../useFlight.ts", import.meta.url), "utf8");
   assert.match(hook, /loop\.settleFlights = \(\) =>\s*settleShut\(/);
+  assert.match(hook, /\(f\) => toldOf\(f, \(k\) => isKnown\(knownNow\.current, k\)\),/, "the loop's foundings are told through toldOf too");
   assert.match(hook, /penGate\(f, game\.revealed, devPenNow\.current \? null : jev\.snapshot\(\)\.lock/);
   assert.match(hook, /loop\.settleFlights = null;/, "and takes it back when the loop goes");
   const loop = readFileSync(new URL("../gameLoop.ts", import.meta.url), "utf8");
