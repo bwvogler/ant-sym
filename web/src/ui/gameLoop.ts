@@ -49,6 +49,8 @@ export class GameLoop {
   #raf = 0;
   #running = false;
   #stats: ColonyStats | null = null;
+  /** the stats are the loop before's (`carry`), not yet this game's own */
+  #carried = false;
   #fps = 0;
   #subs = new Set<() => void>();
   #steps = new Set<() => void>();
@@ -71,6 +73,7 @@ export class GameLoop {
     this.#speed = o.speed;
     if (o.carry) {
       this.#stats = o.carry.stats();
+      this.#carried = this.#stats !== null;
       this.#fps = o.carry.fps();
     }
   }
@@ -90,6 +93,11 @@ export class GameLoop {
 
   /** The latest stats (null until the first is taken). */
   stats = (): ColonyStats | null => this.#stats;
+  /**
+   * Whether stats() is still the game before's (a new game or a load shows the last loop's stats until its own first frame): what reads them as this
+   * game's, such as the goal line's furthest chapter (ui/goal.ts), must wait (review of #457, B1).
+   */
+  carried = (): boolean => this.#carried;
   /** Frames drawn in the last second. */
   fps = (): number => this.#fps;
   /** Called when the stats or the frame count change; returns the way to stop (useSyncExternalStore's subscribe). */
@@ -169,6 +177,7 @@ export class GameLoop {
     let changed = false;
     if (t - this.#lastStats > STATS_EVERY) {
       this.#stats = statsOf(game, this.#rate, this.#pace);
+      this.#carried = false;
       this.#lastStats = t;
       changed = true;
     }

@@ -332,6 +332,8 @@ test("a new loop for a new game shows the stats and frame count of the one befor
   assert.equal(second.stats(), first.loop.stats());
   assert.equal(second.fps(), first.loop.fps());
   assert.ok(second.stats());
+  assert.equal(second.carried(), true, "the stats are the game before's (review of #457, B1)");
+  assert.equal(first.loop.carried(), false, "a loop's own stats are not carried");
   const none = new GameLoop(buildGame(SETTINGS), null, { playing: true, speed: 4, onFlight: () => {}, env: fakeEnv().env });
   assert.equal(none.stats(), null, "no loop before: nothing to show");
   assert.equal(none.fps(), 0);
@@ -384,4 +386,18 @@ test("advance steps the game by hand and runs the step subscribers: the Lab's st
   loop.advance(MAX_STEP);
   assert.equal(steps, 2);
   assert.ok(Math.abs(game.time - (t0 + 2 * MAX_STEP)) < 1e-9);
+});
+
+test("a carried loop's own first stats are its own: carried() turns false (the goal line starts afresh, review of #457, B1)", () => {
+  const first = make();
+  first.loop.start();
+  first.clock.frames(30, 50);
+  const clock = fakeEnv();
+  const game = buildGame({ ...SETTINGS, seed: 2 });
+  const second = new GameLoop(game, null, { playing: true, speed: 4, onFlight: () => {}, env: clock.env, carry: first.loop });
+  assert.equal(second.carried(), true);
+  second.start();
+  clock.frames(5, 50);
+  assert.equal(second.carried(), false);
+  assert.notEqual(second.stats(), first.loop.stats());
 });

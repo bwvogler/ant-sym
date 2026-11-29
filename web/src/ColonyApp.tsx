@@ -85,7 +85,7 @@ import Palette, { type Runnable } from "./ui/Palette.tsx";
 import Shortcuts from "./ui/Shortcuts.tsx";
 import { openLearn } from "./ui/learn.ts";
 import { openLab, toggleLab, useLab } from "./ui/labStore.ts";
-import { FurthestChapter, goalWords } from "./ui/goal.ts";
+import { chapterToast, FurthestChapter, goalWords, readGoal, type SeenStep } from "./ui/goal.ts";
 import Toasts from "./ui/Toasts.tsx";
 import Notices from "./ui/Notices.tsx";
 import { pushToast, toastPlace, useNoticeLevel } from "./ui/toasts.ts";
@@ -95,7 +95,7 @@ import { useFlight } from "./ui/useFlight.ts";
 import { installDevHook } from "./dev/hook.ts";
 
 // The game's main screen (ja-lo8.2; laid out by PRD §69): the map fills the screen; a HUD over its top (play, speed, view,
-// clock, the goal); a rail of drawers at its left (the fungus and its aim, mutations, the colonies, saves, the Codex,
+// clock, the goal); a rail of drawers at its left (the fungus, its aim and the colonies it knows, mutations, saves, the Codex,
 // settings; a tab bar on a phone); the followed ant or the queen's pen in an inspector at its right. The fungus is the
 // player: you shape its policy in words (its aim); Jev reads them and decides what the fungus does in each host it
 // lives in. Each colony's doctrine is its nature, out of the player's reach (docs/new-queens.md). The lab and the full
@@ -1016,15 +1016,15 @@ function Evolve({ e, evolve, menu, wide }: { e: EvolutionStats; evolve: (id: str
 /** The furthest chapter each game has reached: the goal line never goes back (PRD §94, ui/goal.ts). Keyed by the game's loop. */
 const FURTHEST = new FurthestChapter();
 
-/** The top bar's one line: where the game stands. Goals proper come with the game's chapters (ja-lo8.5); `key` is the game's loop. */
-function goalLine(stats: ColonyStats | null, known: KnownColonies<SideStats> | null, key: object): string {
+/** The top bar's one line: where the game stands. Goals proper come with the game's chapters (ja-lo8.5); `loop` is the game's. */
+function goalLine(stats: ColonyStats | null, known: KnownColonies<SideStats> | null, loop: GameLoop): string {
   if (!stats) return "";
   // Under the fog an ending is news only about colonies the fungus knows.
-  if (!endingKnown(stats, known)) return goalLine({ ...stats, outcome: "playing" }, known, key);
+  if (!endingKnown(stats, known)) return goalLine({ ...stats, outcome: "playing" }, known, loop);
   if (stats.outcome === "fallen") return `The ${colonyName(stats.fallen)} colony is gone: there is no one left to unite it with.`;
   if (stats.outcome === "unified")
     return "One colony: the nests smell alike, their ants have met, and nobody has died fighting for a minute.";
-  return goalWords(FURTHEST.see(key, stats.chapter));
+  return goalWords(readGoal(FURTHEST, loop, stats.chapter, loop.carried()));
 }
 
 /** Notices for what changed: the game's outcome, and Jev's state where it locks the policies. */
@@ -1043,15 +1043,18 @@ function useNotices(loop: GameLoop, affordable: boolean, lock: string | null, ph
   }, [outcome, loop, known]);
   // A new chapter is worth a notice: only one further on than this game has been (a lost last host is said in the goal line, not floated again).
   const chapter = useLoopStats(loop, chapterNameOf);
-  const seenStep = useRef<{ loop: GameLoop; step: number } | null>(null);
+  // A new game's loop shows the game before's stats until its own first frame: its first own reading is the baseline (GameLoop.carried).
+  const own = useLoopStats(loop, (s) => s !== null && !loop.carried());
+  const seenStep = useRef<SeenStep | null>(null);
   useEffect(() => {
     const stats = loop.stats();
     if (!stats) return;
-    const step = FURTHEST.see(loop, stats.chapter).chapter.step;
-    const seen = seenStep.current;
-    seenStep.current = { loop, step };
-    if (seen?.loop === loop && step > seen.step && chapter !== "land") pushToast(goalLine(stats, known, loop), "good");
-  }, [chapter, loop, known]);
+    const carried = loop.carried();
+    const step = readGoal(FURTHEST, loop, stats.chapter, carried).chapter.step;
+    const r = chapterToast(seenStep.current, loop, step, carried);
+    seenStep.current = r.seen;
+    if (r.toast && chapter !== "land") pushToast(goalLine(stats, known, loop), "good");
+  }, [chapter, own, loop, known]);
   // A mutation it can keep is worth a notice, once each time there was none it could afford (ja-lo8.12).
   const couldAfford = useRef(affordable);
   useEffect(() => {

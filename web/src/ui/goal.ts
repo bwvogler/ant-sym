@@ -34,6 +34,34 @@ export class FurthestChapter {
   }
 }
 
+/**
+ * What the goal line says of a reading for game `key`. A `carried` reading (the game before's stats, shown by a new game's loop until its own first
+ * frame: GameLoop.carried) is said as it is and not remembered, so a new game or a load starts afresh (review of #457, B1).
+ */
+export function readGoal(f: FurthestChapter, key: object, now: ChapterView, carried: boolean): HeldGoal {
+  return carried ? heldGoal(now, null) : f.see(key, now);
+}
+
+/** The furthest step the chapter notices have seen, and for which game. */
+export interface SeenStep {
+  key: object;
+  step: number;
+}
+
+/**
+ * Whether a reading of game `key` at furthest step `step` floats a chapter notice, and what has been seen after it. Only a step past this game's
+ * furthest does; a game's first own reading is its baseline (no notice); a carried reading changes nothing.
+ */
+export function chapterToast(
+  seen: SeenStep | null,
+  key: object,
+  step: number,
+  carried: boolean,
+): { toast: boolean; seen: SeenStep | null } {
+  if (carried) return { toast: false, seen };
+  return { toast: seen?.key === key && step > seen.step, seen: { key, step } };
+}
+
 /** The line's words for a held chapter: its number, its goal, its progress, and the lost host. */
 export function goalWords({ chapter: c, lostHost }: HeldGoal): string {
   const n = c.step < 7 ? `${c.step}. ` : "";

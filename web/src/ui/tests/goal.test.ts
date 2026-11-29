@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { chapterOf, type ChapterState } from "../../colony/index.ts";
-import { FurthestChapter, goalWords, heldGoal } from "../goal.ts";
+import { chapterToast, FurthestChapter, goalWords, heldGoal, readGoal } from "../goal.ts";
 
 const state = (s: Partial<ChapterState>): ChapterState => ({
   landed: true,
@@ -49,4 +49,41 @@ test("FurthestChapter holds one best per game, and a new game starts afresh", ()
   assert.equal(f.step(a), 3);
   assert.equal(f.see(b, chapterOf(state({ hosts: 0 }))).chapter.chapter, "host", "another game has its own");
   assert.equal(f.step(b), 2);
+});
+
+test("FurthestChapter raises its best as the game goes on, and holds it through a drop (review of #457, S1)", () => {
+  const f = new FurthestChapter();
+  const g = {};
+  f.see(g, chapterOf(state({ landed: false })));
+  f.see(g, chapterOf(state({ hosts: 0 })));
+  f.see(g, chapterOf(state({ hosts: 3, share: 0.1 })));
+  assert.equal(f.step(g), 3, "raised to spread");
+  const held = f.see(g, chapterOf(state({ hosts: 0 })));
+  assert.equal(held.chapter.step, 3, "a drop to 2 still says 3");
+  assert.equal(held.lostHost, true);
+});
+
+test("a carried reading is said as it is and not remembered; the new game's first own reading floats no notice (review of #457, B1)", () => {
+  const f = new FurthestChapter();
+  const old = {};
+  const fresh = {};
+  const oldSpread = chapterOf(state({ hosts: 3, share: 0.1 }));
+  readGoal(f, old, oldSpread, false);
+  // The new game's loop shows the old game's stats until its first frame: carried.
+  const carried = readGoal(f, fresh, oldSpread, true);
+  assert.equal(carried.chapter, oldSpread);
+  assert.equal(f.step(fresh), 0, "nothing remembered for the new game");
+  const own = readGoal(f, fresh, chapterOf(state({ colony: "Ink", hosts: 0 })), false);
+  assert.equal(goalWords(own), "2. Your spores lie by the Ink colony's hole: wait for an ant to walk through them.");
+  // The notices: the old game's baseline, a carried reading, the first own reading (baseline, no toast), then a new furthest (toast).
+  let seen = chapterToast(null, old, 3, false).seen;
+  let r = chapterToast(seen, fresh, 3, true);
+  assert.equal(r.toast, false, "carried: no notice");
+  r = chapterToast(r.seen, fresh, 2, false);
+  assert.equal(r.toast, false, "the new game's first own reading is its baseline");
+  seen = r.seen;
+  r = chapterToast(seen, fresh, 3, false);
+  assert.equal(r.toast, true, "its own next chapter floats");
+  assert.equal(chapterToast(r.seen, fresh, 3, false).toast, false, "the same step again: no notice");
+  assert.equal(chapterToast(r.seen, fresh, 2, false).toast, false, "a drop: no notice");
 });

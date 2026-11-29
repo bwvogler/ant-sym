@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { antCardView } from "../antCardView.ts";
 
@@ -18,4 +19,10 @@ test("with the Lab open the card shows everything, host or not", () => {
     const v = antCardView(host, true);
     assert.deepEqual([v.internals, v.provenance, v.situation, v.fungal, v.note], [true, true, true, true, null]);
   }
+});
+
+test("the page gives the card its full view only while the Lab is open (the line the pure test cannot reach; review of #457, S2)", () => {
+  const app = readFileSync(new URL("../../ColonyApp.tsx", import.meta.url), "utf8");
+  assert.match(app, /const lab = useLab\(\) !== null;/);
+  assert.match(app, /<AntCard[\s\S]*?full=\{lab\}[\s\S]*?\/>/);
 });
