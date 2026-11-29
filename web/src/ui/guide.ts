@@ -401,7 +401,7 @@ export const GUIDE: GuideEntry[] = [
     onScreen:
       "Once you keep Last walk, the followed ant's card has a button, \u201cTake for its last walk\u201d. The ant stops what it was doing and wanders off, walks on a little way, holds still and dies, and the fungus grows out of it where it lies. It works on a host outside, carrying a lot of the fungus, one at a time, with a short wait between.",
     realAnts:
-      "Some fungi that kill ants send the host somewhere to die. Ants killed by Ophiocordyceps die biting the underside of a leaf vein about 25 cm up, near midday, and a body left in the nest never grows the fungus. The fungus in this game is modelled on Metarhizium, and nobody has shown Metarhizium doing this: its sick ants leave the nest on their own to die. So Last walk is borrowed from other fungi, a game idea and not a fact about Metarhizium.",
+      "Some fungi that kill ants send the host somewhere to die. Ants killed by Ophiocordyceps die biting the underside of a leaf vein about 25 cm up, near midday, and a body left in the nest does not make the fungus's spore-bearing stalk. The fungus in this game is modelled on Metarhizium, and nobody has shown Metarhizium doing this: its sick ants leave the nest on their own to die. So Last walk is borrowed from other fungi, a game idea and not a fact about Metarhizium.",
     inGame:
       "The host wanders at half pace, walks on the way it faces, holds still and dies; the fungus roots where it lies, as for any host that dies outside. Hosts already die in fights and the fungus roots wherever they fall, usually far from its web, so what Last walk adds is the choice of when. It needs Infectivity (strong) and a stalk. The walk has no destination of its own yet.",
     sources: [
@@ -722,7 +722,7 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     note: "last-walk",
     title: "Last walk: where a dying host goes",
     covers:
-      "A plan for the fungus to take one dying host and choose where it dies: Ophiocordyceps hosts die on a leaf vein about 25 cm up near solar noon and cadavers in a nest never grow, Metarhizium hosts leave the nest by themselves and no paper shows the fungus choosing the place, and a corpse raised on grass is found 15 % of the time against 90 % on the ground; the game's own census of where hosts die.",
+      "A plan for the fungus to take one dying host and choose where it dies: Ophiocordyceps hosts die on a leaf vein about 25 cm up near solar noon and cadavers in a nest make no spore-bearing stalk, Metarhizium hosts leave the nest by themselves and no paper shows the fungus choosing the place, and a corpse raised on grass is found 15 % of the time against 90 % on the ground; the game's own census of where hosts die.",
   },
   {
     note: "builder",

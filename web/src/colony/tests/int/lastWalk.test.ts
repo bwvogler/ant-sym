@@ -138,6 +138,7 @@ test("a taken host loosens, walks, holds and dies where it is, and the fungus is
   const start = { x: c.x[i]!, y: c.y[i]! };
   assert.equal(g.takeHost(0, i, true), null);
   const takenAt = g.time;
+  const lossesBefore = c.losses;
   const before = g.fungus.corpsesOn(PLANE).size;
   const seen = new Set<number>();
   let farthest = 0;
@@ -163,6 +164,11 @@ test("a taken host loosens, walks, holds and dies where it is, and the fungus is
   assert.ok(farthest <= reach, `it went ${farthest.toFixed(1)}, farther than its reach ${reach.toFixed(1)}`);
   assert.ok(farthest > 1, "it did walk (a host held in place would be no walk)");
   assert.equal(g.fungus.corpsesOn(PLANE).size, before + 1, "the fungus is rooted where it lay (a new start)");
+  assert.equal(
+    c.losses,
+    lossesBefore,
+    "a taken host is not a battle loss: it is not counted in the colony's losses (kill(i, false), as an age or hunger death)",
+  );
 });
 
 test("a taken host lays no trail and takes no task; the others do", () => {
@@ -183,7 +189,8 @@ test("a taken host lays no trail and takes no task; the others do", () => {
   assert.ok(moved > 10, "it moves on its own step");
 });
 
-test("a game where nobody is taken is the game as before: taken and takenT stay 0 and positions match an untouched twin", () => {
+// Two games that both contain this change: they show nobody is taken by chance and that play is deterministic; drift from main is the golden masters' job.
+test("a game where nobody is taken leaves taken and takenT at 0 and two such games play alike", () => {
   const a = game();
   const b = game();
   runFor(a, 20);
@@ -250,9 +257,8 @@ test("a taken host and the cooldown survive a save and a load: no second host ma
     for (let q = 0; q < bc.n; q++) if (q !== i && bc.alive[q] && bc.layer[q] === PLANE) return q;
     return -1;
   })();
-  if (other >= 0) {
-    bc.load[other] = 0.9;
-    bc.strain[other] = back.fungus.evolution!.strain;
-    assert.match(back.takeHost(0, other)!, /a moment ago/, "the cooldown was saved, not reset by the load");
-  }
+  assert.ok(other >= 0, "a second ant is outside, so the cooldown check below runs");
+  bc.load[other] = 0.9;
+  bc.strain[other] = back.fungus.evolution!.strain;
+  assert.match(back.takeHost(0, other)!, /a moment ago/, "the cooldown was saved, not reset by the load");
 });
