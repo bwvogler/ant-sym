@@ -296,13 +296,22 @@ export class Builder {
     // A crayon drag goes on as one line: its pieces extend the line the drag began.
     const tail = join && this.#joinable ? last?.[last.length - 1] : undefined;
     const lineColony = stroke.tool === "noEntry" ? -1 : (stroke.colony ?? 0);
+    // A rainbow drag lays one line per colony in the same undo group, so the line to extend is the one of this colony and
+    // channel anywhere in the group, not only its last change.
+    const channel = stroke.tool === "noEntry" ? "noEntry" : "food";
     const extend =
-      (tail?.kind === "crayon" || tail?.kind === "crayonMore") &&
-      tail.line.colony === lineColony &&
-      (tail.line.channel ?? "food") === (stroke.tool === "noEntry" ? "noEntry" : "food") &&
-      tail.line.layer === stroke.layer &&
-      this.game.crayons.includes(tail.line)
-        ? tail.line
+      join && this.#joinable && (stroke.tool === "crayon" || stroke.tool === "noEntry")
+        ? [...(last ?? [])]
+            .reverse()
+            .flatMap((c) =>
+              (c.kind === "crayon" || c.kind === "crayonMore") &&
+              c.line.colony === lineColony &&
+              (c.line.channel ?? "food") === channel &&
+              c.line.layer === stroke.layer &&
+              this.game.crayons.includes(c.line)
+                ? [c.line]
+                : [],
+            )[0]
         : undefined;
     const clump =
       stroke.tool === "aphids" &&

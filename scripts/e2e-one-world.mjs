@@ -1597,12 +1597,21 @@ try {
     await drag(mx - 90, my - 50, mx + 90, my - 50);
     const walls1 = await g(() => window.jevAnts.game.layers[0].filled);
     check(walls1 > walls0 + 5, `a drag with rock builds a wall (${walls1 - walls0} cells)`);
-    await tool("Trail crayon, Amber");
+    await tool("Trail crayon");
+    // One crayon, and its colour defaults to the rainbow: a drag lays a line for every colony, and one undo takes them all back.
+    const rainbow = bp.getByRole("button", { name: "Crayon colour: Rainbow: every colony's trail" });
+    check((await rainbow.getAttribute("aria-pressed")) === "true", "the crayon's colour starts as the rainbow");
+    const colonies = await g(() => window.jevAnts.game.colonies.length);
     await drag(mx - 90, my + 40, mx + 90, my + 40);
     const lines = await g(() => window.jevAnts.game.crayons.length);
-    check(lines === 1, `a crayon drag draws one line (${lines})`);
+    check(lines === colonies, `a rainbow drag draws a line per colony (${lines} of ${colonies})`);
     await tool("Undo");
     check((await g(() => window.jevAnts.game.crayons.length)) === 0, "one undo takes the whole crayon drag back");
+    // One colony's colour draws that colony's line only.
+    await bp.getByRole("button", { name: "Crayon colour: Amber", exact: true }).tap();
+    await drag(mx - 90, my + 40, mx + 90, my + 40);
+    check((await g(() => window.jevAnts.game.crayons.map((l) => l.colony).join())) === "1", "Amber's colour draws Amber's line only");
+    await tool("Undo");
     // The no-entry sign (PRD §73.3): every colony's "no entry" wakes under the stroke.
     await tool("No entry sign");
     await drag(mx - 90, my + 40, mx + 90, my + 40);
@@ -1804,7 +1813,8 @@ try {
     check(Math.hypot(camC.x - camB.x, camC.y - camB.y) > 0.5, "two fingers moving together pan it");
     check((await g(() => window.jevAnts.game.layers[0].foodLeft)) === foodHeld, "and neither gesture put any sugar down");
     // One finger still builds: a drag with the crayon draws one line, from where the finger landed.
-    await tool("Trail crayon, Amber");
+    await tool("Trail crayon");
+    await bp.getByRole("button", { name: "Crayon colour: Amber", exact: true }).tap();
     const lines0 = await g(() => window.jevAnts.game.crayons.length);
     await touches([[mx - 60, my + 60]], "touchStart");
     for (let k = 1; k <= 8; k++) {
@@ -3251,9 +3261,20 @@ try {
       "Build a world opens the builder on a started game, with no tutorial",
     );
     check((await mp.getByRole("dialog", { name: "tutorial" }).count()) === 0, "and no tutorial card waits behind the tray");
+    // The builder's screen is clean: no game bar (clock, speed) and no goal line, only the bell; and a build start is a child's, 1× and Bell only.
+    check(
+      (await mp.getByLabel("game bar").count()) === 0 && (await mp.getByLabel("goal", { exact: true }).count()) === 0,
+      "while building there is no game bar and no goal line",
+    );
+    check((await mp.evaluate(() => localStorage.getItem("jevants.notices"))) === "bell", "a game started from Build a world keeps notices in the bell only");
     // Done, and a new world in the same session does not open the tray again.
     await mp.getByRole("button", { name: "Done building" }).click();
     await until(async () => !(await trayUp()), "Done building closes the tray", 3000, 50);
+    check((await mp.getByLabel("game bar").count()) === 1, "closing the builder brings the game bar back");
+    check(
+      (await mp.getByRole("button", { name: "1×", exact: true }).getAttribute("aria-pressed")) === "true",
+      "and the game runs at 1× (a Build a world start)",
+    );
     menu = await openMenu(mp);
     await menu.getByRole("button", { name: "New world", exact: true }).click();
     await menu.getByRole("button", { name: "Yes, new world", exact: true }).click();

@@ -387,7 +387,7 @@ const SCENES = [
       await stroke(p, [c[0] + 20, c[1] - 200], [c[0] + 90, c[1] - 220]);
       await tool(p, "Rock");
       await stroke(p, [c[0] + 100, c[1] - 140], [c[0] + 220, c[1] - 100]);
-      await tool(p, "Trail crayon, Ink");
+      await tool(p, "Trail crayon");
       await stroke(p, [c[0] - 220, c[1] + 120], [c[0] + 60, c[1] + 160]);
       await tool(p, "Aphids");
       await tap(p, [c[0] + 160, c[1] + 120]);
