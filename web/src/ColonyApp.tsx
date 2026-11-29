@@ -466,8 +466,10 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
 
         {/* The HUD: time and the goal, over the map's top edge. While building only the bell stays: no clock, speed or goal (owner, 2026-11-29). */}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-stretch gap-2">
-          {!building && (
+          {(!building || oneWorld) && (
             <div className={`pointer-events-auto flex items-center gap-1 px-1.5 py-1 ${FLOAT}`} aria-label="game bar">
+              {!building && (
+              <>
               <span className="hidden items-center gap-1.5 pr-2 pl-1.5 text-[15px] font-semibold tracking-tight md:flex">
                 <Icon name="fungus" className="size-5 text-spore" />
                 Jev Ants
@@ -487,6 +489,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                   className: "max-sm:px-1.5 max-sm:text-[13px]",
                 }))}
               />
+              </>
+              )}
               {oneWorld && (
                 <Segmented
                   label="view"
@@ -509,6 +513,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                   }))}
                 />
               )}
+              {!building && (
+              <>
               <IconButton
                 icon="lens"
                 label="Lens: say what is under the pointer (i)"
@@ -537,6 +543,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                 </>
               )}
               <SlowBadge playing={controls.playing} speed={controls.speed} wide />
+              </>
+              )}
             </div>
           )}
           {/* The goal, and the bell at the top right: on a phone they share the second row. */}

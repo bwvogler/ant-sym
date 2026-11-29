@@ -100,14 +100,13 @@ export default function BuilderTray({
     </button>
   );
   return (
-    <>
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 mx-auto flex max-w-[60rem] flex-col items-center gap-2">
       {/* The crayon's colours, over the tray while the crayon is in hand: the rainbow first. */}
       {picked === "crayon" && (
         <div
           role="group"
           aria-label="crayon colour"
-          className={`pointer-events-auto absolute inset-x-0 z-20 mx-auto flex w-fit max-w-full items-center justify-center gap-2 p-2 ${FLOAT}`}
-          style={{ bottom: `calc(${px}px + 1.75rem + env(safe-area-inset-bottom))` }}
+          className={`pointer-events-auto flex w-fit max-w-full items-center justify-center gap-2 p-2 ${FLOAT}`}
         >
           {crayonColours.map((c) => {
             const on = c.colour === crayon;
@@ -130,7 +129,7 @@ export default function BuilderTray({
       )}
       <nav
         aria-label="builder tools"
-        className={`pointer-events-auto absolute inset-x-0 bottom-0 z-20 mx-auto flex max-w-[60rem] flex-wrap items-center justify-center gap-2 rounded-b-none px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] ${FLOAT}`}
+        className={`pointer-events-auto flex w-full flex-wrap items-center justify-center gap-2 rounded-b-none px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] ${FLOAT}`}
       >
         {items.map(tool)}
         <span aria-hidden className="mx-1 h-10 w-px bg-line max-sm:hidden" />
@@ -140,7 +139,7 @@ export default function BuilderTray({
         {/* The × every panel closes with (kit's Icon), not a picture of its own: leaving the builder reads like closing a drawer (owner, 2026-11-29). */}
         {extra("Done building", "close", onExit)}
       </nav>
-    </>
+    </div>
   );
 }
 

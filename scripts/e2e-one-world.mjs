@@ -3261,12 +3261,15 @@ try {
       "Build a world opens the builder on a started game, with no tutorial",
     );
     check((await mp.getByRole("dialog", { name: "tutorial" }).count()) === 0, "and no tutorial card waits behind the tray");
-    // The builder's screen is clean: no game bar (clock, speed) and no goal line, only the bell; and a build start is a child's, 1× and Bell only.
+    // The builder's screen is clean: no clock, speed or goal line (the view switch stays), only the bell; and a build start is a child's, 1× and Bell only.
     check(
-      (await mp.getByLabel("game bar").count()) === 0 && (await mp.getByLabel("goal", { exact: true }).count()) === 0,
-      "while building there is no game bar and no goal line",
+      (await mp.getByLabel("speed", { exact: true }).count()) === 0 && (await mp.getByLabel("goal", { exact: true }).count()) === 0,
+      "while building there is no goal line, and the game bar holds only the view switch",
     );
-    check((await mp.evaluate(() => localStorage.getItem("jevants.notices"))) === "bell", "a game started from Build a world keeps notices in the bell only");
+    check(
+      (await mp.evaluate(() => localStorage.getItem("jevants.notices"))) === "bell",
+      "a game started from Build a world keeps notices in the bell only",
+    );
     // Done, and a new world in the same session does not open the tray again.
     await mp.getByRole("button", { name: "Done building" }).click();
     await until(async () => !(await trayUp()), "Done building closes the tray", 3000, 50);

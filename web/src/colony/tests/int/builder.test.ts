@@ -158,7 +158,10 @@ test("a rainbow drag: a line per colony, each going on as the drag does, all tak
   stroke(x + 6, x + 9, false);
   assert.equal(g.crayons.length, 2, "one line per colony, not one per piece");
   assert.deepEqual(g.crayons.map((l) => l.colony).sort(), [0, 1]);
-  assert.ok(g.crayons.every((l) => l.cells.length >= 18), "each reaches the whole drag");
+  assert.ok(
+    g.crayons.every((l) => l.cells.length >= 18),
+    "each reaches the whole drag",
+  );
   assert.ok(b.undo());
   assert.equal(g.crayons.length, 0);
   assert.equal(b.canUndo, false);
