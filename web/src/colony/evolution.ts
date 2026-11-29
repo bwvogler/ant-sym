@@ -211,19 +211,15 @@ export const UPGRADES: readonly Upgrade[] = [
   {
     // Last walk (ja-xolq.1, PRD §94, docs/last-walk.md; owner 2026-11-28, D2): its value is the level game.ts takeHost reads (0 none, 1 the fungus
     // may take one host at the end of its life and the host walks, holds and dies where it goes). Lethal: it costs an ant. Needs Infectivity
-    // strong (the lethal levers come late) and a stalk (its payoff is a corpse that fruits outside). Design: no paper shows *Metarhizium* doing it.
+    // strong alone (the lethal levers come late). It needed a stalk too until the play measure (PRD §94.5, 2026-11-29): Stalks bought early cost
+    // three seeds more than 10 % to a quarter and added nothing to the verb. Design: no paper shows *Metarhizium* doing it.
     id: "lastwalk",
     kind: "spread",
     name: "Last walk",
     blurb:
       "whether the fungus can take one dying host at a time: it wanders off, walks on, holds still and dies, and the fungus grows out of it where it lies",
     steps: ["none", "a host's last walk"],
-    needs: [
-      [
-        { id: "infectivity", level: 2 },
-        { id: "stalks", level: 1 },
-      ],
-    ],
+    needs: [[{ id: "infectivity", level: 2 }]],
     trait: "lastwalk",
     values: [0, 1],
   },

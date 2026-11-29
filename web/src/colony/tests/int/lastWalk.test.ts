@@ -67,17 +67,14 @@ function host(g: Game, load = 0.8): number {
   return i;
 }
 
-test("nothing is taken without the upgrade; the upgrade needs Infectivity strong and a stalk (D2)", () => {
+test("nothing is taken without the upgrade; the upgrade needs Infectivity strong alone (D2, PRD §94.5)", () => {
   const g = game();
   const i = host(g);
   assert.equal(g.lastWalkKept, false);
   assert.equal(g.takeHost(0, i), "Last walk is not kept");
   assert.equal(g.colonies[0]!.taken[i], TAKEN.none, "a refused host is left alone");
   const e = g.fungus.evolution!;
-  assert.deepEqual(e.locked("lastwalk"), [
-    { id: "infectivity", level: 2 },
-    { id: "stalks", level: 1 },
-  ]);
+  assert.deepEqual(e.locked("lastwalk"), [{ id: "infectivity", level: 2 }]);
   unlock(g);
   assert.deepEqual(e.locked("lastwalk"), [], "nothing missing once its needs are kept");
   assert.equal(g.lastWalkKept, true);
