@@ -8613,12 +8613,29 @@ D1 decided both forms with the kind first; this is the kind. A taken host goes t
 | G away from trails | 224.5 (258) | 333 (421) | 8/10 | 10.5 (9) |
 | H straight on | **325 (343)** | **525.5 (494)** | 9/10 | **19.5 (9)** |
 
-**What it says.**
-1. **Using the verb adds spore cells** on 7 to 9 of 10 seeds in every arm (mean ×1.28 to ×1.74 against C), and a little hyphae (up on 4 to 6 of 10; seed 8's flower explosion, 1,400 to 1,800 cells in several arms, dominates the means, so they are given without it). Each taken host roots the fungus where it lies, as every fight death already does.
-2. **No place beat straight on.** Straight on had the most spore cells and hyphae, and put starts the farthest from the web (19.5 cells against 9 for the fights'); to the nest's mound put them nearest (8); rock was far (16) but did not grow more. Distance from the web fits growth better than any cue does. So, as built, choosing a place is not worth more than the walk's default, and the premise of the kinds (a chosen site beats the random deaths fights give) is **not supported**.
-3. **The verb does nothing before the quarter and a little after.** Its effect is on the late game, bounded by the 20 s wait to about 19 hosts.
+**What it says (seeds 1–10; the confirmation below weakens the first two).**
+1. **Using the verb added spore cells** on 7 to 9 of 10 seeds in every arm (mean ×1.28 to ×1.74 against C), and a little hyphae (up on 4 to 6 of 10; seed 8's flower explosion, 1,400 to 1,800 cells in several arms, dominates the means, so they are given without it). Each taken host roots the fungus where it lies, as every fight death already does. *Not confirmed on seeds 11–20.*
+2. **Straight on had the most spore cells and hyphae** and put starts the farthest from the web (19.5 cells against 9 for the fights'); to the nest's mound put them nearest (8). *Not confirmed on seeds 11–20: there the farthest-placing arms did not grow most.*
+3. **The verb does nothing before the quarter and a little after.** Its effect is on the late game, bounded by the 20 s wait to about 19 hosts. *Confirmed.*
 
 **Caveats.** Ten seeds (confirm on 11–20: below); one player policy (always the host with the most fungus, as soon as it may); one aim and one buy order; the medians over 10 games are noisy (hyphae cells range 93 to 1,839). The count of taken hosts includes the few killed in fights on the walk. Spore cells count cells with spores at the end, which a root puts out wherever the host lies.
 
-**Decisions for the owner.** (a) The gate: Stalks early costs P1 on 3 seeds; options are to keep it (a player who buys Stalks early pays that, as with any early upgrade), to drop the Stalks need so Last walk follows Infectivity strong alone, or to set the verb later in the tree. (b) The kinds: do not build the player's point (`ja-xolq.1.6`) until some place beats straight on; options are to rework the kinds (a rule that carries the host *out* to new ground), to ship straight on with the choice only of when, or to leave the choice. (c) Whether a verb worth about 19 spore-bearing starts a game, late, is worth its place at all.
+**Confirmed on seeds 11–20 (runs 86–91, the same arms C to H, code pinned to `cbd4df8`).**
+
+| arm | quarter worst / median | hyphae cells, median (range) | spore cells, median (range) | hosts' starts, median distance to the web |
+|---|---|---|---|---|
+| C bought, unused | 238 s (seed 16) / 191.5 s | 195 (105–822) | 267 (20–1,173) | |
+| D to a trail | same | 183 (110–1,112) | 226 (48–1,067) | 6.5 cells |
+| E to the nest's mound | same | 172.5 (118–600) | 227 (64–1,198) | 7 |
+| F to rock | same | 144.5 (106–209) | 274.5 (135–564) | 14.5 |
+| G away from trails | same | 181.5 (105–953) | 380.5 (126–1,182) | 10.5 |
+| H straight on | same | 191.5 (107–782) | 313.5 (87–688) | 16.5 |
+
+- **Progression: confirmed.** Every arm has C's quarter and queen times seed for seed (worst quarter 238 s, queen 262 s): the verb moves neither. The first host was taken at 131–272 s, after the quarter on every seed (18 to 23 hosts a game).
+- **Growth: not confirmed.** Against C, to a trail raised spore cells on 6 of 10 seeds (mean ×0.92) and to the mound on 7 of 10 (mean ×0.98); no arm raised the hyphae median (144.5 to 191.5 against 195), and away from trails, not straight on, had the most spore cells (median 380.5). Per-seed tables exist for C, D and E only; F, G and H are medians and ranges from their reports.
+- **Where hosts were put follows the design but not the growth.** Straight on and rock put starts farthest from the web (16.5 and 14.5 cells), the mound and trail nearest (7 and 6.5), as on seeds 1–10; rock, far from the web, grew the least.
+
+**Read together (20 seeds).** The verb as built does not move progression, and its effect on the late mycelium is small and not the same in the two seed sets: the first ten show more spore cells, the second ten do not. About 18 to 23 starts a game is a small addition beside the fights' (a median of 60 to 140 host deaths a game, each rooted where it falls), except in the quiet games (seeds 7, 10, 12, 16: 2 to 10 fight deaths), where the verb supplies most of the starts. **No place is shown better than another, or than straight on.**
+
+**Decisions for the owner.** (a) The gate: Stalks early costs P1 on 3 seeds; options are to keep it (a player who buys Stalks early pays that, as with any early upgrade), to drop the Stalks need so Last walk follows Infectivity strong alone, or to set the verb later in the tree. (b) The kinds: no place beat another or straight on over 20 seeds, so do not build the player's point (`ja-xolq.1.6`) on this evidence; options are to rework the kinds (a rule that carries the host *out* to new ground did not help either), to ship straight on with the choice only of when, or to keep the choice as play with no claim about growth. (c) Whether a verb worth about 19 starts a game, late, that no measure shows to matter, is worth its place at all, or is for the player's play and not the fungus's growth (the choice of where and when is what it gives; the numbers do not show it pays).
 
