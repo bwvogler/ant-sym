@@ -33,7 +33,9 @@ test("the parts sum to the tick, the ant stages split the ant loop, and some ant
   const r = g.profile.report();
   const parts = TICK_PARTS.reduce((s, p) => s + r.parts[p], 0);
   assert.ok(Math.abs(parts - r.tickMs) < 1e-9, `parts ${parts} vs tick ${r.tickMs}`);
-  for (const p of TICK_PARTS) assert.ok(r.parts[p] >= 0, `${p} ${r.parts[p]}`);
+  // Under a clock that moves on every read, a pass that is timed takes time: a dropped or mis-bracketed pass or stage reads 0 (review of #449, S1).
+  for (const p of TICK_PARTS) assert.ok(r.parts[p] > 0, `${p} ${r.parts[p]}`);
+  for (const a of ANT_STAGES) assert.ok(r.stages[a] > 0, `${a} ${r.stages[a]}`);
   const stages = ANT_STAGES.reduce((s, a) => s + r.stages[a], 0);
   assert.ok(Math.abs(stages - r.parts.ants) < 1e-9, `stages ${stages} vs ants ${r.parts.ants}`);
   // 80 ants, one in 16 a tick, over 32 ticks: each index is sampled twice.
