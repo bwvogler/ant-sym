@@ -32,6 +32,11 @@
 // ant with load >= INFECTED, in the two colonies the game starts with (a colony founded later is not counted): the layer, the cause (a fight,
 // or age, hunger and heat), whether the fungus is rooted there at once (a plane death of the evolving strain, game.ts onDie) or the body was
 // buried at the midden (onBury), and, with --hyphae, the distance in cells to the nearest hypha on that layer at the moment of death.
+// --lastwalk <none|trail|mound|rock|away|ahead> plays the Last walk verb as a player might (ja-xolq.1.8, docs/last-walk.md, PRD §94.5): the
+// upgrade is kept like any other (put `stalks,lastwalk` in --order where it should come; with neither in the order, they are added at its end),
+// and once it is kept, every second the host carrying the most of the player's fungus (outside, at LAST_WALK.load or more) is taken for its last
+// walk to that place when the cooldown allows. `none` keeps the upgrade and never uses it (the price of buying it, alone). Implies the deaths probe,
+// which then also says where the taken hosts died against where the fights' hosts did (the web's reach before the fungus rooted there).
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -72,6 +77,7 @@ if (isMainThread) {
     traffic: flag("traffic"),
     lichen: flag("lichen"),
     deaths: flag("deaths"),
+    lastwalk: opt("lastwalk", null),
     ledger: flag("ledger"),
     sporeCost: opt("spore-cost", null),
     earnedShare: opt("earned-share", null),
@@ -120,6 +126,10 @@ if (isMainThread) {
       console.log(
         `  lichen probe: rock cells touched ${r.lichen.touched} (of ${r.lichen.edge} rock cells beside open ground), first touch ${fmt(r.lichen.first)}, mutations a minute in the last 3 min ${r.lichen.lateRate.toFixed(1)}`,
       );
+    if (r.walk)
+      console.log(
+        `  last walk (${r.walk.site}): ${r.walkKept ? `kept at ${r.walkKept.split(" ")[0]}` : "not kept"}, ${r.walk.takes} hosts taken${r.walk.first >= 0 ? ` (first at ${r.walk.first} s)` : ""}; losses in fights: colony 0 ${r.walk.losses[0] ?? 0}, colony 1 ${r.walk.losses[1] ?? 0}`,
+      );
     if (r.deaths) console.log(deathsLine(r.deaths));
     console.log(`  per minute (share%/resist): ${r.minutes.join("  ")}`);
   }
@@ -129,6 +139,7 @@ if (isMainThread) {
   const { Game, GAME_REGROW, gameRng } = await import("../../web/src/colony/game.ts");
   const { INFECTED, STRAINS, askedLevers } = await import("../../web/src/colony/fungus.ts");
   const { fungalKey } = await import("../../web/src/colony/fungusBrain.ts");
+  const { LAST_WALK } = await import("../../web/src/colony/lastWalk.ts");
   const { STRAIN_DEFAULT } = await import("../../web/src/colony/fungalPolicy.ts");
   const { generateOneWorld } = await import("../../web/src/colony/oneWorld.ts");
   const {
@@ -278,15 +289,38 @@ if (isMainThread) {
   };
   const probe = wantTraffic ? await trafficProbe(g) : null;
   const lichen = workerData.lichen ? await lichenProbe(g, seconds) : null;
-  const deaths = workerData.deaths ? await deathsProbe(g) : null;
+  // --lastwalk: the player's use of the verb (below), and the ids it took, which the deaths probe tells from the fights' hosts.
+  const walkSite = workerData.lastwalk && workerData.lastwalk !== "none" ? workerData.lastwalk : null;
+  const walkIds = new Set();
+  const walk = { takes: 0, first: -1 };
+  const deaths = workerData.deaths || workerData.lastwalk ? await deathsProbe(g, walkIds) : null;
   // --ledger (ja-a2no.2): reads only. The mass made by source and spent by sink, and what the mycelium holds, at these times.
   const marks = [120, 300, 600, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
   r.ledger = [];
   const queue = [...order];
+  // --lastwalk with the upgrade nowhere in the order: after everything else.
+  if (workerData.lastwalk && !queue.includes("lastwalk")) queue.push("stalks", "lastwalk");
   for (let k = 0; g.time < seconds; k++) {
     g.tick(DT);
     if (probe && k % 150 === 0) probe.sample(r.quarter >= 0);
     if (lichen && k % 150 === 0) lichen.sample();
+    if (walkSite && k % 30 === 0 && g.lastWalkKept) {
+      // The host carrying the most of the player's fungus, outside, in either colony; takeHost says no inside its cooldown.
+      const strain = g.fungus.evolution?.strain;
+      let best = null;
+      for (let q = 0; q < g.colonies.length; q++) {
+        const c = g.colonies[q];
+        for (let i = 0; i < c.n; i++) {
+          if (!c.alive[i] || c.layer[i] !== 0 || c.taken[i] || c.strain[i] !== strain || c.load[i] < LAST_WALK.load) continue;
+          if (!best || c.load[i] > best.load) best = { q, i, load: c.load[i] };
+        }
+      }
+      if (best && g.takeHost(best.q, best.i, { site: walkSite }) === null) {
+        walk.takes++;
+        if (walk.first < 0) walk.first = Math.round(g.time);
+        walkIds.add(`${best.q}:${best.i}`);
+      }
+    }
     if (workerData.ledger && marks.length && g.time >= marks[0]) r.ledger.push(ledgerLine(g, marks.shift()));
     const e = g.fungus.evolution;
     if (e && buy) {
@@ -335,6 +369,10 @@ if (isMainThread) {
   if (probe) r.traffic = probe.result();
   if (lichen) r.lichen = lichen.result();
   if (deaths) r.deaths = deaths.result();
+  if (workerData.lastwalk) {
+    r.walk = { site: workerData.lastwalk, ...walk, losses: g.colonies.map((c) => c.losses) };
+    r.walkKept = r.bought.find((b) => b.endsWith(" lastwalk")) ?? null;
+  }
   parentPort.postMessage(r);
 }
 
@@ -538,13 +576,18 @@ async function lichenProbe(g, seconds) {
   };
 }
 
-/** The deaths probe's line for one seed (deathsProbe's result). */
+/** The deaths probe's line for one seed (deathsProbe's result), and one more for the hosts a player's Last walk took. */
 function deathsLine(d) {
   const pc = (x) => `${Math.round(100 * x)}%`;
-  const dist = d.plane.near
-    ? `distance to the nearest hypha on the plane: median ${d.plane.median} cells, within 2 (the web's sight) ${pc(d.plane.within2)}, over 6 ${pc(d.plane.over6)}, farthest ${d.plane.max}`
-    : "no hyphae on the plane to measure from (run with --hyphae)";
-  return `  deaths probe: ${d.n} host deaths (fight ${d.lost}, other ${d.n - d.lost}): plane ${d.plane.n}, curtain ${d.curtain}; rooted at once ${d.rooted}, buried at the midden ${d.buried}; ${dist}`;
+  const spread = (p) =>
+    p.near
+      ? `distance to the nearest hypha on the plane before the fungus rooted there: median ${p.median} cells, within 2 (the web's sight) ${pc(p.within2)}, over 6 ${pc(p.over6)}, farthest ${p.max}`
+      : "no hyphae on the plane to measure from (run with --hyphae)";
+  const fights = d.lost;
+  const other = d.n - d.lost - d.taken.n;
+  let out = `  deaths probe: ${d.n} host deaths (fight ${fights}, taken ${d.taken.n}, other ${other}): plane ${d.plane.n}, curtain ${d.curtain}; rooted at once ${d.rooted}, buried at the midden ${d.buried}; ${spread(d.plane)}`;
+  if (d.taken.n > 0) out += `\n  taken hosts: ${d.taken.n} died; ${spread(d.taken)}`;
+  return out;
 }
 
 /**
@@ -553,7 +596,7 @@ function deathsLine(d) {
  * the moment its slot is cleared (its load and strain are still readable there). The nearest hypha is searched on the layer the ant
  * died on, at that moment; the hyphae the game has not grown yet (no --hyphae) give no distance.
  */
-async function deathsProbe(g) {
+async function deathsProbe(g, takenIds = new Set()) {
   const { INFECTED } = await import("../../web/src/colony/fungus.ts");
   const { hexDistance, keyCell } = await import("../../web/src/colony/hex.ts");
   const { PLANE } = await import("../../web/src/colony/vocab.ts");
@@ -576,8 +619,10 @@ async function deathsProbe(g) {
     buried: 0,
     planeDist: [],
     planeNoHyphae: 0,
+    takenDist: [],
+    takenN: 0,
   };
-  for (const c of g.colonies) {
+  g.colonies.forEach((c, ci) => {
     let lost = true;
     const kill = c.kill.bind(c);
     c.kill = (i, l = true) => {
@@ -590,38 +635,48 @@ async function deathsProbe(g) {
       const host = c.load[i] >= INFECTED;
       const d = host && layer === PLANE ? near(layer, x, y) : null;
       if (onDie) onDie(i, layer, x, y);
+      const wasTaken = takenIds.delete(`${ci}:${i}`); // a host a player's Last walk took (--lastwalk)
       if (!host) return;
       out.n++;
       if (lost) out.lost++;
       if (layer !== PLANE) return void out.curtain++;
       if (c.strain[i] === g.fungus.evolution?.strain) out.rooted++;
+      if (wasTaken) {
+        out.takenN++;
+        if (d !== null) out.takenDist.push(d);
+      }
       if (d === null) out.planeNoHyphae++;
-      else out.planeDist.push(d);
+      else if (!wasTaken) out.planeDist.push(d);
     };
     const onBury = c.onBury;
     c.onBury = (k, layer) => {
       if (onBury) onBury(k, layer);
       if (k.load >= INFECTED) out.buried++;
     };
-  }
+  });
   return {
     result() {
-      const ds = [...out.planeDist].sort((a, b) => a - b);
-      const share = (f) => (ds.length ? ds.filter(f).length / ds.length : 0);
+      const spread = (xs, extra = 0) => {
+        const d = [...xs].sort((p, q) => p - q);
+        const share = (f) => (d.length ? d.filter(f).length / d.length : 0);
+        return {
+          n: d.length + extra,
+          near: d.length > 0,
+          median: d.length ? d[Math.floor(d.length / 2)] : 0,
+          within2: share((x) => x <= 2),
+          over6: share((x) => x > 6),
+          max: d.length ? d[d.length - 1] : 0,
+        };
+      };
       return {
         n: out.n,
         lost: out.lost,
         curtain: out.curtain,
         rooted: out.rooted,
         buried: out.buried,
-        plane: {
-          n: ds.length + out.planeNoHyphae,
-          near: ds.length > 0,
-          median: ds.length ? ds[Math.floor(ds.length / 2)] : 0,
-          within2: share((d) => d <= 2),
-          over6: share((d) => d > 6),
-          max: ds.length ? ds[ds.length - 1] : 0,
-        },
+        // the hosts that were not taken (the fights' and the rest), and the hosts a player's Last walk took, apart
+        plane: spread(out.planeDist, out.planeNoHyphae),
+        taken: { ...spread(out.takenDist), n: out.takenN },
       };
     },
   };

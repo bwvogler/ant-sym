@@ -89,6 +89,9 @@ on:
         description: "Also probe the rock the hyphae lie beside and the late earning rate (--lichen; reads only, docs/lichen.md, ja-vlla.11.2)"
         type: boolean
         default: false
+      lastwalk:
+        description: "Play Last walk as a player might (--lastwalk, docs/last-walk.md, PRD §94.5): none (keep the upgrade, never use it), or a place to send the host: trail, mound, rock, away, ahead. Put `stalks,lastwalk` in `order` where it should be kept. Empty: not played"
+        default: ""
 
 permissions:
   contents: read
@@ -114,6 +117,7 @@ jobs:
           FLOW: ${{ inputs.flow }}
           TRAFFIC: ${{ inputs.traffic }}
           LICHEN: ${{ inputs.lichen }}
+          LASTWALK: ${{ inputs.lastwalk }}
           NOFOCI: ${{ inputs.nofoci }}
           ORDER: ${{ inputs.order }}
           SPLIT: ${{ inputs.split }}
@@ -135,6 +139,7 @@ jobs:
           [[ "$AIM" =~ ^(unite|spread|peace)$ ]] || bad "aim: unite, spread or peace"
           [[ "$BIAS" =~ ^(default|off|count|levels)$ ]] || bad "bias: default, off, count or levels"
           [[ -z "$ORDER" || "$ORDER" =~ ^[a-z]+(,[a-z]+)*$ ]] || bad "order: upgrade ids, comma-separated"
+          [[ "$LASTWALK" =~ ^(|none|trail|mound|rock|away|ahead)$ ]] || bad "lastwalk: empty, none, trail, mound, rock, away or ahead"
           [[ -z "$SPORECOST" || "$SPORECOST" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "sporecost: empty or a number"
           [[ -z "$FREEBUDGET" || "$FREEBUDGET" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "freebudget: empty or a number"
           [[ -z "$EARNEDSHARE" || "$EARNEDSHARE" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "earnedshare: empty or a number"
@@ -148,6 +153,7 @@ jobs:
           [ "$FLOW" = "true" ] && args="$args --flow"
           [ "$TRAFFIC" = "true" ] && args="$args --traffic"
           [ "$LICHEN" = "true" ] && args="$args --lichen"
+          [ -n "$LASTWALK" ] && args="$args --lastwalk $LASTWALK"
           [ "$NOFOCI" = "true" ] && args="$args --no-foci"
           [ "$BIAS" != "default" ] && args="$args --bias $BIAS"
           [ -n "$ORDER" ] && args="$args --order $ORDER"
@@ -244,6 +250,12 @@ jobs:
         run: |
           if grep -q '^  lichen probe' out/seed-*.txt; then
             { echo; echo '```'; grep -H '^  lichen probe' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      # --lastwalk's lines (per seed): when it was kept, how many hosts were taken, the fights' losses, and where the taken hosts died against the web.
+      - name: last walk
+        run: |
+          if grep -q '^  last walk' out/seed-*.txt; then
+            { echo; echo 'Last walk, per seed:'; echo '```'; grep -H -E '^  (last walk|taken hosts|deaths probe)' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       # The lichen each seed's fungus made (L1, ja-vlla.11.3): the seed's own line carries it once it holds any.
       - name: lichen made
