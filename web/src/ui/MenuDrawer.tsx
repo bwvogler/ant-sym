@@ -50,15 +50,15 @@ export default function MenuDrawer({
       <div>
         <SectionHead>Other screens</SectionHead>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <Button onClick={openBuilder}>Builder</Button>
-          <Button onClick={openLab}>Lab</Button>
+          <Button onClick={openBuilder}>Builder mode</Button>
+          <Button onClick={openLab}>Lab mode</Button>
         </div>
         <p className="mt-1.5 text-xs text-fg-3">
           The builder is for young players: they change the world and the ants answer. The Lab (key l) is a workbench under the map: the
           game&apos;s history in charts, the world&apos;s size, Jev&apos;s spend and the full numbers.
         </p>
       </div>
-      <div aria-label="saved games section">
+      <div>
         <SectionHead>Saved games</SectionHead>
         <div className="mt-2">{saved}</div>
       </div>
@@ -104,7 +104,7 @@ function StartOver({ started, restart, newWorld }: { started: boolean; restart: 
         </div>
       ) : (
         <div className="mt-2 rounded-md border border-line bg-raised/40 p-2.5" role="group" aria-label="start over">
-          <p className="text-xs text-fg-2">
+          <p className="text-xs text-fg-2" role="alert">
             {ask === "new"
               ? "Start a different world? This game ends; its autosave stays until the next one."
               : "Start this world again from the beginning? This game ends."}
@@ -113,7 +113,10 @@ function StartOver({ started, restart, newWorld }: { started: boolean; restart: 
             <Button tone="danger" onClick={() => go(ask)}>
               {ask === "new" ? "Yes, new world" : "Yes, restart"}
             </Button>
-            <Button onClick={() => setAsk(null)}>Keep playing</Button>
+            {/* The safe default takes the focus the button it replaced had (review of #458, S2). */}
+            <Button onClick={() => setAsk(null)} autoFocus>
+              Keep playing
+            </Button>
           </div>
         </div>
       )}
@@ -124,7 +127,7 @@ function StartOver({ started, restart, newWorld }: { started: boolean; restart: 
 /** Settings: what the field draws, the look, the sounds. */
 function Settings({ controls, update }: Pick<Props, "controls" | "update">) {
   return (
-    <div className="flex flex-col gap-4" aria-label="settings">
+    <div className="flex flex-col gap-4">
       <SectionHead>Settings</SectionHead>
       <div>
         <p className="text-xs text-fg-2">Trails drawn</p>

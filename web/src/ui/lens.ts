@@ -121,7 +121,7 @@ export function chamberOwner(colonies: readonly Colony[], map: WorldMap, owner: 
 
 /**
  * What the field shows at world (x, y) of layer `lv` (one world's PLANE or CURTAIN). `trails`:
- * which trails the field draws now (Settings).
+ * which trails the field draws now (the Menu's settings).
  */
 export function probe(g: LensWorld, sensed: SensedMap, lv: number, x: number, y: number, trails = { food: true, home: true }): LensProbe {
   const map = mapOfLayer(g.world, lv);

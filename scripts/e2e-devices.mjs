@@ -180,7 +180,6 @@ try {
         for (let i = 0; i < count; i++) {
           const btn = nav.getByRole("button").nth(i);
           const title = ((await btn.getAttribute("aria-label")) ?? "").split(",")[0];
-          if (title === "Builder") continue;
           await press(btn);
           await page.waitForTimeout(300);
           const box = await rect('main section.panel-in, [role="dialog"][aria-label="Codex"]');
@@ -193,7 +192,7 @@ try {
           await press(nav.getByRole("button", { name: "Menu", exact: true }));
         await press(page.getByRole("group", { name: "appearance" }).getByRole("button", { name: "Dark" }));
         check((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "Dark applies to the page");
-        await press(page.getByRole("region", { name: "menu" }).getByRole("button", { name: "Lab", exact: true }));
+        await press(page.getByRole("region", { name: "menu" }).getByRole("button", { name: "Lab mode", exact: true }));
         const lab = page.getByRole("region", { name: "lab" });
         await lab.waitFor({ timeout: 4000 });
         await page.waitForTimeout(1500);

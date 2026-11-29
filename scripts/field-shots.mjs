@@ -378,7 +378,7 @@ const SCENES = [
     page: "marks",
     run: async (p) => {
       await p.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Menu", exact: true }).click();
-      await p.getByRole("region", { name: "menu" }).getByRole("button", { name: "Builder", exact: true }).click();
+      await p.getByRole("region", { name: "menu" }).getByRole("button", { name: "Builder mode", exact: true }).click();
       const c = [640, 450];
       await tool(p, "Sugar");
       await stroke(p, [c[0] - 200, c[1] - 120], [c[0] - 120, c[1] - 160]);
@@ -414,7 +414,7 @@ const SCENES = [
       await p.evaluate(() => window.jevAnts.goNest(0));
       await sleep(1500);
       await p.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Menu", exact: true }).click();
-      await p.getByRole("region", { name: "menu" }).getByRole("button", { name: "Builder", exact: true }).click();
+      await p.getByRole("region", { name: "menu" }).getByRole("button", { name: "Builder mode", exact: true }).click();
       await tool(p, "Tweezers: pick up an ant");
       const { sx, sy } = await antScreen(p, 0, 0);
       await stroke(p, [sx, sy], [sx + 140, sy - 110]);

@@ -8566,6 +8566,19 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 - **The builder's Done button** is the same × that closes every panel, in place of its own check-mark picture (owner, 2026-11-29). Its name stays "Done building".
 - **No change to the colony code:** the goldens are bit-exact and the cost per hour is unchanged.
 
+**PR 3 built (`ja-77si.3`, #458).**
+- **The rail** is The fungus, Mutations, Codex and Menu, with text labels on a phone's tab bar and from 1024 px.
+- **The Menu drawer** holds:
+  - This game: New world and Restart, each asking once, in place, with focus on "Keep playing".
+  - Other screens: Builder mode and Lab mode.
+  - Saved games.
+  - Settings: trails, appearance and sounds.
+  - Help: the shortcuts and the source link.
+- **The start screen** offers "Build a world (for young players)", which starts a game with no tutorial and opens the builder, once.
+- **The palette** loses Saved games and Settings and gains Menu and Builder.
+- **Not built:** seed and species under "More options" on the start screen (`ja-77si.11`), because nearly every e2e step fills the seed box.
+- **Checks:** e2e section 21 covers the confirm step and the start screen's builder link.
+
 **Still open.** These are filed under `ja-77si`:
 - the Codex nest tab, which shows chambers no host has been in (`.5`);
 - the minimap's live odour for a remembered nest (`.6`);

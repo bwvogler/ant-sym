@@ -55,6 +55,8 @@
 //     a bounded one on the default page); the fog reveals ground at negative y; frame times, printed beside the bounded game's under the same conditions.
 //  20. the colour of a four-axis odour (PRD §91, ja-zg1u.8): two colonies that are strangers but agree on axis 0 are drawn in different colours on the field and the minimap; a
 //     followed ant's card shows its four odour axes against its nest's and the tolerance.
+//  21. the Menu (PRD §94 D3): New world and Restart ask first and the focus lands on Keep playing, Escape and Keep playing clear the question, Yes starts
+//     over; the start screen's "Build a world" opens a started game's builder with no tutorial, and a later Start does not open it again.
 // Sections 1–18 are the bounded game's: they open the page with `?world=bounded`.
 // Steps 1–6 start without the tutorial (each context is a fresh browser, where Start would run it).
 // No fixed waits before a camera is read: each is polled until it holds still or is where it should be.
@@ -1128,7 +1130,7 @@ try {
   );
   // The world's settings are Lab mode's World tab now (Menu → Lab; PRD §69.6, §94).
   await openMenu(dp, "click");
-  await dp.getByRole("region", { name: "menu" }).getByRole("button", { name: "Lab", exact: true }).click();
+  await dp.getByRole("region", { name: "menu" }).getByRole("button", { name: "Lab mode", exact: true }).click();
   const det = dp.getByRole("region", { name: "lab" });
   await det.getByRole("tab", { name: "World" }).click();
   await det.getByText("Trails drawn").waitFor({ timeout: 5_000 });
@@ -1545,7 +1547,7 @@ try {
     await bp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
     await until(() => bp.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null), "the builder page's game");
     await bp.getByRole("button", { name: "Pause", exact: true }).tap();
-    await menuItem(bp, "Builder", "tap");
+    await menuItem(bp, "Builder mode", "tap");
     const trayBox = await bp.getByRole("navigation", { name: "builder tools" }).boundingBox();
     check(trayBox !== null && trayBox.y + trayBox.height > h - 4, "the tray sits on the screen's bottom edge");
     check(!(await bp.getByRole("navigation", { name: "panels" }).isVisible()), "in place of the tab bar");
@@ -2124,7 +2126,7 @@ try {
   await np2.touchscreen.tap(20, 600);
   await until(async () => (await noticeList.count()) === 0, "a tap outside closes the list", 3000, 50);
   // While building, the notices sit between the HUD and the tray.
-  await menuItem(np2, "Builder", "tap");
+  await menuItem(np2, "Builder mode", "tap");
   const tray = await np2.getByRole("navigation", { name: "builder tools" }).boundingBox();
   const b2 = await raise("A notice while building.");
   const tb2 = await b2.t.boundingBox();
@@ -2463,7 +2465,7 @@ try {
     (await gp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Colonies", exact: true }).count()) === 0,
     "the play rail has no Colonies drawer (the whole table is the Lab's)",
   );
-  await menuItem(gp, "Builder", "click");
+  await menuItem(gp, "Builder mode", "click");
   await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === null), "the fog to go off with the builder", 3000, 50);
   check(true, "while the builder is on the fog is off (everything shows)");
   await gp.getByRole("button", { name: "Done building" }).click();
@@ -3158,6 +3160,68 @@ try {
       "and its distance to its nest against the tolerance",
     );
     await oc.close();
+  }
+  // ——— 21. the Menu (PRD §94 D3, review of #458 S1): starting over asks first; the start screen offers the builder, once ———
+  section("21. the Menu");
+  {
+    const mctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    const mp = await mctx.newPage();
+    mp.on("pageerror", (e) => errors.push(String(e)));
+    await mp.goto(`${base}?fog=0&world=bounded`);
+    await mp.getByLabel("world seed").fill(String(SEED));
+    await mp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
+    await until(() => mp.evaluate(() => !!window.jevAnts?.game.world), "a game for the Menu checks", 20_000, 100);
+    await mp.getByRole("button", { name: "Pause", exact: true }).click();
+    const startDialog = mp.getByRole("dialog", { name: "Start" });
+    const trayUp = async () => (await mp.getByRole("navigation", { name: "builder tools" }).count()) === 1;
+    // New world asks first: nothing ends, focus lands on the safe answer, and every way out shows the plain buttons again.
+    let menu = await openMenu(mp);
+    const time0 = await mp.evaluate(() => window.jevAnts.game.time);
+    await menu.getByRole("button", { name: "New world", exact: true }).click();
+    const ask = menu.getByRole("group", { name: "start over" });
+    await ask.waitFor({ timeout: 3000 });
+    check(
+      (await startDialog.count()) === 0 && (await mp.evaluate(() => window.jevAnts.game.time)) === time0,
+      "New world asks first: the game goes on, nothing ended",
+    );
+    check(
+      await mp.evaluate(() => document.activeElement?.textContent === "Keep playing"),
+      "and the keyboard's focus is on the safe answer",
+    );
+    await ask.getByRole("button", { name: "Keep playing" }).click();
+    check(
+      (await ask.count()) === 0 && (await menu.getByRole("button", { name: "New world", exact: true }).isVisible()),
+      "Keep playing shows the plain buttons again",
+    );
+    await menu.getByRole("button", { name: "Restart", exact: true }).click();
+    await ask.waitFor({ timeout: 3000 });
+    await mp.keyboard.press("Escape");
+    await until(() => menu.count().then((n) => n === 0), "Escape closes the Menu with a question open", 3000, 50);
+    menu = await openMenu(mp);
+    check((await ask.count()) === 0, "and reopened, the question is gone");
+    // Yes ends the game: the start screen is back.
+    await menu.getByRole("button", { name: "New world", exact: true }).click();
+    await menu.getByRole("button", { name: "Yes, new world", exact: true }).click();
+    await startDialog.waitFor({ timeout: 5000 });
+    check(!(await trayUp()), "Yes starts over: the start screen, and no builder tray");
+    // The start screen's "Build a world": a game with the tray open and no tutorial card, and only that once.
+    await mp.getByRole("button", { name: "Build a world (for young players)" }).click();
+    await mp.getByRole("navigation", { name: "builder tools" }).waitFor({ timeout: 8000 });
+    check(
+      (await startDialog.count()) === 0 && (await mp.getByRole("dialog", { name: "tutorial" }).count()) === 0,
+      "Build a world opens the builder on a started game, with no tutorial",
+    );
+    await mp.getByRole("button", { name: "Done building" }).click();
+    await until(async () => !(await trayUp()), "Done building closes the tray", 3000, 50);
+    menu = await openMenu(mp);
+    await menu.getByRole("button", { name: "New world", exact: true }).click();
+    await menu.getByRole("button", { name: "Yes, new world", exact: true }).click();
+    await startDialog.waitFor({ timeout: 5000 });
+    await mp.getByRole("button", { name: "Start", exact: true }).click();
+    await until(() => mp.evaluate(() => !!window.jevAnts?.game.world), "the next game", 20_000, 100);
+    await mp.waitForTimeout(800);
+    check(!(await trayUp()), "a later Start does not open the builder again");
+    await mctx.close();
   }
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   console.log(`e2e-one-world: all passed in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
