@@ -531,7 +531,7 @@ export const GUIDE: GuideEntry[] = [
     title: "Spray paint",
     swatch: ["#e63946", "#ffd60a", "#2dc653", "#1d6fe0"],
     onScreen:
-      "The spray can (🎨) puts a dot of colour on the ants under it. Pick a colour first. The dot stays on the ant as it walks, so you can follow it. Rain rinses it off.",
+      "The spray can puts a dot of colour on the ants under it. Pick a colour first. The dot stays on the ant as it walks, so you can follow it. Rain rinses it off.",
     realAnts:
       "Scientists mark ants the same way, with a drop of paint on the back, to follow single ants: one study of red ants gave 10 to 15 ants each their own colour to see which nest door each used and where it fed. How paint changes how an ant behaves is not something this game knows, so here it changes nothing.",
     inGame:

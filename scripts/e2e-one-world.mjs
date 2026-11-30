@@ -1572,7 +1572,10 @@ try {
     const g = (expr) => bp.evaluate(expr);
     /** Pick a tray button; a tool is in hand once the field shows its cursor and a frame has passed (a finger takes longer). */
     const tool = async (name) => {
-      await bp.getByRole("navigation", { name: "builder tools" }).getByRole("button", { name, exact: true }).tap();
+      await bp
+        .getByRole("navigation", { name: "builder tools" })
+        .getByRole("button", { name, exact: !/^(Trail crayon|Spray paint)/.test(name) })
+        .tap();
       if (["Undo", "Done building", "Move"].includes(name)) return;
       await until(
         () => bp.evaluate(() => document.querySelector("canvas").classList.contains("cursor-crosshair")),
@@ -1654,6 +1657,10 @@ try {
     check((await g(() => window.jevAnts.game.crayons.length)) === 0, "one undo takes the whole crayon drag back");
     // One colony's colour draws that colony's line only.
     await bp.getByRole("button", { name: "Crayon colour: Amber", exact: true }).tap();
+    check(
+      (await bp.getByRole("button", { name: "Trail crayon, Amber", exact: true }).count()) === 1,
+      "the crayon button's name says its colour",
+    );
     await drag(mx - 90, my + 40, mx + 90, my + 40);
     check((await g(() => window.jevAnts.game.crayons.map((l) => l.colony).join())) === "1", "Amber's colour draws Amber's line only");
     await tool("Undo");
@@ -3343,6 +3350,12 @@ try {
     await mp.keyboard.press("Space");
     await until(async () => (await play.count()) === 0, "Space again resumes and the Play button goes", 3000, 50);
     check(before === 0, "a running game shows no Play button while building");
+    // A lens left on has its off switch while building (the bar is otherwise gone): the key turns it on, the button turns it off.
+    await mp.keyboard.press("i");
+    const lensButton = mp.getByRole("button", { name: /^Lens: say what is under the pointer/ });
+    await until(async () => (await lensButton.count()) === 1, "a lens left on shows its button while building", 3000, 50);
+    await lensButton.click();
+    await until(async () => (await lensButton.count()) === 0, "and the button turns it off, and goes", 3000, 50);
     // Done, and a new world in the same session does not open the tray again.
     await mp.getByRole("button", { name: "Done building" }).click();
     await until(async () => !(await trayUp()), "Done building closes the tray", 3000, 50);

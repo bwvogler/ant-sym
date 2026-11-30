@@ -477,7 +477,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
 
         {/* The HUD: time and the goal, over the map's top edge. While building only the bell stays: no clock, speed or goal (owner, 2026-11-29). */}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-stretch gap-2">
-          {(!building || oneWorld) && (
+          {(!building || oneWorld || lensOn) && (
             <div className={`pointer-events-auto flex items-center gap-1 px-1.5 py-1 ${FLOAT}`} aria-label="game bar">
               {/* Space and a queen's flight can pause the game; with no bar while building, a paused game shows its Play (review of #468, S1). */}
               {building && !controls.playing && <IconButton icon="play" label="Play" onClick={() => update({ playing: true })} />}
@@ -526,15 +526,18 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                   }))}
                 />
               )}
+              {/* The lens button is the lens's off switch: while building it shows only if the lens was left on. */}
+              {(!building || lensOn) && (
+                <IconButton
+                  icon="lens"
+                  label="Lens: say what is under the pointer (i)"
+                  active={lensOn}
+                  onClick={toggleLens}
+                  className="ml-1"
+                />
+              )}
               {!building && (
                 <>
-                  <IconButton
-                    icon="lens"
-                    label="Lens: say what is under the pointer (i)"
-                    active={lensOn}
-                    onClick={toggleLens}
-                    className="ml-1"
-                  />
                   <IconButton icon="search" label={`Commands (${MOD_K})`} onClick={() => setPalette(true)} className="max-sm:hidden" />
                   <SimClock className="px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden" />
                   {/* A species with a day (the desert ant, ja-rf5.8): the sun as its ants see it, and the ground's heat now. */}

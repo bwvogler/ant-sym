@@ -39,13 +39,15 @@ export interface CrayonChoice {
   key: string;
   colour: CrayonColour;
   label: string;
+  /** the colour's short name, said in the crayon button's name ("Trail crayon, Rainbow") */
+  name: string;
 }
 
 /** The crayon's colours: the rainbow first (every colony known), then each colony's own. */
 export function crayonChoices(names: readonly string[]): CrayonChoice[] {
   return [
-    { key: "rainbow", colour: "rainbow", label: "Rainbow: every colony's trail" },
-    ...names.slice(0, CRAYONS).map((name, colony) => ({ key: `colony-${colony}`, colour: colony, label: name })),
+    { key: "rainbow", colour: "rainbow", label: "Rainbow: every colony's trail", name: "Rainbow" },
+    ...names.slice(0, CRAYONS).map((name, colony) => ({ key: `colony-${colony}`, colour: colony, label: name, name })),
   ];
 }
 

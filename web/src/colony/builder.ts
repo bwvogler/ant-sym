@@ -47,6 +47,7 @@ export const BUILD_TOOLS: readonly BuildTool[] = [
   "aphids",
   "crayon",
   "noEntry",
+  "paint",
   "rain",
 ];
 

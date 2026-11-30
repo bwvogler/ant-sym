@@ -65,6 +65,11 @@ test("the crayon has one button: its colours are the rainbow (every colony) firs
     ["rainbow", 0, 1, 2, 3],
   );
   assert.equal(choices[2]?.label, "b");
+  assert.deepEqual(
+    choices.map((c) => c.name),
+    ["Rainbow", "a", "b", "c", "d"],
+    "each says its short name, for the crayon button's name",
+  );
 });
 
 test("the spray paint has a button and as many colours as the builder takes, each a distinct dot", () => {
