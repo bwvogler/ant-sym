@@ -1871,8 +1871,13 @@ export class Game {
       flights: this.flights.map((f) => ({ ...f })),
       crayons: this.crayons.map((l) => ({ ...l, cells: [...l.cells] })),
       ...(this.aphids.length ? { aphids: this.aphids.map((a) => ({ ...a, cells: [...a.cells] })) } : {}),
-      ...(this.colonies.some((c) => c.paints.size)
-        ? { paints: this.colonies.map((c) => [...c.paints].map(([i, p]) => [i, p.gen, p.colour] as [number, number, number])) }
+      // Only paint on the ant still in its slot: the dead's entries are not kept.
+      ...(this.colonies.some((c) => [...c.paints].some(([i, p]) => p.gen === c.gen[i]))
+        ? {
+            paints: this.colonies.map((c) =>
+              [...c.paints].filter(([i, p]) => p.gen === c.gen[i]).map(([i, p]) => [i, p.gen, p.colour] as [number, number, number]),
+            ),
+          }
         : {}),
       // The species is code (functions), not data: the save leaves it out (docs/species.md step 3 saves its id) and a load keeps the game's own.
       params: encode(withoutSpecies(this.params)),

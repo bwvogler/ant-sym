@@ -249,7 +249,7 @@ const tap = (page, at) => landed(page, "a tap", () => page.mouse.click(at[0], at
 
 /** Take a tray tool (its exact accessible name) and wait until the tray says it is the one in hand: a stroke before that would not be the tool's. */
 async function tool(page, name) {
-  const button = page.getByRole("button", { name, exact: true });
+  const button = page.getByRole("button", { name, exact: !/^(Trail crayon|Spray paint)/.test(name) });
   await button.click();
   await page.waitForFunction((el) => el.getAttribute("aria-pressed") === "true", await button.elementHandle());
 }

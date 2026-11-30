@@ -247,6 +247,9 @@ test("spray paint is saved with the game, for the ant it was put on", () => {
   b.apply({ tool: "paint", layer: PLANE, paint: 3, points: [pt(x, y)] });
   const saved = JSON.parse(JSON.stringify(g.save()));
   assert.equal("paints" in game(2).save(), false, "a game with no paint saves no paint");
+  c.paints.set(1, { gen: c.gen[1]! + 7, colour: 4 }); // a dead ant's: the slot has had another since
+  assert.deepEqual((g.save().paints ?? [])[0], [[0, c.gen[0], 3]], "a save keeps only the paint of the ant still in its slot");
+  c.paints.delete(1);
   const h = game(2);
   h.load(saved);
   assert.deepEqual([...h.colonies[0]!.paints], [...c.paints]);
