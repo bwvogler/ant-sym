@@ -8903,3 +8903,12 @@ For comparison (runs 105–109): no verb 2, the verb as built 10, steering only 
 **Assays and targets.** Goldens bit-exact with mix off; mixed world over seeds 1-10 by the worst seed (quarter and queen not worse than one species), then 11-20; cost per lane from `colony-cost.mjs --species`, noted in the PR.
 
 **Open.** The first pair (owner); whether the mix is a start-screen choice or arrives with Era 5; whether generic ants should react to night; time per step of a mixed world; odour region sizes (design).
+
+### 97.1 Assay (ja-xolq.14.2, 2026-11-30): a mixed world against its baseline, seeds 1-6, 600 s, endless, `--lastwalk far`
+
+Runs [46429358444](https://github.com/bwvogler/ant-sym/actions/runs/46429358444) (`--mix desert:0.5 --day`) and [46429380094](https://github.com/bwvogler/ant-sym/actions/runs/46429380094) (no mix), code `8f99654c`. Generic start colonies; half the wild sites wake as desert ants in their own odour region.
+
+- **P1 holds exactly:** time to a quarter (worst 174 s, median 126.5 s) and to the queen (worst 197 s, median 160.5 s) are **identical on all 6 seeds**. As expected: the first wild colony wakes at 282-411 s, after both.
+- **Colonies woken:** mix 6, 6, 3, 4, 6, 3 (28) against baseline 5, 6, 5, 4, 6, 4 (30); the same sites wake, because the species pick does not move the wake rule. Desert colonies per seed: 4, 3, 1, 3, 1, 2 (14 of the 28).
+- **The fungus never reached a desert colony in 600 s:** 0 hosts in desert colonies on all 6 seeds, against 1445-1797 hosts in the generic ones. Desert colonies lost 0-4 ants in fights (generic: 16-151). **So a desert colony is, today, a place the fungus does not get into.** *Cause not measured*: candidates are the woken colonies' late wake (they have under 300 s), the desert ant's no-trail channel set (the fungus's trail levers do nothing on it, docs/desert-ant.md), its ants staying in at night, or awake cap. Bead `ja-xolq.14.10`.
+- Per-seed lines are the `species:` rows of each run's report.
