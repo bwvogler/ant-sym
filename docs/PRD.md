@@ -8699,3 +8699,21 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 - **Open:** the tutorial runs at any size (its steps were written for 600: the fungus reaching a host may take longer with fewer ants); the awake cap is `awakeCapFor(ants)`, 6 at 200, 300 and 600 (settled: size does not change it); a loaded save keeps its own size.
 
 **Beads.** `ja-xsqv` and children `.1`–`.5`; related `ja-zqya`, `ja-qpv.5.6`, `ja-qpv.5.7`, `ja-qpv.4.9`, `ja-lp4.18`, `ja-vu6n`.
+
+## 96. The mutation tree is fogged, and its names say what they control (design, ja-77si, 2026-11-30)
+
+**The problem.** The Mutations drawer draws the whole tree from landing (PRD §80): every level of every upgrade, with its name and the curves to what it needs. A first-time player reads the end of the game off it: "Odour weapon", "Royal" and "Crown" name prizes, "Crown" is the last box, and the drawer's own tooltips list the names again ("they pay for … the odour weapon and the crown"). The fog rule (§89, §94) is that play shows what the fungus senses; the tree is the one place that still shows what is coming.
+
+**Decisions (owner, 2026-11-30).**
+- **D1. Nothing ahead.** In play the tree shows only the levels the fungus holds and the levels it can keep now (the next level of an upgrade, all its needs met). A locked level has no box, no name and no curve; an upgrade with nothing shown has no row. The tree grows as the player keeps levels. No "?" boxes: nothing says there is more.
+- **D2. Names say the control, not the prize.** An upgrade is named for what the tool lets the fungus bend (the lever's own subject), not for what it does at its strongest. The three late names are reworded; the lethal levers keep their honest "lethal" blurb at the moment they can be kept, and on the menu, where the player gives permission.
+- **D3. The Lab still shows everything** (§94 D1): with the Lab open, the whole tree, every name and every need, as today. So does the dev hook.
+
+**Plan** (display only; upgrade ids, levels, needs, prices and Jev questions do not change, so the goldens stay bit-exact and the cost is $0/h):
+- **Fog the tree.** `ui/upgradeFog.ts` (pure): `shown(levels, upgrade, k)` is true for a kept level and for the next level when `unmet` is empty. `UpgradeTree` draws only those boxes and the curves between two drawn boxes; the phone list shows an upgrade only once it has a shown level, and its button, never a "needs …" line for a level that is not shown. Tooltips (`UpgradeBody`, `NextBody`) list the kept and next levels only; `needText` is used only for levels the player has met. The header tips (`MUTATION_TIP`, `ANTS_TIP`, `FREE_TIP`) stop listing upgrade names. With the Lab open (`sensed.suspended`) the tree is whole.
+- **Rename.** Display names only: `weapon` "Odour weapon" becomes "Odour shift"; `royal` "Royal" becomes "Queen's odour" (its levers are the queen signal and queen scent); `crown` "Crown" becomes "Queen's care". The step words stay mechanical ("held off", "free"). Every place that prints them follows (`policyText.ts`, `guide.ts`, the lever table's own names where they are the same words, the tests that name them).
+- **Not changed:** the menu's lethal chips and their blurbs, the Codex's unlock of the mutation entries, the price.
+
+**Checks.** A unit test that for each state of `levels` the shown set equals kept ∪ buyable and no text reachable in play names a locked level; a text guard that the late names are not in the header tips; e2e §13 gains "a fresh game's tree has no 'Crown' box; keeping what it needs reveals the next level; the Lab shows the whole tree".
+
+**Open.** The exact new names are mine to propose and the owner's to change; whether a level that needs another colony's contact (none now) would need its own rule; whether the Codex entry on mutations should say how many upgrades there are (it says nothing now).
