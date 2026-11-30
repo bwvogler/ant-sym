@@ -8851,3 +8851,17 @@ D1 decided both forms with the kind first; this is the kind. A taken host goes t
 
 **Built: Option 1 (owner, 2026-11-30: "build option 1 and run B′").** `ui/fog/known.ts`: a colony becomes known when a host's reach comes within the nest ground (16 cells) of its hole, besides the hole-cell and holds-a-host rules (the fog doc §4.4 now says so; `ja-xolq.1.14.7`). Hosts only: counting any sensed cell made the landing colony known at the first step (the landing patch lies on its ground), so the body is left out. A picture only: no behaviour, golden or Jev change. `fogKnowledge.test.ts` (and with the rule off it fails); unit tier 1,443 pass; the whole suite runs on GitHub. **Assay B′:** `--lastwalk known --known-radius R` in `scripts/lab/progression.mjs`; runs for R = 16, 32, 64 and 128 are in the results below when they finish.
 
+**Assay B′ results (`ja-xolq.1.14.2`, 2026-11-30; `--lastwalk known --known-radius R`, code `e5093e8`, seeds 1–6, 600 s; runs [118](https://github.com/bwvogler/ant-sym/actions/runs/46347597861) R = 16, [119](https://github.com/bwvogler/ant-sym/actions/runs/46347603470) R = 32, [120](https://github.com/bwvogler/ant-sym/actions/runs/46347607129) R = 64, [121](https://github.com/bwvogler/ant-sym/actions/runs/46347611828) R = 128).**
+
+| R (cells) | woken, per seed 1–6 | total | sites known at 600 s | woken known before |
+|---|---|---|---|---|
+| 16 (the nest ground) | 4, 1, 0, 0, 4, 1 | 10 | 0 of 80 | 0 of 10 |
+| 32 (about a plume's 2.5 m) | 4, 1, 0, 0, 4, 1 | 10 | 0 of 80 | 0 of 10 |
+| 64 (no measured scale) | 4, 1, 0, 0, 4, 1 | 10 | 0 of 80 | 0 of 10 |
+| 128 (no measured scale) | 4, 4, 0, 0, 4, 1 | 13 | 5 of 80 | 3 of 13 |
+
+For comparison (runs 105–109): no verb 2, the verb as built 10, steering only 14, **host choice by nearest site 32**, the oracle 38.
+- **R = 16, 32 and 64 are bit-identical to the verb as built** (the same 10 colonies, the same fights lines, the same quarter and queen times): **no site was ever known**, so the pick fell back to the game's own. R = 128 woke 3 more (13), known late (5 sites of 80 at 600 s). **No radius with a measured scale (16, 32) changes anything, and none reaches 80 % of 32 (26): the best, 128, reaches 13.**
+- **Why no site is known at R = 64:** a host is never within 68 cells of a hole in 600 s of normal play (the sites lie 140 or more from the start nests and hosts forage less far out), so a ring of that size is never reached.
+- **A finding that bears on §95.6 (one local run, to be confirmed): the colonies the verb wakes are woken by the fungus's body, not by a host.** Seed 1, the `near` arm, 330 s: 2 woken, **host 0, body 2** (the wake probe, `woken by:`). The mechanism this suggests: a taken host dies far out and **roots the fungus where it dies** (the game's `onDie`), which moves the body outward; a hole within W = 280 of the body wakes. A pick near a site works because it takes a host already far out in that direction, not because it comes close to a hole. **If so, a cue ring round holes is the wrong lever, and Option 2 does not pay at any radius below about W.** Runs 122–125 (`woken by:` for `far`, `near`, `ahead`, `toward`) test it, and `--lastwalk far` (the host farthest from its own nest, straight on, which a player can pick from what the page shows with no cue of any nest) tests the cheap alternative.
+
