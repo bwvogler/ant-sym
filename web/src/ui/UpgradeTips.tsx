@@ -2,8 +2,10 @@ import type { Upgrade } from "../colony/index.ts";
 import LeverName from "./LeverName.tsx";
 import { needText, nextLevelTip, upgradeTip } from "./upgradeText.ts";
 
-/** The tooltip body for an upgrade: what it is, why it matters, each level (the current one marked), and the levers a reach upgrade widens. */
-/** `upTo`: under the fog, the last level the tooltip may name (PRD §96). */
+/**
+ * The tooltip body for an upgrade: what it is, why it matters, each level (the current one marked), and the levers a reach upgrade
+ * widens. `upTo`: under the fog, the last level the tooltip may name (PRD §96).
+ */
 export function UpgradeBody({ u, level, upTo }: { u: Upgrade; level: number; upTo?: number }) {
   const t = upgradeTip(u);
   return (

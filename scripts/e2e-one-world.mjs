@@ -829,7 +829,10 @@ try {
   check((await mutations(page).getAttribute("aria-pressed")) === "true", "the rail opens the Mutations drawer");
   // PRD §96: a fresh fungus's tree has only its roots; nothing later is named, and no later level has a box.
   const tree = await page.getByLabel("upgrades").innerText();
-  check(!/crown|odour weapon|royal|knots|stalks/i.test(tree), `a fresh tree names nothing ahead (${JSON.stringify(tree.slice(0, 120))})`);
+  check(
+    !/crown|odour weapon|odour shift|royal|queen|lethal|knots|stalks|foci|lichen/i.test(tree),
+    `a fresh tree names nothing ahead (${JSON.stringify(tree.slice(0, 120))})`,
+  );
   check(/infectivity/i.test(tree), "a fresh tree shows its roots");
   await firstUpgrade(page).hover();
   await until(async () => (await tips(page)) === 1, "a hover opens a level's tooltip", 3000, 50);

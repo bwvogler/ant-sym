@@ -13,6 +13,18 @@ export function shown(levels: Levels, id: string, k: number): boolean {
   return k <= level || (k === level + 1 && unmet(levels, id).length === 0);
 }
 
+/** The levels (1 or more) of an upgrade with `last` steps that the tree draws: all of them in the Lab (`fog` false), else the shown ones. */
+export function levelsShown(levels: Levels, id: string, last: number, fog: boolean): number[] {
+  const out: number[] = [];
+  for (let k = 1; k <= last; k++) if (!fog || shown(levels, id, k)) out.push(k);
+  return out;
+}
+
+/** The upgrades of a branch the tree has a row for: all in the Lab, else those with a level held or to keep now. */
+export function rowsShown(levels: Levels, ids: readonly string[], lastOf: (id: string) => number, fog: boolean): string[] {
+  return fog ? ids.filter((id) => (levels[id] ?? 0) > 0 || levelsShown(levels, id, lastOf(id), true).length > 0) : [...ids];
+}
+
 /** How far up an upgrade's steps its tooltip may read: the held level, and the next one when it can be kept now. */
 export function revealedTo(levels: Levels, id: string, last: number): number {
   const level = levels[id] ?? 0;

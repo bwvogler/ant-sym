@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { UPGRADES, unmet } from "../../colony/index.ts";
-import { revealedTo, shown } from "../upgradeFog.ts";
+import { levelsShown, revealedTo, rowsShown, shown } from "../upgradeFog.ts";
 import { ANTS_TIP, FREE_TIP, MUTATION_TIP } from "../upgradeText.ts";
 
 const none = Object.fromEntries(UPGRADES.map((u) => [u.id, 0]));
@@ -60,5 +60,21 @@ test("a tooltip reads up to the held level and the next one only when it can be 
 
 test("the header tips name no upgrade that is ahead", () => {
   for (const tip of [MUTATION_TIP, ANTS_TIP, FREE_TIP])
-    assert.doesNotMatch(tip, /odour weapon|crown|royal|knots|stalks|senses|recognition|trails/i);
+    assert.doesNotMatch(tip, /odour weapon|odour shift|crown|royal|queen|lethal|knots|stalks|foci|lichen|senses|recognition|trails/i);
+});
+
+const lastOf = (id: string) => UPGRADES.find((u) => u.id === id)!.steps.length - 1;
+const ids = UPGRADES.map((u) => u.id);
+
+test("what the tree draws: under the fog the shown levels and the rows that have one; in the Lab every level of every upgrade", () => {
+  const rows = rowsShown(none, ids, lastOf, true);
+  assert.deepEqual(rows.sort(), ["fruiting", "infectivity", "mycelium", "persistence", "recognition", "stealth", "trails"]);
+  assert.deepEqual(levelsShown(none, "infectivity", 3, true), [1], "one level of infectivity at the start");
+  assert.deepEqual(levelsShown(none, "crown", 1, true), [], "a locked upgrade has no level");
+  // the Lab: no fog, whole tree
+  assert.deepEqual(rowsShown(none, ids, lastOf, false), ids);
+  for (const u of UPGRADES) assert.equal(levelsShown(none, u.id, lastOf(u.id), false).length, lastOf(u.id), u.id);
+  // keeping a root's level shows the next one and nothing else of that upgrade
+  assert.deepEqual(levelsShown({ ...none, persistence: 1 }, "persistence", 2, true), [1, 2]);
+  assert.ok(rowsShown({ ...none, persistence: 1 }, ids, lastOf, true).includes("evasion"), "its dependant now has a row");
 });

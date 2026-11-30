@@ -9,7 +9,7 @@ import Tip from "./Tip.tsx";
 import { NextBody, UpgradeBody } from "./UpgradeTips.tsx";
 import { needText } from "./upgradeText.ts";
 import { BRANCHES, TIER_COUNT, tierOf } from "./upgradeBranches.ts";
-import { revealedTo, shown } from "./upgradeFog.ts";
+import { levelsShown, revealedTo, rowsShown } from "./upgradeFog.ts";
 
 function nameClass(u: Upgrade): string {
   return u.kind === "spread" ? "text-spore" : u.levers?.every((id) => LETHAL_LEVERS.has(id)) ? "text-err" : "text-accent";
@@ -71,12 +71,12 @@ export default function UpgradeTree({ levels, pools, evolve, idle, wide, fog }: 
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [wide, levelsKey]);
+  }, [wide, levelsKey, fog]);
 
   /** How far up its steps an upgrade's tooltip may read: under the fog, the held level and the one to keep now. */
   const upTo = (u: Upgrade) => (fog ? revealedTo(levels, u.id, u.steps.length - 1) : undefined);
   /** The upgrades of a branch that have something to show: under the fog, those with a level held or to keep now. */
-  const rowsOf = (ids: readonly string[]) => (fog ? ids.filter((id) => (levels[id] ?? 0) > 0 || shown(levels, id, 1)) : ids);
+  const rowsOf = (ids: readonly string[]) => rowsShown(levels, ids, (id) => upgrade(id).steps.length - 1, fog);
 
   /** One level of an upgrade, as a box in the tree. */
   const node = (u: Upgrade, k: number) => {
@@ -136,9 +136,7 @@ export default function UpgradeTree({ levels, pools, evolve, idle, wide, fog }: 
         </Tip>
         {level >= u.steps.length - 1 ? (
           <span className="shrink-0 text-fg-3">at its most</span>
-        ) : missing.length && fog ? (
-          <span className="shrink-0 text-fg-3">not yet</span>
-        ) : missing.length ? (
+        ) : missing.length && fog ? null : missing.length ? (
           <Tip tip={<NextBody u={u} levels={levels} />} className="shrink-0 text-right text-fg-3" tapToOpen>
             needs {missing.map(needText).join(", ")}
           </Tip>
@@ -182,15 +180,11 @@ export default function UpgradeTree({ levels, pools, evolve, idle, wide, fog }: 
               <ul className="grid gap-x-3 gap-y-1.5" style={{ gridTemplateColumns: `repeat(${TIER_COUNT}, minmax(0, 1fr))` }}>
                 {rowsOf(b.ids).flatMap((id, r) => {
                   const u = upgrade(id);
-                  return u.steps
-                    .slice(1)
-                    .map((_, j) => j + 1)
-                    .filter((k) => !fog || shown(levels, id, k))
-                    .map((k) => (
-                      <li key={`${id}:${k}`} style={{ gridColumn: tierOf(id, k) + 1, gridRow: r + 1 }}>
-                        {node(u, k)}
-                      </li>
-                    ));
+                  return levelsShown(levels, id, u.steps.length - 1, fog).map((k) => (
+                    <li key={`${id}:${k}`} style={{ gridColumn: tierOf(id, k) + 1, gridRow: r + 1 }}>
+                      {node(u, k)}
+                    </li>
+                  ));
                 })}
               </ul>
             ) : (
