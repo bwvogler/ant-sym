@@ -622,7 +622,7 @@ function SideRow({ name, tone, s }: { name: string; tone: string; s: SideStats }
       <dd className="tabular-nums">{s.births.toLocaleString()}</dd>
       <dd
         className={`tabular-nums ${s.queen === "lost" ? "text-err" : ""}`}
-        title="the queen, and brood: eggs / larvae / pupae. A colony whose queen is lost is orphaned: no more eggs; its workers age out. Brood killed by the fungus's crown is counted after a †."
+        title="the queen, and brood: eggs / larvae / pupae. A colony whose queen is lost is orphaned: no more eggs; its workers age out. Brood killed by the fungus (the queen and brood lever) is counted after a †."
       >
         {s.queen === null
           ? "–"
