@@ -441,14 +441,14 @@ export const PRESETS: readonly Preset[] = [
   {
     id: "cull",
     name: "cull",
-    blurb: "its host smells like nobody's: its own colony and the rival's both take it for a stranger (lethal)",
+    blurb: "its host smells like nobody's: its own colony and the rival's both take it for a stranger",
     levels: { weapon: 1 },
   },
   { id: "muddle", name: "muddle", blurb: "its host misreads its nest: brood smells like store; it gets lost inside", levels: { marks: 0 } },
   {
     id: "crown",
     name: "crown",
-    blurb: "its host kills the queen and brood it touches: the colony is orphaned (lethal)",
+    blurb: "its host kills the queen and brood it touches: the colony is orphaned",
     levels: { crown: 1 },
   },
 ];
