@@ -1,4 +1,4 @@
-import { BUILD } from "../colony/index.ts";
+import { APHID, BUILD } from "../colony/index.ts";
 
 export type ResourceLod = "tiny" | "walk";
 export type FoodKind = "plain" | "sweet" | "crumb";
@@ -35,18 +35,19 @@ export function foodDensity(amount: number): { marks: number; alpha: number } {
 }
 
 /**
- * A builder pile (sugar or crumbs) shows how much has been put on a cell: one mark for each tap's worth (`perTap`, BUILD.foodPerCell) up to the
- * five marks' drawing budget, so five taps on one spot (BUILD.foodCap, 60) read as a heap where one tap reads as a pinch (owner, 2026-11-30).
- * Plain food keeps `foodDensity`.
+ * A builder pile (sugar or crumbs) shows how much has been put on a cell: a mark more for each tap's worth (`perTap`, BUILD.foodPerCell) up
+ * to the five marks' drawing budget, so three taps on one spot (BUILD.foodCap is 60) read as a heap where one reads as a small pile (owner,
+ * 2026-11-30). Up to `dust` (honeydew's cell cap, APHID.cellCap: honeydew has sugar's quality) it keeps `foodDensity`'s marks, so honeydew
+ * looks as it did, and the pile carries on from there without a jump (foodDensity(dust) is 3 marks, as the first step above it).
  */
-export function pileDensity(amount: number, perTap: number): { marks: number; alpha: number } {
-  if (!(amount > 0) || !Number.isFinite(amount) || !(perTap > 0)) return { marks: 0, alpha: 0 };
-  return { marks: Math.max(1, Math.min(5, Math.ceil(amount / perTap))), alpha: 0.35 + 0.65 * Math.min(1, amount) };
+export function pileDensity(amount: number, perTap: number, dust: number): { marks: number; alpha: number } {
+  if (amount <= dust) return foodDensity(amount);
+  return { marks: Math.min(5, 2 + Math.ceil(amount / perTap)), alpha: 1 };
 }
 
 /** The marks a cell's food draws: a pile's by its amount when it is sugar or crumbs (a quality off 1), else the plain density. */
 export function foodMarks(amount: number, quality: number): { marks: number; alpha: number } {
-  return foodKind(quality) === "plain" ? foodDensity(amount) : pileDensity(amount, BUILD.foodPerCell);
+  return foodKind(quality) === "plain" ? foodDensity(amount) : pileDensity(amount, BUILD.foodPerCell, APHID.cellCap);
 }
 
 /** Preserve the existing clump-density convention and crash fade; no per-cell population is invented. */

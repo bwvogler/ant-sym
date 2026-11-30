@@ -1,8 +1,7 @@
-import { BUILD } from "../../colony/index.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { APHID, aphidCount } from "../../colony/index.ts";
+import { APHID, aphidCount, BUILD } from "../../colony/index.ts";
 import {
   ResourceSprites,
   RESOURCE_ATLAS,
@@ -103,15 +102,17 @@ test("resource loading keeps fallback available on errors or wrong dimensions an
   }
 });
 
-test("a builder pile grows a mark for each tap's worth, up to the five-mark budget; plain food is unchanged", () => {
+test("a builder pile grows a mark for each tap's worth up to the five-mark budget; honeydew and plain food draw as before", () => {
   const tap = BUILD.foodPerCell;
+  const dust = APHID.cellCap;
   assert.deepEqual(
-    [1, 2, 3, 4, 5, 6].map((n) => pileDensity(n * tap, tap).marks),
-    [1, 2, 3, 4, 5, 5],
+    [1, 2, 3, 4, 5].map((n) => pileDensity(n * tap, tap, dust).marks),
+    [3, 4, 5, 5, 5],
   );
-  assert.equal(pileDensity(BUILD.foodCap, tap).marks, 5, "the cap is a full heap");
-  assert.equal(pileDensity(0, tap).marks, 0);
-  assert.deepEqual(foodMarks(tap, BUILD.sugar), pileDensity(tap, tap), "sugar is a pile");
-  assert.deepEqual(foodMarks(tap, BUILD.crumb), pileDensity(tap, tap), "so are crumbs");
+  assert.ok(pileDensity(tap, tap, dust).marks < pileDensity(BUILD.foodCap, tap, dust).marks, "one tap is a smaller pile than the cap");
+  for (const honey of [0, 1, 2, 3, dust])
+    assert.deepEqual(pileDensity(honey, tap, dust), foodDensity(honey), `honeydew ${honey} as before`);
+  assert.equal(pileDensity(dust + 0.01, tap, dust).marks, foodDensity(dust).marks, "no jump where honeydew's range ends");
+  assert.deepEqual(foodMarks(dust, BUILD.sugar), foodDensity(dust), "a full honeydew cell draws what it did");
   assert.deepEqual(foodMarks(tap, 1), foodDensity(tap), "plain food keeps its density");
 });

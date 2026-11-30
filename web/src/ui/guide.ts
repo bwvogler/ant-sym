@@ -485,7 +485,7 @@ export const GUIDE: GuideEntry[] = [
     title: "Sugar and crumbs",
     swatch: ["rgb(214, 72, 140)", "rgb(150, 100, 52)"],
     onScreen:
-      "Pink sugar (🍬) and brown crumbs (🍪) where you put them. Tap the same spot again and the pile grows, up to a heap of five. Ants that find them carry them home.",
+      "Pink sugar (🍬) and brown crumbs (🍪) where you put them. Tap the same spot again and the pile grows, up to a heap. Ants that find them carry them home.",
     realAnts:
       "Black garden ants lay more trail for sweet sugar than for weak, so a colony picks the sweeter of two dishes put out together. But if the ants already have a busy trail to weak food, many keep using it even after sweeter food turns up.",
     inGame:
