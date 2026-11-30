@@ -55,9 +55,10 @@
 3. **Per-colony lanes.** `ColonyJev` holds one species per colony (`colonyLanes(words, species, …)` per colony); precache bundles per species already exist (`mode-desert-*`); the cost is one extra `mode` context per species, no more.
 4. **Wake rule.** `awakeCapFor` reads the start colonies' size; a woken colony of a bigger species could cost more than the cap assumes: keep the cap by colonies, measure the time per step in the first build.
 5. **Saves and Codex.** `Founding.species` and `SAVE_VERSION` +1 (saves are not migrated, by the owner's rule); `guideFor` accepts a set of species ids; names and tones stay by colony index.
-6. **First pair (recommendation):** the **generic ant for the start colonies with desert-ant wild colonies**. No recognition rework is needed (both recognise strangers), the desert ant's parameters, policy, lane words and precache already exist, and the research is in `desert-ant.md`. *L. neglectus* in a mixed world (`ja-e668.11`) follows once a species-pair tolerance and budding are settled. *The owner chooses.*
+6. **A world day and night (owner, 2026-11-30: "for mix, we'll need day and night").** Today the day is a **species parameter** (`heatDay`, `heatNight`, `heatStart`, the dawn and noon heat on `ColonyParams`; the generic ant has `heatDay: 0`, no day) and the field's dark and warm washes read `colonies[0]`'s params. With a generic start colony the desert ant's colonies would have a sun but the map would show none. So the day becomes a **world clock**: `GameParams.day` (length, night share, start, dawn and noon heat; null = today's no-day game), read by every colony's heat step and by the renderer, so all colonies share one sky. The desert ant's own `heat*` numbers move to the world default for a mixed game (600 s, last third night, start 60 s: PRD §60.5). A species without heat (the generic ant) **ignores the day, as today**: whether the generic ant should also rest at night is a **design question** (no source was read for it; many ants forage at night, so it is left off until the owner asks). The page's sun readout (`ui/sun.ts`) reads the world day.
+7. **First pair (recommendation):** the **generic ant for the start colonies with desert-ant wild colonies**. No recognition rework is needed (both recognise strangers), the desert ant's parameters, policy, lane words and precache already exist, and the research is in `desert-ant.md`. *L. neglectus* in a mixed world (`ja-e668.11`) follows once a species-pair tolerance and budding are settled. *The owner chooses.*
 
-**Off setting:** `GameParams.mix = null` is today's one-species game, bit for bit.
+**Off setting:** `GameParams.mix = null` and `GameParams.day = null` are today's one-species, no-day game, bit for bit.
 
 **Assays** (`experiment.ts` and `progression.mjs`): (a) goldens bit-exact with `mix` off; (b) a mixed world over seeds 1–10: quarter and queen times not worse than the one-species game on the worst seed (P1), the woken colonies' size by species, fights between species, the fungus's reach into the other species' colonies; (c) cost: `colony-cost.mjs --species` for each lane, noted per lane in the PR.
 
@@ -71,7 +72,7 @@
 ## Open questions
 
 - **Owner:** the first pair (generic start plus desert wild colonies is the recommendation). **Owner:** whether the mix is the default at Era 5 or a start-screen choice.
-- **To measure:** whether the desert ant can run on the no-day generic plane (its heat and the sun); the time per step of a mixed world; fights between species at the same body counts.
+- **Settled by the owner:** the mix has day and night as a world clock (§3 item 6). **Open:** whether generic ants should react to night; the time per step of a mixed world; fights between species at the same body counts.
 - **Design numbers, not biology:** odour region sizes and separation; the susceptibility ordering's size (only ordinal in Bos 2019).
 - **Not read:** Binz et al. 2014 and Wüst & Menzel 2017 (closed access); the full texts of Holway 1999, Human & Gordon 1996, Gordon 1988, Hughes 2002 (**unverified** numbers); Cerdá 1997 and Savolainen 1988 hierarchies (titles only).
 
