@@ -193,6 +193,11 @@ export interface Queen {
   show: number;
   /** her royal mark laid × this (the queen-signal lever) */
   signal: number;
+  /**
+   * how far the fungus in her has moved her odour from the nest's, 0 to 1 (the queen-odour lever, docs/odour-execution.md; 0 as she is):
+   * an odour weapon's push (`estrange`) on a queen. Absent in a save from before it, and read as 0.
+   */
+  shift?: number;
   /** her energy, 0..1 (ja-xu6.1): drained with time, refilled from the food in her chamber; at 0 she dies */
   energy: number;
   /** seconds since she last laid with no food in her chamber to lay with (ja-xu6.1): past QUEEN_WAIT she begs */
@@ -725,6 +730,7 @@ export class Colony {
         resist: 0,
         show: 1,
         signal: 1,
+        shift: 0,
         energy: 1,
         unfed: 0,
         held: 0,

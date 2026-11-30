@@ -67,6 +67,38 @@ export function binCentre(b: number): number {
 export const STRANGER_EPS = 1e-6;
 
 /**
+ * The queen's odour in colony c's odour space, into `out` (K axes; docs/odour-execution.md §1, PRD §97, ja-gb3t.3). She is at the nest's odour, moved
+ * by `Queen.shift` the way an ant is moved by `estrange`: `shift × 0.5` along the line from the nest's odour through the fungal point (clamped to
+ * the space, as an ant's is). With no shift (0, or absent in an older save) it is the nest's odour exactly, so a queen is never a stranger as today.
+ * The ants' own odours are set in `step`; this reads the same push there (a test holds the two equal).
+ */
+export function queenOdour(c: Colony, out: Float64Array): Float64Array {
+  const K = c.odourAxes;
+  const nest = c.nestVec;
+  const push = (c.queen?.shift ?? 0) * 0.5;
+  let dist = 0;
+  for (let a = 0; a < K; a++) dist += (FUNGAL - nest[a]) ** 2;
+  dist = Math.sqrt(dist);
+  for (let a = 0; a < K; a++) {
+    const unit = dist > 0 ? (FUNGAL - nest[a]) / dist : 0;
+    out[a] = Math.min(1, Math.max(0, nest[a] + push * unit));
+  }
+  return out;
+}
+
+/**
+ * Whether the colony's own ants take its living queen for a stranger: her odour is further from the nest's than the colony's tolerance
+ * (a stranger is further than tolerance + STRANGER_EPS). Never with no shift, and never without a queen. The cue the ants at her side read
+ * (docs/odour-execution.md §1); the response to it is the bite (ja-gb3t.4).
+ */
+export function queenIsStranger(c: Colony): boolean {
+  if (!c.queen?.alive) return false;
+  const K = c.odourAxes;
+  const o = queenOdour(c, new Float64Array(K));
+  return odourDistance(K, o, 0, c.nestVec, 0) > c.params.tolerance + STRANGER_EPS;
+}
+
+/**
  * The learned foe (S4, docs/odour-space.md §5, PRD §91). EVERY number below is DESIGN, not a measurement. What the source gives is a sign and a place: an
  * ant that was attacked by a colony's ants over five daily one-minute encounters fought that colony more later, and no more another colony (Bey et al. 2025,
  * *Lasius niger*, lab, a memory of at least 24 h). It gives no strength, no decay, no effect of one attack, and no word on odours NEAR the trained one.
