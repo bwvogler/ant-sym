@@ -26,7 +26,7 @@ import {
   PLANE,
   CURTAIN,
 } from "./vocab.ts";
-import { type AntDraw, type Draw, unitOf } from "./weighted.ts";
+import { type AntDraw, type Draw, FNV_START, fnvOn, unitFrom } from "./weighted.ts";
 import type { Schema } from "./schema.ts";
 import { DonorGrid, FeltGrid } from "./hunger.ts";
 import { type Alate, scentShare, MeanGrid } from "./royal.ts";
@@ -50,6 +50,7 @@ import {
 } from "./tuning.ts";
 import { NO_CELL, SOIL_DUG, SOIL_FILL, cellKey, climb, planeMoundReach } from "./grid.ts";
 import { DEFAULT_COLONY, channelParams, type ColonyParams } from "./params.ts";
+import { checkOdourWeights, odourVector } from "./recognition.ts";
 import { middenSmell, nestLife } from "./nestWork.ts";
 import { unbury } from "./dig.ts";
 import { placeOn, touch } from "./sense.ts";
@@ -67,6 +68,7 @@ import { AntStep, gatesFor } from "./step.ts";
 import { atGate, crossed } from "./crossing.ts";
 import { localPolicy, localSteer } from "./localRules.ts";
 import { speciesSituation } from "./colonySituation.ts";
+import type { TickProfile } from "./tickProfile.ts";
 export { localPolicy, localSteer } from "./localRules.ts";
 export { SITUATIONS, decodeSituation, encodeSituation, packSituation } from "./situation.ts";
 export {
@@ -286,6 +288,8 @@ export class Colony {
    * interim rule until the world grows a new neighbour when none is left (ja-5hm). The game sets it every rival check (`rivalEvery`).
    */
   raidable = true;
+  /** Where this colony's ticks' time goes, when the game is being profiled (tickProfile.ts): the game hands its own to each colony it steps; null otherwise. */
+  profile: TickProfile | null = null;
   /** the situation handed to a response, refilled for each call (touchProbe): a response reads it and does not keep it */
   /** the ant the shared Touch describes */
   ti = 0;
@@ -453,10 +457,38 @@ export class Colony {
   recruits = 0;
   /** enemy ants per cell, kept by the game each tick; null when there is no rival */
   enemies: CellCounts | null = null;
-  /** the colony's odour: the nest's gestalt, which ants at the nest relax toward and newborns take */
-  nestOdour: number;
-  /** where a daughter colony's nest odour drifts to from her mother's (ja-lo8.9.1, recognition.ts driftAim); NaN: it doesn't drift */
-  odourAim = NaN;
+  /** how many numbers an odour is (params.odourAxes): ant i's odour is odour[i × odourAxes ..] */
+  readonly odourAxes: number;
+  /** the weights this colony's ants measure an odour distance with (params.odourWeights, checked): null is every axis at 1, the plain distance; every comparison an ant of this colony makes passes it (S3, PRD §91) */
+  readonly odourW: Float64Array | null;
+  /**
+   * The learned foe (S4, foe.ts): each ant's foe template (K axes interleaved, as `odour`) and its strength 0..1 (0: none). Both null unless params.foeMemory is above 0,
+   * so a game without it allocates, saves and reads nothing of the kind.
+   */
+  readonly foeVec: Float32Array | null;
+  readonly foeStr: Float32Array | null;
+  /** the colony's odour, one number per axis: the nest's gestalt, which ants at the nest relax toward and newborns take */
+  readonly nestVec: Float64Array;
+  /** where a daughter colony's nest odour drifts to from her mother's (ja-lo8.9.1, recognition.ts driftAimVec), per axis; NaN: it doesn't drift */
+  readonly aimVec: Float64Array;
+  /** the nest odour's first axis: the whole odour while the game has one axis, and what the page colours a colony by */
+  get nestOdour(): number {
+    return this.nestVec[0] as number;
+  }
+  set nestOdour(v: number) {
+    this.nestVec[0] = v;
+  }
+  /** the drift aim's first axis (NaN: none) */
+  get odourAim(): number {
+    return this.aimVec[0] as number;
+  }
+  set odourAim(v: number) {
+    this.aimVec[0] = v;
+  }
+  /** ant i's odour on one axis (the page reads axis 0 for colour) */
+  odourAt(i: number, axis = 0): number {
+    return this.odour[i * this.odourAxes + axis] as number;
+  }
   /** another colony's scent, for ants whose perception reads it: the one this colony would raid, its nearest rival (set by the game; null with no rival) */
   foreign: Pheromones | null = null;
   /** what can be felt by touch on each cell this tick (hunger.ts): begging larvae, a hungry queen, need passed on; rebuilt every tick, not saved */
@@ -541,15 +573,31 @@ export class Colony {
   drawSalt = -1;
   /** the ant antDraw is handing out draws for */
   #drawAnt = 0;
+  /** each ant's part of its draws' hash (antDraw): the FNV state of `${drawSalt}|${i}|${gen}`, its phase, the generation and salt it is for */
+  #drawPartGen: Float64Array;
+  #drawPartHash: Int32Array;
+  #drawPartPhase: Float64Array;
+  #drawPartSalt = -1;
   readonly #antDraw: AntDraw = Object.defineProperty(
     (salt: string): number => {
       if (this.drawSalt < 0) this.drawSalt = this.rng();
       const i = this.#drawAnt;
+      // The ant's part of the hash, `${drawSalt}|${i}|${gen}`, is the same for every draw of its life: hashed once per ant and generation
+      // (PRD §95; the draw was the hash of the whole string each time). A load may set drawSalt: then every ant's part is made again.
+      if (this.#drawPartSalt !== this.drawSalt) {
+        this.#drawPartSalt = this.drawSalt;
+        this.#drawPartGen.fill(-1);
+      }
+      if (this.#drawPartGen[i] !== this.gen[i]) {
+        const h = fnvOn(FNV_START, `${this.drawSalt}|${i}|${this.gen[i]}`);
+        this.#drawPartGen[i] = this.gen[i]!;
+        this.#drawPartHash[i] = h;
+        this.#drawPartPhase[i] = unitFrom(h);
+      }
       // Its own clock: an ant draws afresh every `reroll` seconds, each ant at its own phase (not the whole colony at once).
-      const at = `${this.drawSalt}|${i}|${this.gen[i]}`;
       const r = this.params.reroll;
-      const epoch = r > 0 ? Math.floor(this.time / r + unitOf(at)) : 0;
-      return unitOf(`${at}|${epoch}|${salt}`);
+      const epoch = r > 0 ? Math.floor(this.time / r + this.#drawPartPhase[i]!) : 0;
+      return unitFrom(fnvOn(this.#drawPartHash[i]!, `|${epoch}|${salt}`));
     },
     "temperature",
     { get: () => this.params.sampleTemp },
@@ -651,6 +699,16 @@ export class Colony {
     seeHoles(this);
     const n = this.params.maxAnts;
     this.n = n;
+    this.#drawPartGen = new Float64Array(n).fill(-1);
+    this.#drawPartHash = new Int32Array(n);
+    this.#drawPartPhase = new Float64Array(n);
+    this.odourAxes = this.params.odourAxes;
+    this.odourW = checkOdourWeights(this.params.odourWeights, this.odourAxes);
+    const foe = (this.params.foeMemory ?? 0) > 0;
+    this.foeVec = foe ? new Float32Array(n * this.odourAxes) : null;
+    this.foeStr = foe ? new Float32Array(n) : null;
+    this.nestVec = odourVector(this.params.odour, this.odourAxes);
+    this.aimVec = new Float64Array(this.odourAxes).fill(NaN);
     Object.assign(this, makeAntArrays(n, this.params));
     // The queen lies on the royal chamber's floor: its bottom row, in the cell nearest the chamber's centre.
     if (this.entrance && map.chambers)
@@ -666,7 +724,6 @@ export class Colony {
         unfed: 0,
         held: 0,
       };
-    this.nestOdour = this.params.odour;
     // Colonies step their fields on different ticks, so a tick never pays for every colony's at once.
     this.ph.phase((this.params.nest % 2) * 0.5);
     if (world) (this.layers[PLANE] as Layer).ph.phase((this.params.nest % 2) * 0.5);
@@ -1449,6 +1506,9 @@ export class Colony {
 
   /** Advance by dt seconds: ants decide (when their situation changed), steer, lay trail, move; then the fields evaporate and spread, and stored food becomes ants. */
   tick(dt: number, attackCue?: AttackCue): void {
+    // Timing on demand (tickProfile.ts): null unless the game is being profiled; it reads the clock only.
+    const prof = this.profile;
+    const tStart = prof ? prof.now() : 0;
     const p = this.params;
     const rng = this.rng;
     // The layer being stepped (between ticks, and here, home): rebound below for each ant on another layer.
@@ -1495,6 +1555,7 @@ export class Colony {
     s.threatLeak = threatLeak;
     s.crowdKeep = crowdKeep;
     const combatObserver = combatObservers.get(this);
+    const tAnts = prof ? prof.now() : 0;
     for (let i = 0; i < this.n; i++) {
       if (!this.alive[i]) continue;
       // An ant on another layer than the one bound: bind its own (a colony on one layer never does).
@@ -1516,17 +1577,21 @@ export class Colony {
         s.crowdKeep = crowdKeep;
       }
       if (map.sky) unbury(this, i);
+      const pr = prof !== null && prof.samples(i) ? prof : null;
+      const t0 = pr ? pr.now() : 0;
       perceive(this, i, s);
+      const t1 = pr ? pr.now() : 0;
       stanceStep(this, i, s);
       decide(this, i, s, combatObserver, attackCue);
+      const t2 = pr ? pr.now() : 0;
       steer(this, i, s);
-      const moveDigDone = moveDig(this, i, s);
-      if (moveDigDone) continue;
-
-      const arriveDone = arrive(this, i, s);
-      if (arriveDone) continue;
-      this.heading[i] = s.h;
+      const t3 = pr ? pr.now() : 0;
+      // An ant that dug, entered or left a layer, or arrived somewhere has set its own heading.
+      const done = moveDig(this, i, s) || arrive(this, i, s);
+      if (pr) pr.ant(t0, t1, t2, t3, pr.now());
+      if (!done) this.heading[i] = s.h;
     }
+    const tAfter = prof ? prof.now() : 0;
     this.gateHeld = s.heldNow;
     // Colony-wide work from here on is the home layer's (the nest, its count of ants in and out, its brood).
     if (multi) this.bind(this.home);
@@ -1538,13 +1603,20 @@ export class Colony {
       this.outside = out;
     }
     // Every layer's fields evaporate and spread (on one layer, `ph`'s).
+    const tScent = prof ? prof.now() : 0;
     for (const L of this.layers) if (L) L.ph.advance(dt);
+    const tScentEnd = prof ? prof.now() : 0;
     for (let j = this.remains.length - 1; j >= 0; j--) if (this.time - this.remains[j]!.died > CORPSE_ROT) this.remains.splice(j, 1);
     // Growth: the queen and brood (nestLife). A colony with no queen (a bare one on a field) grows no more, and ages only if its species is mortal.
     if (this.housed) {
       nestLife(this, dt);
       middenSmell(this, dt);
     } else if (p.mortalWithoutQueen) ageWorkers(this, dt);
+    if (prof) {
+      prof.part("ants", tAfter - tAnts);
+      prof.part("scent", tScentEnd - tScent);
+      prof.part("upkeep", tAnts - tStart + (tScent - tAfter) + (prof.now() - tScentEnd));
+    }
   }
 
   /** This colony's state for a save (colonySave.ts saveColony). */

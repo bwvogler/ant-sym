@@ -9,15 +9,20 @@
 // --page plays the game as the page plays it (U6a): gameRng(seed), regrowth on, no queen founded on her own (the pen's),
 // and Garden landed by the first colony's hole at the start, evolving, as the Start button lands it (ui/useColony.ts).
 // --hash prints a hash of the whole game at the end (tests/saveHash.ts): a tick refactor must leave it unchanged.
+// --profile splits the measured ticks into the game's passes and the ant loop into its stages (colony/tickProfile.ts), printed after the line.
 // --one is accepted and ignored: one world is the only game (S2.3d).
 //
-// Usage: node scripts/colony-bench.mjs [--page] [--hash] [ants per colony=1200] [sim seconds=60] [seed=1] [spores=0]
-import { CURTAIN, PLANE, STRAINS, GAME_REGROW, Game, gameRng, generateOneWorld, mulberry32 } from "../web/src/colony/index.ts";
+// Usage: node scripts/colony-bench.mjs [--page] [--hash] [--profile] [ants per colony=1200] [sim seconds=60] [seed=1] [spores=0] [--axes=N odour axes, default the game's] [--foe=S the learned foe, half-life S seconds (S4; off by default)]
+import { CURTAIN, PLANE, STRAINS, GAME_REGROW, Game, gameRng, generateOneWorld, mulberry32, TickProfile } from "../web/src/colony/index.ts";
 import { helpAndExit } from "./lib/usage.mjs";
 helpAndExit(import.meta.url);
 
 const page = process.argv.includes("--page");
 const hash = process.argv.includes("--hash");
+const profile = process.argv.includes("--profile");
+const axes = Number(process.argv.find((a) => a.startsWith("--axes="))?.slice(7));
+const foe = Number(process.argv.find((a) => a.startsWith("--foe="))?.slice(6));
+const recognition = axes || foe ? { recognition: { ...(axes ? { odourAxes: axes } : {}), ...(foe ? { foeMemory: foe } : {}) } } : {};
 const [ants = 1200, seconds = 60, seed = 1, spores = 0] = process.argv
   .slice(2)
   .filter((a) => !a.startsWith("--"))
@@ -31,8 +36,8 @@ for (const ground of [page ? "one world, two, as the page plays it" : "one world
   const size = map.plane.size;
   const pair = [{ antCount: ants }, { antCount: ants }];
   const game = page
-    ? new Game(map, { regrow: GAME_REGROW, autoFound: false }, gameRng(seed), pair)
-    : new Game(map, {}, mulberry32(seed * 31 + 7), pair);
+    ? new Game(map, { regrow: GAME_REGROW, autoFound: false, ...recognition }, gameRng(seed), pair)
+    : new Game(map, { ...recognition }, mulberry32(seed * 31 + 7), pair);
   if (page)
     game.land(
       0,
@@ -44,6 +49,7 @@ for (const ground of [page ? "one world, two, as the page plays it" : "one world
   const warm = Math.round(5 / DT);
   const ms = [];
   for (let k = 0; k < steps; k++) {
+    if (profile && k === warm) game.profile = new TickProfile();
     const a = performance.now();
     game.tick(DT);
     if (k >= warm) ms.push(performance.now() - a);
@@ -63,4 +69,13 @@ for (const ground of [page ? "one world, two, as the page plays it" : "one world
   console.log(
     `${size.w}×${size.h} ${ground}: generate ${gen.toFixed(0)} ms; tick mean ${mean} ms, median ${q(0.5)} ms, p90 ${q(0.9)} ms over ${seconds} s (second half: mean ${lateMean} ms); ants ${alive}${layers}; stored ${game.colonies.map((c) => c.stored).join(" / ")}; dug ${dug}; awake chunks ${awake}${spores ? `; infected ${game.colonies.map((c) => game.fungus.census(c).infected).join(" + ")}` : ""}${page ? `; infected ${game.colonies.map((c) => game.fungus.census(c).infected).join(" + ")}, spore cells ${game.fungus.sporeCells}` : ""}${h}`,
   );
+  if (game.profile) {
+    const r = game.profile.report();
+    const ms = (o) =>
+      Object.entries(o)
+        .map(([k, v]) => `${k} ${v.toFixed(2)}`)
+        .join(", ");
+    console.log(`  profile, mean ms a tick over ${r.ticks}: ${r.tickMs.toFixed(2)} = ${ms(r.parts)}`);
+    console.log(`  the ant loop by stage (${r.sampled} ants sampled): ${ms(r.stages)}`);
+  }
 }

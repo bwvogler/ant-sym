@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
-import type { Game } from "../colony/index.ts";
+import { isEndless, type Game } from "../colony/index.ts";
+import { homeName } from "./worldKind.ts";
 import type { KnownColonies } from "./fog/known.ts";
 import { isKnown } from "./fog/knownView.ts";
 import type { SideStats } from "./stats.ts";
@@ -34,7 +35,9 @@ export interface PaletteCtx {
   field: RefObject<FieldApi | null>;
   update: (patch: Partial<ColonyControls>) => void;
   setView: (view: "above" | "below") => void;
-  setDrawer: (d: "fungus" | "evolve" | "colonies" | "saves" | "settings") => void;
+  setDrawer: (d: "fungus" | "evolve" | "menu") => void;
+  /** the builder, on or off (the rail used to carry its button; it is in the Menu, PRD §94) */
+  toggleBuilding: () => void;
   followHost: () => void;
   toggleLab: () => void;
   toggleLens: () => void;
@@ -62,6 +65,7 @@ export function paletteCommands(ctx: PaletteCtx): PaletteCommand[] {
     update,
     setView,
     setDrawer,
+    toggleBuilding,
     followHost,
     toggleLab,
     toggleLens,
@@ -99,7 +103,14 @@ export function paletteCommands(ctx: PaletteCtx): PaletteCommand[] {
         }))
       : []),
     { id: "host", label: "Follow a host of yours", group: "Game", key: "f", words: "infected ant", run: followHost },
-    { id: "whole", label: "Whole map", group: "Map", key: "0", words: "zoom out fit", run: () => field.current?.showAll() },
+    {
+      id: "whole",
+      label: homeName(isEndless(game.map)),
+      group: "Map",
+      key: "0",
+      words: "zoom out fit home start",
+      run: () => field.current?.showAll(),
+    },
     // Under the fog only the nests the fungus knows (the Go-to menu's twin).
     ...game.colonies.flatMap((_, k) =>
       !isKnown(known, k)
@@ -116,13 +127,16 @@ export function paletteCommands(ctx: PaletteCtx): PaletteCommand[] {
     ),
     ...(
       [
-        ["fungus", "The fungus", "infection aim"],
+        ["fungus", "The fungus", "infection aim colonies numbers"],
         ["evolve", "Mutations", "evolve body upgrades"],
-        ["colonies", "Colonies", "numbers"],
-        ["saves", "Saved games", "save load continue"],
-        ["settings", "Settings", "trails passphrase"],
+        [
+          "menu",
+          "Menu: saved games, settings, new world",
+          "saves save load continue settings trails passphrase restart new game appearance sounds",
+        ],
       ] as const
     ).map(([d, label, words]) => ({ id: `drawer-${d}`, label, group: "Panels", words, run: () => setDrawer(d) })),
+    { id: "builder", label: "Builder: change the world", group: "Panels", words: "build children sandbox play draw", run: toggleBuilding },
     { id: "learn", label: "Codex: the field guide", group: "Panels", words: "help guide learn", run: () => openLearn({ tab: "guide" }) },
     {
       id: "lab",

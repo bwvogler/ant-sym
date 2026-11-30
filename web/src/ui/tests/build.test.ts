@@ -2,19 +2,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { IMAGE_ICONS, iconUrl } from "../iconUrl.ts";
-import { EXTRA_PICTURE, PICTURE, FULL, isPalm, LITTLE, PALM_PX, TRAY_PX, trayItems } from "../build.ts";
+import { crayonChoices, crayonColonies, EXTRA_PICTURE, PICTURE, FULL, isPalm, LITTLE, PALM_PX, TRAY_PX, trayItems } from "../build.ts";
 
 // The builder's tray, pure (docs/builder.md, PRD §73, ja-kjj8.3, ja-kjj8.5).
 
-test("the full tray: every tool, a crayon per colony named for it, Move first", () => {
-  const items = trayItems(false, ["Ink", "Amber"]);
+test("the full tray: every tool, one crayon, Move first", () => {
+  const items = trayItems(false);
   assert.equal(items[0]?.tool, "move");
   assert.deepEqual(
     items.map((it) => it.key),
-    ["move", "tweezers", "dig", "dirt", "rock", "sugar", "crumb", "aphids", "crayon-0", "crayon-1", "noEntry", "rain"],
+    ["move", "tweezers", "dig", "dirt", "rock", "sugar", "crumb", "aphids", "crayon", "noEntry", "rain"],
   );
-  assert.equal(items.find((it) => it.key === "crayon-1")?.label, "Trail crayon, Amber");
-  assert.equal(items.find((it) => it.key === "crayon-1")?.colony, 1);
   for (const it of items) assert.ok(it.picture.length > 0 && it.label.length > 0, it.key);
 });
 
@@ -28,12 +26,12 @@ test("every tray picture and menu icon is a shipped file, under the app's base p
 });
 
 test("no aphids for a species that takes no honeydew (docs/aphids.md)", () => {
-  assert.ok(trayItems(false, ["Ink"]).some((it) => it.tool === "aphids"));
-  assert.ok(!trayItems(false, ["Ink"], true, false).some((it) => it.tool === "aphids"));
+  assert.ok(trayItems(false).some((it) => it.tool === "aphids"));
+  assert.ok(!trayItems(false, true, false).some((it) => it.tool === "aphids"));
 });
 
 test("each view offers only the tools that work there: no Dirt above (no soil: it would place rock), no aphids below", () => {
-  const keys = (view?: "above" | "below") => trayItems(false, ["Ink"], true, true, view).map((it) => it.tool);
+  const keys = (view?: "above" | "below") => trayItems(false, true, true, view).map((it) => it.tool);
   assert.ok(keys().includes("dirt") && keys().includes("aphids"));
   assert.ok(!keys("above").includes("dirt") && keys("above").includes("rock") && keys("above").includes("aphids"));
   assert.ok(!keys("below").includes("aphids") && keys("below").includes("dirt") && keys("below").includes("rock"));
@@ -41,7 +39,7 @@ test("each view offers only the tools that work there: no Dirt above (no soil: i
 
 test("the little-hands tray: Move, Sugar, Dig and Rain only, and bigger", () => {
   assert.deepEqual(
-    trayItems(true, ["Ink", "Amber"]).map((it) => it.tool),
+    trayItems(true).map((it) => it.tool),
     ["move", "sugar", "dig", "rain"],
   );
   assert.deepEqual(LITTLE, ["move", "sugar", "dig", "rain"]);
@@ -49,10 +47,24 @@ test("the little-hands tray: Move, Sugar, Dig and Rain only, and bigger", () => 
   assert.ok(LITTLE.every((t) => FULL.includes(t)));
 });
 
-test("at most four crayons; no crayon and no no-entry sign for a species with no food trail", () => {
-  assert.equal(trayItems(false, ["a", "b", "c", "d", "e", "f"]).filter((it) => it.tool === "crayon").length, 4);
-  assert.equal(trayItems(false, ["Ink", "Amber"], false).filter((it) => it.tool === "crayon").length, 0);
-  assert.equal(trayItems(false, ["Ink", "Amber"], false).filter((it) => it.tool === "noEntry").length, 0, "nor a no-entry sign");
+test("the crayon has one button: its colours are the rainbow (every colony) first, then each colony's, at most four", () => {
+  assert.equal(trayItems(false).filter((it) => it.tool === "crayon").length, 1);
+  const choices = crayonChoices(["a", "b", "c", "d", "e", "f"]);
+  assert.deepEqual(
+    choices.map((c) => c.colour),
+    ["rainbow", 0, 1, 2, 3],
+  );
+  assert.equal(choices[2]?.label, "b");
+});
+
+test("a rainbow stroke lays a trail for every colony; a colour, for its colony only", () => {
+  assert.deepEqual(crayonColonies("rainbow", 3), [0, 1, 2]);
+  assert.deepEqual(crayonColonies(1, 3), [1]);
+});
+
+test("no crayon and no no-entry sign for a species with no food trail", () => {
+  assert.equal(trayItems(false, false).filter((it) => it.tool === "crayon").length, 0);
+  assert.equal(trayItems(false, false).filter((it) => it.tool === "noEntry").length, 0, "nor a no-entry sign");
 });
 
 test("a palm is a touch wider or taller than a fingertip; a mouse or pen never is", () => {

@@ -11,16 +11,20 @@ import {
   gameRng,
   generateOneWorld,
   GENERIC_ANT,
+  awakeCapFor,
+  generateEndlessWorld,
   isCurtainLayer,
   lineIndexOfLayer,
   PLANE,
   speciesById,
   type OneWorld,
 } from "../colony/index.ts";
+import { fogCarried } from "./fog/sources.ts";
 import { journalFromUrl } from "./journal.ts";
 import { pushToast } from "./toasts.ts";
-import type { GameSettings, SaveRecord } from "./saves.ts";
+import { loadFailure, type GameSettings, type SaveRecord } from "./saves.ts";
 import { landingOf } from "./landing.ts";
+import { worldFromUrl, worldOf, type WorldKind } from "./worldKind.ts";
 import { GameLoop, MAX_STEP } from "./gameLoop.ts";
 import type { ColonyStats, EvolutionStats, SideStats } from "./stats.ts";
 
@@ -53,6 +57,8 @@ export interface ColonyControls {
   cull: boolean;
   /** a rival colony at the map's second nest */
   rival: boolean;
+  /** the world the game is on (PRD §66 E6): the endless plane by default, the bounded one behind `?world=bounded` (worldKind.ts); a loaded save puts back the world it was made in */
+  world: WorldKind;
   /** one world's view: the plane from above, or the curtain below; a camera switch, not a new game (it is no build input) */
   view: View;
   /** which line's curtain the below view shows (docs/endless-world.md §8): the line clicked, chosen by Go to, or the followed ant's; an index into the world's lines */
@@ -80,8 +86,46 @@ export { landingColony, landingOf } from "./landing.ts";
 /** A new game (Restart, New world, Start, a load) begins on its first line: `controls.line` belongs to the game that ended, and is not saved. */
 export const freshGame = (c: ColonyControls): ColonyControls => ({ ...c, line: 0 });
 
+/**
+ * The controls the start screen's Start gives: a fresh game on this seed and species, playing at the game's speed or paused at 1× for the tutorial (PRD §61),
+ * with the colony size it chose (`antCount`, colonyScale.ts; absent or under 1, the size the page has; a size between the offered ones is kept as given).
+ */
+export function startControls(
+  c: ColonyControls,
+  seed: number,
+  tutorial = false,
+  species: string = GENERIC_ANT.id,
+  antCount?: number,
+): ColonyControls {
+  return {
+    ...freshGame(c),
+    species,
+    antCount: antCount !== undefined && antCount >= 1 ? Math.floor(antCount) : c.antCount,
+    // The menu follows the species: rouse on where finders invite, off where they don't (owner, review of #202 D2).
+    menu: menuFor(c.menu, (SPECIES[species]?.params.invitePace ?? 0) > 0),
+    seed: Math.max(1, Math.floor(seed) || 1),
+    started: true,
+    playing: !tutorial,
+    speed: tutorial ? 1 : GAME_SPEED,
+  };
+}
+
 /** The line the below view shows: `line`, held within a world of `lines` lines (a new world may have fewer than the page was on). */
 export const clampLine = (line: number, lines: number): number => Math.max(0, Math.min(line, lines - 1));
+
+/**
+ * The controls that make a different game when they change (they are the game's memo deps): a patch touching one is a new game, so it begins on line 0 as
+ * Restart, New world and Start do (owner, 2026-11-25, `ja-bof4`). The Lab's seed, ants-per-colony and rival controls were new games that kept a stale line.
+ */
+export const NEW_GAME_KEYS = ["seed", "antCount", "rival", "species", "world"] as const;
+export const startsNewGame = (c: ColonyControls, patch: Partial<ColonyControls>): boolean =>
+  NEW_GAME_KEYS.some((k) => patch[k] !== undefined && patch[k] !== c[k]);
+
+/** The controls after a patch: a patch that changes what makes a different game (`startsNewGame`) begins on line 0, and the patch's own values win (a patch may set `line`). */
+export const applyPatch = (c: ColonyControls, patch: Partial<ColonyControls>): ColonyControls => ({
+  ...(startsNewGame(c, patch) ? freshGame(c) : c),
+  ...patch,
+});
 
 /**
  * The controls that show layer `view`: the plane is the "above" view; a line's curtain is the "below" view of that line (a picked line, E5.6). A layer
@@ -106,6 +150,7 @@ export const DEFAULT_COLONY_CONTROLS: ColonyControls = {
   hide: false,
   cull: false,
   rival: true,
+  world: worldFromUrl(),
   view: "above",
   line: 0,
   sampleTemp: DEFAULT_COLONY.sampleTemp,
@@ -114,13 +159,19 @@ export const DEFAULT_COLONY_CONTROLS: ColonyControls = {
   steerLane: false,
 };
 
-/** A game as the page builds it from its settings: a fresh world, nothing played (a save is poured in with Game.load). */
+/**
+ * A game as the page builds it from its settings: a fresh world, nothing played (a save is poured in with Game.load).
+ *
+ * `settings.world` says which: the endless plane (PRD §66 E6, owner 2026-11-25: the page's default, `DEFAULT_COLONY_CONTROLS.world`) with the awake rule on and its cap
+ * by colony size (`awakeCapFor`), or the bounded one world. Absent reads bounded, so a save from before the switch, a script and an old test build what they always built.
+ */
 export function buildGame(s: GameSettings): Game {
   // The page plays one world only (owner, 2026-11-10; PRD §55): the side and open maps stay for the assays and scripts.
   // Its fungus grows as hyphae (ja-2bw, PRD §63): they fruit where they reach a tunnel, and its dead hosts are new starts.
-  const map = generateOneWorld(s.seed);
+  const endless = worldOf(s) === "endless";
+  const map = endless ? generateEndlessWorld(s.seed) : generateOneWorld(s.seed);
   const species = speciesById(s.species);
-  return new Game(
+  const game = new Game(
     map,
     {
       regrow: GAME_REGROW,
@@ -133,6 +184,9 @@ export function buildGame(s: GameSettings): Game {
     // The settings' ant count and rival box name the colonies the game starts with: one, or a pair of the same size.
     s.rival ? [{ antCount: s.antCount }, { antCount: s.antCount }] : [{ antCount: s.antCount }],
   );
+  // The endless plane freezes what the fungus is far from (W 280, T 90 s, nest ground 16: the rule's defaults), at most `awakeCapFor(antsPerColony)` colonies awake.
+  if (endless) game.enableSleep({ cap: awakeCapFor(s.antCount) });
+  return game;
 }
 
 export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
@@ -146,7 +200,14 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
   const [loads, setLoads] = useState(0);
   const game = useMemo(() => {
     const build = () =>
-      buildGame({ species: controls.species, seed: controls.seed, antCount: controls.antCount, rival: controls.rival, generation });
+      buildGame({
+        species: controls.species,
+        seed: controls.seed,
+        antCount: controls.antCount,
+        rival: controls.rival,
+        world: controls.world,
+        generation,
+      });
     const g = build();
     const r = pending.current;
     if (
@@ -155,20 +216,17 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
       r.settings.seed === controls.seed &&
       r.settings.antCount === controls.antCount &&
       r.settings.rival === controls.rival &&
+      worldOf(r.settings) === controls.world &&
       r.settings.generation === generation
     ) {
       pending.current = null;
       try {
         g.load(r.game);
+        if (r.fog) fogCarried.set(g, r.fog);
       } catch (e) {
         // A save this game can't read (another version, another shape): a fresh game of the same world rather than a
         // blank page (PR #42 review, B3). The notice waits until React has finished rendering.
-        queueMicrotask(() =>
-          pushToast(
-            `That save couldn't be loaded (${e instanceof Error ? e.message : String(e)}); this is a fresh game of its world.`,
-            "warn",
-          ),
-        );
+        queueMicrotask(() => pushToast(loadFailure(e), "warn"));
         return build();
       }
     }
@@ -176,11 +234,18 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
     // `loads` rebuilds the game when a save has the same settings as the game now. `view` is not here: one world's two
     // views are one game.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [controls.species, controls.seed, controls.antCount, controls.rival, generation, loads]);
+  }, [controls.species, controls.seed, controls.antCount, controls.rival, controls.world, generation, loads]);
   // The player's policy settings outlive a game: apply them to every new one's fungus.
   useEffect(() => {
     game.fungus.configure({ hide: controls.hide, cull: controls.cull }, controls.menu);
   }, [game, controls.hide, controls.cull, controls.menu]);
+  // A load keeps the line the player had (the record holds none): written back clamped to the game's lines, so a stale line cannot jump to a line founded later.
+  useEffect(() => {
+    setControls((c) => {
+      const line = clampLine(c.line, game.world.lines.length);
+      return line === c.line ? c : { ...c, line };
+    });
+  }, [game]);
   // So do the Lab's settings for how ants draw their mode (ja-nan3), on every colony, founded later or not.
   useEffect(() => {
     game.setChoice({ sampleTemp: controls.sampleTemp, reroll: controls.reroll, steerLane: controls.steerLane ? 1 : 0 });
@@ -218,12 +283,14 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
   const loadSave = useCallback((r: SaveRecord) => {
     pending.current = r;
     setGeneration(r.settings.generation);
+    // A load keeps the line the player was looking at, clamped to the loaded world's lines (owner, 2026-11-25, `ja-bof4`): the record does not hold one.
     setControls((c) => ({
-      ...freshGame(c),
+      ...c,
       species: r.settings.species,
       seed: r.settings.seed,
       antCount: r.settings.antCount,
       rival: r.settings.rival,
+      world: worldOf(r.settings),
       started: true,
       playing: true,
     }));
@@ -247,22 +314,14 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
     seed: controls.seed,
     antCount: controls.antCount,
     rival: controls.rival,
+    world: controls.world,
     generation,
   };
 
-  /** The start screen's Start: this seed, the fungus lands; playing at the game's speed, or paused at 1× for the tutorial (PRD §61). */
+  /** The start screen's Start: this seed and colony size, the fungus lands; playing at the game's speed, or paused at 1× for the tutorial (PRD §61). */
   const start = useCallback(
-    (seed: number, tutorial = false, species: string = GENERIC_ANT.id) =>
-      setControls((c) => ({
-        ...freshGame(c),
-        species,
-        // The menu follows the species: rouse on where finders invite, off where they don't (owner, review of #202 D2).
-        menu: menuFor(c.menu, (SPECIES[species]?.params.invitePace ?? 0) > 0),
-        seed: Math.max(1, Math.floor(seed) || 1),
-        started: true,
-        playing: !tutorial,
-        speed: tutorial ? 1 : GAME_SPEED,
-      })),
+    (seed: number, tutorial = false, species: string = GENERIC_ANT.id, antCount?: number) =>
+      setControls((c) => startControls(c, seed, tutorial, species, antCount)),
     [],
   );
 
@@ -270,7 +329,7 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
     frameListeners.current.add(fn);
     return () => void frameListeners.current.delete(fn);
   }, []);
-  const update = useCallback((patch: Partial<ColonyControls>) => setControls((c) => ({ ...c, ...patch })), []);
+  const update = useCallback((patch: Partial<ColonyControls>) => setControls((c) => applyPatch(c, patch)), []);
   const restart = useCallback(() => {
     setGeneration((g) => g + 1);
     setControls(freshGame);

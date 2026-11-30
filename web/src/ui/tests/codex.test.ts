@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { centreX, centreY, CURTAIN, INFECTED, MODES, PLANE } from "../../colony/index.ts";
@@ -5,6 +6,12 @@ import {
   ALL_KEY,
   codexNumbers,
   cues,
+  GuideNotices,
+  guideNotice,
+  MUTATION_AFTER,
+  MUTATION_ALONE,
+  hostEntryFirst,
+  MutationNotice,
   listed,
   loadAll,
   loadSeen,
@@ -160,4 +167,147 @@ test("the game's numbers from the page's stats: the odours' gap only while two c
   assert.equal(codexNumbers({ ...st, sides: [side(40), side(0, 30)], unity: { gap: 0 } }).unityGap, 1);
   assert.equal(codexNumbers({ ...st, sides: [side(40), side(0), side(12)] }).unityGap, 0.4, "a third colony still standing: two stand");
   assert.equal(codexNumbers({ ...st, evolution: null }).mutations, 0);
+});
+
+test("the unity cue scales with the odour space: the gap starts at sqrt(axes), and 0.9 of that, not 0.9, is drawing together (ja-zg1u.8)", () => {
+  const g = buildGame({ species: "generic", seed: 3, antCount: 30, rival: true, generation: 0 });
+  const K4 = { deaths: 0, mutations: 0, span: 2 };
+  assert.ok(!cues(g.colonies, { ...K4, unityGap: 2 }).has("unity"), "the start: the gap is the span");
+  assert.ok(!cues(g.colonies, { ...K4, unityGap: 1.81 }).has("unity"));
+  assert.ok(cues(g.colonies, { ...K4, unityGap: 1.8 }).has("unity"), "0.9 of 2");
+  // At the old reading (1 at the start, 0.9 to fire) a four-axis game's gap of 1.5 was already 'drawing together': 1.9 is not now.
+  assert.ok(!cues(g.colonies, { ...K4, unityGap: 1.9 }).has("unity"));
+  // One axis, with or without a span: as it was.
+  assert.ok(cues(g.colonies, { deaths: 0, mutations: 0, unityGap: 0.9, span: 1 }).has("unity"));
+  assert.ok(!cues(g.colonies, { deaths: 0, mutations: 0, unityGap: 0.91, span: 1 }).has("unity"));
+  assert.ok(cues(g.colonies, { ...calm, unityGap: UNITY_SEEN }).has("unity"));
+  assert.ok(!cues(g.colonies, { ...calm, unityGap: UNITY_SEEN + 0.01 }).has("unity"));
+});
+
+test("the Codex's numbers from the stats carry the span, and a lone colony's gap reads as the span (no cue), not 1", () => {
+  const side = (population: number, losses = 0) => ({ population, losses });
+  const st = { sides: [side(40), side(0, 30)], unity: { gap: 0 }, evolution: null };
+  assert.deepEqual(codexNumbers(null, 2), { deaths: 0, unityGap: 2, mutations: 0, span: 2 });
+  assert.equal(codexNumbers(st, 2).unityGap, 2, "a wipe-out is not the odours drawing together at four axes either");
+  assert.deepEqual(codexNumbers(st), { deaths: 30, unityGap: 1, mutations: 0 }, "one axis: no span key, as before");
+});
+
+test("the field guide's notice names up to three entries, else two and a count (PRD §94, ja-77si.4)", () => {
+  assert.equal(guideNotice(["A"]), "New in the field guide: A. The Codex has it.");
+  assert.equal(guideNotice(["A", "B", "C"]), "New in the field guide: A, B and C. The Codex has it.");
+  assert.equal(guideNotice(["A", "B", "C", "D", "E"]), "New in the field guide: A, B and 3 more. The Codex has it.");
+});
+
+test("GuideNotices tells the first batch at once, then holds what opens for 30 s of game time and tells it as one", () => {
+  const n = new GuideNotices();
+  assert.equal(n.take(5), null, "nothing held, nothing to tell");
+  n.add(["Jobs by age"]);
+  assert.equal(n.take(5), "New in the field guide: Jobs by age. The Codex has it.", "the first one is not made to wait");
+  n.add(["Food trail"]);
+  assert.equal(n.take(20), null, "15 s on: held");
+  n.add(["Home trail", "The way home"]);
+  assert.equal(n.take(34), null, "29 s after the last: still held");
+  assert.equal(
+    n.take(35),
+    "New in the field guide: Food trail, Home trail and The way home. The Codex has it.",
+    "30 s on: one notice for the three",
+  );
+  assert.equal(n.take(100), null, "and nothing again");
+});
+
+test("the page holds the guide's notices and the mutation notice until a host is in (the lines the pure tests cannot reach; PRD §94)", () => {
+  const watch = readFileSync(new URL("../useCodex.ts", import.meta.url), "utf8");
+  assert.match(watch, /const hosted = hasHost\(now\.current\(\)\);/);
+  assert.match(watch, /const text = notices\.take\(game\.time, hosted\);/);
+  assert.match(
+    watch,
+    /new GuideNotices\(\(id\) => titles\.get\(id\) \?\? id\)/,
+    "and a first host's notice names the host's own entry first, by title",
+  );
+  const app = readFileSync(new URL("../../ColonyApp.tsx", import.meta.url), "utf8");
+  assert.match(app, /mutationNotice\.current!\.step\(affordable, hosted\)/, "the mutation notice waits for the first host too");
+  assert.match(app, /new MutationNotice\(affordable\)/, "and a page that mounts with some to keep says nothing for them");
+});
+
+test("hasHost: the fungus is in some ant of some colony (PRD §94)", async () => {
+  const { hasHost } = await import("../statSelect.ts");
+  assert.equal(hasHost(null), false);
+  assert.equal(hasHost({ sides: [{ infected: 0 }, { infected: 0 }] } as never), false);
+  assert.equal(hasHost({ sides: [{ infected: 0 }, { infected: 0.002 }] } as never), true, "any colony, not only the landing one");
+});
+
+test("GuideNotices tells nothing before a host is in, then the first notice at once (review of #460, S2)", () => {
+  const n = new GuideNotices();
+  n.add(["Chambers"]);
+  assert.equal(n.take(1, false), null, "no host: held");
+  assert.equal(n.take(2, false), null, "still held");
+  assert.equal(n.take(3, true), "New in the field guide: Chambers. The Codex has it.", "a host: told at once, not made to wait for a gap");
+});
+
+test("MutationNotice: nothing before the host, one at the host, none while it stays affordable, again once spent and back, none for a mount that starts affordable (review of #460, S2)", () => {
+  const m = new MutationNotice(false);
+  assert.equal(m.step(true, false), false, "affordable but no host yet");
+  assert.equal(m.step(true, true), true, "the host is in: told");
+  assert.equal(m.step(true, true), false, "still affordable: not again");
+  assert.equal(m.step(true, false), false, "the host leaves: not again");
+  assert.equal(m.step(false, true), false, "spent");
+  assert.equal(m.step(true, true), true, "affordable again with a host: told again");
+  const loaded = new MutationNotice(true);
+  assert.equal(loaded.step(true, true), false, "a page that starts with some to keep says nothing for them");
+  assert.equal(loaded.step(false, true), false);
+  assert.equal(loaded.step(true, true), true, "but the next time there are some, it does");
+});
+
+test("hostEntryFirst puts the host cue's entries first and keeps the rest in order (review of #460, N2)", () => {
+  assert.deepEqual(hostEntryFirst(["chambers", "inside", "queen", "brood", "jobs"]), ["jobs", "chambers", "inside", "queen", "brood"]);
+  assert.deepEqual(hostEntryFirst(["alarm"]), ["alarm"]);
+});
+
+test("GuideNotices names the host's own entry first over what was held before the host (review of #460, N6)", () => {
+  const titles: Record<string, string> = {
+    evolution: "The fungus's body",
+    chambers: "Chambers",
+    inside: "Finding the way inside",
+    jobs: "Jobs by age",
+  };
+  const n = new GuideNotices((id) => titles[id] ?? id);
+  n.add(["evolution"]); // opened at landing, before any host
+  n.add(["chambers", "inside", "jobs"]); // the first host
+  assert.equal(n.take(5, true), "New in the field guide: Jobs by age, The fungus's body and 2 more. The Codex has it.");
+});
+
+test("the mutation line joins the guide's news: one toast, once a host is in, held within the gap like any other (ja-77si.12)", () => {
+  const n = new GuideNotices((id) => id);
+  n.addMutation();
+  assert.equal(n.take(0, false), null, "no host: held");
+  assert.equal(n.take(1, true), MUTATION_ALONE, "alone at the host: its own line");
+  n.addMutation();
+  assert.equal(n.take(10, true), null, "told 9 s ago: held");
+  n.add(["Chambers"]);
+  assert.equal(
+    n.take(31, true),
+    "New in the field guide: Chambers. The Codex has it. " + MUTATION_AFTER,
+    "the guide's news and the mutation line, in one toast",
+  );
+  assert.equal(n.take(100, true), null, "and nothing again");
+  const g = new GuideNotices((id) => id);
+  g.add(["Alarm"]);
+  assert.equal(g.take(1, true), "New in the field guide: Alarm. The Codex has it.", "the guide's news alone has no mutation line");
+});
+
+test("the page gives one news queue to the watch and to the mutation notice (the lines the pure tests cannot reach; ja-77si.12)", () => {
+  const app = readFileSync(new URL("../../ColonyApp.tsx", import.meta.url), "utf8");
+  assert.match(app, /useCodexWatch\(game, onFrame, codexStats, news\);/);
+  assert.match(
+    app,
+    /if \(mutationNotice\.current!\.step\(affordable, hosted\)\) news\.addMutation\(\);/,
+    "the mutation notice no longer floats a toast of its own",
+  );
+  assert.doesNotMatch(app, /pushToast\("The fungus has mutations to keep/);
+});
+
+test("a notebook started afresh holds back the guide's entries but not the mutation line (ja-77si.13)", () => {
+  const watch = readFileSync(new URL("../useCodex.ts", import.meta.url), "utf8");
+  assert.match(watch, /const open = state\.held \? \[\] : newlyOpen\(/, "held: nothing opens");
+  assert.doesNotMatch(watch, /EVERY_MS \|\| state\.held\) return;/, "and the frame still reaches take");
 });

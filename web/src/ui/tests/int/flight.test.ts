@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Game, gameRng, generateOneWorld, MAX_COLONIES, NO_ROOM, type Flight } from "../../../colony/index.ts";
-import { foundOnMothers, foundOnWords, lostNotice, type Words } from "../../flight.ts";
+import { foundOnMothers, foundOnWords, lostNotice, settleShut, type Words } from "../../flight.ts";
+import type { PenGate } from "../../pen.ts";
 import { colonyName } from "../../names.ts";
 import type { DoctrineChoice } from "../../useColonyJev.ts";
 
@@ -69,11 +70,22 @@ test("the lost notice: a full map says so first; with no reason kept, no room to
   const g = game();
   const f = fly(g, 0);
   assert.equal(lostNotice(g, f).text, `A new queen from ${colonyName(0)} found no room to land, and was lost.`);
-  const full = { colonies: { length: MAX_COLONIES }, lastLoss: null } as unknown as Game;
+  const full = { colonies: { length: MAX_COLONIES }, colonyLimit: MAX_COLONIES, lastLoss: null } as unknown as Game;
   assert.equal(
     lostNotice(full, f).text,
     `A new queen from ${colonyName(0)} flew, but the map already holds ${MAX_COLONIES} colonies: she was lost.`,
   );
+});
+
+test("the lost notice on an endless plane: 7 colonies is not a full map; the game's own reason is named (review of #427, S2)", () => {
+  const g = game();
+  const f = fly(g, 0);
+  const endless = {
+    colonies: { length: MAX_COLONIES + 1 },
+    colonyLimit: Infinity,
+    lastLoss: { flight: f, reason: "no room" },
+  } as unknown as Game;
+  assert.equal(lostNotice(endless, f).text, `A new queen from ${colonyName(0)} was lost: no room.`);
 });
 
 test("the pen shut and the queen lost: no words set, the loss notice (review of #241, S2)", () => {
@@ -85,4 +97,46 @@ test("the pen shut and the queen lost: no words set, the loss notice (review of 
   assert.equal(r.k, -1);
   assert.deepEqual(w.calls, []);
   assert.equal(r.notice?.tone, "warn");
+});
+
+test("settleShut founds every queen whose pen is shut, says only what the page may say, and reports a pen that is open (PRD §94, ja-77si.10)", () => {
+  const g = game();
+  const w = words();
+  const shut = fly(g, 0);
+  const open = fly(g, 1);
+  const unseen = fly(g, 0);
+  const said: string[] = [];
+  const gateOf = (f: Flight): PenGate => (f === open ? { open: true } : { open: false, reason: "No pen." });
+  const pen = settleShut(
+    g,
+    w,
+    DOCTRINES,
+    gateOf,
+    (f) => f !== unseen,
+    (n) => said.push(n.text),
+  );
+  assert.equal(pen, true, "one pen is open: play must stop for it");
+  assert.deepEqual(g.flights, [open], "the queens with a shut pen are founded; the open one waits for the player");
+  assert.equal(w.calls.length, 2, "both founded queens took their mother's words");
+  assert.equal(said.length, 1, "the unseen queen's founding is not told");
+  assert.match(said[0]!, /No pen\. Her colony is /);
+  assert.ok(!g.flights.includes(shut) && !g.flights.includes(unseen));
+});
+
+test("settleShut with every pen shut leaves nothing in the air and reports no pen: play goes on", () => {
+  const g = game();
+  fly(g, 0);
+  fly(g, 1);
+  assert.equal(
+    settleShut(
+      g,
+      words(),
+      DOCTRINES,
+      () => ({ open: false, reason: "No pen." }),
+      () => true,
+      () => {},
+    ),
+    false,
+  );
+  assert.equal(g.flights.length, 0);
 });

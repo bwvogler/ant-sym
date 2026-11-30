@@ -455,10 +455,24 @@ export interface ColonyParams {
    * `follow` (a stale answer, a rule that offers it) is read as explore. Its action set, not a choice: the policy chooses among the rest.
    */
   follows: boolean;
-  /** the colony's odour at the start, 0..1 (recognition.ts): the game gives each colony its own */
-  odour: number;
+  /** the colony's odour at the start, 0..1 (recognition.ts): the game gives each colony its own. A number is every axis; a list is one per axis. */
+  odour: number | readonly number[];
+  /** how many numbers an odour is: the game's (RecognitionParams.odourAxes) sets it on every colony it builds; 1 for a colony built alone */
+  odourAxes: number;
   /** odours further apart than this are strangers, as a healthy ant perceives it */
   tolerance: number;
+  /**
+   * How much each odour axis counts in the distance this colony's ants measure (S3 of docs/odour-space.md, PRD §91): d = sqrt(sum w_k (a_k − b_k)^2), one weight
+   * per axis, each from 0 to 1 (recognition.ts checkOdourWeights says why not more), at least one above 0. Absent: every axis counts fully, the distance the
+   * game ran before S3, bit for bit. A weight override in a spec's `colony` is NOT inherited by daughters: a founded colony is built from the species' weights.
+   * A species' trait (Martin et al. 2008: a few compounds carry recognition): its ants judge strangers on those axes only.
+   */
+  odourWeights?: readonly number[];
+  /**
+   * The learned foe (S4, PRD §91): seconds for a foe memory to halve; absent or 0: this colony's ants learn none and carry none. The game sets it on every colony it builds
+   * from RecognitionParams.foeMemory (design numbers, recognition.ts FOE_*); a colony built alone sets it itself.
+   */
+  foeMemory?: number;
   /** cells round an ant it checks for enemies (the hex disc of this radius) */
   enemyRange: number;
   /** evaporation and spread of the colony's pheromone channels, per channel and field; those left out keep their defaults */
@@ -592,6 +606,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   middleShare: MIDDLE,
   mortalWithoutQueen: false,
   odour: 0,
+  odourAxes: 1,
   tolerance: TOLERANCE,
   enemyRange: 2,
   channels: Object.freeze({}),

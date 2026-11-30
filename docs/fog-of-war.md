@@ -122,6 +122,7 @@ A colony is **known** once an observer has sensed a cell of its nest disc or it 
 ### 5.3 Readouts (`ja-1ypq.5`)
 - Stats, history, goal toasts, nest badges, the nest tab and the go-to menu list known colonies only, live or as of (§4.4).
 - The Lab's cards and the dev hook stay omniscient, since they are tools rather than play (owner, 2026-11-23).
+- The world's food total is the world's, not the fungus's to know: the Colonies card shows the food stored and, under the fog, no total and no share (`foodView`, `ja-qpv.5.3`, owner 2026-11-25); the Lab's cards keep it. The card still lists every colony's row and sums `stored` over all of them (`ja-1ypq.11`).
 
 **Built (F5, `ja-1ypq.5`, same flag):** `SensedMap.known` (a `KnownColonies` of each colony's `SideStats`, read at most every 0.5 s while a host is in it, kept as of the last host's leaving) is updated after each sim step. The "In the colonies" panel lists only known colonies, with "as of N s ago" where no host is in one and "its nest is known; no host has been in it yet" for one known by its hole alone, and shows the unity bar only when every colony is known; the top-bar goal line and the ending toast say a colony is gone, or that the colonies are one, only once the fungus knows them (`endingKnown`); the Codex counts the known colonies' deaths and the odours' gap only while two are known; the Go-to menu and the `n` key list and cycle the known nests; the Learn drawer's nest tab has no card for an unknown colony and a last-known card (queen, brood, ants, as of when) for one with no host in it. A colony is known by its own hole (`holeCells[params.nest]`, a plane cell) or by a host; the command palette's nests follow the same rule. The Lab's cards, history and Policy tab stay omniscient (owner); the unity bar and the Codex's deaths read the known colonies' live numbers, and an ending is told once the colony is known, ever: both await the owner (review of #404, D1). Not covered: an ending missed while unknown does not toast later (the goal line shows it once known); the ant card's situation (F4 note); the panels' rendering has no test (the pure `knownView.ts` does).
 
@@ -131,11 +132,11 @@ A colony is **known** once an observer has sensed a cell of its nest disc or it 
 - The page's default flips to fog on once the owner has played it.
 
 ## 6. On the endless world (`ja-1ypq.7`, in E5 `ja-qpv.4`)
-- **The camera** may go anywhere explored, plus a margin. That replaces the map's clamp, as [endless-world §8](endless-world.md#8-saves-and-the-page) asks.
+- **The camera** may go anywhere in the box round everything explored, plus a margin (two separate explored regions let it roam the dark between them). That replaces the map's clamp, as [endless-world §8](endless-world.md#8-saves-and-the-page) asks. Built (F7b): `extentOf(m, knowledge)` sets the camera's reach to the explored chunk box (`Knowledge.bounds`) plus `FOG_MARGIN`, two chunks, joined with the start view (owner, 2026-11-25).
 - **Lines.** Knowledge is keyed by layer, so each line's curtain keeps its own.
 - **Frozen colonies** need nothing special. A frozen colony is where the fungus is not, so it is remembered ground showing its last-seen state, which is what the endless note asks for.
-- **Memory** grows with ground explored: 512 B a chunk for the bits, which is 5 MB at 10,000 chunks, plus snapshots. A snapshot of a chunk unchanged since it was seen can be dropped and drawn from the seed plus the chunk's delta, so snapshots grow with ground changed out of sight. A soak measures it: a host walks 50 U out and back.
-- **Saves** carry the explored bits and the snapshots. No backward compatibility is needed (owner, 2026-11-10).
+- **Memory** grows with ground explored: 512 B a chunk for the bits (768 with the block times), which is 7.7 MB at 10,000 chunks, plus snapshots. Built (F7): on the endless plane's layers, a snapshot that matches what the seed makes of the chunk, on every explored cell, is dropped and drawn from the seed (`Knowledge.compact`, a chunk a second as the page plays), so snapshots remain only for ground changed while it was in sight. A host walking 50 U out and back explored 111 chunks, which cost 2.36 MB with every snapshot held and 768 B a chunk without them (`colony/tests/soak/fogEndless.test.ts`; PRD §89).
+- **Saves** carry the explored bits, block times and the snapshots still held, with the known colonies and the corpses remembered (`SaveRecord.fog`, `ui/saves.ts`). No backward compatibility is needed (owner, 2026-11-10).
 
 ## 7. Other organisms (`ja-1ypq.8`)
 

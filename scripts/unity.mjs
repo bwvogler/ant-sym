@@ -7,7 +7,10 @@
 // nest odour its own odour is within tolerance of, in its cell or the six around, on its layer: Game.#meet's rule) on the
 // plane against the curtain.
 //
-// Usage: node scripts/unity.mjs [--seeds 1-3] [--ants 300,600] [--seconds 600] [--jobs N]
+// "alike at" is when the nests' odour gap first fell within the tolerance (Unity.alike): the odours' side of unity, which the fungus alone brings
+// about and which does not wait on a meeting. --axes N plays a game of N odour axes (default the game's, 4; 1 is the scalar game before S2, PRD §91).
+//
+// Usage: node scripts/unity.mjs [--seeds 1-3] [--ants 300,600] [--seconds 600] [--jobs N] [--axes N]
 //   One world (generateOneWorld(seed)) is the only game (S2.3d); --one is accepted and ignored. The side view this once
 //   compared never unified (≤ 0.34 % met in 10 min, PRD §53).
 import { availableParallelism } from "node:os";
@@ -31,6 +34,8 @@ async function main() {
   let ants = [300, 600];
   let seconds = 600;
   let jobs = availableParallelism();
+  let axes = 0;
+  let foe = 0;
   for (let k = 0; k < args.length; k++) {
     const a = args[k];
     if (a === "--one") continue;
@@ -38,12 +43,14 @@ async function main() {
     else if (a === "--ants") ants = args[++k].split(",").map(Number);
     else if (a === "--seconds") seconds = Number(args[++k]);
     else if (a === "--jobs") jobs = Number(args[++k]);
+    else if (a === "--axes") axes = Number(args[++k]);
+    else if (a === "--foe") foe = Number(args[++k]);
     else {
       console.error(`unknown argument ${a}`);
       process.exit(1);
     }
   }
-  const queue = ants.flatMap((n) => seeds.map((seed) => ({ seed, ants: n, seconds })));
+  const queue = ants.flatMap((n) => seeds.map((seed) => ({ seed, ants: n, seconds, axes, foe })));
   const out = [];
   const t0 = performance.now();
   await Promise.all(
@@ -65,28 +72,34 @@ async function main() {
   const pct = (v) => `${(100 * v).toFixed(2)} %`;
   console.log(`Unity with Garden in both colonies, one world, ${seconds} s (MET = 1 % met is whole)\n`);
   console.log(
-    `| ants | seed | peak met | met at end | unified at | gap at end | quiet at end | ants lost | allied contact: plane / curtain (ant-s) | wall |`,
+    `| ants | seed | peak met | met at end | alike at | unified at | gap at end | quiet at end | ants lost | foe armed / foe-made enemies at end | allied contact: plane / curtain (ant-s) | wall |`,
   );
-  console.log("|---|---|---|---|---|---|---|---|---|---|");
+  console.log("|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const r of out)
     console.log(
-      `| ${r.ants} + ${r.ants} | ${r.seed} | ${pct(r.peakMet)} at ${r.peakAt.toFixed(0)} s | ${pct(r.met)} | ${Number.isNaN(r.unifiedAt) ? "never" : `${r.unifiedAt.toFixed(0)} s`}${r.outcome === "unified" ? "" : ` (ends ${r.outcome})`} | ${r.gap.toFixed(3)} | ${r.quiet.toFixed(0)} s | ${r.deaths} | ${r.plane.toFixed(0)} / ${r.curtain.toFixed(0)} | ${r.wall.toFixed(0)} s |`,
+      `| ${r.ants} + ${r.ants} | ${r.seed} | ${pct(r.peakMet)} at ${r.peakAt.toFixed(0)} s | ${pct(r.met)} | ${Number.isNaN(r.alikeAt) ? "never" : `${r.alikeAt.toFixed(0)} s`} | ${Number.isNaN(r.unifiedAt) ? "never" : `${r.unifiedAt.toFixed(0)} s`}${r.outcome === "unified" ? "" : ` (ends ${r.outcome})`} | ${r.gap.toFixed(3)} | ${r.quiet.toFixed(0)} s | ${r.deaths} | ${pct(r.foeArmed)} / ${pct(r.foeMade)} | ${r.plane.toFixed(0)} / ${r.curtain.toFixed(0)} | ${r.wall.toFixed(0)} s |`,
     );
   console.error(`${out.length} runs in ${((performance.now() - t0) / 1000).toFixed(0)} s on ${jobs} threads`);
 }
 
 async function work() {
-  const { seed, ants, seconds } = workerData;
+  const { seed, ants, seconds, axes, foe } = workerData;
   const { CURTAIN } = await import("../web/src/colony/index.ts");
   const { STRAINS } = await import("../web/src/colony/index.ts");
-  const { GAME_REGROW, Game, gameRng } = await import("../web/src/colony/index.ts");
+  const { GAME_REGROW, Game, gameRng, odourDistance, foeReduction } = await import("../web/src/colony/index.ts");
   const { CELL, cellOf, discOffsets } = await import("../web/src/colony/index.ts");
   const { generateOneWorld } = await import("../web/src/colony/index.ts");
   const t0 = performance.now();
-  const game = new Game(generateOneWorld(seed), { regrow: GAME_REGROW, autoFound: false }, gameRng(seed), [
-    { antCount: ants },
-    { antCount: ants },
-  ]);
+  const game = new Game(
+    generateOneWorld(seed),
+    {
+      regrow: GAME_REGROW,
+      autoFound: false,
+      ...(axes || foe ? { recognition: { ...(axes ? { odourAxes: axes } : {}), ...(foe ? { foeMemory: foe } : {}) } } : {}),
+    },
+    gameRng(seed),
+    [{ antCount: ants }, { antCount: ants }],
+  );
   const garden = STRAINS.findIndex((s) => s.id === "garden");
   // By each royal chamber: the colony's nest on its home layer, the curtain.
   for (const c of game.colonies) {
@@ -100,6 +113,7 @@ async function work() {
   let peakMet = 0;
   let peakAt = 0;
   let unifiedAt = NaN;
+  let alikeAt = NaN;
   let deaths = 0;
   const lost0 = game.colonies.map((c) => c.losses);
   for (let k = 1; k <= Math.round(seconds / DT); k++) {
@@ -110,6 +124,7 @@ async function work() {
       peakMet = u.met;
       peakAt = game.time;
     }
+    if (Number.isNaN(alikeAt) && u.alike) alikeAt = game.time;
     if (Number.isNaN(unifiedAt) && game.outcome() === "unified") unifiedAt = game.time;
     // Allied contact per layer, as Game.#meet counts it: cells occupied per layer and colony, then each ant's ring.
     const occ = game.layers.map(() => game.colonies.map(() => new Map()));
@@ -133,7 +148,7 @@ async function work() {
         const o = ring[cy & 1];
         let met = false;
         game.colonies.forEach((d, di) => {
-          if (met || di === ci || Math.abs(c.odour[i] - d.nestOdour) > tol) return;
+          if (met || di === ci || odourDistance(c.odourAxes, c.odour, i * c.odourAxes, d.nestVec, 0) > tol) return;
           for (let j = 0; j < o.length && !met; j += 2) if (occ[l][di].get((cy + o[j + 1]) * 65536 + cx + o[j])) met = true;
         });
         if (met) contact[l] += 1;
@@ -141,14 +156,40 @@ async function work() {
     });
   }
   game.colonies.forEach((c, ci) => (deaths += c.losses - lost0[ci]));
+  // The learned foe's footprint (S4): the share of living ants holding a live foe, and the share that, with it, count the OTHER colony's nest odour a stranger
+  // although it is within the plain tolerance (an enemy only the foe made).
+  let living = 0;
+  let armed = 0;
+  let made = 0;
+  game.colonies.forEach((c, ci) => {
+    if (!c.foeStr) return;
+    const K = c.odourAxes;
+    for (let i = 0; i < c.n; i++) {
+      if (!c.alive[i]) continue;
+      living++;
+      if (!(c.foeStr[i] > 0)) continue;
+      armed++;
+      if (
+        game.colonies.some((d, di) => {
+          if (di === ci) return false;
+          const gap = odourDistance(K, c.odour, i * K, d.nestVec, 0, c.odourW);
+          return gap <= tol && gap > tol - foeReduction(odourDistance(K, c.foeVec, i * K, d.nestVec, 0, c.odourW), c.foeStr[i]);
+        })
+      )
+        made++;
+    }
+  });
   const u = game.unity();
   parentPort.postMessage({
+    foeArmed: living ? armed / living : 0,
+    foeMade: living ? made / living : 0,
     seed,
     ants,
     peakMet,
     peakAt,
     met: u.met,
     unifiedAt,
+    alikeAt,
     outcome: game.outcome(),
     gap: u.gap,
     quiet: u.quiet,

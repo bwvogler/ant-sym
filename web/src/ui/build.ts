@@ -27,8 +27,30 @@ export const FULL: readonly TrayTool[] = [
 ];
 /** The little-hands tray: four tools only, bigger still (owner, PRD §73). */
 export const LITTLE: readonly TrayTool[] = ["move", "sugar", "dig", "rain"];
-/** Crayons shown at most: one per colony, the first few. */
+/** Crayon colours offered at most, besides the rainbow: one per colony, the first few. */
 export const CRAYONS = 4;
+
+/** The crayon's colour choice: every colony's trail at once (the default), or one colony's. */
+export type CrayonColour = "rainbow" | number;
+
+export interface CrayonChoice {
+  key: string;
+  colour: CrayonColour;
+  label: string;
+}
+
+/** The crayon's colours: the rainbow first (every colony known), then each colony's own. */
+export function crayonChoices(names: readonly string[]): CrayonChoice[] {
+  return [
+    { key: "rainbow", colour: "rainbow", label: "Rainbow: every colony's trail" },
+    ...names.slice(0, CRAYONS).map((name, colony) => ({ key: `colony-${colony}`, colour: colony, label: name })),
+  ];
+}
+
+/** The colonies a crayon stroke lays a trail for: all of them for the rainbow, else the one. */
+export function crayonColonies(colour: CrayonColour, colonyCount: number): number[] {
+  return colour === "rainbow" ? Array.from({ length: colonyCount }, (_, k) => k) : [colour];
+}
 
 export const LABEL: Record<TrayTool, string> = {
   move: "Move",
@@ -64,7 +86,6 @@ export const EXTRA_PICTURE = {
   undo: "undo",
   smell: "smell-vision",
   little: "little-hands",
-  done: "done-building",
 } as const;
 
 /** The URL of a tray tool's (or extra button's) icon. */
@@ -96,8 +117,6 @@ export const PALM_PX = 60;
 
 export interface TrayItem {
   tool: TrayTool;
-  /** the crayon's colony */
-  colony?: number;
   key: string;
   label: string;
   /** the icon file name (see PICTURE) */
@@ -105,22 +124,18 @@ export interface TrayItem {
 }
 
 /**
- * The tray's tools: the little four, or the full set with a crayon per colony (`names`: each colony's name; `trails`: the species
+ * The tray's tools: the little four, or the full set with one crayon (its colour is chosen apart, crayonChoices; `trails`: the species
  * lays a food trail; `tends`: it takes honeydew and tends aphids, docs/aphids.md; `view`: the view showing, when a tool works in
  * one only: the surface has no soil, so Dirt there would place rock (Rock is offered); aphids live on the surface, so below they
  * could not be placed. Left out, both are offered).
  */
-export function trayItems(little: boolean, names: readonly string[], trails = true, tends = true, view?: "above" | "below"): TrayItem[] {
+export function trayItems(little: boolean, trails = true, tends = true, view?: "above" | "below"): TrayItem[] {
   const out: TrayItem[] = [];
   for (const tool of little ? LITTLE : FULL) {
     if (tool === "crayon") {
       // A species that lays no food trail (the desert ant, ja-rf5.11) gets no crayon: it would draw nothing its ants read.
       if (!trails) continue;
-      names
-        .slice(0, CRAYONS)
-        .forEach((name, colony) =>
-          out.push({ tool, colony, key: `crayon-${colony}`, label: `${LABEL.crayon}, ${name}`, picture: PICTURE.crayon }),
-        );
+      out.push({ tool, key: tool, label: LABEL.crayon, picture: PICTURE.crayon });
     } else if (tool === "noEntry" && !trails)
       continue; // the sign turns trail followers: no trails, nothing to turn
     else if (tool === "dirt" && view === "above")

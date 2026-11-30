@@ -10,6 +10,8 @@ import {
   chunkOf,
   R,
   type Colony,
+  isEndless,
+  PLANE,
   type Game,
 } from "../colony/index.ts";
 import { BODY_EVERY, bodySight, hostSight } from "./fog/observers.ts";
@@ -27,6 +29,9 @@ import { decayStage } from "./cadaverVisual.ts";
 
 /** Sim seconds over which a sensed cell fades from full to nothing. */
 export const SENSED_FADE = 20;
+
+/** Sim seconds between two compactions of the fog's snapshots (Knowledge.compact checks a chunk each). */
+export const COMPACT_EVERY = 1;
 /** How far past an ant's sensors its hosts' noses reach, in cells: the sensors probe sensorDistance ahead, to either side. */
 export const REACH_MARGIN = 1;
 
@@ -48,7 +53,13 @@ export class SensedMap {
   #revealed = new Map<number, Set<number>>();
   /** the time of the last stamp: what `sightOf` is read against */
   now = 0;
+  /**
+   * Whether the plane (layer 0) is endless: its rows run on below 0 (the plane is centred, ja-0iuy), so a host there senses them. A curtain, or a
+   * bounded map's plane, has no row below 0 and `mark` skips them. `stampGame` sets it from the game before it marks anything.
+   */
+  endless = false;
   #knowledge: Knowledge | null = null;
+  #compactAt = -Infinity;
   #corpses: CorpseMemory | null = null;
   #known: KnownColonies<SideStats> | null = null;
   /**
@@ -76,6 +87,10 @@ export class SensedMap {
   }
   set known(k: KnownColonies<SideStats> | null) {
     this.#known = k;
+  }
+  /** The fog's three memories whether or not it is suspended: a save must keep what the builder hides (fog/sources.ts saveFog). */
+  fogMemory(): { knowledge: Knowledge | null; corpses: CorpseMemory | null; known: KnownColonies<SideStats> | null } {
+    return { knowledge: this.#knowledge, corpses: this.#corpses, known: this.#known };
   }
   /** told, for each run of cells just sensed in one chunk row, where (flat indexes start..end of chunk (cx, cy)): the fog's knowledge (fog/knowledge.ts) hangs here */
   onSeen: ((l: number, cx: number, cy: number, start: number, end: number) => void) | null = null;
@@ -132,6 +147,7 @@ export class SensedMap {
   stampGame(game: Game): void {
     const now = game.time;
     this.#begin(now);
+    this.endless = isEndless(game.layers[PLANE]!);
     this.asleep.clear();
     for (let k = 0; k < game.colonies.length; k++) if (game.isFrozen(k)) this.asleep.add(k);
     hostSight(game.colonies, REACH_MARGIN, (l, x, y, r) => this.mark(l, x, y, r));
@@ -142,6 +158,12 @@ export class SensedMap {
     }
     if (this.#knowledge) this.#corpses?.update(game, this.#knowledge, decayStage);
     if (this.#knowledge) this.#known?.update(game, this.#knowledge);
+    // The fog frees the snapshots the seed can make again, a chunk at a time and not every step (Knowledge.compact).
+    // (`now < #compactAt` is defensive: the page makes a new SensedMap for a restart or a load, which is when time goes back)
+    if (this.#knowledge && (now - this.#compactAt >= COMPACT_EVERY || now < this.#compactAt)) {
+      this.#compactAt = now;
+      this.#knowledge.compact();
+    }
     this.#forget();
   }
 
@@ -193,8 +215,9 @@ export class SensedMap {
     const rows = Math.ceil(r / R) + 1;
     const cols = Math.ceil(r) + 1;
     const r2 = r * r;
+    const below = l === PLANE && this.endless; // rows under 0 are ground only on an endless plane
     for (let gy = gy0 - rows; gy <= gy0 + rows; gy++) {
-      if (gy < 0) continue;
+      if (gy < 0 && !below) continue;
       const dy = centreY(gy) - y;
       const inside = (gx: number) => {
         const dx = centreX(gx, gy) - x;

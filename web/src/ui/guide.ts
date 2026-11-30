@@ -47,7 +47,7 @@ export const GUIDE: GuideEntry[] = [
     title: "Food trail",
     swatch: [HEAT],
     onScreen:
-      "The green wash (Trails: “to food”). Ants carrying food home lay it, so it leads out to food. You see any colony's trails only where your hosts have smelled them: around the paths infected ants walk, fading over about 20 s once they move on.",
+      "The green wash (Trails: “to food”). Ants carrying food home lay it, so it leads out to food. You see any colony's trails only where your hosts are smelling them right now: it shows around the paths infected ants walk and is gone from the map when they leave.",
     realAnts:
       "Recruitment trails last minutes, about as long as a trip; long-lived “route memory” trails last hours to days. Black garden ants (Lasius niger) lay about 43 % more trail marks for rich sugar than for weak, and that alone lets a colony pick the richer of two sources.",
     inGame:
@@ -161,11 +161,12 @@ export const GUIDE: GuideEntry[] = [
     id: "strangers",
     title: "Strangers and battles",
     swatch: ["var(--ink)", "var(--warn)"],
-    onScreen: "Ants are coloured by their odour: Ink's start dark, Amber's in the warn tone. Fights break out where they meet.",
+    onScreen:
+      "Every colony's ants and nest are drawn in one colour made from its four odour numbers. The two start colonies are Ink (dark) and Amber (the warn tone), at opposite corners of the odour space; the colonies of the wider map are the other hues, and a colony the fungus has brought to the middle of the space is the middle tone, between them. At the start of a map, two colonies in clearly different colours are strangers nearly always; once the fungus has drawn colonies together, colour shows how far apart their smells are, not whether they are strangers. Two in one colour usually smell alike, but not always: four numbers cannot all show in one colour (in the real map's wild colonies, about nine in ten strangers differ in colour clearly, so about one in ten does not; it is least visible to a colour-blind eye). For the numbers, follow an ant (its card shows the four, its nest's, and the distance against the tolerance) or open the Lab's Numbers tab (the Odour card: every colony's four, and how far it is from each other). Fights break out where strangers meet.",
     realAnts:
-      "Colony identity is a blend of cuticular hydrocarbons, read by touch: an ant knows a stranger only on contact. At food, the ant that didn't start an encounter usually retreats. Fire-ant battles follow a roughly linear law, not Lanchester's square law; narrow, cluttered ground lets a few strong defenders hold off many attackers, open ground favours numbers.",
+      "Colony identity is a blend of cuticular hydrocarbons (waxy compounds on the body), read by touch: an ant knows a stranger only on contact. The blend is many compounds, but a few that matter most: in one wood ant (Formica exsecta) most of the difference was in a short series of alkenes, and in Argentine ants whole groups of related compounds move together; no source gives a number of independent axes. An ant compares what it feels with a template of its own colony's blend and attacks when the difference passes a threshold; the template adjusts slowly, over hours (abstract only: unverified). What moves a colony's smell is separation, a different diet and shared nest material, over days to weeks. No source read shows a fight shifting a colony's smell: what a fight teaches, in the one study that tests it, is the ant that was attacked (it is more aggressive to that colony a day later). At food, the ant that didn't start an encounter usually retreats. Fire-ant battles follow a roughly linear law, not Lanchester's square law; narrow, cluttered ground lets a few strong defenders hold off many attackers, open ground favours numbers.",
     inGame:
-      "An ant whose odour is far enough from its own is a stranger. Meeting one, an ant senses the odds by touch (outnumbered, even or outnumbering) and chooses to fight, flee, drop its load and run, or ignore it. Without Jev: a carrier takes its load home, raiders and defenders fight, and foragers turn away. On the surface an ant defends only while it senses a threat near its own nest; far out it forages. By default, nearby strangers create combat pressure even when they retreat. The experimental directed-combat rules count only ants choosing to attack: mutual peace is safe, but ignoring an attacker gives no protection. Both use the odds in the cells around.",
+      "A colony's odour is four numbers, each from 0 to 1 (four is a design choice: no source gives the count). The distance between two odours is the straight-line distance across the four, and an ant whose odour is further than 0.35 from its own nest's is a stranger. The start colonies sit at opposite corners (0 on every axis, and 1 on every axis, 2 apart), each wild colony's odour is fixed by where it lies, a daughter colony drifts away from its mother's in a fixed direction, and the fungus's own odour is the centre of the space. A host's odour is moved toward the fungus's, by at most 0.25 from its nest's, so a host is never a stranger to its own nest; to make two colonies one, the fungus has to bring both nests' odours within 0.35 of each other, which takes longer across four axes than it did across one. A fight does not change anyone's smell here. Meeting a stranger, an ant senses the odds by touch (outnumbered, even or outnumbering) and chooses to fight, flee, drop its load and run, or ignore it. Without Jev: a carrier takes its load home, raiders and defenders fight, and foragers turn away. On the surface an ant defends only while it senses a threat near its own nest; far out it forages. By default, nearby strangers create combat pressure even when they retreat. The experimental directed-combat rules count only ants choosing to attack: mutual peace is safe, but ignoring an attacker gives no protection. Both use the odds in the cells around.",
     scripted: {
       bead: "ja-k4k.6",
       reads:
@@ -173,6 +174,21 @@ export const GUIDE: GuideEntry[] = [
     },
     sources: [
       { note: "ant-communication", anchor: "3-rival-colonies", label: "Rival colonies" },
+      {
+        note: "odour-space",
+        anchor: "1-a-colonys-odour-is-a-blend-of-cuticular-hydrocarbons-a-point-in-a-many-dimensional-space",
+        label: "A colony's odour is a blend: a point in a space",
+      },
+      {
+        note: "odour-space",
+        anchor: "2-similarity-is-a-template-to-label-distance-against-a-threshold-not-an-identity-match",
+        label: "A distance against a threshold",
+      },
+      {
+        note: "odour-space",
+        anchor: "5-aggression-teaches-the-perceiver-an-enemy-template-the-sources-do-not-show-it-moving-the-colonys-odour",
+        label: "What a fight teaches",
+      },
       { note: "combat", anchor: "meeting-a-stranger-fight-flee-or-drop-and-run", label: "Meeting a stranger" },
       { note: "combat", anchor: "terrain-narrow-ground-lets-the-few-hold-off-the-many", label: "Terrain" },
     ],
@@ -327,6 +343,39 @@ export const GUIDE: GuideEntry[] = [
     ],
   },
   {
+    id: "fog",
+    title: "What you can see",
+    swatch: ["var(--spore)"],
+    onScreen:
+      'The map shows three kinds of ground. Plain grey is ground your fungus and its hosts have never been near: nothing is known of it. Ground in full colour is ground a host or your own body is sensing right now: ants, brood and trails show there. Ground in a duller colour, with no ants or trails, is ground remembered from the last time a host was near: it shows what it held then (the lens says how long ago). A colony\'s name appears once the fungus has found its nest, and its numbers once a host has been in it; they are marked "as of" when no host is in it now.',
+    realAnts:
+      "Nothing found shows a fungus seeing through its hosts, so this is the game's design and not biology (the two cells the body sees round itself are design too). What is real is that a parasite meets the world through its host's body: Ophiocordyceps cells spread through a host's body (not its brain), and an entomopathogen's first contact with a host is by touch on its cuticle.",
+    inGame:
+      "Your hosts are your eyes, each at the reach of its antennae, and your own mycelium sees two cells round itself. Spores on the ground and colonised corpses see nothing. Ants, brood and queens are drawn only where something senses them now, so the map never shows you an ant you could not know about. The Lab (Menu, or the key l) lifts the fog while it is open, and the builder has none: they are for looking, not part of play.",
+    sources: [
+      { note: "fog-of-war", anchor: "3-can-a-fungus-see", label: "Can a fungus see?" },
+      { note: "fog-of-war", anchor: "42-three-states-per-cell", label: "Three states per cell" },
+    ],
+  },
+  {
+    id: "aim",
+    title: "Your aim",
+    swatch: ["var(--spore)"],
+    onScreen:
+      "The aim bar along the bottom of the map (in The fungus drawer on a narrow screen): presets, and a line of your own words. It says what you want the fungus to do. It is locked, with the reason, while Jev can't read new words.",
+    realAnts:
+      "No parasite is given a goal. This is the game's way of steering a fungus, a design and not biology: what real parasites do to a host, changing what it perceives and gives off, is what the aim ends up bending (see the entries on the fungus).",
+    inGame:
+      'Jev reads your words and, for each situation the fungus senses inside a host, sets a level for each lever (see "What the fungus senses, and its levers"). An answer Jev has already given is kept and played for nothing; only new words need Jev, which is why the aim locks when Jev is off. The Lab (the key l, or the palette) has a Policy tab with the exact words Jev is sent: that screen sees everything, fog or no, so it is a place to look when you want to know why, not part of play.',
+    sources: [
+      {
+        note: "fungus-policy",
+        anchor: "2-two-policies-and-the-perceived-state-between-them",
+        label: "Two policies, and the perceived state between them",
+      },
+    ],
+  },
+  {
     id: "fungus-senses",
     title: "What the fungus senses, and its levers",
     swatch: ["var(--spore)"],
@@ -400,7 +449,7 @@ export const GUIDE: GuideEntry[] = [
     realAnts:
       "A ground-nesting ant's nest is descending shafts with flat chambers off them (Tschinkel's “shish-kebab”), largest near the top: one vertical sheet keeps that shape. A founding queen flies, then walks to a nest site on foot, and most founding queens fail.",
     inGame:
-      "Ants live on two layers: the plane, with the top-down maps' movement, and the curtain, a vertical sheet hung under the line, with the side view's; a hole is the only way between them. A new nest goes only beyond an end of the line, so the line stays one strip: its hole must be nearest an end hole, at least 16 from every hole, on open ground joined to the rest, and the new segment may not turn back more than 120° or come within 12 cells of the line. A new queen flies up to 140 from her mother's hole (with you in her, where you click on the top view, which shows where she would settle) and walks to the nearest spot the rule allows within 140 of where she landed; with none, she is lost, and the notice says why.",
+      "Ants live on two layers: the plane, with the top-down maps' movement, and the curtain, a vertical sheet hung under the line, with the side view's; a hole is the only way between them. A new nest goes only beyond an end of the line (on the endless world, one far from every line starts a line of its own), so a line stays one strip: its hole must be nearest an end hole, at least 16 from every hole, on open ground joined to the rest, and the new segment may not turn back more than 120° or come within 12 cells of the line. A new queen flies up to 140 (280 on the endless world) from her mother's hole (with you in her, where you click on the top view, which shows where she would settle) and walks to the nearest spot the rule allows within 140 of where she landed; with none, she is lost, and the notice says why.",
     sources: [
       { note: "one-world", anchor: "2-the-model-a-plane-and-a-curtain", label: "The model: a plane and a curtain" },
       { note: "one-world", anchor: "3-the-line-and-where-a-new-nest-may-go", label: "The line, and where a new nest may go" },
@@ -640,6 +689,18 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "Tips that extend at a steady rate, branch to keep length per tip constant, slide along or split at walls; where it lives (topsoil, walls, corpses); cords, knots and stalks.",
   },
   {
+    note: "foci",
+    title: "Foci: new bases",
+    covers:
+      "Whether a mycelium that has colonised a new resource makes a new base there: cord-forming fungi grow out from a colonised bait, past a size threshold, and outgrowth patterns differ between species; nothing read shows an insect-killing fungus doing it. In the game a one-level upgrade after knots.",
+  },
+  {
+    note: "ui-clarity",
+    title: "The page in views",
+    covers:
+      "What the page shows the player against what the fungus senses: play shows only what hosts and the living body sense, the Lab shows everything and lifts the fog while it is open, and the builder is the children's own screen. A design audit, not biology.",
+  },
+  {
     note: "hyphal-traffic",
     title: "Hyphae and ant traffic",
     covers:
@@ -667,6 +728,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     title: "The lichen partner",
     covers:
       "A plan for the fungus to take an alga on rock: lichens capture their alga by contact (free algae are scarce; some take another lichen's), spread over rock from the edge, fix carbon only while wet and lit, and turn rock into soil; in two studies read only as abstracts, usnic acid made insect larvae die faster of Metarhizium and Beauveria; red wood ants carry lichen fragments. Not built.",
+  },
+  {
+    note: "energy",
+    title: "Where the fungus gets its energy",
+    covers:
+      "A plan for a hungry fungus: in soil it mostly waits as spores, and the carbon it grows on comes from living roots, from cadavers (a small, finite resource that ants can bury) and, with a partner, from an alga. Carbon becomes mycelium at a yield below one, and starved hyphae are recycled. The game's free growth is to be replaced by growth that must reach a source. A first slice (a cheap spore and a landing reserve) is built behind a setting that is off; the rest is planned.",
   },
   {
     note: "builder",
@@ -745,6 +812,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "Castes by size, the fungus garden as the store, quarantined waste workers, and plants learned harmful. Planned (not built, PRD §64).",
   },
   {
+    note: "odour-space",
+    title: "Colony odour as a blend",
+    covers:
+      "A colony's smell is several hydrocarbon axes, a few of which decide who is a stranger; fights teach the ant that was hit, they do not push colonies' smells apart. Four axes are built and drawn, with per-species axis weights (PRD §91); the learned foe is not.",
+  },
+  {
     note: "pharaoh-ant",
     title: "Pharaoh ants",
     covers: "Many queens across budding nests, a trail that lasts a day, colonies that move house. Planned (not built, PRD §64).",
@@ -770,7 +843,7 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     note: "endless-world",
     title: "Endless world",
     covers:
-      "A world with no edge: ground made from the seed as ants reach it, many lines each with its own curtain, wild colonies that wake when the fungus comes near. In progress (PRD §66): many lines and waking wild colonies are in the simulation; the page still plays a bounded world.",
+      "A world with no edge: ground made from the seed as ants reach it, many lines each with its own curtain, wild colonies that wake when the fungus comes near. The page plays it by default (PRD §66 E6): many lines, wild colonies that wake, ground frozen where the fungus is far; ?world=bounded keeps the bounded game.",
   },
   {
     note: "fog-of-war",

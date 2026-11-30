@@ -7,8 +7,9 @@ import Help from "./Help.tsx";
 import { closeLearn, openLearn, useLearn, type LearnTab } from "./learn.ts";
 import { colonyName, colonyTone } from "./names.ts";
 import type { KnownColonies } from "./fog/known.ts";
+import type { Knowledge } from "./fog/knowledge.ts";
 import { isKnown, lastKnownText } from "./fog/knownView.ts";
-import { asleepNote, nestView, ROLE_TEXT, type NestView } from "./nest.ts";
+import { asleepNote, nestView, ROLE_TEXT, type NestView, type SensedCell } from "./nest.ts";
 import type { SideStats } from "./stats.ts";
 import { css, ROLE_RGB } from "./palette.ts";
 import Segmented from "./Segmented.tsx";
@@ -26,6 +27,8 @@ interface Props {
   game: Game;
   /** under the fog of war: the colonies the fungus knows (null: all); the nest tab shows only those, as last known where no host is in them */
   known?: KnownColonies<SideStats> | null;
+  /** under the fog: what the fungus has sensed of the map (null: all); the nest tab lists only the chambers it has sensed (PRD §94, ja-77si.5) */
+  knowledge?: Knowledge | null;
 }
 
 const TABS: [Exclude<LearnTab, "policy">, string][] = [
@@ -245,16 +248,22 @@ function Row({ k, children }: { k: string; children: ReactNode }) {
 
 // ——— nest ———
 
+/** The fog's memory as nestView's test of a cell (null without the fog, or with it suspended: everything counts as sensed). */
+const sensedCells = (k: Knowledge | null): SensedCell | null => (k ? (l, gx, gy) => k.state(l, gx, gy) : null);
+
 function NestTab(props: Props & { focus?: string }) {
   useSimTick(500);
   const known = props.known ?? null;
   // Under the fog a colony the fungus does not know has no card, and one it knows but has no host in shows its last known numbers, not the chamber table.
-  const views = props.colonies.map((c, k) => (isKnown(known, k) && (!known || known.get(k)?.live) ? nestView(c) : null));
+  const views = props.colonies.map((c, k) =>
+    isKnown(known, k) && (!known || known.get(k)?.live) ? nestView(c, sensedCells(props.knowledge ?? null)) : null,
+  );
   return (
     <div className="flex flex-col gap-3">
       <p className="rounded-md bg-accent-soft px-3 py-2 text-xs text-accent">
-        This is the whole nest as you see it, read from the game's chamber table. An ant sees none of it: underground it senses only the
-        role of the chamber it stands in, from its floor's smell.{" "}
+        Under the fog this lists only the chambers a host has been in or beside, and shows a chamber's ants, brood and food only while a
+        host is near it. It is read from the game's chamber table: an ant sees none of it, and underground senses only the role of the
+        chamber it stands in, from its floor's smell.{" "}
         <a className="underline" href={docUrl("vision", "what-an-ant-can-sense")} target="_blank" rel="noreferrer">
           What an ant can sense
         </a>
@@ -329,54 +338,58 @@ function NestCard({ k, v, focus, note }: { k: number; v: NestView; focus?: strin
         pupae) · {v.inside} inside, {v.outside} out · {v.midden} on the midden
       </p>
       {note && <p className="mt-1 text-xs text-fg-3">{note}</p>}
-      <div
-        className="mt-2 overflow-x-auto focus-visible:outline-2 focus-visible:outline-accent"
-        tabIndex={0}
-        role="region"
-        aria-label={`${colonyName(k)} chambers table`}
-      >
-        <table className="w-full min-w-[22rem] text-left text-xs">
-          <thead className="text-[11px] tracking-wide text-fg-3 uppercase">
-            <tr>
-              <th className="py-1 pr-2 font-medium">chamber</th>
-              <th className="py-1 pr-2 text-right font-medium" title="rows below the ground line">
-                depth
-              </th>
-              <th className="py-1 pr-2 text-right font-medium" title="cells (floor cells)">
-                size
-              </th>
-              <th className="py-1 pr-2 text-right font-medium">ants</th>
-              <th className="py-1 pr-2 text-right font-medium">brood</th>
-              <th className="py-1 text-right font-medium">food</th>
-            </tr>
-          </thead>
-          <tbody className="font-mono text-fg-2 tabular-nums">
-            {v.chambers.map((c) => {
-              const id = `chamber-${k}-${c.id}`;
-              return (
-                <tr key={c.id} id={`learn-${id}`} className={`scroll-mt-2 border-t border-line ${focus === id ? "bg-accent-soft" : ""}`}>
-                  <td className="py-1 pr-2">
-                    <span
-                      className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm align-middle"
-                      style={{ background: c.role in ROLE_RGB ? css(ROLE_RGB[c.role]!) : "var(--mound)" }}
-                      aria-hidden
-                    />
-                    {c.role}
-                    {c.queen ? " ♛" : ""}
-                  </td>
-                  <td className="py-1 pr-2 text-right">{c.depth}</td>
-                  <td className="py-1 pr-2 text-right">
-                    {c.cells} ({c.floor})
-                  </td>
-                  <td className="py-1 pr-2 text-right">{c.ants}</td>
-                  <td className="py-1 pr-2 text-right">{c.brood}</td>
-                  <td className="py-1 text-right">{Math.floor(c.food)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      {v.chambers.length === 0 ? (
+        <p className="mt-2 text-xs text-fg-3">No chamber sensed yet: a host has not been in or beside one.</p>
+      ) : (
+        <div
+          className="mt-2 overflow-x-auto focus-visible:outline-2 focus-visible:outline-accent"
+          tabIndex={0}
+          role="region"
+          aria-label={`${colonyName(k)} chambers table`}
+        >
+          <table className="w-full min-w-[22rem] text-left text-xs">
+            <thead className="text-[11px] tracking-wide text-fg-3 uppercase">
+              <tr>
+                <th className="py-1 pr-2 font-medium">chamber</th>
+                <th className="py-1 pr-2 text-right font-medium" title="rows below the ground line">
+                  depth
+                </th>
+                <th className="py-1 pr-2 text-right font-medium" title="cells (floor cells)">
+                  size
+                </th>
+                <th className="py-1 pr-2 text-right font-medium">ants</th>
+                <th className="py-1 pr-2 text-right font-medium">brood</th>
+                <th className="py-1 text-right font-medium">food</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-fg-2 tabular-nums">
+              {v.chambers.map((c) => {
+                const id = `chamber-${k}-${c.id}`;
+                return (
+                  <tr key={c.id} id={`learn-${id}`} className={`scroll-mt-2 border-t border-line ${focus === id ? "bg-accent-soft" : ""}`}>
+                    <td className="py-1 pr-2">
+                      <span
+                        className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm align-middle"
+                        style={{ background: c.role in ROLE_RGB ? css(ROLE_RGB[c.role]!) : "var(--mound)" }}
+                        aria-hidden
+                      />
+                      {c.role}
+                      {c.queen && c.live ? " ♛" : ""}
+                    </td>
+                    <td className="py-1 pr-2 text-right">{c.depth}</td>
+                    <td className="py-1 pr-2 text-right">
+                      {c.cells} ({c.floor})
+                    </td>
+                    <td className="py-1 pr-2 text-right">{c.live ? c.ants : "—"}</td>
+                    <td className="py-1 pr-2 text-right">{c.live ? c.brood : "—"}</td>
+                    <td className="py-1 text-right">{c.live ? Math.floor(c.food) : "—"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

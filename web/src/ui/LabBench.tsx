@@ -5,9 +5,10 @@ import { ESCAPE_LAYER, useEscape } from "./escape.ts";
 import { History, niceMax, perColony } from "./history.ts";
 import HistoryChart from "./HistoryChart.tsx";
 import { Icon } from "./kit.tsx";
-import { Debug, FungusNumbers, JevCard, JournalCard, Lab as Levers, type LabProps, World } from "./LabCards.tsx";
+import { Colonies, Debug, FungusNumbers, OdourCard, JevCard, JournalCard, Lab as Levers, type LabProps, World } from "./LabCards.tsx";
 import { closeLab, type LabTab, type LabTarget, openLab, useLab } from "./labStore.ts";
 import { colonyName } from "./names.ts";
+import { axesOf, gapTitle, odourSpan } from "./odourScale.ts";
 import PolicyTab, { type PolicyProps } from "./PolicyTab.tsx";
 import { useGameRead, useSimTick } from "./session.ts";
 
@@ -19,6 +20,7 @@ import { useGameRead, useSimTick } from "./session.ts";
 
 const TABS: [LabTab, string][] = [
   ["history", "History"],
+  ["colonies", "Colonies"],
   ["policy", "Policy"],
   ["world", "World"],
   ["jev", "Jev"],
@@ -102,6 +104,13 @@ export default function LabBench(
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-3 py-1.5">
         <h2 className="font-semibold text-fg max-sm:order-1">Lab</h2>
+        {/* Where the Lab says it lifts the fog (PRD §94 D1): its own header shows at every width, and does not compete with the clock and the goal line. */}
+        <span
+          className="rounded-md bg-spore/15 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-spore max-sm:order-2"
+          title="The Lab shows every colony, every ant and the whole map, fog or no. Close it to play as the fungus again."
+        >
+          you see everything
+        </span>
         <div className="flex overflow-x-auto rounded-md border border-line text-[13px] max-sm:order-3" role="tablist" aria-label="lab tabs">
           {tabs.map(([t, name]) => (
             <button
@@ -109,7 +118,7 @@ export default function LabBench(
               type="button"
               role="tab"
               aria-selected={tab === t}
-              className={`px-2.5 py-1 ${tab === t ? "bg-accent text-accent-ink" : "text-fg-2 hover:bg-raised"}`}
+              className={`px-2.5 py-1 max-sm:px-1.5 max-sm:text-xs ${tab === t ? "bg-accent text-accent-ink" : "text-fg-2 hover:bg-raised"}`}
               onClick={() => setTab(t)}
             >
               {name}
@@ -168,7 +177,7 @@ export default function LabBench(
         role="tabpanel"
         aria-label={TABS.find(([t]) => t === tab)?.[1]}
       >
-        {tab === "history" && <HistoryTab history={history} />}
+        {tab === "history" && <HistoryTab history={history} axes={axesOf(game)} />}
         {tab === "policy" && (
           <div className="max-w-3xl">
             <PolicyTab {...props.policy} focus={target.id} ping={target} />
@@ -176,12 +185,15 @@ export default function LabBench(
         )}
         {tab !== "history" && tab !== "policy" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
+            {/* The whole table of every colony, live: the Lab sees everything (PRD §94), so no fog (known: null). */}
+            {tab === "colonies" && <Colonies known={null} />}
             {tab === "world" && <World {...props} />}
             {tab === "jev" && <JevCard />}
             {tab === "levers" && <Levers {...props} />}
             {tab === "numbers" && (
               <>
-                <FungusNumbers />
+                <FungusNumbers axes={axesOf(game)} />
+                <OdourCard game={game} />
                 <Debug />
               </>
             )}
@@ -194,7 +206,7 @@ export default function LabBench(
 }
 
 /** The history: four charts sharing game time, and the same numbers as a table. Read once a second. */
-function HistoryTab({ history }: { history: History }) {
+function HistoryTab({ history, axes }: { history: History; axes: number }) {
   useSimTick(1000);
   const xs = history.samples;
   if (xs.length < 2) return <p className="text-xs text-fg-3">The charts start once the game has run a couple of seconds.</p>;
@@ -233,12 +245,12 @@ function HistoryTab({ history }: { history: History }) {
           format={whole}
         />
         <HistoryChart
-          title="The odours apart: 1 at the start, 0 when they smell alike"
+          title={gapTitle(axes)}
           samples={xs}
           series={[{ name: "gap", color: seriesColor(0), values: xs.map((s) => s.gap) }]}
           yMax={niceMax(
             xs.map((s) => s.gap),
-            1,
+            odourSpan(axes),
           )}
           format={(v) => v.toFixed(2)}
         />

@@ -30,6 +30,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join, resolve } from "node:path";
 import { helpAndExit } from "./lib/usage.mjs";
 import { startDevServer } from "./lib/devServer.mjs";
+import { setSeed, setSpecies } from "./lib/startScreen.mjs";
 helpAndExit(import.meta.url);
 
 const require = createRequire(import.meta.url);
@@ -160,7 +161,7 @@ const markAnts = (page) =>
       for (let i = 0; i < c.n; i++) if (c.alive[i]) alive.push(i);
       let brood = 0;
       alive.forEach((i, n) => {
-        c.odour[i] = [0, 0.15, 0.4, 0.65, 0.9][n % 5];
+        c.odour[i * c.odourAxes] = [0, 0.15, 0.4, 0.65, 0.9][n % 5];
         const kind = n % 9;
         if (kind === 1) c.load[i] = 0.3;
         else if (kind === 2) c.load[i] = 1;
@@ -377,7 +378,8 @@ const SCENES = [
     name: "marks-builder",
     page: "marks",
     run: async (p) => {
-      await p.getByRole("button", { name: "Builder", exact: true }).click();
+      await p.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Menu", exact: true }).click();
+      await p.getByRole("region", { name: "menu" }).getByRole("button", { name: "Builder mode", exact: true }).click();
       const c = [640, 450];
       await tool(p, "Sugar");
       await stroke(p, [c[0] - 200, c[1] - 120], [c[0] - 120, c[1] - 160]);
@@ -385,7 +387,7 @@ const SCENES = [
       await stroke(p, [c[0] + 20, c[1] - 200], [c[0] + 90, c[1] - 220]);
       await tool(p, "Rock");
       await stroke(p, [c[0] + 100, c[1] - 140], [c[0] + 220, c[1] - 100]);
-      await tool(p, "Trail crayon, Ink");
+      await tool(p, "Trail crayon");
       await stroke(p, [c[0] - 220, c[1] + 120], [c[0] + 60, c[1] + 160]);
       await tool(p, "Aphids");
       await tap(p, [c[0] + 160, c[1] + 120]);
@@ -412,7 +414,8 @@ const SCENES = [
       await ticks(p, 900);
       await p.evaluate(() => window.jevAnts.goNest(0));
       await sleep(1500);
-      await p.getByRole("button", { name: "Builder", exact: true }).click();
+      await p.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Menu", exact: true }).click();
+      await p.getByRole("region", { name: "menu" }).getByRole("button", { name: "Builder mode", exact: true }).click();
       await tool(p, "Tweezers: pick up an ant");
       const { sx, sy } = await antScreen(p, 0, 0);
       await stroke(p, [sx, sy], [sx + 140, sy - 110]);
@@ -504,14 +507,14 @@ if (mode === "check") {
 
 /** A fresh, paused game of seed 3 at time 0: Start, pause, Restart from the Lab (the game from the seed, not the few frames Start let run). */
 async function freshGame(page, url, species) {
-  await page.goto(`${url}?fog=0`); // the whole map: the fog is the page's default (PRD §89), and the base the guard compares with has none
+  await page.goto(`${url}?fog=0&world=bounded`); // the bounded game (the endless world is the page's default, PRD §66 E6), the whole map: the fog is the page's default (PRD §89), and the base the guard compares with has none
   if (species) {
-    await page.getByRole("combobox", { name: "species" }).selectOption(species);
-    await page.getByLabel("world seed").fill(String(SEED));
+    await setSpecies(page, species);
+    await setSeed(page, SEED);
     await page.getByRole("button", { name: "Start", exact: true }).click();
     await page.waitForFunction((id) => window.jevAnts?.game.params.species.id === id && window.jevAnts.game.landed !== null, species);
   } else {
-    await page.getByLabel("world seed").fill(String(SEED));
+    await setSeed(page, SEED);
     await page.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
     await page.waitForFunction(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null);
   }

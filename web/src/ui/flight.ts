@@ -2,8 +2,9 @@
 // shut or on the player's from the pen, and what the page says about it. Plain TypeScript over the Game and the doctrine setter, so
 // the rules are tested without React: ColonyApp keeps the hooks, the camera and the toasts, and shows what these return.
 
-import { MAX_COLONIES, type Flight, type Game } from "../colony/index.ts";
+import { type Flight, type Game, INFECTED } from "../colony/index.ts";
 import { colonyName } from "./names.ts";
+import type { PenGate } from "./pen.ts";
 import type { ToastTone } from "./toasts.ts";
 import type { DoctrineChoice } from "./useColonyJev.ts";
 
@@ -31,8 +32,8 @@ export function lostNotice(game: Game, f: Flight): Notice {
   const why = game.lastLoss?.flight === f ? game.lastLoss.reason : null;
   return {
     text:
-      game.colonies.length >= MAX_COLONIES
-        ? `A new queen from ${mother} flew, but the map already holds ${MAX_COLONIES} colonies: she was lost.`
+      game.colonies.length >= game.colonyLimit
+        ? `A new queen from ${mother} flew, but the map already holds ${game.colonyLimit} colonies: she was lost.`
         : why
           ? `A new queen from ${mother} was lost: ${why}.`
           : `A new queen from ${mother} found no room to land, and was lost.`,
@@ -59,4 +60,37 @@ export function foundOnWords(game: Game, words: Words, f: Flight, d: DoctrineCho
   const k = game.found(f, at);
   if (k >= 0) words.foundWith(k, d);
   return settled(game, f, k, { text: `${colonyName(k)} is founded, on your words.`, tone: "good" });
+}
+
+/**
+ * Whether the page tells of flight f at all (PRD §94, ja-77si.1): the fungus is in her, or her mother is a colony it knows (`knows`: fog/knownView.ts
+ * isKnown). A queen from a colony the fungus has never sensed flies, founds or is lost unseen: the game goes on without a word.
+ */
+export function toldOf(f: Flight, knows: (k: number) => boolean): boolean {
+  return f.load >= INFECTED || knows(f.mother);
+}
+
+/**
+ * Found, on the spot, every queen in the air whose pen stays shut (`gateOf`: pen.ts penGate), on her mother's words; say what `told` lets the page say.
+ * Returns whether a queen is left whose pen is open: only then must play stop for the player (PRD §94, ja-77si.10; GameLoop.settleFlights).
+ */
+export function settleShut(
+  game: Game,
+  words: Words,
+  doctrines: readonly DoctrineChoice[],
+  gateOf: (f: Flight) => PenGate,
+  told: (f: Flight) => boolean,
+  say: (n: Notice) => void,
+): boolean {
+  let pen = false;
+  for (const f of [...game.flights]) {
+    const gate = gateOf(f);
+    if (gate.open) {
+      pen = true;
+      continue;
+    }
+    const r = foundOnMothers(game, words, doctrines, f, gate.reason);
+    if (r.notice && told(f)) say(r.notice);
+  }
+  return pen;
 }

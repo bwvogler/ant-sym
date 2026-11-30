@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { helpAndExit } from "./lib/usage.mjs";
 import { startDevServer } from "./lib/devServer.mjs";
 import { FIXTURES, FIXTURE_NAMES, openFixture, TURNS } from "./lib/devices.mjs";
+import { setSeed } from "./lib/startScreen.mjs";
 helpAndExit(import.meta.url);
 
 const require = createRequire(import.meta.url);
@@ -96,8 +97,8 @@ try {
       const within = (r) => r && r.left >= -1 && r.top >= -1 && r.right <= vp.width + 1 && r.bottom <= vp.height + 1;
 
       try {
-        await page.goto(`${server.url}?fog=0`); // layout and touch on the whole map: the checks tap ground the fog has not shown yet (the fog is the default, PRD §89)
-        await page.getByLabel("world seed").fill(String(SEED));
+        await page.goto(`${server.url}?fog=0&world=bounded`); // layout and touch on the whole map: the checks tap ground the fog has not shown yet (the fog is the default, PRD §89)
+        await setSeed(page, SEED);
         await press(page.getByRole("button", { name: "Start without the tutorial", exact: true }));
         await until(() => page.evaluate(() => (window.jevAnts?.game.time ?? 0) > 2), "a game a couple of seconds in", 30_000);
         await page.waitForTimeout(300);
@@ -180,20 +181,19 @@ try {
         for (let i = 0; i < count; i++) {
           const btn = nav.getByRole("button").nth(i);
           const title = ((await btn.getAttribute("aria-label")) ?? "").split(",")[0];
-          if (title === "Builder") continue;
           await press(btn);
           await page.waitForTimeout(300);
           const box = await rect('main section.panel-in, [role="dialog"][aria-label="Codex"]');
           check(within(box), `${title} opens inside the screen`);
-          if (title === "Colonies") await shot("drawer");
+          if (title === "The fungus") await shot("drawer");
           if (title === "Codex") await press(page.getByRole("button", { name: "Close the Codex" }));
         }
-        // Settings (the last drawer) is open: dark, then Lab mode.
-        if (!(await page.getByRole("region", { name: "settings" }).isVisible()))
-          await press(nav.getByRole("button", { name: "Settings", exact: true }));
+        // The Menu (the last drawer) is open: dark, then the Lab.
+        if (!(await page.getByRole("region", { name: "menu" }).isVisible()))
+          await press(nav.getByRole("button", { name: "Menu", exact: true }));
         await press(page.getByRole("group", { name: "appearance" }).getByRole("button", { name: "Dark" }));
         check((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "Dark applies to the page");
-        await press(page.getByRole("button", { name: "Lab mode", exact: true }));
+        await press(page.getByRole("region", { name: "menu" }).getByRole("button", { name: "Lab mode", exact: true }));
         const lab = page.getByRole("region", { name: "lab" });
         await lab.waitFor({ timeout: 4000 });
         await page.waitForTimeout(1500);

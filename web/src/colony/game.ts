@@ -1,12 +1,26 @@
 import { snapshotAttackCue } from "./attackCue.ts";
+import type { TickProfile } from "./tickProfile.ts";
 import { centreX, centreY, R } from "./hex.ts";
 import { around, CountGrid, resolveFights, occupancy, DEFAULT_FIGHT, type FightParams } from "./battle.ts";
+import { decayFoe } from "./foe.ts";
 import { cellKey as colonyCell, Colony, localPolicy, PLANE, type ColonyParams, type Layer } from "./colony.ts";
 import { type Policy, SITUATION_SCHEMA } from "./vocab.ts";
 import { generateCurtain, growWorld, mainGround, type OneWorld, type WorldLine } from "./oneWorld.ts";
 import { isFed, LARVA, PUPA } from "./brood.ts";
 import { DEFAULT_MENU, Fungus, INFECTED, menuFor, type FungusParams } from "./fungus.ts";
-import { type BandsSave, driftAim, Recognition, type RecognitionParams } from "./recognition.ts";
+import {
+  type BandsSave,
+  GAME_ODOUR_AXES,
+  driftAimVec,
+  driftDirection,
+  checkOdourWeights,
+  odourDiameter,
+  odourDistance,
+  odourSalt,
+  odourVector,
+  Recognition,
+  type RecognitionParams,
+} from "./recognition.ts";
 import type { Responses } from "./responses.ts";
 import { GENERIC_ANT, speciesFollows, type Species } from "./species.ts";
 import { clampCol, clampRow, hash01, hash4, mulberry32, qualityLike, rockAt, type Nest, type Rng, type WorldMap } from "./world.ts";
@@ -75,9 +89,9 @@ export const DEFAULT_GAME: GameParams = {
 /**
  * Bump when what a save holds changes: an older save is refused, not misread. 5: one-world saves and the grids (U4b);
  * 6: the gate at the top of the shaft (ja-web: each ant's pass, the carriers down the hole, the raid counters); 7: each
- * searching ant's point in its loops (ja-lp4.11); 8: each ant's remembered food spot (ja-lp4.15); 9: each ant's stored places and retrace state (ja-lp4.16); 10: the species' id (ja-fnd.5.3.3); 11: one wide cellKey for every packed cell (E1.3, ja-qpv.1.3); 12: mass flow's loads, patch sources and hole links, and each tip's idle rounds (ja-tgw9; a 11 save would load with flow on and no patch to feed); 13: the broodOdour channel's field and settings (ja-k4k.15.2; a 12 save has no settings for it and threw on its first tick: review of #192, B1); 14: the rival check's clock is `nextRivalCheck`, and the strategist's fields are gone (S2.3b: a 13 save would load with no clock and never refresh `raidable`); 15: the params no longer carry the pair's three fields, the first colony's count, the rival flag and the rival's count (S4, docs/game-colonies.md: the colonies a game starts with are a list, never saved; a 14 save would bring the three back into `params`); older saves are not read (owner, 2026-11-10: nobody plays the game yet).
+ * searching ant's point in its loops (ja-lp4.11); 8: each ant's remembered food spot (ja-lp4.15); 9: each ant's stored places and retrace state (ja-lp4.16); 10: the species' id (ja-fnd.5.3.3); 11: one wide cellKey for every packed cell (E1.3, ja-qpv.1.3); 12: mass flow's loads, patch sources and hole links, and each tip's idle rounds (ja-tgw9; a 11 save would load with flow on and no patch to feed); 13: the broodOdour channel's field and settings (ja-k4k.15.2; a 12 save has no settings for it and threw on its first tick: review of #192, B1); 14: the rival check's clock is `nextRivalCheck`, and the strategist's fields are gone (S2.3b: a 13 save would load with no clock and never refresh `raidable`); 15: the params no longer carry the pair's three fields, the first colony's count, the rival flag and the rival's count (S4, docs/game-colonies.md: the colonies a game starts with are a list, never saved; a 14 save would bring the three back into `params`); 16: the odour is a vector (S1 of the odour space, ja-zg1u.3: each colony saves `nestVec`, `aimVec` and `odourAxes`, the recognition its `odourAxes`, the bands by sparse key; a 15 save has a scalar nest odour and bands by index); older saves are not read (owner, 2026-11-10: nobody plays the game yet).
  */
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 /** The game's parameters as a save holds them: the species is code (functions), so it is left out. */
 function withoutSpecies(p: GameParams): Omit<GameParams, "species"> {
@@ -92,6 +106,11 @@ export const FLIGHT = { land: 48, radius: 96 };
  * units), in a direction drawn from the game's stream. 1 U, the gap between mature nests.
  */
 export const FLIGHT_2D = 140;
+/**
+ * The same flight on an endless plane (owner, 2026-11-25, PRD §66 E6): 2 U, 280 cells. At 140 a daughter lands exactly the new-line gap from her mother's line
+ * and could never start a line of her own; at 280 she starts one on 61-65 % of foundings and fails under 1 % (without edges). A bounded game keeps FLIGHT_2D.
+ */
+export const FLIGHT_ENDLESS = 280;
 /**
  * One world: how far nearestValid may move a founding to where the founding rule allows it (the founding radius, owner,
  * 2026-11-08, ja-lp4.10): her walk after landing. None within it: the founding fails, and a flown queen is lost.
@@ -112,7 +131,8 @@ export interface Founding {
   x: number;
   y: number;
   antCount: number;
-  odour: number;
+  /** a number is every axis; a list one per axis (a game of one axis, the only one so far, keeps its odours numbers) */
+  odour: number | readonly number[];
   maxAnts?: number;
   /** a daughter (ja-lo8.9): her mother's colony index; she founds alone on `reserve` food (and carries `fungus`, below) */
   mother?: number;
@@ -239,8 +259,8 @@ export interface ColonySpec {
   nest?: number;
   /** which line of the world its hole is on (default: the first: a world of one line, the only one until the endless world) */
   line?: number;
-  /** its nest odour (default: 0 for one colony, else k / (N - 1): 0 and 1 for two) */
-  odour?: number;
+  /** its nest odour (default: 0 for one colony, else k / (N - 1): 0 and 1 for two), a number for every axis or one per axis */
+  odour?: number | readonly number[];
   /** its colony params over the species', and over `nest` and `odour` */
   colony?: Partial<ColonyParams>;
   policy?: Policy;
@@ -306,6 +326,21 @@ export const LANDING = { offset: 3, radius: 1, spores: 3 };
 /** The app's old spore brush, per paint event (removed, ja-260): radius in cells, spores laid per cell, load dosed into each ant under it. Scripts replay it. */
 export const BRUSH = { radius: 3, spores: 2, dose: 0.15 } as const;
 
+/** A nest odour vector as a founding's `odour`: a number while the game has one axis, else a list. */
+const odourSpec = (v: ArrayLike<number>): number | number[] => (v.length === 1 ? (v[0] as number) : Array.from(v));
+
+/**
+ * A wild site's odour, a pure hash of the site per axis (odourSalt: axis 0 is salt 101, the one scalar odour it always was, the others a block of their own; a number while the game has one axis). */
+export function wildOdour(seed: number, rx: number, ry: number, K: number): number | number[] {
+  if (K === 1) return hash01(seed, 101, rx, ry);
+  return Array.from({ length: K }, (_, k) => hash01(seed, odourSalt(k), rx, ry));
+}
+
+/** How much of the way from "strangers" to "one population" the nests' odours are: 1 at a gap within the tolerance (or a tolerance of the whole space), 0 at the space's diameter D (the unity score's first factor). */
+export function recognitionShare(tol: number, D: number, gap: number): number {
+  return tol >= D ? 1 : Math.min(1, Math.max(0, (D - gap) / (D - tol)));
+}
+
 /**
  * The colony c would raid, of any number: the nearest (hole to hole, or nest to nest on a top-down map) that is not
  * beaten and does not smell like kin (nest odours more than `tolerance` apart); null if there is none.
@@ -315,7 +350,7 @@ export function nearestRival(c: Colony, colonies: readonly Colony[], tolerance: 
   let target: Colony | null = null;
   let best = Infinity;
   for (const o of colonies) {
-    if (o === c || Game.beaten(o) || Math.abs(o.nestOdour - c.nestOdour) <= tolerance) continue;
+    if (o === c || Game.beaten(o) || odourDistance(c.odourAxes, o.nestVec, 0, c.nestVec, 0, c.odourW) <= tolerance) continue;
     const e = holeOf(o);
     const d = Math.hypot(e.x - at.x, e.y - at.y);
     if (d < best) {
@@ -369,6 +404,10 @@ export class Game {
   readonly recognition: Recognition;
   /** each layer's recognition, built from the ants on it: `recognition` is layer 0's */
   #recs: Recognition[];
+  /** the species' checked odour axis weights, for the measures that belong to no one colony (unity's gap and diameter); each colony's own are `odourW` */
+  readonly #odourW: Float64Array | null;
+  /** seconds for an ant's foe memory to halve (recognition.foeMemory, S4); 0: the learned foe is off */
+  readonly #foeMemory: number;
   /** the recognition parameters every layer's Recognition is made from (a line that begins mid-game makes one more) */
   #recognition: Partial<RecognitionParams>;
   params: GameParams;
@@ -435,10 +474,19 @@ export class Game {
     this.#rng = rng;
     // Fights are judged by the recognition's tolerance: a species' own (the invasive garden ant's one supercolony: ja-e668.3) unless the game
     // names one. Every colony of a game is its species, so the game takes it from there.
-    const tol = this.params.species.params.tolerance;
-    const recognition = { ...(tol !== undefined ? { tolerance: tol } : {}), ...params.recognition };
+    const axes = params.recognition?.odourAxes ?? GAME_ODOUR_AXES;
+    // The species' odour axis weights (S3, PRD §91; null: all 1): the space's diameter, the neverStranger tolerance, is sqrt(sum w).
+    this.#odourW = checkOdourWeights(this.params.species.params.odourWeights, axes);
+    const tol = this.params.species.neverStranger ? odourDiameter(axes, this.#odourW) : this.params.species.params.tolerance;
+    const recognition = { odourAxes: GAME_ODOUR_AXES, ...(tol !== undefined ? { tolerance: tol } : {}), ...params.recognition };
     this.#recognition = recognition;
     this.recognition = new Recognition(recognition);
+    // The learned foe (S4, PRD §91): off unless recognition.foeMemory (seconds to halve) is above 0. It learns from the fights of the game's own rule, not the experimental directed ones.
+    const foeMemory = recognition.foeMemory ?? 0;
+    if (!(foeMemory >= 0) || !Number.isFinite(foeMemory)) throw new Error(`recognition.foeMemory is ${foeMemory}: seconds, 0 or more`);
+    if (foeMemory > 0 && this.params.fight.intent)
+      throw new Error("recognition.foeMemory: the learned foe is built on the game's own fights, not fight.intent");
+    this.#foeMemory = foeMemory;
     // Every layer's recognition (one world's curtain too) takes the same tolerance.
     this.#recs = this.layers.map((_, l) => (l === 0 ? this.recognition : new Recognition(recognition)));
     const tolerance = this.recognition.params.tolerance;
@@ -466,9 +514,11 @@ export class Game {
           antCount: spec.antCount,
           nest: nestIdx,
           odour: spec.odour ?? (specs.length > 1 ? k / (specs.length - 1) : 0),
-          tolerance,
           ...this.#speciesParams(),
+          ...(foeMemory > 0 ? { foeMemory } : {}),
+          tolerance, // the game's (the species' own, scaled to the space, unless the game names one) wins over the species' raw param: fights read the per-ant tolerance
           ...spec.colony,
+          odourAxes: this.recognition.params.odourAxes, // the game's: every colony of it has the same
         },
         rng,
         spec.policy ?? this.params.species.policy ?? localPolicy,
@@ -612,7 +662,7 @@ export class Game {
       y: site.y,
       antCount: opts.ants ?? cap,
       maxAnts: Math.max(cap, opts.ants ?? 0),
-      odour: hash01(seed, 101, site.rx, site.ry),
+      odour: wildOdour(seed, site.rx, site.ry, this.recognition.params.odourAxes),
       wild: { rx: site.rx, ry: site.ry },
       rng: mulberry32(hash4(seed, 102, site.rx, site.ry)),
       spot: { end: "end", cell, line: this.world.lines.length, newLine: { heading: site.heading } },
@@ -671,7 +721,9 @@ export class Game {
         const y = c.y[i] as number;
         for (let k = 0; k < n; k++) {
           const d = Math.hypot(holes[k]!.x - x, holes[k]!.y - y);
-          if (d <= distance) near[k] = true;
+          // A host merely passing within W wakes nothing (§6, ja-u5s8): for a sleeper only the body within W or a host in its nest ground counts;
+          // an awake colony is kept awake by a host within W all the same.
+          if (d <= distance && !this.#frozen.has(k)) near[k] = true;
           if (k !== j && d <= nestGround) entered[k] = true;
         }
       }
@@ -993,12 +1045,14 @@ export class Game {
 
   /** Alates that have flown (ja-lo8.9) and wait for the page to found or lose them (GameParams.autoFound off). */
   flights: Flight[] = [];
+  /** Where each tick's time goes, while something profiles the game (tickProfile.ts: the page's ?profile=1, colony-bench --profile); null otherwise. */
+  profile: TickProfile | null = null;
 
   /** The last flight whose queen was lost, and why ("no room beyond the line's ends within her flight"): what the page says. */
   lastLoss: { flight: Flight; reason: string } | null = null;
 
   /**
-   * Where a queen flown from colony `mother` lands by default (U4a): FLIGHT_2D from its hole on the plane, in a direction
+   * Where a queen flown from colony `mother` lands by default (U4a): `flightLength` from its hole on the plane, in a direction
    * drawn from the game's stream; addColony then moves her to the nearest spot the founding rule allows within
    * FOUND_RADIUS, or she is lost. Null if the colony has no hole.
    */
@@ -1007,20 +1061,32 @@ export class Game {
     const h = m?.holeCells[m.params.nest];
     if (!h) return null;
     const a = this.#rng() * 2 * Math.PI;
-    return { x: centreX(h.px, h.py) + FLIGHT_2D * Math.cos(a), y: centreY(h.py) + FLIGHT_2D * Math.sin(a) };
+    const f = this.flightLength;
+    return { x: centreX(h.px, h.py) + f * Math.cos(a), y: centreY(h.py) + f * Math.sin(a) };
+  }
+
+  /** How far a queen flies from her mother's hole, in cells: FLIGHT_ENDLESS on an endless plane, FLIGHT_2D on a bounded map (which has edges a longer flight cannot get past). */
+  get flightLength(): number {
+    return isEndless(this.map) ? FLIGHT_ENDLESS : FLIGHT_2D;
+  }
+
+  /** How many colonies a map holds: MAX_COLONIES on a bounded map (the page's names, PRD §50), none on an endless plane, where the awake cap bounds the cost (`ja-y4eg`; a woken site never had the limit). */
+  get colonyLimit(): number {
+    return isEndless(this.map) ? Infinity : MAX_COLONIES;
   }
 
   /**
    * Found flight f's colony with its queen landed at (x, y) (default: landing()): a daughter of its mother (addColony
-   * with `mother`). Returns the new colony's index, or −1 when she is lost: no room, MAX_COLONIES already, or f is not
+   * with `mother`). Returns the new colony's index, or −1 when she is lost: no room, `colonyLimit` colonies already (MAX_COLONIES on a bounded map), or f is not
    * a pending flight (already founded or lost: PR #47 review, S2).
    */
   found(f: Flight, at: { x: number; y: number } | null = this.landing(f.mother)): number {
     if (!this.flights.includes(f)) return -1;
     this.#dropFlight(f);
     const mother = this.colonies[f.mother];
-    if (!at || !mother || this.colonies.length >= MAX_COLONIES) {
-      this.#lost(f, this.colonies.length >= MAX_COLONIES ? `${MAX_COLONIES} colonies already` : "no room to land within her flight");
+    const limit = this.colonyLimit;
+    if (!at || !mother || this.colonies.length >= limit) {
+      this.#lost(f, this.colonies.length >= limit ? `${limit} colonies already` : "no room to land within her flight");
       return -1;
     }
     // No room for her hole after all (nowhere the founding rule allows within FOUND_RADIUS): she is lost, and the game says why.
@@ -1034,7 +1100,7 @@ export class Game {
       x: at.x,
       y: at.y,
       antCount: 0,
-      odour: mother.nestOdour,
+      odour: odourSpec(mother.nestVec),
       mother: f.mother,
       reserve: f.food,
       spot: { cell: s.cell, end: s.end, line: s.line, ...(s.newLine ? { newLine: s.newLine } : {}) },
@@ -1181,12 +1247,14 @@ export class Game {
       wl.curtain,
       {
         ...this.#speciesParams(),
+        ...(this.#foeMemory > 0 ? { foeMemory: this.#foeMemory } : {}),
         antCount: f.antCount,
         maxAnts: f.maxAnts ?? this.params.species.params.maxAnts ?? Math.round(1.5 * Math.max(f.antCount, this.#firstAnts)),
         nest: at,
         odour: f.odour,
         tolerance: this.recognition.params.tolerance,
         ...this.#choice,
+        odourAxes: this.recognition.params.odourAxes,
       },
       f.rng ?? this.#rng,
       this.params.species.policy ?? localPolicy,
@@ -1202,7 +1270,9 @@ export class Game {
       c.founding = true;
       c.incipient = true;
       c.feed(f.reserve ?? FOUNDING_RESERVE);
-      c.odourAim = driftAim(f.odour, this.recognition.params.tolerance);
+      // Its direction is a hash of the world's seed and where she landed (pure: the same on every load), 1.5 tolerances from her mother's odour.
+      const dir = c.odourAxes > 1 ? driftDirection(this.world.seed, f.x, f.y, c.odourAxes) : null;
+      c.aimVec.set(driftAimVec(odourVector(f.odour, c.odourAxes), this.recognition.params.tolerance, dir, c.odourW));
     }
     this.colonies.push(c);
     for (const g of this.#grids) g.push(new CountGrid());
@@ -1241,7 +1311,7 @@ export class Game {
 
   /**
    * The lab's founding (U4a; the page reaches it from U5): a colony of `antCount` ants at the first
-   * colony's odour (kin), founded FLIGHT_2D past the line's `end` hole, straight on along its end segment, moved by
+   * colony's odour (kin), founded `flightLength` past the line's `end` hole, straight on along its end segment, moved by
    * addColony to the nearest spot the founding rule allows. Returns its index, or why there is none (NO_ROOM) with the
    * game left as it was: a typed result the lab shows (ja-fnd.6.2), where foundBeyond throws.
    */
@@ -1249,7 +1319,8 @@ export class Game {
     const holes = this.world.line.holes;
     const v = end === "start" ? holes[0]! : holes[holes.length - 1]!;
     const [ux, uy] = outward(holes, end);
-    const at = { x: centreX(v.x, v.y) + FLIGHT_2D * ux, y: centreY(v.y) + FLIGHT_2D * uy };
+    const f = this.flightLength;
+    const at = { x: centreX(v.x, v.y) + f * ux, y: centreY(v.y) + f * uy };
     const s = this.settleAt(at);
     if (s.ok === false) return s;
     return {
@@ -1257,7 +1328,7 @@ export class Game {
       k: this.addColony({
         ...at,
         antCount,
-        odour: (this.colonies[0] as Colony).nestOdour,
+        odour: odourSpec((this.colonies[0] as Colony).nestVec),
         spot: { cell: s.cell, end: s.end, line: s.line, ...(s.newLine ? { newLine: s.newLine } : {}) },
       }),
     };
@@ -1448,10 +1519,11 @@ export class Game {
     if (live.length < 2) return { gap: 0, deathsPerMinute, quiet, mixing: 0, met, alike: false, score: 0, unified: false };
     const tol = this.recognition.params.tolerance;
     // The widest gap between any two nests' odours: one colony when even that is within tolerance.
+    const K = this.recognition.params.odourAxes;
     let gap = 0;
     for (let a = 0; a < live.length; a++)
       for (let b = a + 1; b < live.length; b++)
-        gap = Math.max(gap, Math.abs((live[a] as Colony).nestOdour - (live[b] as Colony).nestOdour));
+        gap = Math.max(gap, odourDistance(K, (live[a] as Colony).nestVec, 0, (live[b] as Colony).nestVec, 0, this.#odourW));
     // Mixing: each colony's ants within tolerance of another colony's nest odour (with two: the other one).
     let near = 0;
     let living = 0;
@@ -1459,11 +1531,11 @@ export class Game {
       for (let i = 0; i < c.n; i++) {
         if (!c.alive[i]) continue;
         living++;
-        const o = c.odour[i];
-        if (live.some((other) => other !== c && Math.abs(o - other.nestOdour) <= tol)) near++;
+        if (live.some((other) => other !== c && odourDistance(K, c.odour, i * K, other.nestVec, 0, c.odourW) <= tol)) near++;
       }
-    // With a tolerance of 1 (one supercolony) every gap is within it: recognition is whole.
-    const recognition = tol >= 1 ? 1 : Math.min(1, Math.max(0, (1 - gap) / (1 - tol)));
+    // With a tolerance of the space's diameter (one supercolony) every gap is within it: recognition is whole. The diameter is 1 with one axis.
+    const D = odourDiameter(K, this.#odourW);
+    const recognition = recognitionShare(tol, D, gap);
     const unified = gap <= tol && quiet >= QUIET && (met >= MET || this.#haveMet) && live.every((c) => !Game.beaten(c));
     return {
       gap,
@@ -1507,10 +1579,14 @@ export class Game {
     // Each ant meets the ants on its own layer: its grids and map.
     let l = 0;
     let map = this.layers[0] as WorldMap;
+    const K = this.recognition.params.odourAxes;
     let gap = 0;
     for (let a = 0; a < live.length; a++)
       for (let b = a + 1; b < live.length; b++)
-        gap = Math.max(gap, Math.abs((this.colonies[live[a]] as Colony).nestOdour - (this.colonies[live[b]] as Colony).nestOdour));
+        gap = Math.max(
+          gap,
+          odourDistance(K, (this.colonies[live[a]] as Colony).nestVec, 0, (this.colonies[live[b]] as Colony).nestVec, 0, this.#odourW),
+        );
     this.colonies.forEach((c, k) => {
       // A sleeper's contact is held, not decayed: unity() still counts it, and it wakes where it stopped. So is an awake colony's while nobody awake
       // is left to meet (its partner sleeps), or unity().met would fall as its own memory decays toward a share of 0.
@@ -1522,14 +1598,13 @@ export class Game {
         for (let i = 0; i < c.n; i++) {
           if (!c.alive[i]) continue;
           living++;
-          const o = c.odour[i];
           // Its cell, once an ally is in question (a column can be negative: one world's curtain).
           let placed = false;
           let cx = 0;
           let cy = 0;
           for (const d of live) {
             if (d === k) continue;
-            if (Math.abs(o - (this.colonies[d] as Colony).nestOdour) > tol) continue;
+            if (odourDistance(K, c.odour, i * K, (this.colonies[d] as Colony).nestVec, 0, c.odourW) > tol) continue;
             if (!placed) {
               placed = true;
               c.antCell(i);
@@ -1555,6 +1630,9 @@ export class Game {
   }
 
   tick(dt: number): void {
+    // Timing on demand (tickProfile.ts): null unless something is profiling the game; it reads the clock only.
+    const prof = this.profile;
+    const tStart = prof ? prof.now() : 0;
     this.time += dt;
     if (this.crayons.length) stepCrayons(this, dt);
     if (this.aphids.length || this.aphidOdour.dist) {
@@ -1568,7 +1646,11 @@ export class Game {
     // The colonies asleep (freeze) are not stepped: their ants, scent and curtains stand as they were; no one meets them. With none asleep this is the whole list.
     const awake = this.#awake();
     const attackCue = this.params.fight.intent && this.params.fight.counterattack ? snapshotAttackCue(awake) : undefined;
-    for (const c of awake) c.tick(dt, attackCue);
+    for (const c of awake) {
+      c.profile = prof;
+      c.tick(dt, attackCue);
+    }
+    if (this.#foeMemory > 0) for (const c of awake) decayFoe(c, dt);
     // Alates that flew this tick (ja-lo8.9): founded at once with autoFound, else held for the page's pen.
     this.colonies.forEach((c, k) => {
       if (!c.flown.length) return;
@@ -1579,6 +1661,7 @@ export class Game {
       }
       c.flown.length = 0;
     });
+    const tMeet = prof ? prof.now() : 0;
     const fungal = this.fungus.due(dt);
     // Occupancy is needed every tick with a rival (fights, recognition), underground (crowded digging, backfill), or when the fungus steps.
     if (this.colonies.length > 1 || fungal || this.layers.some((m) => m.hasSoil)) this.#refresh();
@@ -1602,6 +1685,7 @@ export class Game {
       // Whether the colonies meet as allies (unity, ja-i0f): read after odours move, from this tick's occupancy.
       this.#meet(dt);
     }
+    const tMeetEnd = prof ? prof.now() : 0;
     // After fights: the dead neither pass load on nor groom (the occupancy grids still count them as groomers for this one step).
     // The fungus steps every few ticks (fungus.ts advance); when it is idle its clock does not run.
     // The midden's spores (nest slices 7–8) are laid as each corpse is buried: see onBury in the constructor.
@@ -1609,15 +1693,22 @@ export class Game {
     this.colonies.forEach((c, k) => {
       if (!this.revealed[k] && c.queen && c.queen.load >= INFECTED) this.revealed[k] = true;
     });
+    const tFungus = prof ? prof.now() : 0;
     if (this.fungus.active) {
       const recs = this.colonies.length > 1 ? this.#recs : null;
       this.fungus.advanceLayers(awake, this.#frozen.size ? this.#grids.map((gs) => this.#awakeOf(gs)) : this.#grids, dt, recs);
     }
+    const tFungusEnd = prof ? prof.now() : 0;
     if (this.#sleep && this.time >= this.#sleepNext) this.#decideSleep();
     if (isEndless(this.map)) this.#chunkStep(this.map);
     if (this.time >= this.#nextRivalCheck) {
       this.#nextRivalCheck = this.time + this.params.rivalEvery;
       this.#aimAll();
+    }
+    if (prof) {
+      prof.part("meeting", tMeetEnd - tMeet);
+      prof.part("fungus", tFungusEnd - tFungus);
+      prof.tick(prof.now() - tStart);
     }
   }
 
@@ -1633,8 +1724,18 @@ export class Game {
       // A colony whose nest smells like ours is no rival either: kin are not raided (after unification,
       // raiders swarmed the other nest with nobody there to fight).
       const tol = this.recognition.params.tolerance;
-      if (!this.colonies.some((o, j) => j !== k && !this.#frozen.has(j) && !Game.beaten(o) && Math.abs(o.nestOdour - c.nestOdour) > tol)) {
+      if (
+        !this.colonies.some(
+          (o, j) =>
+            j !== k && !this.#frozen.has(j) && !Game.beaten(o) && odourDistance(c.odourAxes, o.nestVec, 0, c.nestVec, 0, c.odourW) > tol,
+        )
+      ) {
         c.raidable = false;
+        // Nobody awake to raid: the pointers at a sleeper go too, so a fungus-bent ant does not read a scent that no longer fades (ja-xfny).
+        // A thaw re-wires through the next #aimAll (#aimRaids). Only while something sleeps: a bounded game (awake rule off) keeps its pointers at a
+        // beaten or kin rival as before, so it stays bit-exact.
+        if (this.#frozen.size)
+          this.layers.forEach((_, l) => c.layers[l] && c.wire(l, { raidTarget: null, raidNest: null, raidMarks: null, foreign: null }));
         return;
       }
       c.raidable = true;

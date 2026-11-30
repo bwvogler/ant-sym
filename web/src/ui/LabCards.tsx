@@ -7,11 +7,16 @@ import {
   NEST_ONLY,
   upgradeFor,
   MET,
-  type Game,
+  Game,
   DEFAULT_RECOGNITION,
   type Journal,
 } from "../colony/index.ts";
+import { colonyOdours } from "./odourLens.ts";
+import { OdourBars, OdourSwatch } from "./OdourBars.tsx";
+import { axesOf, odourSpan } from "./odourScale.ts";
 import { USD_PER_INPUT_TOKEN } from "../../shared/jev.ts";
+import type { KnownColonies } from "./fog/known.ts";
+import { foodView } from "./fog/knownView.ts";
 import Help from "./Help.tsx";
 import { journalLine } from "./journal.ts";
 import { LEVER_KIND, LEVER_KINDS } from "./leverKinds.ts";
@@ -24,6 +29,7 @@ import { TOKENS_PER_SITUATION, useJevState } from "./useColonyJev.ts";
 import { tokensPerQuestion } from "./prompt.ts";
 import { useFps, useGameRead, useStats } from "./session.ts";
 import { sameRecord, wholeStats } from "./statSelect.ts";
+import { worldSummary } from "./worldText.ts";
 import { Bar, NEAR_CAP, Slider } from "./widgets.tsx";
 import { AUTOSAVE, describe, readable, SLOTS, type SaveRecord } from "./saves.ts";
 
@@ -73,18 +79,21 @@ function Card({ label, title, children, wide = false }: { label: string; title: 
   );
 }
 
-export function Colonies() {
+export function Colonies({ known }: { known: KnownColonies<SideStats> | null }) {
   const stats = useStats(wholeStats);
-  const share = stats && stats.foodTotal > 0 ? stats.stored / stats.foodTotal : 0;
+  // Under the fog the world's food total is not the fungus's to know: the card shows what is stored and no total or share (fog/knownView.ts foodView).
+  const food = stats ? foodView(stats, known) : null;
   return (
     <Card label="colony stats" title="Colonies" wide>
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="min-w-[10rem]">
           <div className="flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-semibold text-fg tabular-nums">{stats ? stats.stored.toLocaleString() : "0"}</span>
-            <span className="text-xs text-fg-3">food home of {stats ? stats.foodTotal.toLocaleString() : "—"}</span>
+            <span className="font-mono text-2xl font-semibold text-fg tabular-nums">{food ? food.stored.toLocaleString() : "0"}</span>
+            <span className="text-xs text-fg-3">
+              {food?.total != null ? `food home of ${food.total.toLocaleString()}` : food ? "food home" : "food home of —"}
+            </span>
           </div>
-          <Bar value={share} />
+          {food?.share != null && <Bar value={food.share} />}
         </div>
         <Stat label="exploring" value={stats ? String(stats.counts.explore) : "—"} />
         <Stat label="following" value={stats ? String(stats.counts.follow) : "—"} />
@@ -197,7 +206,8 @@ export function JevCard() {
   );
 }
 
-export function FungusNumbers() {
+/** `axes`: how many numbers the game's odour is (odourScale.ts); the nests' gap starts at sqrt of it. */
+export function FungusNumbers({ axes = 1 }: { axes?: number }) {
   const stats = useStats(wholeStats);
   return (
     <Card
@@ -230,9 +240,9 @@ export function FungusNumbers() {
           </div>
           <Bar value={stats.unity.score} />
           <p className="mt-1 font-mono text-xs text-fg-3">
-            nests {stats.unity.gap.toFixed(2)} apart in odour · {stats.unity.deathsPerMinute.toFixed(0)} fight deaths/min · quiet{" "}
-            {Math.min(999, Math.floor(stats.unity.quiet))} s · {Math.round(100 * stats.unity.mixing)}% mixed · met{" "}
-            {(100 * stats.unity.met).toFixed(1)}% (needs {100 * MET}%)
+            nests {stats.unity.gap.toFixed(2)} apart in odour{odourSpan(axes) !== 1 ? ` (of ${odourSpan(axes).toFixed(2)} at most)` : ""} ·{" "}
+            {stats.unity.deathsPerMinute.toFixed(0)} fight deaths/min · quiet {Math.min(999, Math.floor(stats.unity.quiet))} s ·{" "}
+            {Math.round(100 * stats.unity.mixing)}% mixed · met {(100 * stats.unity.met).toFixed(1)}% (needs {100 * MET}%)
           </p>
           <p className="mt-1 text-xs text-fg-3">
             One colony when the nests smell alike (within {DEFAULT_RECOGNITION.tolerance}), their ants have met (on average over the last
@@ -245,8 +255,59 @@ export function FungusNumbers() {
   );
 }
 
+/**
+ * The odour lens (ja-zg1u.8): every colony's nest odour as the contact sense reads it, its four numbers and the colour the field draws it in, and how
+ * far each is from the others against the tolerance. The Lab's cards are omniscient, like its other numbers.
+ */
+export function OdourCard({ game }: { game: Game }) {
+  const rows = useGameRead(
+    () => {
+      const ks = game.colonies.flatMap((c, k) => (Game.beaten(c) ? [] : [k]));
+      return colonyOdours(game.colonies, ks, game.recognition.params.tolerance);
+    },
+    (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  );
+  const axes = axesOf(game);
+  const tol = game.recognition.params.tolerance;
+  return (
+    <Card
+      label="odour"
+      title={
+        <>
+          Odour, by contact <Help to={{ tab: "guide", id: "strangers" }} label="strangers" />
+        </>
+      }
+    >
+      <p className="mt-2 text-xs text-fg-3">
+        An ant reads another's odour on touch: {axes} numbers, 0 to 1, a stranger when they lie further than {tol} from its own nest's (at
+        most {odourSpan(axes).toFixed(2)} apart). The swatch is the colour the field draws it in.
+      </p>
+      <div className="mt-3 flex flex-col gap-3" aria-label="nest odours">
+        {rows.map((r) => {
+          const nearest = r.gaps.reduce<(typeof r.gaps)[number] | null>((m, g) => (m === null || g.distance < m.distance ? g : m), null);
+          const strangers = r.gaps.filter((g) => g.stranger).length;
+          return (
+            <div key={r.k} className="grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1" data-colony={r.k}>
+              <span className="flex items-center gap-1.5 text-fg">
+                <OdourSwatch values={r.axes.map((a) => a.value)} label={`${colonyName(r.k)}'s colour`} />
+                <span className={colonyTone(r.k)}>{colonyName(r.k)}</span>
+              </span>
+              <OdourBars rows={r.axes} />
+              {nearest && (
+                <p className="col-span-2 font-mono text-xs text-fg-3">
+                  nearest {colonyName(nearest.k)}: {nearest.distance.toFixed(2)} apart ({nearest.stranger ? "strangers" : "alike"},
+                  tolerance {tol.toFixed(2)}) · a stranger to {strangers} of {r.gaps.length}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
 export function World({ game, controls, update, restart, newWorld }: Props) {
-  const { size } = game.map;
   return (
     <Card label="world" title="World">
       <div className="mt-3 flex items-center gap-2">
@@ -275,12 +336,7 @@ export function World({ game, controls, update, restart, newWorld }: Props) {
           Restart
         </button>
       </div>
-      <p className="mt-2 text-xs text-fg-3">
-        One world: the surface, {size.w}×{size.h} cells seen from above (rock, ground and {game.map.foodTotal.toLocaleString()} units of
-        food), and the ground under the line through the holes, {game.world.curtain.size.w}×{game.world.curtain.size.h} cells unrolled below
-        it, where the nests are dug. Above and below (v) are two views of one game. The queen lays eggs while there is food; larvae fed by
-        nurses become new ants.
-      </p>
+      <p className="mt-2 text-xs text-fg-3">{worldSummary(game)}</p>
       <label className="mt-2 flex items-center justify-between">
         <span>Two colonies</span>
         <input type="checkbox" checked={controls.rival} onChange={(e) => update({ rival: e.target.checked })} />

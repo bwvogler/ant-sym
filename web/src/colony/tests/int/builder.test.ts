@@ -145,6 +145,28 @@ test("a crayon lays one colony's food trail, kept topped up as it fades at the h
   assert.equal(g.crayons.length, 0);
 });
 
+test("a rainbow drag: a line per colony, each going on as the drag does, all taken back by one undo", () => {
+  const g = game(1);
+  const b = new Builder(g);
+  const [x, y] = find(g, PLANE, OPEN);
+  const stroke = (from: number, to: number, first: boolean) => {
+    if (first) b.begin();
+    for (const colony of [0, 1]) b.apply({ tool: "crayon", layer: PLANE, colony, points: [pt(from, y), pt(to, y)] }, true);
+  };
+  stroke(x, x + 3, true);
+  stroke(x + 3, x + 6, false);
+  stroke(x + 6, x + 9, false);
+  assert.equal(g.crayons.length, 2, "one line per colony, not one per piece");
+  assert.deepEqual(g.crayons.map((l) => l.colony).sort(), [0, 1]);
+  assert.ok(
+    g.crayons.every((l) => l.cells.length >= 18),
+    "each reaches the whole drag",
+  );
+  assert.ok(b.undo());
+  assert.equal(g.crayons.length, 0);
+  assert.equal(b.canUndo, false);
+});
+
 test("crayon lines are saved with the game", () => {
   const g = game(1);
   const b = new Builder(g);

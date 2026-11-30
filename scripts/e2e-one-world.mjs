@@ -46,9 +46,19 @@
 //     absence under reduced motion, and on a phone an open sheet not covered by a notice (it waits in the bell).
 //  17. fewer notices (PRD §69.6): the same notice three times is one toast, counted (×3); Important only floats a warning and not a remark;
 //     Bell only floats none (they stay in the page for a screen reader); the choice is kept across a reload.
-//  18. the fog of war (PRD §89, ja-1ypq.3.6), on the default page: the cell under a host is live, ground no host has been near is unknown, a cell a
+//  18. the fog of war (PRD §89, ja-1ypq.3.6; §94: no Colonies drawer in play, the Lab lifts it), on the default page: the cell under a host is live, ground no host has been near is unknown, a cell a
 //     host left is remembered and stays explored; a frame costs about what it does without the fog; and "no ants": a plain ant put on
 //     remembered ground is not drawn (the crop of the field is byte-identical with it and without it), where on live ground it is.
+//  19. the endless world, the page's default (PRD §66 E6, ja-qpv.5.1), a page with no `world` in its address: it plays the endless plane (awake rule on,
+//     cap 6 at 600 ants, flight 280, "Start" where a bounded map says "Whole map"); the camera pans 20 U with no clamp and the minimap's window follows;
+//     a click and the lens 20 U from the nests make no chunk; a save says its world and loads as it (an endless one on a page asked for the bounded world,
+//     a bounded one on the default page); the fog reveals ground at negative y; frame times, printed beside the bounded game's under the same conditions.
+//  20. the colour of a four-axis odour (PRD §91, ja-zg1u.8): two colonies that are strangers but agree on axis 0 are drawn in different colours on the field and the minimap; a
+//     followed ant's card shows its four odour axes against its nest's and the tolerance.
+//  21. the Menu (PRD §94 D3): New world and Restart ask first and the focus lands on Keep playing, Escape and Keep playing clear the question, Yes begins
+//     a new world at once; the start screen's "Build a world" opens a started game's builder with no tutorial; a later new world, and a plain Start, do not open it.
+//  22. the colony size on the start screen (PRD §95, ja-xsqv): 600 ants a colony by default; choosing 200 starts both colonies with 200, also from "Build a world".
+// Sections 1–18 are the bounded game's: they open the page with `?world=bounded`.
 // Steps 1–6 start without the tutorial (each context is a fresh browser, where Start would run it).
 // No fixed waits before a camera is read: each is polled until it holds still or is where it should be.
 // Screenshots (deviceScaleFactor 1) go to E2E_SHOTS (a directory) when set: the linked switch and the pen's preview.
@@ -63,7 +73,10 @@ import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { binCentre, binOf } from "../web/src/colony/index.ts";
+import { nestRgb, odourRgb, odourToneRgb, quantiseTone } from "../web/src/ui/field/colour.ts";
 import { helpAndExit } from "./lib/usage.mjs";
+import { setColonySize, setSeed, setSpecies } from "./lib/startScreen.mjs";
 helpAndExit(import.meta.url);
 
 const require = createRequire(import.meta.url);
@@ -95,6 +108,19 @@ const freePort = () =>
   });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** The Menu drawer (PRD §94 D3: saved games, settings, the builder and the Lab live in it, not on the rail): open it if it is not open; its region. */
+async function openMenu(page, how = "click") {
+  const region = page.getByRole("region", { name: "menu" });
+  if (!(await region.isVisible()))
+    await page.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Menu", exact: true })[how]();
+  await region.waitFor({ timeout: 5000 });
+  return region;
+}
+/** A button inside the Menu, by name (the Menu opens first). */
+async function menuItem(page, name, how = "click") {
+  const region = await openMenu(page, how);
+  await region.getByRole("button", { name, exact: true })[how]();
+}
 
 /** Poll fn until it returns truthy, or fail with `what` after `ms`. */
 async function until(fn, what, ms = 10_000, every = 100) {
@@ -188,7 +214,9 @@ vite.stdout.on("data", (d) => (viteLog += d));
 vite.stderr.on("data", (d) => (viteLog += d));
 // The page has the fog by default (PRD §89); the sections that are not about it open `url`, which turns it off (`?fog=0`), and the tutorial's and the fog's own open `base`.
 const base = `http://127.0.0.1:${port}/`;
-const url = `${base}?fog=0`;
+const url = `${base}?fog=0&world=bounded`;
+// The page plays the endless world by default (PRD §66 E6, ja-qpv.5.1); sections 1-18 are the bounded game's guard and open it with `?world=bounded`: `bounded` is `base` for the pages that take the page's other defaults, the endless sections (19 on) open `base`.
+const bounded = `${base}?world=bounded`;
 let browser = null;
 /** Errors the page threw (a frame that throws stops the page's loop): said with any failure. */
 const errors = [];
@@ -263,7 +291,7 @@ try {
 
   // ——— 1. A one-world game, seed fixed: it opens above ———
   section("1. a one-world game");
-  await page.getByLabel("world seed").fill(String(SEED));
+  await setSeed(page, SEED);
   // The seed chooses the colony the fungus lands by (PRD §65): seed 3 of two colonies lands by the second, Amber.
   check(
     /hole of the Amber colony/.test((await page.getByRole("dialog", { name: "Start" }).textContent()) ?? ""),
@@ -858,7 +886,7 @@ try {
   });
   const tpage = await touch.newPage();
   tpage.on("pageerror", (e) => errors.push(String(e)));
-  await tpage.goto(base); // the first game as a new player has it: under the fog
+  await tpage.goto(bounded); // the first game as a new player has it: under the fog
   await tpage.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(
     () => tpage.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null),
@@ -918,8 +946,8 @@ try {
     requestAnimationFrame(tick);
   });
   tu.on("pageerror", (e) => errors.push(String(e)));
-  await tu.goto(base);
-  await tu.getByLabel("world seed").fill(String(SEED));
+  await tu.goto(bounded);
+  await setSeed(tu, SEED);
   await tu.getByRole("button", { name: "Start the tutorial", exact: true }).click();
   const tcard = tu.getByRole("dialog", { name: "tutorial" });
   const bar = (name) => tu.getByRole("group", { name: "speed" }).getByRole("button", { name, exact: true });
@@ -1087,7 +1115,7 @@ try {
   const dp = await dctx.newPage();
   dp.on("pageerror", (e) => errors.push(String(e)));
   await dp.goto(url);
-  await dp.getByRole("combobox", { name: "species" }).selectOption("desert");
+  await setSpecies(dp, "desert");
   check(
     (await dp.getByRole("button", { name: "Start without the tutorial", exact: true }).count()) === 0,
     "no tutorial for the desert ant",
@@ -1102,9 +1130,9 @@ try {
     await dp.evaluate(() => window.jevAnts.game.colonies.every((c) => !c.layers[0].ph.live("food") && !c.layers[0].ph.live("home"))),
     "no food or home trail on the plane",
   );
-  // The world's settings are Lab mode's World tab now (Settings → Lab mode; PRD §69.6).
-  await dp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Settings", exact: true }).click();
-  await dp.getByRole("button", { name: "Lab mode", exact: true }).click();
+  // The world's settings are Lab mode's World tab now (Menu → Lab; PRD §69.6, §94).
+  await openMenu(dp, "click");
+  await dp.getByRole("region", { name: "menu" }).getByRole("button", { name: "Lab mode", exact: true }).click();
   const det = dp.getByRole("region", { name: "lab" });
   await det.getByRole("tab", { name: "World" }).click();
   await det.getByText("Trails drawn").waitFor({ timeout: 5_000 });
@@ -1184,7 +1212,7 @@ try {
   const lp = await lctx.newPage();
   lp.on("pageerror", (e) => errors.push(String(e)));
   await lp.goto(url);
-  await lp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(lp, SEED);
   await lp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => lp.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null), "a game for the palette");
   const rail = (name) => lp.getByRole("navigation", { name: "panels" }).getByRole("button", { name, exact: true });
@@ -1521,7 +1549,7 @@ try {
     await bp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
     await until(() => bp.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null), "the builder page's game");
     await bp.getByRole("button", { name: "Pause", exact: true }).tap();
-    await bp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Builder", exact: true }).tap();
+    await menuItem(bp, "Builder mode", "tap");
     const trayBox = await bp.getByRole("navigation", { name: "builder tools" }).boundingBox();
     check(trayBox !== null && trayBox.y + trayBox.height > h - 4, "the tray sits on the screen's bottom edge");
     check(!(await bp.getByRole("navigation", { name: "panels" }).isVisible()), "in place of the tab bar");
@@ -1570,12 +1598,21 @@ try {
     await drag(mx - 90, my - 50, mx + 90, my - 50);
     const walls1 = await g(() => window.jevAnts.game.layers[0].filled);
     check(walls1 > walls0 + 5, `a drag with rock builds a wall (${walls1 - walls0} cells)`);
-    await tool("Trail crayon, Amber");
+    await tool("Trail crayon");
+    // One crayon, and its colour defaults to the rainbow: a drag lays a line for every colony, and one undo takes them all back.
+    const rainbow = bp.getByRole("button", { name: "Crayon colour: Rainbow: every colony's trail" });
+    check((await rainbow.getAttribute("aria-pressed")) === "true", "the crayon's colour starts as the rainbow");
+    const colonies = await g(() => window.jevAnts.game.colonies.length);
     await drag(mx - 90, my + 40, mx + 90, my + 40);
     const lines = await g(() => window.jevAnts.game.crayons.length);
-    check(lines === 1, `a crayon drag draws one line (${lines})`);
+    check(lines === colonies, `a rainbow drag draws a line per colony (${lines} of ${colonies})`);
     await tool("Undo");
     check((await g(() => window.jevAnts.game.crayons.length)) === 0, "one undo takes the whole crayon drag back");
+    // One colony's colour draws that colony's line only.
+    await bp.getByRole("button", { name: "Crayon colour: Amber", exact: true }).tap();
+    await drag(mx - 90, my + 40, mx + 90, my + 40);
+    check((await g(() => window.jevAnts.game.crayons.map((l) => l.colony).join())) === "1", "Amber's colour draws Amber's line only");
+    await tool("Undo");
     // The no-entry sign (PRD §73.3): every colony's "no entry" wakes under the stroke.
     await tool("No entry sign");
     await drag(mx - 90, my + 40, mx + 90, my + 40);
@@ -1777,7 +1814,8 @@ try {
     check(Math.hypot(camC.x - camB.x, camC.y - camB.y) > 0.5, "two fingers moving together pan it");
     check((await g(() => window.jevAnts.game.layers[0].foodLeft)) === foodHeld, "and neither gesture put any sugar down");
     // One finger still builds: a drag with the crayon draws one line, from where the finger landed.
-    await tool("Trail crayon, Amber");
+    await tool("Trail crayon");
+    await bp.getByRole("button", { name: "Crayon colour: Amber", exact: true }).tap();
     const lines0 = await g(() => window.jevAnts.game.crayons.length);
     await touches([[mx - 60, my + 60]], "touchStart");
     for (let k = 1; k <= 8; k++) {
@@ -1795,7 +1833,7 @@ try {
     await tool("Done building");
     check(await bp.getByRole("navigation", { name: "panels" }).isVisible(), "Done building gives the tab bar back");
     // Save to a slot, reload, Continue: the wall is still there.
-    await bp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Saved games", exact: true }).tap();
+    await openMenu(bp, "tap");
     await bp.getByRole("button", { name: "Save here" }).first().tap();
     await until(async () => (await bp.getByText(/^Slot 1 · empty/).count()) === 0, "the save", 5000, 100);
     const walls2 = await g(() => window.jevAnts.game.layers[0].filled);
@@ -1812,7 +1850,7 @@ try {
   const cp = await cctx.newPage();
   cp.on("pageerror", (e) => errors.push(String(e)));
   await cp.goto(url);
-  await cp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(cp, SEED);
   await cp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => cp.evaluate(() => window.jevAnts?.game.landed !== null), "a game for the Codex");
   // Paused once the spores land: the game's own first host (~3 s) would race the checks below (review of #206, S4).
@@ -1828,7 +1866,7 @@ try {
     "the fungus's own entry is open from the start",
   );
   await guide.getByRole("button", { name: "Close the Codex" }).click();
-  // The first host: Jobs by age opens, with a notice and the rail's badge.
+  // The first host: Jobs by age opens, with a notice and the rail's badge. The notice names up to three entries, else two and a count, with the host's own entry first (PRD §94, ja-77si.4).
   await cp.evaluate(() => {
     const c = window.jevAnts.game.colonies[0];
     c.load[c.alive.indexOf(1)] = 1;
@@ -1847,7 +1885,7 @@ try {
   );
   check(true, "the rail's Codex carries a badge");
   // A first host opens Jobs by age with the entries for where it stands: one notice names them together (review of #206,
-  // S3). A cue that shows half a second later gets its own notice, so count the names in the one that has Jobs by age.
+  // S3). A cue that shows half a second later joins the same notice (GuideNotices), so there is one.
   const jobsNotice =
     (await cp
       .getByText(/^New in the field guide: .*Jobs by age/)
@@ -1918,7 +1956,7 @@ try {
   const sp = await sctx.newPage();
   sp.on("pageerror", (e) => errors.push(String(e)));
   await sp.goto(url);
-  await sp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(sp, SEED);
   await sp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => sp.evaluate(() => window.jevAnts?.game.landed !== null), "a game for the specimens");
   await sp.getByRole("button", { name: "Pause", exact: true }).click(); // no ant dies or is born under the checks
@@ -2100,7 +2138,7 @@ try {
   await np2.touchscreen.tap(20, 600);
   await until(async () => (await noticeList.count()) === 0, "a tap outside closes the list", 3000, 50);
   // While building, the notices sit between the HUD and the tray.
-  await np2.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Builder", exact: true }).tap();
+  await menuItem(np2, "Builder mode", "tap");
   const tray = await np2.getByRole("navigation", { name: "builder tools" }).boundingBox();
   const b2 = await raise("A notice while building.");
   const tb2 = await b2.t.boundingBox();
@@ -2113,7 +2151,7 @@ try {
   const lbp = await bctx2.newPage();
   lbp.on("pageerror", (e) => errors.push(String(e)));
   await lbp.goto(url);
-  await lbp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(lbp, SEED);
   await lbp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => lbp.evaluate(() => (window.jevAnts?.game.time ?? 0) > 4), "a game a few seconds in, for the Lab", 20_000, 100);
   const canvasH = () =>
@@ -2173,6 +2211,7 @@ try {
   );
   // Each tab shows its cards.
   for (const [tab, card] of [
+    ["Colonies", "colony stats"],
     ["World", "world"],
     ["Jev", "colony jev"],
     ["Levers", "levers"],
@@ -2181,12 +2220,19 @@ try {
     await bench.getByRole("tab", { name: tab }).click();
     check((await bench.getByRole("region", { name: card }).count()) === 1, `the ${tab} tab`);
   }
-  // The policy is the Lab's Policy tab (PRD §69.8): a "?" on the policy opens it at its section, and the Codex has none.
-  await lbp.getByRole("button", { name: "Lab: how the fungus decides" }).first().click();
+  // The aim's "?" is the Codex's entry on the aim: a player-facing link never opens the Lab unasked (PRD §94).
+  await lbp.getByRole("button", { name: "Codex: your aim" }).first().click();
+  const aimGuide = lbp.getByRole("dialog", { name: "Codex" });
+  await aimGuide.waitFor({ timeout: 3000 });
+  check(((await aimGuide.textContent()) ?? "").includes("Your aim"), "the aim's “?” opens the Codex at the entry on the aim");
+  await lbp.getByRole("button", { name: "Close the Codex" }).click();
+  // The policy is the Lab's Policy tab (PRD §69.8): a "?" on the policy, in the Lab, opens it at its section, and the Codex has none.
+  await bench.getByRole("tab", { name: "Levers" }).click();
+  await bench.getByRole("button", { name: "Lab: the fungus's policy" }).first().click();
   check(
     (await bench.getByRole("tab", { name: "Policy" }).getAttribute("aria-selected")) === "true" &&
       (await bench.locator("details#lab-fungus").evaluate((d) => d.open)),
-    "the aim's “?” opens the Lab's Policy tab at the fungus's section",
+    "the Lab's “?” on the fungus's levers opens its Policy tab at the fungus's section",
   );
   check(
     await lbp.evaluate(() => document.activeElement?.closest("details")?.id === "lab-fungus"),
@@ -2273,21 +2319,20 @@ try {
   const plp = await plctx.newPage();
   plp.on("pageerror", (e) => errors.push(String(e)));
   await plp.goto(url);
-  await plp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(plp, SEED);
   await plp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => plp.evaluate(() => !!window.jevAnts?.game.world), "a game for the polish checks", 20_000, 100);
   const theme = () => plp.evaluate(() => [document.documentElement.dataset.theme ?? null, localStorage.getItem("jevants.theme")]);
   const paper = () => plp.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim());
   const lightPaper = await paper();
-  const pnav = plp.getByRole("navigation", { name: "panels" });
-  await pnav.getByRole("button", { name: "Settings", exact: true }).click();
+  await openMenu(plp);
   check(
     (await plp.getByRole("group", { name: "appearance" }).getByRole("button", { name: "System" }).getAttribute("aria-pressed")) === "true",
-    "Settings → Appearance starts on System",
+    "Menu → Appearance starts on System",
   );
   // Motion: a drawer arrives with its animation, from the rail's side.
   check(
-    (await plp.getByRole("region", { name: "settings" }).evaluate((e) => getComputedStyle(e).animationName)) === "panel-in",
+    (await plp.getByRole("region", { name: "menu" }).evaluate((e) => getComputedStyle(e).animationName)) === "panel-in",
     "a drawer fades in (opacity only: nothing moves under a tap)",
   );
   await plp.getByRole("group", { name: "appearance" }).getByRole("button", { name: "Dark" }).click();
@@ -2316,12 +2361,12 @@ try {
   const rp = await rctx.newPage();
   rp.on("pageerror", (e) => errors.push(String(e)));
   await rp.goto(url);
-  await rp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(rp, SEED);
   await rp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => rp.evaluate(() => !!window.jevAnts?.game.world), "a game for the reduced-motion check", 20_000, 100);
-  await rp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Settings", exact: true }).click();
+  await openMenu(rp, "click");
   check(
-    (await rp.getByRole("region", { name: "settings" }).evaluate((e) => getComputedStyle(e).animationName)) === "none",
+    (await rp.getByRole("region", { name: "menu" }).evaluate((e) => getComputedStyle(e).animationName)) === "none",
     "with reduced motion a drawer just appears",
   );
   await rctx.close();
@@ -2330,14 +2375,14 @@ try {
   const hp = await hctx.newPage();
   hp.on("pageerror", (e) => errors.push(String(e)));
   await hp.goto(url);
-  await hp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(hp, SEED);
   await hp.getByRole("button", { name: "Start without the tutorial", exact: true }).tap();
   await until(() => hp.evaluate(() => !!window.jevAnts?.game.world), "a game for the phone checks", 20_000, 100);
   await hp.getByRole("button", { name: "Pause", exact: true }).tap();
   await noNotices(hp, "the game's own notices to go before the checks raise theirs");
-  await hp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Colonies", exact: true }).tap();
+  await hp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "The fungus", exact: true }).tap();
   await hp
-    .getByRole("region", { name: "colonies" })
+    .getByRole("region", { name: "the fungus" })
     .waitFor({ timeout: 3000 })
     .catch(() => {});
   await hp.evaluate(() => window.jevAnts.notify("A notice behind a sheet.", "good"));
@@ -2367,7 +2412,7 @@ try {
   const fp = await fctx.newPage();
   fp.on("pageerror", (e) => errors.push(String(e)));
   await fp.goto(url);
-  await fp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(fp, SEED);
   await fp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => fp.evaluate(() => !!window.jevAnts?.game.world), "a game for the notices checks", 20_000, 100);
   await fp.getByRole("button", { name: "Pause", exact: true }).click();
@@ -2420,8 +2465,9 @@ try {
     const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
     const p = await c.newPage();
     p.on("pageerror", (e) => errors.push(String(e)));
-    await p.goto(`${base}${query}`);
-    await p.getByLabel("world seed").fill(String(SEED));
+    // `query` is the fog's own (the page's default, or ?fog=0); the world is the bounded one (the endless sections open their own pages)
+    await p.goto(`${base}${query}${query ? "&" : "?"}world=bounded`);
+    await setSeed(p, SEED);
     await p.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
     await until(() => p.evaluate(() => !!window.jevAnts?.game.world), "a game for the fog checks", 20_000, 100);
     await p.getByRole("button", { name: "Pause", exact: true }).click();
@@ -2434,12 +2480,30 @@ try {
   const landed = await gp.evaluate(([gx, gy]) => window.jevAnts.fogCell("above", gx, gy), [patch[0], patch[1]]);
   check(landed === 2 || landed === 1, `the landing patch is explored at the start (state ${landed})`);
   check((await gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5))) === 0, "and a cell far from it is not");
-  await gp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Builder", exact: true }).click();
+  // PRD §94 (ja-77si.1): no drawer on the play rail lists colonies the fungus has not sensed; The fungus drawer lists the known ones.
+  check(
+    (await gp.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Colonies", exact: true }).count()) === 0,
+    "the play rail has no Colonies drawer (the whole table is the Lab's)",
+  );
+  await menuItem(gp, "Builder mode", "click");
   await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === null), "the fog to go off with the builder", 3000, 50);
   check(true, "while the builder is on the fog is off (everything shows)");
   await gp.getByRole("button", { name: "Done building" }).click();
   await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === 0), "the fog to come back with Done", 3000, 50);
   check(true, "and it is back, as it was, when the builder is closed");
+  // The Lab sees everything too (PRD §94 D1): the fog lifts while it is open, the Lab's header says so, and it comes back, as it was, with the Lab closed.
+  await gp.keyboard.press("l");
+  await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === null), "the fog to lift with the Lab", 3000, 50);
+  check(
+    await gp.getByRole("region", { name: "lab" }).getByText("you see everything", { exact: true }).isVisible(),
+    "while the Lab is open the fog is off and its header says it sees everything",
+  );
+  await gp.keyboard.press("l");
+  await until(() => gp.evaluate(() => window.jevAnts.fogCell("above", 5, 5) === 0), "the fog to come back with the Lab closed", 3000, 50);
+  check(
+    (await gp.getByText("you see everything", { exact: true }).count()) === 0,
+    "and it is back, as it was, with the Lab closed, and the line is gone",
+  );
   // Every living host on the plane: its cell. The real frames before the Pause make which ant is first, and where, vary from run to run.
   const hostCells = () =>
     gp.evaluate(() => {
@@ -2615,7 +2679,7 @@ try {
   await lnp.addInitScript(`window.__onField = ${onField.toString()};`);
   lnp.on("pageerror", (e) => errors.push(String(e)));
   await lnp.goto(url);
-  await lnp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(lnp, SEED);
   await lnp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => lnp.evaluate(() => !!window.jevAnts?.game.world), "a game for line picking", 20_000, 100);
   await lnp.getByRole("button", { name: "Pause", exact: true }).click();
@@ -2637,7 +2701,7 @@ try {
         g.addColony({
           ...at,
           antCount: 10,
-          odour: g.colonies[0].nestOdour,
+          odour: Array.from(g.colonies[0].nestVec),
           spot: { cell: s.cell, end: s.end, line: s.line, newLine: s.newLine },
         });
         return g.world.lines.length;
@@ -2698,6 +2762,575 @@ try {
   const c1 = await lnp.evaluate(() => window.jevAnts.camera("below", 0));
   check(c1 === null || c1.x !== c2.x || c1.y !== c2.y, "line 1's curtain keeps a camera of its own, not moved to line 2's");
   await lnctx.close();
+  // ——— 19. The endless world, the page's default (PRD §66 E6, ja-qpv.5.1) ———
+  section("19. the endless world, the page's default");
+  // A page with no `world` in its address plays the endless world. Frame times are the page's own: a requestAnimationFrame loop run beside
+  // the game (its ticks run inside those frames), in headless Chromium without a GPU, so the numbers say how the two worlds compare here, not what a
+  // machine with a GPU does. They are printed for the PRD; the checks hold only that a pan over unmade ground costs no more than the start.
+  const openEndless = async (query, { name = "Start without the tutorial", seed = SEED } = {}) => {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    const p = await c.newPage();
+    p.on("pageerror", (e) => errors.push(String(e)));
+    await p.goto(`${base}${query}`);
+    await setSeed(p, seed);
+    await p.getByRole("button", { name, exact: true }).click();
+    await until(
+      () => p.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null),
+      "a game on the endless page",
+      60_000,
+      100,
+    );
+    return { c, p };
+  };
+  const frameTimes = (p, ms) =>
+    p.evaluate(
+      (ms) =>
+        new Promise((resolve) => {
+          const d = [];
+          let last = performance.now();
+          const end = last + ms;
+          const f = (t) => {
+            d.push(t - last);
+            last = t;
+            if (t < end) requestAnimationFrame(f);
+            else {
+              const s = [...d].sort((a, b) => a - b);
+              resolve({
+                n: d.length,
+                p50: s[s.length >> 1],
+                p90: s[Math.floor(s.length * 0.9)],
+                max: s[s.length - 1],
+                fps: (1000 * d.length) / d.reduce((a, b) => a + b, 0),
+              });
+            }
+          };
+          requestAnimationFrame(f);
+        }),
+      ms,
+    );
+  const fmt = (f) =>
+    `${f.fps.toFixed(1)} fps, frame p50 ${f.p50.toFixed(1)} ms, p90 ${f.p90.toFixed(1)} ms, max ${f.max.toFixed(0)} ms (${f.n} frames)`;
+  /**
+   * A page's frame times as a player has them, in one run: at the start and after `pan`, at the default 4× (several ticks a frame: the loop keeps the game's speed), at 1×
+   * (one tick a frame) and paused (the draw alone). Leaves the page playing at 4×.
+   */
+  const frameReport = async (p, label, pan) => {
+    const speed = (name) => p.getByRole("group", { name: "speed" }).getByRole("button", { name, exact: true }).click();
+    const out = {};
+    const at = async (key, text, ms) => {
+      out[key] = await frameTimes(p, ms);
+      console.log(`  ${label}, ${text}: ${fmt(out[key])}`);
+    };
+    await at("start4", "at the start, 4× playing", 4000);
+    await speed("1×");
+    await at("start1", "at the start, 1× playing", 3000);
+    await p.getByRole("button", { name: "Pause", exact: true }).click();
+    await at("startDraw", "at the start, paused (the draw alone)", 3000);
+    await pan();
+    await at("panDraw", "after the pan, paused (the draw alone)", 3000);
+    await p.getByRole("button", { name: "Play", exact: true }).click();
+    await at("pan1", "after the pan, 1× playing", 3000);
+    await speed("4×");
+    await at("pan4", "after the pan, 4× playing", 4000);
+    return out;
+  };
+  /** Every count a read could change on the plane: its layers' chunks and the generator's misses and prefetches. */
+  const planeCounts = (p) =>
+    p.evaluate(() => {
+      const m = window.jevAnts.game.world.plane;
+      return JSON.stringify([
+        m.rock.count,
+        m.food.count,
+        m.quality?.count,
+        m.spoil?.count,
+        m.chambers?.cell.count,
+        m.gen.misses,
+        m.gen.prefetched,
+      ]);
+    });
+  const startNest = (p) =>
+    p.evaluate(() => {
+      const n = window.jevAnts.game.colonies[0].layers[0].nest;
+      return { x: n.x, y: n.y };
+    });
+  const U = 140; // a unit (about a mature colony's spacing)
+
+  const { c: ec, p: ep } = await openEndless("?fog=0");
+  const world = await ep.evaluate(() => {
+    const g = window.jevAnts.game;
+    return {
+      endless: g.map.endless === true,
+      colonies: g.colonies.length,
+      cap: g.sleepRule?.params.cap,
+      flight: g.flightLength,
+      newLines: g.newLines,
+      sites: g.sites.length,
+      ants: g.params.antCount,
+    };
+  });
+  check(world.endless, "a page with no world in its address plays the endless plane");
+  check(
+    world.colonies === 2 && world.newLines && world.sites > 0,
+    `two start colonies, new lines on, the wild sites listed (${world.sites})`,
+  );
+  check(
+    world.cap === 6 && world.flight === 280,
+    `the awake rule is on with cap ${world.cap} (600 ants a colony) and a queen flies ${world.flight} cells`,
+  );
+  await ep.getByRole("button", { name: "Go to ▾" }).click();
+  check(
+    (await ep.getByRole("button", { name: "Start", exact: true }).count()) === 1 &&
+      (await ep.getByRole("button", { name: "Whole map", exact: true }).count()) === 0,
+    "the Go to menu says Start where a bounded map says Whole map: there is no whole map",
+  );
+  await ep.keyboard.press("Escape");
+  await until(() => ep.evaluate(() => window.jevAnts.game.time > 4), "four seconds of the endless game", 60_000, 200);
+  // The camera pans 20 U: no clamp to a box, and the minimap's window follows it. The frame report takes the pan as a step, so the frames before and after it are read
+  // in one run: at the default 4× (several ticks a frame), at 1× (one tick a frame) and paused (the draw alone).
+  const n0 = await startNest(ep);
+  const mini0 = await ep.evaluate(() => window.jevAnts.miniWindow());
+  let camFar = null;
+  let mini1 = null;
+  const fr = await frameReport(ep, "endless", async () => {
+    await ep.evaluate(([x, y]) => window.jevAnts.centreOn("above", x, y), [n0.x + 20 * U, n0.y]);
+    camFar = await until(
+      async () => {
+        const c = await ep.evaluate(() => window.jevAnts.camera("above"));
+        return c && Math.abs(c.x - (n0.x + 20 * U)) < 1 ? c : null;
+      },
+      "the camera 20 U east of the start nest",
+      5000,
+      60,
+    );
+    mini1 = await until(
+      async () => {
+        const w = await ep.evaluate(() => window.jevAnts.miniWindow());
+        return w && w.x0 > mini0.x0 + 19 * U ? w : null;
+      },
+      "the minimap's window to follow the camera",
+      5000,
+      60,
+    );
+  });
+  check(fr.start4.n > 3 && fr.pan4.n > 3, "the endless page draws frames at the start and after the pan");
+  check(Math.abs(camFar.y - n0.y) < U, `the camera is 20 U east of the start (x ${camFar.x.toFixed(0)}, no clamp)`);
+  check(
+    camFar.x >= mini1.x0 && camFar.x <= mini1.x0 + mini1.w && Math.abs(mini1.w - mini0.w) < 1e-9 && Math.abs(mini1.h - mini0.h) < 1e-9,
+    `the minimap's window (x ${mini1.x0.toFixed(0)}, ${mini1.w.toFixed(0)} wide, the same size as at the start) holds the camera`,
+  );
+  check(
+    fr.panDraw.p50 <= fr.startDraw.p50 * 1.5 + 20 && fr.pan1.p50 <= fr.start1.p50 * 1.5 + 20,
+    `a pan over unmade ground costs no more a frame than the start (paused p50 ${fr.panDraw.p50.toFixed(1)} against ${fr.startDraw.p50.toFixed(1)} ms, 1× ${fr.pan1.p50.toFixed(1)} against ${fr.start1.p50.toFixed(1)})`,
+  );
+  // A click far from the nests makes no chunk (the ground the click reads is peeked, not made), nor does the lens on far ground.
+  await ep.getByRole("button", { name: "Pause", exact: true }).click();
+  const chunksBefore = await planeCounts(ep);
+  const cv = ep.locator("canvas").first();
+  for (const [x, y] of [
+    [640, 450],
+    [400, 300],
+    [900, 520],
+    [200, 700],
+  ])
+    await cv.click({ position: { x, y } });
+  await cv.focus();
+  await ep.keyboard.press("i");
+  for (const [x, y] of [
+    [640, 450],
+    [700, 380],
+  ]) {
+    await ep.mouse.move(x, y);
+    await ep.mouse.click(x, y);
+  }
+  await ep.keyboard.press("i");
+  check((await planeCounts(ep)) === chunksBefore, "clicks and the lens on ground 20 U from the nests make no chunk");
+  // A save and a load round-trip: the save says its world, a reload offers it, and Continue plays it as an endless game.
+  await openMenu(ep, "click");
+  await ep.getByRole("button", { name: "Save here" }).first().click();
+  await until(async () => (await ep.getByText(/^Slot 1 · empty/).count()) === 0, "the endless save", 5000, 100);
+  const saved = await ep.evaluate(() => ({
+    time: window.jevAnts.game.time,
+    colonies: window.jevAnts.game.colonies.length,
+    rock: window.jevAnts.game.world.plane.rock.count,
+  }));
+  // the reload asks for the bounded world: the save carries its own
+  await ep.goto(`${base}?fog=0&world=bounded`);
+  await ep.getByRole("button", { name: "Continue" }).first().click();
+  await until(
+    () => ep.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null),
+    "the endless game continued",
+    60_000,
+    100,
+  );
+  const back = await ep.evaluate(() => {
+    const g = window.jevAnts.game;
+    return {
+      endless: g.map.endless === true,
+      time: g.time,
+      colonies: g.colonies.length,
+      cap: g.sleepRule?.params.cap,
+      flight: g.flightLength,
+    };
+  });
+  check(
+    back.endless && back.cap === 6 && back.flight === 280,
+    "an endless save loads as the endless game, whatever the page's address says",
+  );
+  check(
+    back.colonies === saved.colonies && back.time >= saved.time && back.time < saved.time + 30,
+    `with its colonies and its time (${saved.time.toFixed(1)} s saved, ${back.time.toFixed(1)} s now)`,
+  );
+  await ec.close();
+  // The other way: a bounded save loads as the bounded game on a page that plays the endless world by default.
+  {
+    const { c: bc, p: bp2 } = await openEndless("?fog=0&world=bounded");
+    check(
+      await bp2.evaluate(() => window.jevAnts.game.map.endless !== true && window.jevAnts.game.flightLength === 140),
+      "?world=bounded plays the bounded game, flight 140",
+    );
+    await bp2.getByRole("button", { name: "Pause", exact: true }).click();
+    await openMenu(bp2, "click");
+    await bp2.getByRole("button", { name: "Save here" }).first().click();
+    await until(async () => (await bp2.getByText(/^Slot 1 · empty/).count()) === 0, "the bounded save", 5000, 100);
+    await bp2.goto(`${base}?fog=0`);
+    await bp2.getByRole("button", { name: "Continue" }).first().click();
+    await until(
+      () => bp2.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null),
+      "the bounded game continued",
+      60_000,
+      100,
+    );
+    check(
+      await bp2.evaluate(() => window.jevAnts.game.map.endless !== true && window.jevAnts.game.sleepRule === null),
+      "a bounded save loads as the bounded game on the endless-default page",
+    );
+    await bc.close();
+  }
+  // The bounded game's frames under the same conditions, to compare: its start and the same pan, clamped to its box (the plane's east end).
+  {
+    const { c: bc, p: bp3 } = await openEndless("?fog=0&world=bounded");
+    await until(() => bp3.evaluate(() => window.jevAnts.game.time > 4), "four seconds of the bounded game", 60_000, 200);
+    const br = await frameReport(bp3, "bounded", () => bp3.evaluate(() => window.jevAnts.centreOn("above", 1e6, 100)));
+    check(br.start4.n > 3 && br.pan4.n > 3, "the bounded page draws frames, for comparison (its pan is clamped to the box's east end)");
+    await bc.close();
+  }
+  // The fog on an endless plane (the page's default): the landing patch lies at negative y, and it is explored there, a cell far off is not.
+  {
+    const { c: fc, p: fp2 } = await openEndless("");
+    await fp2.getByRole("button", { name: "Pause", exact: true }).click();
+    // The landing patch is a few cells at the hole's rim: grid coordinates, as section 18 reads them. On the endless plane the start's rows are negative.
+    // The fog marks the fungus's body every BODY_EVERY (2 s of game time), so the check steps the paused game past the first mark.
+    await fp2.evaluate(() => window.jevAnts.step(90));
+    const patch = await fp2.evaluate(() => window.jevAnts.game.fungus.patchOn(0));
+    check(patch.length >= 2 && patch[1] < 0, `the landing patch lies at negative y (row ${patch[1]}): the rows the fog once skipped`);
+    const here = await fp2.evaluate(([gx, gy]) => window.jevAnts.fogCell("above", gx, gy), [patch[0], patch[1]]);
+    check(here === 1 || here === 2, `the fog reveals ground at negative y under the host (state ${here})`);
+    check(
+      (await fp2.evaluate(([gx, gy]) => window.jevAnts.fogCell("above", gx, gy), [patch[0] + 8 * U, patch[1] - 4 * U])) === 0,
+      "and ground 8 U away, at negative y too, is not revealed",
+    );
+    // The fog is saved with an endless game (F7): ground the hosts explored and left (remembered, state 1) is still remembered after a reload and Continue. A game whose fog
+    // was not carried would show only what its hosts sense now.
+    const probe = [];
+    for (let dx = -160; dx <= 160; dx += 8) for (let dy = -160; dy <= 160; dy += 8) probe.push([patch[0] + dx, patch[1] + dy]);
+    const states = () => fp2.evaluate((cells) => cells.map(([gx, gy]) => window.jevAnts.fogCell("above", gx, gy) ?? 0), probe);
+    let s0 = await states();
+    for (let round = 0; round < 6 && !s0.includes(1); round++) {
+      await fp2.evaluate(() => window.jevAnts.step(600));
+      s0 = await states();
+    }
+    const remembered = s0.flatMap((v, i) => (v === 1 ? [i] : []));
+    check(
+      remembered.length > 0,
+      `the hosts have explored and left ground round the landing (${remembered.length} remembered of ${probe.length} probes)`,
+    );
+    await openMenu(fp2, "click");
+    await fp2.getByRole("button", { name: "Save here" }).first().click();
+    await until(async () => (await fp2.getByText(/^Slot 1 · empty/).count()) === 0, "the endless save under the fog", 5000, 100);
+    await fp2.goto(base);
+    await fp2.getByRole("button", { name: "Continue" }).first().click();
+    await until(
+      () => fp2.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null),
+      "the endless game continued under the fog",
+      60_000,
+      100,
+    );
+    check(await fp2.evaluate(() => window.jevAnts.game.map.endless === true), "an endless save under the fog loads as the endless game");
+    const s1 = await states();
+    check(
+      remembered.every((i) => s1[i] > 0),
+      `and the ground it had left is still remembered (${remembered.filter((i) => s1[i] > 0).length} of ${remembered.length})`,
+    );
+    await fc.close();
+  }
+  // The first game's tutorial plays the page's world (PRD §66 E6: on the endless plane the first host is found on all 20 seeds, 2-15 s in, and cleared 31-137 s after): its cards
+  // run on to the first host, which pauses the game and is followed, and on into the watch.
+  {
+    const { c: tc, p: tp } = await openEndless("?fog=0", { name: "Start the tutorial" });
+    const card = tp.getByRole("dialog", { name: "tutorial" });
+    await until(async () => /You are a fungus/.test((await card.textContent()) ?? ""), "the tutorial's first card on the endless world");
+    check(
+      (await tp.evaluate(() => window.jevAnts.game.map.endless === true)) &&
+        (await tp.getByRole("button", { name: "Play", exact: true }).count()) === 1,
+      "the tutorial's landing card waits, paused, on the endless world",
+    );
+    await card.getByRole("button", { name: "Let it play", exact: true }).click();
+    await until(async () => /carries you/.test((await card.textContent()) ?? ""), "the first host on the endless world", 90_000);
+    check((await tp.getByRole("button", { name: "Play", exact: true }).count()) === 1, "the first host pauses the endless game");
+    check((await tp.getByRole("region", { name: "followed ant" }).count()) === 1, "and is followed");
+    await card.getByRole("button", { name: "Follow it", exact: true }).click();
+    await until(async () => /groom it/.test((await card.textContent()) ?? ""), "the watch card on the endless world");
+    await tc.close();
+  }
+  // ——— 20. The colour of a four-axis odour (ja-zg1u.8, PRD §91) ———
+  // The page colours a colony by all four of its odour numbers, not the first alone: two colonies that are strangers by the other three axes are drawn in
+  // different colours on the field (the ants' strokes) and on the minimap (their dots). The second colony is made a stranger of the first that agrees with it on
+  // axis 0 ((0, 0, 0, 0) against (0, 1, 1, 1), sqrt(3) = 1.7 apart): the old reading, by axis 0, drew them in one colour.
+  section("20. the colour of a four-axis odour");
+  {
+    const { c: oc, p: op } = await openEndless("?fog=0");
+    await op.getByRole("button", { name: "Pause", exact: true }).click();
+    check((await op.evaluate(() => window.jevAnts.game.colonies[0].odourAxes)) === 4, "the endless page's colonies smell in four axes");
+    const theme = await op.evaluate(() => {
+      const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      return { ink: css("--ink"), warn: css("--warn") };
+    });
+    const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const [ink, warn] = [hexRgb(theme.ink), hexRgb(theme.warn)];
+    const odours = [
+      [0, 0, 0, 0],
+      [0, 1, 1, 1],
+    ];
+    check(odours[0][0] === odours[1][0], "the two odours agree on axis 0, where the old colouring looked");
+    check(
+      odourRgb(ink, warn, odours[0][0]).join() === odourRgb(ink, warn, odours[1][0]).join(),
+      "so the old colouring drew the two colonies in one colour",
+    );
+    // What the page should draw: a colony's nest and dot in the tone of its nest odour (the minimap), an ant's stroke in the tone of its band's centre on the grid.
+    const nestTone = odours.map((o) => nestRgb(ink, warn, { nestVec: o, odourAxes: 4 }));
+    const antTone = odours.map((o) =>
+      quantiseTone(
+        odourToneRgb(
+          ink,
+          warn,
+          o.map((v) => binCentre(binOf(v))),
+          0,
+          4,
+        ),
+      ),
+    );
+    const css = (t) => `rgb(${t[0]}, ${t[1]}, ${t[2]})`;
+    check(
+      nestTone[0].join() !== nestTone[1].join() && antTone[0].join() !== antTone[1].join(),
+      "the four-axis tones of the two colonies differ",
+    );
+    // Put each colony's ants in view, a way apart (the minimap draws the first colony's over the second's on one pixel), the camera on them, zoomed out of the sprites.
+    await op.evaluate(
+      ([odours]) => {
+        const g = window.jevAnts.game;
+        const cam = window.jevAnts.camera("above");
+        cam.zoom = 6;
+        odours.forEach((o, k) => {
+          const c = g.colonies[k];
+          c.nestVec.set(o);
+          let put = 0;
+          for (let i = 0; i < c.n && put < 3; i++) {
+            if (!c.alive[i]) continue;
+            c.odour.set(o, i * c.odourAxes);
+            c.putAnt(i, 0, cam.x + (k === 0 ? -20 : 20) + put * 3, cam.y);
+            put++;
+          }
+        });
+        // Record every stroke colour the field sets and every minimap pixel colour it paints, from here.
+        window.__strokes = new Set();
+        window.__wanted = [];
+        window.__found = {};
+        const proto = CanvasRenderingContext2D.prototype;
+        const d = Object.getOwnPropertyDescriptor(proto, "strokeStyle");
+        Object.defineProperty(proto, "strokeStyle", {
+          ...d,
+          set(v) {
+            window.__strokes.add(String(v));
+            d.set.call(this, v);
+          },
+        });
+        const put = proto.putImageData;
+        proto.putImageData = function (img, ...rest) {
+          const px = img.data;
+          for (let i = 0; i < px.length; i += 4)
+            for (const w of window.__wanted)
+              if (px[i] === w[0] && px[i + 1] === w[1] && px[i + 2] === w[2] && px[i + 3] === 255)
+                window.__found[w.join()] = (window.__found[w.join()] ?? 0) + 1;
+          return put.call(this, img, ...rest);
+        };
+      },
+      [odours],
+    );
+    await op.evaluate((w) => void (window.__wanted = w), nestTone);
+    await sleep(500); // a few frames: the field and the minimap draw what is now there
+    await op.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const strokes = await op.evaluate(() => [...window.__strokes]);
+    check(strokes.includes(css(antTone[0])), `the field strokes colony 0's ants in ${css(antTone[0])}`);
+    check(strokes.includes(css(antTone[1])), `and colony 1's, a stranger that shares its axis 0, in ${css(antTone[1])}: another colour`);
+    const found = await op.evaluate(() => window.__found);
+    check((found[nestTone[0].join()] ?? 0) > 0, `the minimap paints colony 0's dots in ${css(nestTone[0])}`);
+    check((found[nestTone[1].join()] ?? 0) > 0, `and colony 1's in ${css(nestTone[1])}: another colour`);
+    // The ant's card and the Lab's Odour card show the four numbers beside the tone.
+    await op.evaluate(() => {
+      const g = window.jevAnts.game;
+      const c = g.colonies[1];
+      const i = [...Array(c.n).keys()].find((j) => c.alive[j]);
+      window.jevAnts.follow(1, i);
+    });
+    const card = op.getByRole("region", { name: "followed ant" });
+    await until(async () => (await card.getByLabel("the ant's odour").count()) === 1, "the followed ant's odour readout", 5000, 100);
+    check(
+      (await card.getByRole("group", { name: "odour axes" }).locator("[data-axis]").count()) === 4,
+      "the followed ant's card shows its four odour axes",
+    );
+    check(
+      /from its nest, (within|past) the tolerance 0\.35: a (nestmate|stranger)/.test((await card.textContent()) ?? ""),
+      "and its distance to its nest against the tolerance",
+    );
+    await oc.close();
+  }
+  // ——— 21. the Menu (PRD §94 D3, review of #458 S1): starting over asks first; the start screen offers the builder, once ———
+  section("21. the Menu");
+  {
+    const mctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    const mp = await mctx.newPage();
+    mp.on("pageerror", (e) => errors.push(String(e)));
+    await mp.goto(`${base}?fog=0&world=bounded`);
+    await setSeed(mp, SEED);
+    await mp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
+    await until(() => mp.evaluate(() => !!window.jevAnts?.game.world), "a game for the Menu checks", 20_000, 100);
+    await mp.getByRole("button", { name: "Pause", exact: true }).click();
+    const startDialog = mp.getByRole("dialog", { name: "Start" });
+    const trayUp = async () => (await mp.getByRole("navigation", { name: "builder tools" }).count()) === 1;
+    // New world asks first: nothing ends, focus lands on the safe answer, and every way out shows the plain buttons again.
+    let menu = await openMenu(mp);
+    const time0 = await mp.evaluate(() => window.jevAnts.game.time);
+    await menu.getByRole("button", { name: "New world", exact: true }).click();
+    const ask = menu.getByRole("group", { name: "start over" });
+    await ask.waitFor({ timeout: 3000 });
+    check(
+      (await startDialog.count()) === 0 && (await mp.evaluate(() => window.jevAnts.game.time)) === time0,
+      "New world asks first: the game goes on, nothing ended",
+    );
+    check(
+      await mp.evaluate(() => document.activeElement?.textContent === "Keep playing"),
+      "and the keyboard's focus is on the safe answer",
+    );
+    await ask.getByRole("button", { name: "Keep playing" }).click();
+    check(
+      (await ask.count()) === 0 && (await menu.getByRole("button", { name: "New world", exact: true }).isVisible()),
+      "Keep playing shows the plain buttons again",
+    );
+    await menu.getByRole("button", { name: "Restart", exact: true }).click();
+    await ask.waitFor({ timeout: 3000 });
+    await mp.keyboard.press("Escape");
+    await until(() => menu.count().then((n) => n === 0), "Escape closes the Menu with a question open", 3000, 50);
+    menu = await openMenu(mp);
+    check((await ask.count()) === 0, "and reopened, the question is gone");
+    // Yes ends this game and begins another at once (New world keeps the page started: no start screen), with a different seed.
+    await mp.evaluate(() => void (window.__menuGame = window.jevAnts.game));
+    const seed0 = await mp.evaluate(() => window.jevAnts.game.map.seed);
+    await menu.getByRole("button", { name: "New world", exact: true }).click();
+    await menu.getByRole("button", { name: "Yes, new world", exact: true }).click();
+    await until(() => menu.count().then((n) => n === 0), "Yes closes the Menu", 3000, 50);
+    await until(() => mp.evaluate((t) => window.jevAnts.game.time < t, time0), "a new game under way (its clock starts over)", 10_000, 100);
+    await until(() => mp.evaluate(() => window.jevAnts.game !== window.__menuGame), "another world", 5000, 100);
+    check(
+      (await startDialog.count()) === 0 && !(await trayUp()) && (await mp.evaluate(() => window.jevAnts.game.map.seed)) !== seed0,
+      "Yes starts a new world at once: another game and another seed, no start screen, no builder tray",
+    );
+    // Restart: the same world again, as a new game.
+    const seed1 = await mp.evaluate(() => window.jevAnts.game.map.seed);
+    await mp.evaluate(() => void (window.__menuGame = window.jevAnts.game));
+    menu = await openMenu(mp);
+    await menu.getByRole("button", { name: "Restart", exact: true }).click();
+    await menu.getByRole("button", { name: "Yes, restart", exact: true }).click();
+    await until(() => mp.evaluate(() => window.jevAnts.game !== window.__menuGame), "Restart begins another game", 5000, 100);
+    check((await mp.evaluate(() => window.jevAnts.game.map.seed)) === seed1, "of the same world (the seed stays)");
+    // The start screen's "Build a world": a game with the tray open and no tutorial card.
+    await mp.reload();
+    await startDialog.waitFor({ timeout: 8000 });
+    await mp.getByRole("button", { name: "Build a world (for young players)" }).click();
+    await mp.getByRole("navigation", { name: "builder tools" }).waitFor({ timeout: 8000 });
+    check(
+      (await startDialog.count()) === 0 && (await mp.getByRole("dialog", { name: "tutorial" }).count()) === 0,
+      "Build a world opens the builder on a started game, with no tutorial",
+    );
+    check((await mp.getByRole("dialog", { name: "tutorial" }).count()) === 0, "and no tutorial card waits behind the tray");
+    // The builder's screen is clean: no clock, speed or goal line (the view switch stays), only the bell; and a build start is a child's, 1× and Bell only.
+    check(
+      (await mp.getByLabel("speed", { exact: true }).count()) === 0 && (await mp.getByLabel("goal", { exact: true }).count()) === 0,
+      "while building there is no goal line, and the game bar holds only the view switch",
+    );
+    check(
+      (await mp.evaluate(() => localStorage.getItem("jevants.notices"))) === "bell",
+      "a game started from Build a world keeps notices in the bell only",
+    );
+    // A paused game shows its Play while building (nothing else would say it is paused).
+    const play = mp.getByRole("button", { name: "Play", exact: true });
+    const before = await play.count();
+    await mp.keyboard.press("Space");
+    await until(async () => (await play.count()) === 1, "Space pauses and the builder shows a Play button", 3000, 50);
+    await mp.keyboard.press("Space");
+    await until(async () => (await play.count()) === 0, "Space again resumes and the Play button goes", 3000, 50);
+    check(before === 0, "a running game shows no Play button while building");
+    // Done, and a new world in the same session does not open the tray again.
+    await mp.getByRole("button", { name: "Done building" }).click();
+    await until(async () => !(await trayUp()), "Done building closes the tray", 3000, 50);
+    check((await mp.getByLabel("game bar").count()) === 1, "closing the builder brings the game bar back");
+    check((await mp.evaluate(() => localStorage.getItem("jevants.notices"))) !== "bell", "and gives back the notices level the player had");
+    check(
+      (await mp.getByRole("button", { name: "1×", exact: true }).getAttribute("aria-pressed")) === "true",
+      "and the game runs at 1× (a Build a world start)",
+    );
+    menu = await openMenu(mp);
+    await menu.getByRole("button", { name: "New world", exact: true }).click();
+    await menu.getByRole("button", { name: "Yes, new world", exact: true }).click();
+    await until(() => menu.count().then((n) => n === 0), "the second Yes closes the Menu", 3000, 50);
+    await mp.waitForTimeout(800);
+    check(!(await trayUp()), "a later new world does not open the builder again");
+    // And a plain Start after a reload opens none.
+    await mp.reload();
+    await startDialog.waitFor({ timeout: 8000 });
+    await mp.getByRole("button", { name: "Start", exact: true }).click();
+    await until(() => mp.evaluate(() => !!window.jevAnts?.game.world), "a plain start", 20_000, 100);
+    await mp.waitForTimeout(800);
+    check(!(await trayUp()), "a plain Start opens no builder");
+    await mctx.close();
+  }
+  section("22. the colony size on the start screen (PRD §95)");
+  {
+    const sc = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    const sp = await sc.newPage();
+    sp.on("pageerror", (e) => errors.push(String(e)));
+    await sp.goto(`${base}?fog=0`);
+    check((await sp.getByLabel("colony size").inputValue()) === "600", "the start screen's colony size is the full 600 by default");
+    await setColonySize(sp, 200);
+    await sp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
+    await until(() => sp.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null), "the small game, landed");
+    const ants = await sp.evaluate(() => window.jevAnts.game.colonies.map((c) => c.population));
+    check(ants.length >= 2 && ants.every((n) => n === 200), `each colony starts with 200 ants, not 600 (${ants.join(", ")})`);
+    await sc.close();
+    // "Build a world" takes the chosen size too (review of #455, S1): the start screen is the one place it is chosen.
+    const bc = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    const bp = await bc.newPage();
+    bp.on("pageerror", (e) => errors.push(String(e)));
+    await bp.goto(`${base}?fog=0`);
+    await setColonySize(bp, 200);
+    await bp.getByRole("button", { name: "Build a world (for young players)" }).click();
+    await until(() => bp.evaluate(() => !!window.jevAnts?.game.world), "the built world's game");
+    const built = await bp.evaluate(() => window.jevAnts.game.colonies.map((c) => c.population));
+    check(
+      built.length >= 2 && built.every((n) => n === 200),
+      `Build a world starts both colonies with the chosen 200 (${built.join(", ")})`,
+    );
+    await bc.close();
+  }
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   console.log(`e2e-one-world: all passed in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await stop();
