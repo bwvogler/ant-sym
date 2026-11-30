@@ -291,7 +291,7 @@ jobs:
       - name: known sites
         run: |
           if grep -q '^  known @' out/seed-*.txt; then
-            { echo; echo 'Known sleeping colonies, per seed:'; echo '```'; grep -H -E '^  (known @|woken, known before)' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+            { echo; echo 'Known sleeping colonies, per seed:'; echo '```'; grep -H -E '^  (known @|woken by|woken, known before)' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       # --endless: what the woken colonies cost (ja-xolq.1.12): colonies, ants, ants with the fungus and fight losses at 300 s, 450 s and the end.
       - name: fights
