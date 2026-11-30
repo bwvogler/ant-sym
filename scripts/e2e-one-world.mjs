@@ -1615,11 +1615,31 @@ try {
     await tool("Spray paint: colour the ants");
     await bp.getByRole("button", { name: "Paint colour: Blue", exact: true }).tap();
     const painted = () => g(() => window.jevAnts.game.colonies.reduce((n, c) => n + c.paints.size, 0));
-    for (let k = -2; k <= 2; k++) await drag(mx - 120, my + 30 * k, mx + 120, my + 30 * k);
+    // Where the ants are on the screen now (the median of the plane's ants in view), whatever the viewport's zoom: sweep there.
+    const at = await bp.evaluate(
+      ({ left, top }) => {
+        const cam = window.jevAnts.camera("above");
+        const k = cam.zoom / Math.min(2, window.devicePixelRatio || 1);
+        const field = document.querySelector("canvas").getBoundingClientRect();
+        const pts = [];
+        for (const c of window.jevAnts.game.colonies)
+          for (let i = 0; i < c.n; i++) {
+            if (!c.alive[i] || c.layer[i] !== 0) continue;
+            const x = field.x + field.width / 2 + (c.x[i] - cam.x) * k;
+            const y = field.y + field.height / 2 + (c.y[i] - cam.y) * k;
+            if (x > field.x + 40 && x < field.right - 40 && y > field.y + 40 && y < field.bottom - 120) pts.push([x, y]);
+          }
+        pts.sort((a, b) => a[0] - b[0]);
+        const mid = pts[Math.floor(pts.length / 2)];
+        return mid ? { x: mid[0], y: mid[1] } : { x: left, y: top };
+      },
+      { left: mx, top: my },
+    );
+    for (let k = -2; k <= 2; k++) await drag(at.x - 120, at.y + 20 * k, at.x + 120, at.y + 20 * k);
     const sprayed = await painted();
     check(sprayed > 0, `a spray over the nest paints the ants under it (${sprayed})`);
     await tool("Rain");
-    for (let k = -2; k <= 2; k++) await drag(mx - 120, my + 30 * k, mx + 120, my + 30 * k);
+    for (let k = -2; k <= 2; k++) await drag(at.x - 120, at.y + 20 * k, at.x + 120, at.y + 20 * k);
     const rinsed = await painted();
     check(rinsed < sprayed, `rain rinses paint off (${sprayed} down to ${rinsed})`);
     await tool("Trail crayon");
