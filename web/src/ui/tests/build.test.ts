@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { IMAGE_ICONS, iconUrl } from "../iconUrl.ts";
+import { BUILD } from "../../colony/index.ts";
+import { PAINTS } from "../paints.ts";
 import { crayonChoices, crayonColonies, EXTRA_PICTURE, PICTURE, FULL, isPalm, LITTLE, PALM_PX, TRAY_PX, trayItems } from "../build.ts";
 
 // The builder's tray, pure (docs/builder.md, PRD §73, ja-kjj8.3, ja-kjj8.5).
@@ -11,7 +13,7 @@ test("the full tray: every tool, one crayon, Move first", () => {
   assert.equal(items[0]?.tool, "move");
   assert.deepEqual(
     items.map((it) => it.key),
-    ["move", "tweezers", "shovel", "pick", "dirt", "rock", "sugar", "crumb", "aphids", "crayon", "noEntry", "rain"],
+    ["move", "tweezers", "shovel", "pick", "dirt", "rock", "sugar", "crumb", "aphids", "crayon", "noEntry", "paint", "rain"],
   );
   for (const it of items) assert.ok(it.picture.length > 0 && it.label.length > 0, it.key);
 });
@@ -63,6 +65,13 @@ test("the crayon has one button: its colours are the rainbow (every colony) firs
     ["rainbow", 0, 1, 2, 3],
   );
   assert.equal(choices[2]?.label, "b");
+});
+
+test("the spray paint has a button and as many colours as the builder takes, each a distinct dot", () => {
+  assert.equal(trayItems(false).filter((it) => it.tool === "paint").length, 1);
+  assert.equal(PAINTS.length, BUILD.paintColours, "the page names every colour the colony side accepts");
+  assert.equal(new Set(PAINTS.map((p) => p.css)).size, PAINTS.length);
+  assert.ok(!LITTLE.includes("paint"), "not on the little-hands tray");
 });
 
 test("a rainbow stroke lays a trail for every colony; a colour, for its colony only", () => {

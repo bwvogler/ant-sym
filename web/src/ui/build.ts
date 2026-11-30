@@ -24,6 +24,7 @@ export const FULL: readonly TrayTool[] = [
   "aphids",
   "crayon",
   "noEntry",
+  "paint",
   "rain",
 ];
 /** The little-hands tray: four tools only, bigger still (owner, PRD §73). Its Dig opens soil and rock alike: no shovel and pick to tell apart. */
@@ -66,6 +67,7 @@ export const LABEL: Record<TrayTool, string> = {
   crumb: "Crumbs",
   aphids: "Aphids",
   crayon: "Trail crayon",
+  paint: "Spray paint: colour the ants",
   rain: "Rain",
 };
 
@@ -83,6 +85,7 @@ export const PICTURE: Record<TrayTool, string> = {
   crumb: "crumb",
   aphids: "aphids",
   crayon: "trail-crayon",
+  paint: "spray-paint",
   rain: "rain",
 };
 
@@ -110,6 +113,7 @@ export const GESTURE: Record<TrayTool, "tap" | "drag"> = {
   crumb: "tap",
   aphids: "tap",
   crayon: "drag",
+  paint: "drag",
   rain: "drag",
 };
 

@@ -527,6 +527,24 @@ export const GUIDE: GuideEntry[] = [
     sources: [{ note: "builder", anchor: "damaged-nests-are-repaired", label: "Damaged nests are repaired" }],
   },
   {
+    id: "builder-paint",
+    title: "Spray paint",
+    swatch: ["#e63946", "#ffd60a", "#2dc653", "#1d6fe0"],
+    onScreen:
+      "The spray can (🎨) puts a dot of colour on the ants under it. Pick a colour first. The dot stays on the ant as it walks, so you can follow it. Rain rinses it off.",
+    realAnts:
+      "Scientists mark ants the same way, with a drop of paint on the back, to follow single ants: one study of red ants gave 10 to 15 ants each their own colour to see which nest door each used and where it fed. How paint changes how an ant behaves is not something this game knows, so here it changes nothing.",
+    inGame:
+      "A painted ant looks different and nothing else: it walks, carries and fights as before, and its colour ends when it dies. Colours are for watching.",
+    sources: [
+      {
+        note: "builder",
+        anchor: "paint-pick-and-shovel-sugar-piles-owner-2026-11-30-epic-ja-sdze",
+        label: "Paint, pick and shovel, sugar piles",
+      },
+    ],
+  },
+  {
     id: "builder-tweezers",
     title: "Tweezers",
     onScreen:

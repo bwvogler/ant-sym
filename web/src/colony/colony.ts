@@ -253,6 +253,11 @@ export interface HoleCell {
 export interface Colony extends AntArrays {}
 
 export class Colony {
+  /**
+   * The builder's spray paint (builder.ts, docs/builder.md): ant slot -> the colour it wears and the generation it was put on. Looks only:
+   * nothing in a tick reads it. Paint belongs to the ant, not its slot: a slot's next ant (a new `gen`) is unpainted. Saved by the game.
+   */
+  readonly paints = new Map<number, { gen: number; colour: number }>();
   /** the map, the colony's scent and its nest on the layer being stepped; between ticks, the home layer's */
   map: WorldMap;
   ph: Pheromones;

@@ -1611,6 +1611,17 @@ try {
     await tool("Pick: break rock");
     await drag(mx - 90, my - 50, mx + 90, my - 50);
     check((await g(() => window.jevAnts.game.layers[0].dug)) > dugAbove + 5, "above, a drag with the pick breaks the wall");
+    // Spray paint: ants under the brush wear the colour (looks only); Rain rinses it off.
+    await tool("Spray paint: colour the ants");
+    await bp.getByRole("button", { name: "Paint colour: Blue", exact: true }).tap();
+    const painted = () => g(() => window.jevAnts.game.colonies.reduce((n, c) => n + c.paints.size, 0));
+    for (let k = -2; k <= 2; k++) await drag(mx - 120, my + 30 * k, mx + 120, my + 30 * k);
+    const sprayed = await painted();
+    check(sprayed > 0, `a spray over the nest paints the ants under it (${sprayed})`);
+    await tool("Rain");
+    for (let k = -2; k <= 2; k++) await drag(mx - 120, my + 30 * k, mx + 120, my + 30 * k);
+    const rinsed = await painted();
+    check(rinsed < sprayed, `rain rinses paint off (${sprayed} down to ${rinsed})`);
     await tool("Trail crayon");
     // One crayon, and its colour defaults to the rainbow: a drag lays a line for every colony, and one undo takes them all back.
     const rainbow = bp.getByRole("button", { name: "Crayon colour: Rainbow: every colony's trail" });

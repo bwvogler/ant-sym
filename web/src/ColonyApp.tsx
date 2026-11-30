@@ -221,6 +221,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     building,
     crayon,
     setCrayon,
+    paint,
+    setPaint,
     crayonColours,
     toggleBuilding,
     undoBuild,
@@ -585,6 +587,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             crayon={crayon}
             crayonColours={crayonColours}
             onCrayon={setCrayon}
+            paint={paint}
+            onPaint={setPaint}
             odours={game.colonies.map((c) => c.nestOdour)}
             onPick={pickTool}
             onUndo={undoBuild}
