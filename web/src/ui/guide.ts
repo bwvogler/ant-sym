@@ -761,6 +761,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "What ants leave on the ground round a nest and what a stranger does with it: a colony-specific mark at the entrance read by contact (Pheidole, Tetramorium, Cataglyphis cursor), species-level marks further out that fade in minutes, a foreign mark meaning not mine with no bearing to its nest, and nothing measured that warns an outsider from more than about a metre. A plan to learn of a colony when a host comes onto its nest ground.",
   },
   {
+    note: "campaign",
+    title: "The campaign arc",
+    covers:
+      "A plan for a long world that opens in eras: five stages opened by the game's own measured milestones (the first host, a quarter of the colony, the queen, the first wild colony), a field guide that links its entries and carries across games, the tree and the aim's words held back until earned, and direct verbs for the fungus in the era each belongs to. About the game's structure, not real fungi or ants.",
+  },
+  {
     note: "builder",
     title: "Builder mode",
     covers:
