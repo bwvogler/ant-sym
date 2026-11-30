@@ -164,6 +164,8 @@ if (isMainThread) {
           )
           .join(" · ")}`,
       );
+    if (r.speciesTimeline)
+      for (const line of r.speciesTimeline) console.log(line);
     if (r.known) for (const line of r.known) console.log(line);
     if (r.fights)
       for (const f of r.fights)
@@ -422,6 +424,35 @@ if (isMainThread) {
   // --endless: the colonies the game started with, and the wild ones woken since (Game.wakeSite adds a colony), with when the first woke.
   const wild = { start: g.colonies.length, woken: 0, first: -1 };
   let wildSeen = g.colonies.length;
+  // By species (ja-xolq.14.2): each colony's species is its founding's (the game's when it names none), so the start colonies are the game's.
+  const speciesNow = () => {
+    const by = {};
+    g.colonies.forEach((c, k) => {
+      const f = g.founded[k - wild.start];
+      const id = (k >= wild.start && f?.species) || g.params.species.id;
+      const s = (by[id] ??= {
+        colonies: 0,
+        ants: 0,
+        hosts: 0,
+        losses: 0,
+        wild: 0,
+      });
+      s.colonies++;
+      s.wild += k >= wild.start ? 1 : 0;
+      s.losses += c.losses;
+      for (let i = 0; i < c.n; i++)
+        if (c.alive[i]) {
+          s.ants++;
+          if (c.load[i] >= INFECTED) s.hosts++;
+        }
+    });
+    return by;
+  };
+  // --mix: hosts by species over time (ja-xolq.14.10): does the fungus ever get into the second species' colonies?
+  const speciesMarks = [300, 400, 500, 600, 800, 1000, 1200, 1500, 1800].filter(
+    (x) => x < seconds,
+  );
+  const speciesTimeline = [];
   // --endless: what the woken colonies cost (ja-xolq.1.12): at these times, the colonies, how many are awake, their ants, the ants carrying the fungus and the fights' losses. Reads only.
   // --known (Assay A): the wild sites within 2 W of a start nest, and when and by whom each one's hole was first sensed. The page's fog knows a colony by its hole once
   // a host's disc or the living body has reached it (ui/fog/known.ts); this reads the same two sights with the page's reach margin (1), from the sites themselves.
@@ -517,6 +548,14 @@ if (isMainThread) {
       wild.woken += g.colonies.length - wildSeen;
       if (wild.first < 0) wild.first = Math.round(g.time);
       wildSeen = g.colonies.length;
+    }
+    if (workerData.mix && speciesMarks.length && g.time >= speciesMarks[0]) {
+      const at = speciesMarks.shift();
+      speciesTimeline.push(
+        `  species @${at}s: ${Object.entries(speciesNow())
+          .map(([id, s]) => `${id} ${s.colonies}c ${s.ants}a ${s.hosts}h`)
+          .join(" · ")}`,
+      );
     }
     if (workerData.endless && fightMarks.length && g.time >= fightMarks[0])
       fights.push(fightLine(fightMarks.shift()));
@@ -659,27 +698,9 @@ if (isMainThread) {
     r.wild = wild;
     r.fights = fights;
     // By species (ja-xolq.14.2): each colony's species is its founding's (the game's when it names none), so the start colonies are the game's.
-    const by = {};
-    g.colonies.forEach((c, k) => {
-      const f = g.founded[k - wild.start];
-      const id = (k >= wild.start && f?.species) || g.params.species.id;
-      const s = (by[id] ??= {
-        colonies: 0,
-        ants: 0,
-        hosts: 0,
-        losses: 0,
-        wild: 0,
-      });
-      s.colonies++;
-      s.wild += k >= wild.start ? 1 : 0;
-      s.losses += c.losses;
-      for (let i = 0; i < c.n; i++)
-        if (c.alive[i]) {
-          s.ants++;
-          if (c.load[i] >= INFECTED) s.hosts++;
-        }
-    });
+    const by = speciesNow();
     r.species = by;
+    r.speciesTimeline = speciesTimeline;
     if (knownSites.length) {
       const woken = knownSites.filter((t) => t.woke >= 0);
       while (knownMarks.length) knownLines.push(knownLine(knownMarks.shift())); // a mark at the game's last second is reached only here

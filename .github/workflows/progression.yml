@@ -103,7 +103,7 @@ on:
         type: boolean
         default: false
       mix:
-        description: "With endless: wake this share of wild sites as a second species, e.g. desert or desert:0.5, and give the game a world day and night (--mix --day, PRD §97)"
+        description: "With endless: wake this share of wild sites as a second species, e.g. desert or desert:0.5, and give the game a world day and night (--mix --day, PRD §97); desert:0.5:noday leaves the day off"
         type: string
         default: ""
 
@@ -176,7 +176,11 @@ jobs:
           [ -n "$LASTWALK" ] && args="$args --lastwalk $LASTWALK"
           [ -n "$WALK" ] && args="$args --walk $WALK"
           [ "$ENDLESS" = "true" ] && args="$args --endless"
-          [ -n "$MIX" ] && args="$args --mix $MIX --day"
+          case "$MIX" in
+            "") ;;
+            *:noday) args="$args --mix ${MIX%:noday}" ;;
+            *) args="$args --mix $MIX --day" ;;
+          esac
                     [ -n "$KNOWNRADIUS" ] && args="$args --known --known-radius $KNOWNRADIUS"
           [ "$NOFOCI" = "true" ] && args="$args --no-foci"
           [ "$BIAS" != "default" ] && args="$args --bias $BIAS"
@@ -290,8 +294,8 @@ jobs:
       # --mix: the colonies, ants, hosts and fight losses by species (ja-xolq.14.2).
       - name: species
         run: |
-          if grep -q '^  species:' out/seed-*.txt; then
-            { echo; echo 'Species, per seed:'; echo '```'; grep -H '^  species:' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          if grep -q '^  species' out/seed-*.txt; then
+            { echo; echo 'Species, per seed:'; echo '```'; grep -H -E '^  species' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       # --known: how many sleeping wild colonies the fungus's hosts and body have sensed, over time (Assay A, ja-xolq.1.14.1).
       - name: known sites
