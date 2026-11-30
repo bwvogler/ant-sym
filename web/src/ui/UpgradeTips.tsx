@@ -3,7 +3,8 @@ import LeverName from "./LeverName.tsx";
 import { needText, nextLevelTip, upgradeTip } from "./upgradeText.ts";
 
 /** The tooltip body for an upgrade: what it is, why it matters, each level (the current one marked), and the levers a reach upgrade widens. */
-export function UpgradeBody({ u, level }: { u: Upgrade; level: number }) {
+/** `upTo`: under the fog, the last level the tooltip may name (PRD §96). */
+export function UpgradeBody({ u, level, upTo }: { u: Upgrade; level: number; upTo?: number }) {
   const t = upgradeTip(u);
   return (
     <span className="flex flex-col gap-1.5">
@@ -14,7 +15,7 @@ export function UpgradeBody({ u, level }: { u: Upgrade; level: number }) {
       </span>
       <span className="block">{t.why}</span>
       <span className="block">
-        {t.levels.map((l, k) => (
+        {t.levels.slice(0, upTo === undefined ? undefined : upTo + 1).map((l, k) => (
           <span key={l.step} className={`block ${k === level ? "font-semibold text-spore" : "text-fg-2"}`}>
             {k === level ? "now: " : k < level ? "had: " : "next: "}
             {l.step}: {l.line}
