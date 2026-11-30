@@ -45,7 +45,9 @@ An **era** is a stage of the world the player has earned. It opens what the page
 
 Each verb goes through `adding-mechanics` first and is gated by an upgrade that sits behind the era's tree tier. Order, by what the measures say it is worth: **Last walk** (built; Era 5), then **Sporulate here** (`ja-xolq.2`, P1), **Fever** (`.3`), **Growth brush** (`.4`), **Lure scent** (`.5`). The Last walk's lesson for the others: **measure with a cue-free pick before building a cue**: `far` needed none of the cues the research had us building.
 
-## Other species: an era, not a mixed world
+## Later (parked): other species, as an era and not a mixed world
+
+*Parked by the owner, 2026-11-30: multi-species is later. Nothing in the slices below depends on it.*
 
 *(Owner's question, 2026-11-30: should the woken colonies be another species?)* The project decided **one species per game, mixed worlds later** (PRD §62, 2026-11-12). The campaign fits that: **a later era is a new world with a new species** (the desert ant, the leafcutter, the termite, the vision's "ladder"), carrying the profile (the Codex, the furthest era), not a mix inside one world. Reasons: a second species in one world needs species-level recognition across the colony boundary (a new sense), its own policy and Jev lane with its own cost and shipped answers, and its map (desert heat and the sun, a leafcutter's garden); it also changes every fight and raid. Each of those is a mechanic with its own note. *Not now:* the woken colonies stay the game's species with their own odour.
 
@@ -58,7 +60,7 @@ Each verb goes through `adding-mechanics` first and is gated by an upgrade that 
 5. **The aim's words by era** (`ja-xolq.9`).
 6. **Era 5's trigger, measured** (`ja-xolq.13`): which of "first wild colony woken" or "a sleeping site within W of the body" is reachable without the verb; an assay over seeds 1–20.
 7. **The verbs** (`ja-xolq.2` onward), each through `adding-mechanics`.
-8. **A second species' era** (the ladder), after the above.
+8. *(Parked, later)* **A second species' era** (the ladder).
 
 ## Measures and risks
 
