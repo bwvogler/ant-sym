@@ -157,7 +157,7 @@ jobs:
           [[ "$AIM" =~ ^(unite|spread|peace)$ ]] || bad "aim: unite, spread or peace"
           [[ "$BIAS" =~ ^(default|off|count|levels)$ ]] || bad "bias: default, off, count or levels"
           [[ -z "$ORDER" || "$ORDER" =~ ^[a-z]+(,[a-z]+)*$ ]] || bad "order: upgrade ids, comma-separated"
-          [[ "$LASTWALK" =~ ^(|none|trail|mound|rock|away|ahead|toward|near|steer|known)$ ]] || bad "lastwalk: empty, none, trail, mound, rock, away, ahead, toward, near, steer or known"
+          [[ "$LASTWALK" =~ ^(|none|trail|mound|rock|away|ahead|toward|near|steer|known|far)$ ]] || bad "lastwalk: empty, none, trail, mound, rock, away, ahead, toward, near, steer, known or far"
           [[ -z "$KNOWNRADIUS" || "$KNOWNRADIUS" =~ ^[0-9]{1,3}$ ]] || bad "knownradius: empty or whole cells up to 999"
           [[ -z "$WALK" || "$WALK" =~ ^[0-9]{1,3}$ ]] || bad "walk: empty or whole seconds up to 999"
           [[ -z "$SPORECOST" || "$SPORECOST" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "sporecost: empty or a number"
