@@ -40,7 +40,7 @@
 // --endless plays the page's default world instead of the bounded one (ja-xolq.1.10, PRD §95.6): the endless plane (generateEndlessWorld) with the awake rule
 // on (Game.enableSleep, the cap by colony size as the page sets it), so a wild colony can be woken by the fungus's body within W of its hole or by an awake host in its
 // nest ground. The seed's line then ends with `  wild colonies: N woken (first at S s)`. --walk N sets the Last walk's walk phase to N seconds (LAST_WALK.walk, design 8:
-// at 7 cells a second the reach is 56, which the oracle's aim turned out not to need: run 104, PRD §95.6). --lastwalk near and steer split that oracle (ja-xolq.1.13): near only picks the host nearest a wild site and sends it straight on; steer picks the host with the most fungus and steers it; toward does both. Under --endless the seed's lines also give `  fights @T s: colonies (awake), ants, ants with the fungus, losses` at 300 s, 450 s and the end (ja-xolq.1.12; reads only). --lastwalk toward is a lab oracle, not a game rule: it takes the host nearest a wild site (not the one with the
+// at 7 cells a second the reach is 56, which the oracle's aim turned out not to need: run 104, PRD §95.6). --lastwalk near and steer split that oracle (ja-xolq.1.13): near only picks the host nearest a wild site and sends it straight on; steer picks the host with the most fungus and steers it; toward does both. Under --endless the seed's lines also give `  fights @T s: colonies (awake), ants, ants with the fungus, losses` at 300 s, 450 s and the end (ja-xolq.1.12; reads only). --known (with --endless; Assay A, ja-xolq.1.14.1, PRD §95.7; reads only) counts the wild sites within 2 W of a start nest whose hole the fungus has sensed, as the page's fog would know it: a site is known once a host's disc (the hosts' sight, ui/fog/observers.ts) or the living body's reaches its hole. It prints `  known @T s: K of N sites known (A asleep), by hosts H and by the body B` at 150 s, 300 s, 600 s and the end, and one line `  woken, known before: X of Y` for the colonies that woke. --lastwalk toward is a lab oracle, not a game rule: it takes the host nearest a wild site (not the one with the
 // most fungus) and steers it at that site every tick of its walk, to ask how far a directed host could carry the fungus before deciding whether the player's point is worth building.
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
 import { readFileSync } from "node:fs";
@@ -84,6 +84,7 @@ if (isMainThread) {
     deaths: flag("deaths"),
     lastwalk: opt("lastwalk", null),
     endless: flag("endless"),
+    known: flag("known"),
     walk: opt("walk", null),
     ledger: flag("ledger"),
     sporeCost: opt("spore-cost", null),
@@ -137,6 +138,7 @@ if (isMainThread) {
       console.log(
         `  wild colonies: ${r.wild.woken} woken${r.wild.first >= 0 ? ` (first at ${r.wild.first} s)` : ""}, from ${r.wild.start} to start with`,
       );
+    if (r.known) for (const line of r.known) console.log(line);
     if (r.fights)
       for (const f of r.fights)
         console.log(
@@ -160,6 +162,8 @@ if (isMainThread) {
   const { generateOneWorld } = await import("../../web/src/colony/oneWorld.ts");
   const { generateEndlessWorld } = await import("../../web/src/colony/endlessWorld.ts");
   const { awakeCapFor } = await import("../../web/src/colony/sleep.ts");
+  const { isEndless, PLANE } = await import("../../web/src/colony/index.ts");
+  const { hostSight, bodySight } = await import("../../web/src/ui/fog/observers.ts");
   const {
     seed,
     seconds,
@@ -336,6 +340,26 @@ if (isMainThread) {
   const wild = { start: g.colonies.length, woken: 0, first: -1 };
   let wildSeen = g.colonies.length;
   // --endless: what the woken colonies cost (ja-xolq.1.12): at these times, the colonies, how many are awake, their ants, the ants carrying the fungus and the fights' losses. Reads only.
+  // --known (Assay A): the wild sites within 2 W of a start nest, and when and by whom each one's hole was first sensed. The page's fog knows a colony by its hole once
+  // a host's disc or the living body has reached it (ui/fog/known.ts); this reads the same two sights with the page's reach margin (1), from the sites themselves.
+  const knownSites = [];
+  if (workerData.known && workerData.endless && isEndless(g.map)) {
+    const W2 = 2 * 280;
+    for (const c of g.colonies) {
+      const h = c.layers[PLANE].nest;
+      for (const t of g.map.plane.sitesIn(h.x - W2, h.y - W2, h.x + W2, h.y + W2))
+        if (!knownSites.some((k) => k.rx === t.rx && k.ry === t.ry))
+          knownSites.push({ x: t.x, y: t.y, rx: t.rx, ry: t.ry, by: "", at: -1, woke: -1 });
+    }
+  }
+  const knownLines = [];
+  const knownMarks = [150, 300, 600, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
+  const sightOf = (who) => (l, x, y, r) => {
+    if (l !== PLANE) return;
+    for (const t of knownSites) if (t.at < 0 && Math.hypot(t.x - x, t.y - y) <= r) Object.assign(t, { by: who, at: Math.round(g.time) });
+  };
+  const sawHosts = sightOf("host");
+  const sawBody = sightOf("body");
   const fights = [];
   const fightMarks = [300, 450, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
   const fightLine = (t) => {
@@ -377,6 +401,25 @@ if (isMainThread) {
       wildSeen = g.colonies.length;
     }
     if (workerData.endless && fightMarks.length && g.time >= fightMarks[0]) fights.push(fightLine(fightMarks.shift()));
+    if (knownSites.length && k % 30 === 0) {
+      hostSight(g.colonies, 1, sawHosts);
+      bodySight(g.fungus, 1, sawBody);
+      for (const t of knownSites) {
+        if (t.woke >= 0) continue;
+        for (let q = g.colonies.length - 1; q >= 2; q--) {
+          const h = g.colonies[q].layers[PLANE].nest;
+          if (Math.hypot(h.x - t.x, h.y - t.y) < 6) t.woke = Math.round(g.time);
+        }
+      }
+      if (knownMarks.length && g.time >= knownMarks[0]) {
+        const t0 = knownMarks.shift();
+        const known = knownSites.filter((t) => t.at >= 0);
+        const asleep = knownSites.filter((t) => t.woke < 0);
+        knownLines.push(
+          `  known @${t0}s: ${known.length} of ${knownSites.length} sites known (${known.filter((t) => t.woke < 0).length} of the ${asleep.length} asleep), by hosts ${known.filter((t) => t.by === "host").length} and by the body ${known.filter((t) => t.by === "body").length}`,
+        );
+      }
+    }
     if (probe && k % 150 === 0) probe.sample(r.quarter >= 0);
     if (lichen && k % 150 === 0) lichen.sample();
     if (walkSite && k % 30 === 0 && g.lastWalkKept) {
@@ -453,6 +496,11 @@ if (isMainThread) {
   if (workerData.endless) {
     r.wild = wild;
     r.fights = fights;
+    if (knownSites.length) {
+      const woken = knownSites.filter((t) => t.woke >= 0);
+      knownLines.push(`  woken, known before: ${woken.filter((t) => t.at >= 0 && t.at <= t.woke).length} of ${woken.length}`);
+      r.known = knownLines;
+    }
   }
   if (workerData.lastwalk) {
     r.walk = { site: workerData.lastwalk, ...walk, losses: g.colonies.map((c) => c.losses) };
