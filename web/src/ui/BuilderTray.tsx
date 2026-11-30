@@ -73,12 +73,9 @@ export default function BuilderTray({
     // The crayon wears its colour (the rainbow's every colony's) as a bar under its picture.
     const bar = it.tool === "crayon" ? crayonBar(crayon, odours) : undefined;
     // The name says the colour in use, so a screen reader hears it without opening the row.
-    const name =
-      it.tool === "crayon"
-        ? `${it.label}, ${crayonColours.find((c) => c.colour === crayon)?.name ?? ""}`
-        : it.tool === "paint"
-          ? `${it.label}, ${PAINTS[paint]?.label ?? ""}`
-          : it.label;
+    const colour =
+      it.tool === "crayon" ? crayonColours.find((c) => c.colour === crayon)?.name : it.tool === "paint" ? PAINTS[paint]?.label : undefined;
+    const name = colour ? `${it.label}, ${colour}` : it.label;
     return (
       <button
         key={it.key}

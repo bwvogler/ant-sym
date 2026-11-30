@@ -1,6 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BUILD, Builder, crayonLevel, FOLLOWED_AT, guarded, RAIN_CHANNELS, strokeCells, type BuildTool } from "../../builder.ts";
+import {
+  BUILD,
+  BUILD_TOOLS,
+  Builder,
+  crayonLevel,
+  FOLLOWED_AT,
+  guarded,
+  RAIN_CHANNELS,
+  strokeCells,
+  type BuildTool,
+} from "../../builder.ts";
 import { believePlane, fromHomePlane, piSpan } from "../../homing.ts";
 import { crossUp } from "../../crossing.ts";
 import { NO_ENTRY_PAINTED } from "../../params.ts";
@@ -177,6 +187,10 @@ test("crayon lines are saved with the game", () => {
   const h = game(1);
   h.load(saved);
   assert.deepEqual(h.crayons, g.crayons);
+});
+
+test("BUILD_TOOLS lists every tool, each with a brush radius", () => {
+  assert.deepEqual([...BUILD_TOOLS].sort(), Object.keys(BUILD.radius).sort());
 });
 
 test("spray paint colours the ants under the brush, on its layer, and only them; looks only; one undo takes it back", () => {
