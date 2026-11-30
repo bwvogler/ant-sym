@@ -182,7 +182,7 @@ test("the card says how far a host is from its own nest, and whether it is the f
   assert.equal(homeLine(g, 0, j), "60 cells from its nest");
   assert.equal(
     homeLine(g, 0, i),
-    "100 cells from its nest · the farthest of 1 hosts outside",
+    "100 cells from its nest · the farthest of 1 host outside",
     "and it is no longer counted among the hosts that could be taken",
   );
   // Underground: no distance to say.

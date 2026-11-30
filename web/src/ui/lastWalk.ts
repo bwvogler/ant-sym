@@ -45,7 +45,8 @@ export function homeLine(game: Game, k: number, i: number): string | null {
       n++;
       if (away(j) > d) farther++;
     }
-  line += farther === 0 ? ` · the farthest of ${n} hosts outside` : ` · ${farther} of ${n} hosts outside are farther out`;
+  line +=
+    farther === 0 ? ` · the farthest of ${n} host${n === 1 ? "" : "s"} outside` : ` · ${farther} of ${n} hosts outside are farther out`;
   return line;
 }
 

@@ -104,7 +104,7 @@ export default function AntCard({ followed, colonies, fungus, onClose, fields, p
             </>
           )}
         </span>
-        <span className="ml-auto flex gap-1.5">
+        <span className="flex w-full flex-wrap gap-1.5 sm:ml-auto sm:w-auto">
           {(() => {
             const w = lastWalk?.state(k, i);
             return w?.show ? (
@@ -124,7 +124,7 @@ export default function AntCard({ followed, colonies, fungus, onClose, fields, p
                 </select>
                 <button
                   type="button"
-                  className="rounded-md border border-line px-2 py-0.5 text-xs text-fg-2 hover:bg-raised aria-disabled:opacity-60"
+                  className="rounded-md border border-line px-2 py-0.5 text-xs whitespace-nowrap text-fg-2 hover:bg-raised aria-disabled:opacity-60"
                   aria-disabled={w.disabled}
                   onClick={() => lastWalk?.take(k, i)}
                   title={w.hint}
