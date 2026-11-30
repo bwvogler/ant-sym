@@ -110,7 +110,7 @@ test("the tree's tiers, left to right: 7 roots, then 12, 7, 1 and 1 (owner 2026-
   assert.deepEqual(count, [7, 12, 7, 1, 1]);
   assert.equal(tierOf("infectivity", 1), 0, "a root");
   assert.equal(tierOf("infectivity", 3), 2, "virulent follows strong and Immune evasion: some, a tier each");
-  assert.equal(tierOf("crown", 1), 4, "the last level in the game, after Royal and the Odour weapon");
+  assert.equal(tierOf("crown", 1), 4, "the last level in the game, after Queen's odour and the Odour shift");
   for (const u of UPGRADES)
     for (let k = 2; k < u.steps.length; k++)
       assert.ok(tierOf(u.id, k) > tierOf(u.id, k - 1), `${u.id}: a level sits right of the one before it`);

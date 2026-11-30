@@ -65,7 +65,7 @@ export function byRows<S, A extends string>(rows: readonly RuleRow<S, A>[], othe
 /** The fungus's local rule (fungalPolicy.ts localFungusRule) in words. */
 export const LOCAL_FUNGUS_RULES: string[] = [
   "Groomed, with “groomed hosts hide” on (Lab → Levers): hide the fungus (fungus showing: hidden).",
-  "With “cull” on, a host fighting a foreigner: the odour weapon (lethal; only if it is on the menu and, in the game, your fungus has kept the Odour weapon upgrade).",
+  "With “cull” on, a host fighting a foreigner: the odour shift (lethal; only if it is on the menu and, in the game, your fungus has kept the Odour shift upgrade).",
   "Otherwise: what your strain, Garden, does by default: hosts carry the fungus's odour and tolerate strangers a little (blend), as far as your Recognition upgrade reaches. Levers off the menu stay as they are.",
 ];
 
