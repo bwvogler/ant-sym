@@ -21,7 +21,7 @@ import {
   type RecognitionParams,
 } from "./recognition.ts";
 import type { Responses } from "./responses.ts";
-import { GENERIC_ANT, speciesFollows, type Species } from "./species.ts";
+import { GENERIC_ANT, speciesById, speciesFollows, type Species } from "./species.ts";
 import { clampCol, clampRow, hash01, hash4, mulberry32, qualityLike, rockAt, type Nest, type Rng, type WorldMap } from "./world.ts";
 import { type Line, lineSalt, lineSeed, nearestValidIn, type Reserved, type WildSite } from "./lines.ts";
 import { cellAt, type Cell, type End, makeTransect, outward, type Transect } from "./transect.ts";
@@ -134,6 +134,8 @@ export interface Founding {
   /** a number is every axis; a list one per axis (a game of one axis, the only one so far, keeps its odours numbers) */
   odour: number | readonly number[];
   maxAnts?: number;
+  /** the colony's species id when it is not the game's (a mixed world, docs/species-mix.md, ja-xolq.14.1); absent = the game's, and a save without it is the same */
+  species?: string;
   /** a daughter (ja-lo8.9): her mother's colony index; she founds alone on `reserve` food (and carries `fungus`, below) */
   mother?: number;
   reserve?: number;
@@ -267,6 +269,8 @@ export interface ColonySpec {
   colony?: Partial<ColonyParams>;
   policy?: Policy;
   responses?: Responses;
+  /** its species when not the game's (a mixed world, ja-xolq.14.1): its params, policy, responses and mode words stand in for the game's */
+  species?: Species;
 }
 
 /**
@@ -516,18 +520,18 @@ export class Game {
           antCount: spec.antCount,
           nest: nestIdx,
           odour: spec.odour ?? (specs.length > 1 ? k / (specs.length - 1) : 0),
-          ...this.#speciesParams(),
+          ...this.#speciesParams(spec.species),
           ...(foeMemory > 0 ? { foeMemory } : {}),
           tolerance, // the game's (the species' own, scaled to the space, unless the game names one) wins over the species' raw param: fights read the per-ant tolerance
           ...spec.colony,
           odourAxes: this.recognition.params.odourAxes, // the game's: every colony of it has the same
         },
         rng,
-        spec.policy ?? this.params.species.policy ?? localPolicy,
+        spec.policy ?? (spec.species ?? this.params.species).policy ?? localPolicy,
         { plane: world.plane, line: wl.line, layer: 1 + li, lineIndex: li, planeNest: planeNestOver(world.plane, wl, nestIdx) },
       );
-      c.responses = spec.responses ?? this.params.species.responses;
-      this.#ownSituation(c);
+      c.responses = spec.responses ?? (spec.species ?? this.params.species).responses;
+      this.#ownSituation(c, spec.species);
       return c;
     });
     this.#grids = this.layers.map(() => this.colonies.map(() => new CountGrid()));
@@ -555,8 +559,7 @@ export class Game {
   }
 
   /** A colony asks its mode policy about the species' own situation, when its mode words have a schema of their own (ja-fnd.5.10). */
-  #ownSituation(c: Colony): void {
-    const sp = this.params.species;
+  #ownSituation(c: Colony, sp: Species = this.params.species): void {
     const schema = sp.lanes.mode?.schema;
     if (!schema) return;
     // Its policy sees only its schema's fields (owner, review of #122 D1), so a species that leaves generic fields out brings its own local rule.
@@ -570,8 +573,7 @@ export class Game {
   }
 
   /** The species' colony parameters, with whether it follows trails derived from its mode words (ja-fnd.5.9); its own params can still set it. */
-  #speciesParams(): Partial<ColonyParams> {
-    const sp = this.params.species;
+  #speciesParams(sp: Species = this.params.species): Partial<ColonyParams> {
     return { follows: speciesFollows(sp), ...sp.params };
   }
 
@@ -651,15 +653,17 @@ export class Game {
    * reaches by about six minutes (measured, scripts/mature-colony.mjs: its cap, 1.5 times the start, with no brood left and its nest dug out); `ants`
    * overrides it (the owner's size, ja-dv98). Its odour is a hash of the site. Waking a site twice gives the colony already woken.
    */
-  wakeSite(site: WildSite, opts: { ants?: number } = {}): number {
+  wakeSite(site: WildSite, opts: { ants?: number; species?: string } = {}): number {
     const key = `${site.rx},${site.ry}`;
     const woken = this.#wild.get(key);
     if (woken !== undefined) return woken;
     const seed = this.world.seed;
     cellOf(site.x, site.y); // sets CELL: the site's hole cell
     const cell = { x: CELL[0] as number, y: CELL[1] as number };
-    const cap = this.params.species.params.maxAnts ?? Math.round(1.5 * this.#firstAnts);
+    const sp = opts.species ? speciesById(opts.species) : this.params.species;
+    const cap = sp.params.maxAnts ?? Math.round(1.5 * this.#firstAnts);
     return this.addColony({
+      ...(opts.species && opts.species !== this.params.species.id ? { species: opts.species } : {}),
       x: site.x,
       y: site.y,
       antCount: opts.ants ?? cap,
@@ -1243,13 +1247,14 @@ export class Game {
     // A save's nest is the one dug then (growWorld digs the same one: from the stream keyed by its hole).
     if (f.nest) wl.curtain.nests[at] = { ...f.nest, ...(f.nest.entrance ? { entrance: { ...f.nest.entrance } } : {}) };
     const nest = wl.curtain.nests[at] as Nest;
+    const sp = f.species ? speciesById(f.species) : this.params.species;
     const c = new Colony(
       wl.curtain,
       {
-        ...this.#speciesParams(),
+        ...this.#speciesParams(sp),
         ...(this.#foeMemory > 0 ? { foeMemory: this.#foeMemory } : {}),
         antCount: f.antCount,
-        maxAnts: f.maxAnts ?? this.params.species.params.maxAnts ?? Math.round(1.5 * Math.max(f.antCount, this.#firstAnts)),
+        maxAnts: f.maxAnts ?? sp.params.maxAnts ?? Math.round(1.5 * Math.max(f.antCount, this.#firstAnts)),
         nest: at,
         odour: f.odour,
         tolerance: this.recognition.params.tolerance,
@@ -1257,12 +1262,12 @@ export class Game {
         odourAxes: this.recognition.params.odourAxes,
       },
       f.rng ?? this.#rng,
-      this.params.species.policy ?? localPolicy,
+      sp.policy ?? localPolicy,
       { plane: world.plane, line: wl.line, layer: 1 + li, lineIndex: li, planeNest: planeNestOver(world.plane, wl, at) },
     );
     if (f.rng) c.rng = this.#rng;
-    c.responses = this.params.species.responses;
-    this.#ownSituation(c);
+    c.responses = sp.responses;
+    this.#ownSituation(c, sp);
     if (f.mother !== undefined && c.queen && !f.nest) {
       // A daughter (ja-lo8.9): her queen founds alone on her reserve, at her mother's odour, which drifts away from it
       // from now on (ja-lo8.9.1); what the fungus put in her is given below (Founding.fungus). (Not when a save founds
