@@ -34,7 +34,8 @@ import {
   type WorldMap,
 } from "./world.ts";
 
-export type BuildTool = "dig" | "shovel" | "pick" | "dirt" | "rock" | "sugar" | "crumb" | "aphids" | "crayon" | "noEntry" | "rain";
+export type BuildTool =
+  "dig" | "shovel" | "pick" | "dirt" | "rock" | "sugar" | "crumb" | "aphids" | "crayon" | "noEntry" | "paint" | "rain";
 export const BUILD_TOOLS: readonly BuildTool[] = [
   "dig",
   "shovel",
@@ -63,6 +64,7 @@ export const BUILD = {
     aphids: 1.6,
     crayon: 1.1,
     noEntry: 1.6,
+    paint: 2.5,
     rain: 6,
   } as Record<BuildTool, number>,
   /** food put on each cell a sugar or crumb stroke touches: the world's own piles' (PLANE_WORLD.foodPerCell) */
@@ -72,6 +74,8 @@ export const BUILD = {
   /** sugar's and crumb's quality: Beckers et al. 1993's 1 M against 0.1 M sugar, as assay A2b (docs/trails.md) */
   sugar: 1.5,
   crumb: 0.5,
+  /** the spray paint's colours (the page names them: ui/build.ts PAINTS) */
+  paintColours: 6,
   /** a crayon line's food trail at first (STRONG is 1; a busy trail by the nest runs a few) */
   crayonLevel: 4,
   /** its half-life, seconds: the home trail's (evaporation 0.02/s, t½ ≈ 35 s), the owner's call (PRD §73) */
@@ -91,7 +95,10 @@ export interface Stroke {
   /** PLANE or CURTAIN in one world; 0 on a game on one map */
   layer: number;
   points: readonly { x: number; y: number }[];
+  /** whose trail a crayon lays */
   colony?: number;
+  /** the spray paint's colour, 0 to BUILD.paintColours - 1 */
+  paint?: number;
 }
 
 /**
@@ -221,7 +228,9 @@ type Change =
   | { kind: "aphidsMore"; clump: AphidClump; cells: number[]; start: number }
   | { kind: "rain"; colony: number; layer: number; channel: Channel; x: number; y: number; was: number }
   | { kind: "rainLine"; line: CrayonLine; cells: number[]; at: number }
-  | { kind: "ant"; colony: number; i: number; gen: number; dx: number; dy: number };
+  | { kind: "ant"; colony: number; i: number; gen: number; dx: number; dy: number }
+  | { kind: "paint"; colony: number; i: number; gen: number; was: number; now: number }
+  | { kind: "rinse"; colony: number; i: number; gen: number; was: number };
 
 /** What `Builder.watch` says the ants did with a build (docs/builder.md "Slice 2"): each said once. */
 export type BuildEvent =
@@ -491,7 +500,7 @@ export class Builder {
     this.#joinable = false;
   }
 
-  #apply({ tool, layer, points, colony = 0 }: Stroke, extend?: CrayonLine, clump?: AphidClump): Change[] {
+  #apply({ tool, layer, points, colony = 0, paint = 0 }: Stroke, extend?: CrayonLine, clump?: AphidClump): Change[] {
     const game = this.game;
     const map = layerMap(game, layer);
     const cells = strokeCells(map, tool, points);
@@ -590,6 +599,24 @@ export class Builder {
       game.crayons.push(line);
       stepCrayons(game, 0); // drawn at once, before the next tick
       out.push({ kind: "crayon", line });
+    } else if (tool === "paint") {
+      // Spray paint: every ant of any colony whose cell is under the brush takes the colour (looks only, docs/builder.md). The nest's
+      // ants below ground and on the plane are told apart by layer, as everything the builder does is.
+      const under = new Set<number>();
+      for (let k = 0; k < cells.length; k += 2) under.add((cells[k + 1]! + 0x8000) * 0x10000 + (cells[k]! + 0x8000));
+      const colour = Math.max(0, Math.min(BUILD.paintColours - 1, Math.round(paint)));
+      game.colonies.forEach((c, ci) => {
+        for (let i = 0; i < c.n; i++) {
+          if (!c.alive[i] || c.layer[i] !== layer) continue;
+          cellOf(c.x[i]!, c.y[i]!);
+          if (!under.has((CELL[1] + 0x8000) * 0x10000 + (CELL[0] + 0x8000))) continue;
+          const had = c.paints.get(i);
+          const was = had && had.gen === c.gen[i] ? had.colour : -1;
+          if (was === colour) continue;
+          c.paints.set(i, { gen: c.gen[i]!, colour });
+          out.push({ kind: "paint", colony: ci, i, gen: c.gen[i]!, was, now: colour });
+        }
+      });
     } else {
       // Rain: every colony's trails and alarm on this layer, and the crayon lines' cells under the cloud.
       const under = new Set<number>();
@@ -623,6 +650,17 @@ export class Builder {
         if (!gone.length) return;
         line.cells = kept;
         out.push({ kind: "rainLine", line, cells: gone, at });
+      });
+      // Rain also rinses the spray paint off the ants under the cloud (owner, 2026-11-30; design: real enamel marks do not rinse off).
+      // Paint is looks only, so a sleeping colony's ants are rinsed too.
+      game.colonies.forEach((c, ci) => {
+        for (const [i, p] of [...c.paints]) {
+          if (!c.alive[i] || c.layer[i] !== layer || p.gen !== c.gen[i]) continue;
+          cellOf(c.x[i]!, c.y[i]!);
+          if (!under.has((CELL[1] + 0x8000) * 0x10000 + (CELL[0] + 0x8000))) continue;
+          c.paints.delete(i);
+          out.push({ kind: "rinse", colony: ci, i, gen: p.gen, was: p.colour });
+        }
       });
     }
     return out;
@@ -708,6 +746,18 @@ export class Builder {
           for (let j = 0; j < c.cells.length; j += 2)
             f.set(c.cells[j]!, c.cells[j + 1]!, Math.max(0, f.get(c.cells[j]!, c.cells[j + 1]!) - level));
         }
+      } else if (c.kind === "rinse") {
+        // The colour back, if it is still that ant and nothing has painted it since.
+        const col = game.colonies[c.colony];
+        if (!col || !col.alive[c.i] || col.gen[c.i] !== c.gen || col.paints.has(c.i)) continue;
+        col.paints.set(c.i, { gen: c.gen, colour: c.was });
+      } else if (c.kind === "paint") {
+        // Back to what the ant wore, if it is still that ant and still wears this paint (a later stroke may have painted it again).
+        const col = game.colonies[c.colony];
+        const now = col?.paints.get(c.i);
+        if (!col || col.gen[c.i] !== c.gen || !now || now.gen !== c.gen || now.colour !== c.now) continue;
+        if (c.was < 0) col.paints.delete(c.i);
+        else col.paints.set(c.i, { gen: c.gen, colour: c.was });
       } else if (c.kind === "ant") {
         // Back where the finger picked it up, if it is still that ant, on the plane, and the ground there is open.
         const col = game.colonies[c.colony];

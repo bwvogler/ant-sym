@@ -190,6 +190,8 @@ export interface GameSave {
   crayons?: CrayonLine[];
   /** the builder's aphid clumps still living (Game.aphids, aphids.ts) */
   aphids?: AphidClump[];
+  /** per colony: the ants' spray paint as [slot, generation, colour] (Colony.paints); absent while nothing is painted */
+  paints?: [number, number, number][][];
   params: unknown;
   map: unknown;
   colonies: Record<string, unknown>[];
@@ -1869,6 +1871,9 @@ export class Game {
       flights: this.flights.map((f) => ({ ...f })),
       crayons: this.crayons.map((l) => ({ ...l, cells: [...l.cells] })),
       ...(this.aphids.length ? { aphids: this.aphids.map((a) => ({ ...a, cells: [...a.cells] })) } : {}),
+      ...(this.colonies.some((c) => c.paints.size)
+        ? { paints: this.colonies.map((c) => [...c.paints].map(([i, p]) => [i, p.gen, p.colour] as [number, number, number])) }
+        : {}),
       // The species is code (functions), not data: the save leaves it out (docs/species.md step 3 saves its id) and a load keeps the game's own.
       params: encode(withoutSpecies(this.params)),
       // An endless plane saves the seed and what changed, never the plane (endlessMap.ts saveEndless).
@@ -1991,6 +1996,11 @@ export class Game {
       fillLike(curtain, m.curtain);
     });
     this.colonies.forEach((c, k) => c.loadState(saved.colonies[k] as Record<string, unknown>));
+    // Spray paint: only where the ant is still the one painted (its generation); a save with none leaves every colony unpainted.
+    this.colonies.forEach((c, k) => {
+      c.paints.clear();
+      for (const [i, gen, colour] of saved.paints?.[k] ?? []) if (c.gen[i] === gen) c.paints.set(i, { gen, colour });
+    });
     this.colonies.forEach((c, k) => {
       const t = this.colonies[saved.raids[k] ?? -1];
       if (t) this.#aimAt(c, t);

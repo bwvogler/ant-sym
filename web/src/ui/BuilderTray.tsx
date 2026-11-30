@@ -11,6 +11,7 @@ import {
   type TrayItem,
   type TrayTool,
 } from "./build.ts";
+import { PAINTS } from "./paints.ts";
 
 /** The crayon button's colour bar: every colony's tone side by side for the rainbow, else the one's. */
 function crayonBar(colour: CrayonColour, odours: readonly number[]): string {
@@ -33,9 +34,11 @@ export default function BuilderTray({
   canUndo,
   crayon,
   crayonColours,
+  paint,
   odours,
   onPick,
   onCrayon,
+  onPaint,
   onUndo,
   onLittle,
   onSmell,
@@ -51,6 +54,9 @@ export default function BuilderTray({
   crayon: CrayonColour;
   crayonColours: readonly CrayonChoice[];
   onCrayon: (c: CrayonColour) => void;
+  /** the spray paint's colour (an index into PAINTS) */
+  paint: number;
+  onPaint: (c: number) => void;
   /** each colony's odour, for its crayon's colour */
   odours: readonly number[];
   onPick: (item: TrayItem) => void;
@@ -125,6 +131,29 @@ export default function BuilderTray({
               </button>
             );
           })}
+        </div>
+      )}
+      {/* The spray paint's colours, over the tray while the can is in hand. */}
+      {picked === "paint" && (
+        <div
+          role="group"
+          aria-label="paint colour"
+          className={`pointer-events-auto flex w-fit max-w-full items-center justify-center gap-2 p-2 ${FLOAT}`}
+        >
+          {PAINTS.map((c, k) => (
+            <button
+              key={c.key}
+              type="button"
+              aria-label={`Paint colour: ${c.label}`}
+              title={c.label}
+              aria-pressed={k === paint}
+              data-paint={c.key}
+              className={`grid size-12 place-items-center rounded-2xl select-none ${k === paint ? "bg-accent-soft ring-4 ring-accent" : "bg-raised/70 hover:bg-raised"}`}
+              onClick={() => onPaint(k)}
+            >
+              <span aria-hidden className="size-7 rounded-full border-2 border-ink/60" style={{ background: c.css }} />
+            </button>
+          ))}
         </div>
       )}
       <nav

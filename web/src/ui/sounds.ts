@@ -86,6 +86,9 @@ export function play(cue: Cue): void {
       noise(a, 0.22, 300, "lowpass", 0.4);
       tone(a, 120, 60, 0.15, "sine", 0.2);
       break;
+    case "paint":
+      noise(a, 0.25, 3000, "highpass", 0.22);
+      break;
     case "pick":
     case "rock":
       tone(a, 180, 90, 0.12, "triangle", 0.25);
