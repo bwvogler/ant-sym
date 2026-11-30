@@ -67,6 +67,51 @@ export function binCentre(b: number): number {
 export const STRANGER_EPS = 1e-6;
 
 /**
+ * Whether ant i of colony c takes its living queen for a stranger, judged as it judges any ant (`battle.ts`): the centre of the band her odour
+ * is in, against the ant's own odour (weighted by `odourW`), further than the ant's own tolerance + STRANGER_EPS. The cue the ants at her side
+ * read (docs/odour-execution.md §1); the response to it is the bite (ja-gb3t.4). Never with no queen or a dead one.
+ */
+export function queenStrangerTo(c: Colony, i: number): boolean {
+  if (!c.queen?.alive) return false;
+  const K = c.odourAxes;
+  const o = queenOdour(c, new Float64Array(K));
+  return keyDistance(bandKey(o, 0, K), K, c.odour, i * K, c.odourW) > c.tolerance[i]! + STRANGER_EPS;
+}
+
+/**
+ * The queen's odour in colony c's odour space, into `out` (K axes; docs/odour-execution.md §1, PRD §97, ja-gb3t.3). She is at the nest's odour, moved
+ * by `Queen.shift` the way an ant is moved by `estrange`: `shift × 0.5` along the line from the nest's odour through the fungal point (clamped to
+ * the space, as an ant's is). With no shift (0, or absent in an older save) it is the nest's odour exactly, so a queen is never a stranger as today.
+ * The ants' own odours are set in `step`; this reads the same push there (a test holds the two equal).
+ */
+export function queenOdour(c: Colony, out: Float64Array): Float64Array {
+  const K = c.odourAxes;
+  const nest = c.nestVec;
+  const push = (c.queen?.shift ?? 0) * 0.5;
+  let dist = 0;
+  for (let a = 0; a < K; a++) dist += (FUNGAL - nest[a]) ** 2;
+  dist = Math.sqrt(dist);
+  for (let a = 0; a < K; a++) {
+    const unit = dist > 0 ? (FUNGAL - nest[a]) / dist : 0;
+    out[a] = Math.min(1, Math.max(0, nest[a] + push * unit));
+  }
+  return out;
+}
+
+/**
+ * A summary, not the ants' cue: whether the colony's ants at the default tolerance would take its living queen for a stranger, her raw odour
+ * further from the nest's than `params.tolerance` (a stranger is further than tolerance + STRANGER_EPS). It ignores each ant's own tolerance
+ * (`c.tolerance[i]`), the band an odour is read in, the axis weights and the perceiver's own odour, so the bite must read `queenStrangerTo`.
+ * Never with no shift, and never without a queen.
+ */
+export function queenIsStranger(c: Colony): boolean {
+  if (!c.queen?.alive) return false;
+  const K = c.odourAxes;
+  const o = queenOdour(c, new Float64Array(K));
+  return odourDistance(K, o, 0, c.nestVec, 0) > c.params.tolerance + STRANGER_EPS;
+}
+
+/**
  * The learned foe (S4, docs/odour-space.md §5, PRD §91). EVERY number below is DESIGN, not a measurement. What the source gives is a sign and a place: an
  * ant that was attacked by a colony's ants over five daily one-minute encounters fought that colony more later, and no more another colony (Bey et al. 2025,
  * *Lasius niger*, lab, a memory of at least 24 h). It gives no strength, no decay, no effect of one attack, and no word on odours NEAR the trained one.
