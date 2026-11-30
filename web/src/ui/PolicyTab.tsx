@@ -391,9 +391,9 @@ function FungusExplainer(props: Words) {
                   ? LEVER_KIND[v.kind].what
                   : menu.has(v.id)
                     ? reach?.[v.id] === 0
-                      ? `lethal, on, held off until you keep ${upgradeFor(v.id)?.name ?? "its upgrade"}`
-                      : "lethal, on"
-                    : "lethal, off"}
+                      ? `on, held off until you keep ${upgradeFor(v.id)?.name ?? "its upgrade"}`
+                      : "on"
+                    : "off"}
                 )
               </span>{" "}
               — {v.blurb}. <span className="text-xs text-fg-3">{v.words.join(" · ")}</span>

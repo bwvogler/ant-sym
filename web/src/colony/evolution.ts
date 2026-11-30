@@ -314,8 +314,7 @@ export const UPGRADES: readonly Upgrade[] = [
     id: "weapon",
     kind: "reach",
     name: "Odour shift",
-    blurb:
-      "whether a host can smell like nobody's, so its own colony and the others kill it (odour shift, lethal): only once it is on the menu",
+    blurb: "whether a host can smell like nobody's, so its own colony and the others kill it (odour shift): only once it is on the menu",
     steps: ["held off", "free"],
     needs: [[{ id: "infectivity", level: 2 }]],
     levers: ["weapon"],
@@ -325,8 +324,7 @@ export const UPGRADES: readonly Upgrade[] = [
     id: "crown",
     kind: "reach",
     name: "Queen and brood",
-    blurb:
-      "whether a host can kill the queen and the brood it tends, orphaning the colony (queen and brood, lethal): only once it is on the menu",
+    blurb: "whether a host can kill the queen and the brood it tends, orphaning the colony (queen and brood): only once it is on the menu",
     steps: ["held off", "free"],
     needs: [
       [

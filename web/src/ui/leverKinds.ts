@@ -5,7 +5,7 @@ import type { LeverKind } from "../colony/index.ts";
 // here they are once, and `leverKinds.test.ts` holds that every kind has its row.
 
 export interface LeverLook {
-  /** the classes of a lever's name (its colour): what it perceives is the fungus's own spore colour, what it gives off the accent, the lethal ones the error's */
+  /** the classes of a lever's name (its colour): what it perceives is the fungus's own spore colour, what it gives off and what it does to others the accent */
   nameClass: string;
   /** a row's label on the Levers tab */
   row: string;
@@ -18,7 +18,7 @@ export interface LeverLook {
 export const LEVER_KIND: Record<LeverKind, LeverLook> = {
   perceive: { nameClass: "text-spore", row: "perceives", what: "what it perceives", chipOn: "border-accent bg-accent-soft text-accent" },
   emit: { nameClass: "text-accent", row: "gives off", what: "what it gives off", chipOn: "border-accent bg-accent-soft text-accent" },
-  lethal: { nameClass: "text-err", row: "lethal", what: "lethal", chipOn: "border-err bg-err-soft text-err" },
+  lethal: { nameClass: "text-accent", row: "acts", what: "what it does to others", chipOn: "border-accent bg-accent-soft text-accent" },
 };
 
 /** The kinds in the order the Levers tab lists them. */

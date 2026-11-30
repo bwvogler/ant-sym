@@ -4,7 +4,7 @@
 // pool has one price, and the drawer's header shows it beside the mutations in hand in that pool (PRD §85 M3).
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { LETHAL_LEVERS, UPGRADES, canKeep, unmet, upgrade, type Pools, type Upgrade } from "../colony/index.ts";
+import { UPGRADES, canKeep, unmet, upgrade, type Pools, type Upgrade } from "../colony/index.ts";
 import Tip from "./Tip.tsx";
 import { NextBody, UpgradeBody } from "./UpgradeTips.tsx";
 import { needText } from "./upgradeText.ts";
@@ -12,7 +12,7 @@ import { BRANCHES, TIER_COUNT, tierOf } from "./upgradeBranches.ts";
 import { levelsShown, revealedTo, rowsShown } from "./upgradeFog.ts";
 
 function nameClass(u: Upgrade): string {
-  return u.kind === "spread" ? "text-spore" : u.levers?.every((id) => LETHAL_LEVERS.has(id)) ? "text-err" : "text-accent";
+  return u.kind === "spread" ? "text-spore" : "text-accent";
 }
 
 interface Props {
