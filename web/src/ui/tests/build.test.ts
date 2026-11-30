@@ -11,7 +11,7 @@ test("the full tray: every tool, one crayon, Move first", () => {
   assert.equal(items[0]?.tool, "move");
   assert.deepEqual(
     items.map((it) => it.key),
-    ["move", "tweezers", "dig", "dirt", "rock", "sugar", "crumb", "aphids", "crayon", "noEntry", "rain"],
+    ["move", "tweezers", "shovel", "pick", "dirt", "rock", "sugar", "crumb", "aphids", "crayon", "noEntry", "rain"],
   );
   for (const it of items) assert.ok(it.picture.length > 0 && it.label.length > 0, it.key);
 });
@@ -37,6 +37,13 @@ test("each view offers only the tools that work there: no Dirt above (no soil: i
   assert.ok(!keys("below").includes("aphids") && keys("below").includes("dirt") && keys("below").includes("rock"));
 });
 
+test("the Shovel works soil only, so the surface offers the Pick and no Shovel; below offers both", () => {
+  const tools = (view?: "above" | "below") => trayItems(false, true, true, view).map((it) => it.tool);
+  assert.ok(!tools("above").includes("shovel") && tools("above").includes("pick"));
+  assert.ok(tools("below").includes("shovel") && tools("below").includes("pick"));
+  assert.ok(tools().includes("shovel") && tools().includes("pick"));
+});
+
 test("the little-hands tray: Move, Sugar, Dig and Rain only, and bigger", () => {
   assert.deepEqual(
     trayItems(true).map((it) => it.tool),
@@ -44,7 +51,8 @@ test("the little-hands tray: Move, Sugar, Dig and Rain only, and bigger", () => 
   );
   assert.deepEqual(LITTLE, ["move", "sugar", "dig", "rain"]);
   assert.ok(TRAY_PX.little > TRAY_PX.full && TRAY_PX.full >= 64);
-  assert.ok(LITTLE.every((t) => FULL.includes(t)));
+  // The little tray keeps the one Dig (soil and rock): a small child is not asked to tell the shovel from the pick.
+  assert.ok(LITTLE.every((t) => t === "dig" || FULL.includes(t)));
 });
 
 test("the crayon has one button: its colours are the rainbow (every colony) first, then each colony's, at most four", () => {

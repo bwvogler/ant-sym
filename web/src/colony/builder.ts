@@ -34,16 +34,37 @@ import {
   type WorldMap,
 } from "./world.ts";
 
-export type BuildTool = "dig" | "dirt" | "rock" | "sugar" | "crumb" | "aphids" | "crayon" | "noEntry" | "rain";
-export const BUILD_TOOLS: readonly BuildTool[] = ["dig", "dirt", "rock", "sugar", "crumb", "aphids", "crayon", "noEntry", "rain"];
+export type BuildTool = "dig" | "shovel" | "pick" | "dirt" | "rock" | "sugar" | "crumb" | "aphids" | "crayon" | "noEntry" | "rain";
+export const BUILD_TOOLS: readonly BuildTool[] = [
+  "dig",
+  "shovel",
+  "pick",
+  "dirt",
+  "rock",
+  "sugar",
+  "crumb",
+  "aphids",
+  "crayon",
+  "noEntry",
+  "rain",
+];
 
 /** The tools' sizes and amounts (design marks; docs/builder.md "The mechanic"). Radii in world units. */
 export const BUILD = {
   /** each tool's brush radius */
-  radius: { dig: 1.6, dirt: 1.6, rock: 1.6, sugar: 1.6, crumb: 1.6, aphids: 1.6, crayon: 1.1, noEntry: 1.6, rain: 6 } as Record<
-    BuildTool,
-    number
-  >,
+  radius: {
+    dig: 1.6,
+    shovel: 1.6,
+    pick: 1.6,
+    dirt: 1.6,
+    rock: 1.6,
+    sugar: 1.6,
+    crumb: 1.6,
+    aphids: 1.6,
+    crayon: 1.1,
+    noEntry: 1.6,
+    rain: 6,
+  } as Record<BuildTool, number>,
   /** food put on each cell a sugar or crumb stroke touches: the world's own piles' (PLANE_WORLD.foodPerCell) */
   foodPerCell: 12,
   /** the most food a cell may hold from the builder, so a finger held on one spot doesn't heap a mountain */
@@ -475,9 +496,12 @@ export class Builder {
     const map = layerMap(game, layer);
     const cells = strokeCells(map, tool, points);
     const out: Change[] = [];
-    if (tool === "dig" || tool === "dirt" || tool === "rock") {
+    if (tool === "dig" || tool === "shovel" || tool === "pick" || tool === "dirt" || tool === "rock") {
       // The plane has no soil: dirt there is rock (a wall), as rock is.
-      const to = tool === "dig" ? OPEN : tool === "rock" || !map.hasSoil ? ROCK : SOIL;
+      const opens = tool === "dig" || tool === "shovel" || tool === "pick";
+      const to = opens ? OPEN : tool === "rock" || !map.hasSoil ? ROCK : SOIL;
+      // Dig opens soil and rock alike; the shovel opens soil only and the pick rock only (owner, 2026-11-30).
+      const only = tool === "shovel" ? SOIL : tool === "pick" ? ROCK : null;
       const guard = to === OPEN ? null : guarded(game, layer);
       for (let k = 0; k < cells.length; k += 2) {
         const x = cells[k] as number;
@@ -485,6 +509,7 @@ export class Builder {
         if (!buildable(map, x, y) || guard?.has((y + 0x8000) * 0x10000 + (x + 0x8000))) continue;
         if (to !== OPEN && map.food.get(x, y) > 0) continue; // food is never buried
         const was = rockAt(map, x, y);
+        if (only !== null && was !== only) continue;
         // The chamber the cell belonged to, so undo can give it back (fillCell releases it; review of #204, N7).
         const chamber = map.chambers?.at(x, y) ?? -1;
         if (setTerrain(map, x, y, to)) out.push({ kind: "terrain", map, x, y, was, now: to, chamber });

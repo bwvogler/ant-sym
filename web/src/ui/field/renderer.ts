@@ -11,7 +11,7 @@ import type { SensedMap } from "../fungusSight.ts";
 import { type InspectionOrbit, mapCameraOrbit } from "../inspectionOrbit.ts";
 import { drawMapTerrainGrain } from "../mapTerrain.ts";
 import { canTiltMap, type MapVoxelPass } from "../mapVoxel.ts";
-import { drawResourceSprite, FOOD_SPOTS, foodDensity, foodKind } from "../resourceSprites.ts";
+import { drawResourceSprite, FOOD_SPOTS, foodKind, foodMarks } from "../resourceSprites.ts";
 import type { Specimen } from "../specimens.ts";
 import type { AntTraces } from "../trace.ts";
 import { workerLod } from "../workerSprites.ts";
@@ -222,7 +222,7 @@ export const foodStage: Stage = ({ fc, cellWindow, resourceImage, resourceLod })
     for (let x = rx0; x <= rx1; x++) {
       const amount = foodAt(x, y);
       if (!(amount > 0) || terrainAt(m, x, y) !== OPEN) continue;
-      const density = foodDensity(amount),
+      const density = foodMarks(amount, qualityAt(x, y)),
         kind = foodKind(qualityAt(x, y));
       if (lv === PLANE && kind === "plain") {
         const tiles = surfaceLeaves.get(x, y, (a, b) =>

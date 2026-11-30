@@ -484,7 +484,8 @@ export const GUIDE: GuideEntry[] = [
     id: "builder-sugar",
     title: "Sugar and crumbs",
     swatch: ["rgb(214, 72, 140)", "rgb(150, 100, 52)"],
-    onScreen: "Pink sugar (🍬) and brown crumbs (🍪) where you put them. Ants that find them carry them home.",
+    onScreen:
+      "Pink sugar (🍬) and brown crumbs (🍪) where you put them. Tap the same spot again and the pile grows, up to a heap of five. Ants that find them carry them home.",
     realAnts:
       "Black garden ants lay more trail for sweet sugar than for weak, so a colony picks the sweeter of two dishes put out together. But if the ants already have a busy trail to weak food, many keep using it even after sweeter food turns up.",
     inGame:
@@ -517,7 +518,8 @@ export const GUIDE: GuideEntry[] = [
   {
     id: "builder-dig",
     title: "Digging and filling",
-    onScreen: "Underground (below), the pickaxe (⛏️) opens soil and dirt (🟫) fills tunnels back in.",
+    onScreen:
+      "Underground, the shovel opens soil, the pick breaks rock, and dirt (🟫) fills tunnels back in. On the surface there is no soil, so the pick breaks rock walls.",
     realAnts:
       "When part of a nest caves in, carpenter ants of every age dig it out again, until most of what was lost is back. Ants in flooded places mend broken walls within the hour.",
     inGame:

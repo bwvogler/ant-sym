@@ -1,3 +1,5 @@
+import { BUILD } from "../colony/index.ts";
+
 export type ResourceLod = "tiny" | "walk";
 export type FoodKind = "plain" | "sweet" | "crumb";
 export type ResourceKind = FoodKind | "aphid";
@@ -30,6 +32,21 @@ export function foodKind(quality: number): FoodKind {
 export function foodDensity(amount: number): { marks: number; alpha: number } {
   if (!(amount > 0) || !Number.isFinite(amount)) return { marks: 0, alpha: 0 };
   return { marks: Math.max(1, Math.min(5, Math.ceil(Math.log2(1 + amount)))), alpha: 0.35 + 0.65 * Math.min(1, amount) };
+}
+
+/**
+ * A builder pile (sugar or crumbs) shows how much has been put on a cell: one mark for each tap's worth (`perTap`, BUILD.foodPerCell) up to the
+ * five marks' drawing budget, so five taps on one spot (BUILD.foodCap, 60) read as a heap where one tap reads as a pinch (owner, 2026-11-30).
+ * Plain food keeps `foodDensity`.
+ */
+export function pileDensity(amount: number, perTap: number): { marks: number; alpha: number } {
+  if (!(amount > 0) || !Number.isFinite(amount) || !(perTap > 0)) return { marks: 0, alpha: 0 };
+  return { marks: Math.max(1, Math.min(5, Math.ceil(amount / perTap))), alpha: 0.35 + 0.65 * Math.min(1, amount) };
+}
+
+/** The marks a cell's food draws: a pile's by its amount when it is sugar or crumbs (a quality off 1), else the plain density. */
+export function foodMarks(amount: number, quality: number): { marks: number; alpha: number } {
+  return foodKind(quality) === "plain" ? foodDensity(amount) : pileDensity(amount, BUILD.foodPerCell);
 }
 
 /** Preserve the existing clump-density convention and crash fade; no per-cell population is invented. */

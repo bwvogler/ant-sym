@@ -1,3 +1,4 @@
+import { BUILD } from "../../colony/index.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -9,6 +10,8 @@ import {
   APHID_SPOTS,
   foodKind,
   foodDensity,
+  foodMarks,
+  pileDensity,
   aphidDensity,
   drawResourceSprite,
 } from "../resourceSprites.ts";
@@ -98,4 +101,17 @@ test("resource loading keeps fallback available on errors or wrong dimensions an
   } finally {
     Object.assign(globalThis, { Image: previous });
   }
+});
+
+test("a builder pile grows a mark for each tap's worth, up to the five-mark budget; plain food is unchanged", () => {
+  const tap = BUILD.foodPerCell;
+  assert.deepEqual(
+    [1, 2, 3, 4, 5, 6].map((n) => pileDensity(n * tap, tap).marks),
+    [1, 2, 3, 4, 5, 5],
+  );
+  assert.equal(pileDensity(BUILD.foodCap, tap).marks, 5, "the cap is a full heap");
+  assert.equal(pileDensity(0, tap).marks, 0);
+  assert.deepEqual(foodMarks(tap, BUILD.sugar), pileDensity(tap, tap), "sugar is a pile");
+  assert.deepEqual(foodMarks(tap, BUILD.crumb), pileDensity(tap, tap), "so are crumbs");
+  assert.deepEqual(foodMarks(tap, 1), foodDensity(tap), "plain food keeps its density");
 });
