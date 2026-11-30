@@ -41,6 +41,8 @@ import { HEX_ZOOM } from "./zoom.ts";
 export const CUT_MAX = STRIP;
 /** No chunk column: drawHexes' "none yet" (−1 is a real chunk column on one world's curtain). */
 const NO_CHUNK = -0x80000000;
+/** The rock of a chunk the game no longer holds, for painting what was last seen there from the fog's snapshots (all open: the snapshots say the rest). */
+const NO_ROCK = new Uint8Array(CHUNK * CHUNK);
 
 /** Whether chunk pixel `o` is plain fog: never sensed (opaque) or remembered open ground (dimPx's 70). */
 function fogCell(data: Uint8ClampedArray, o: number, fogPx: readonly number[]): boolean {
@@ -175,20 +177,35 @@ export class Ground {
     const { m } = k;
     const { rx0, rx1, ry0, ry1 } = win;
     const endless = m.endless === true;
+    // Under the fog the chunks of an endless plane the game has not made (or has freed) and nothing ever sensed are laid first, as fog: the made chunks
+    // are drawn over them, as their odd rows run half a cell past the chunk's edge.
+    const fogChunks: number[] = [];
+    if (endless && k.fog)
+      for (let cy = ry0 >> 6; cy <= ry1 >> 6; cy++)
+        for (let cx = rx0 >> 6; cx <= rx1 >> 6; cx++)
+          if (!chunkOf(endless, m.rock, cx, cy) && !k.fog.view(k.lv, cx, cy)) {
+            fogChunks.push(cx, cy);
+            if (hexMix === 0) this.layFog(k, cx, cy);
+          }
     for (let cy = ry0 >> 6; cy <= ry1 >> 6; cy++)
       for (let cx = rx0 >> 6; cx <= rx1 >> 6; cx++) {
-        const rc = chunkOf(endless, m.rock, cx, cy);
-        if (!rc) {
+        let rc = chunkOf(endless, m.rock, cx, cy);
+        // Under the fog an unmade or freed chunk of an endless plane is not paper: where nothing was ever sensed it is fog like the rest of the
+        // unexplored, and where something was it is what was last seen (the knowledge keeps its own snapshots, so it outlives the chunk).
+        const unmade = !rc;
+        const kept = unmade && endless && k.fog ? k.fog.view(k.lv, cx, cy) : undefined;
+        if (unmade && !kept) {
           // A chunk the game has not made (or has since freed) has no canvas: nothing here makes it, and a canvas of one it let go is dropped.
           if (endless) this.chunks.delete(`${cx},${cy}`);
           continue;
         }
+        rc ??= NO_ROCK;
         const cc = this.chunkCanvas(cx, cy);
         this.paintChunk(k, show, cx, cy, cc, rc, foodAsSprites);
         if (hexMix > 0) continue;
         this.layBricks(k, win, cx, cy, cc);
       }
-    if (hexMix > 0) this.drawHexes(k, win, hexMix);
+    if (hexMix > 0) this.drawHexes(k, win, hexMix, fogChunks);
     if (endless) this.evict(win);
   }
 
@@ -208,6 +225,18 @@ export class Ground {
         dropped++;
       }
     return dropped;
+  }
+
+  /** A chunk the game has not made, or has freed, on an endless plane, with nothing ever sensed in it, laid as the fog's colour (one rectangle: no canvas for ground nobody has seen). */
+  private layFog(k: FieldCtx, cx: number, cy: number): void {
+    const { ctx, c, v, theme } = k;
+    const [ax, ay] = toScreen(c, v, cx * CHUNK, cy * CHUNK * R);
+    const [bx, by] = toScreen(c, v, (cx + 1) * CHUNK + 0.5, (cy + 1) * CHUNK * R); // the half cell the odd rows are shifted by
+    const f = fogRgb(theme);
+    ctx.fillStyle = `rgb(${f[0]},${f[1]},${f[2]})`;
+    const dx = Math.round(ax);
+    const dy = Math.round(ay);
+    ctx.fillRect(dx, dy, Math.round(bx) - dx, Math.round(by) - dy);
   }
 
   /** Chunk (cx, cy)'s rows laid on the canvas as bricks: a strip a cell high for each row, odd rows shifted half a cell. */
@@ -480,7 +509,7 @@ export class Ground {
    * buffer (painted this frame), laid over the paper; soil (the commonest, underground) is the
    * background, and the rest are batched into one path per colour, so a frame is a few dozen fills.
    */
-  drawHexes(k: FieldCtx, win: CellWindow, hexMix: number): void {
+  drawHexes(k: FieldCtx, win: CellWindow, hexMix: number, fogChunks: readonly number[] = []): void {
     const { ctx, c, v, m, lv, smellAll, ext } = k;
     const { rx0, rx1, ry0, ry1 } = win;
     const paper = groundPaper(k);
@@ -501,6 +530,7 @@ export class Ground {
     }
     this.paths.clear();
     this.edges.clear();
+    for (let i = 0; i < fogChunks.length; i += 2) this.layFog(k, fogChunks[i]!, fogChunks[i + 1]!);
     // Under the fog most cells in view are fog or remembered open ground: one strip a row lays them (a hexagon each, a path op a vertex, cost
     // the phone its frame rate); hexagons then draw only the cells with something on them.
     const fogPx = k.fog ? fogRgb(k.theme) : null;

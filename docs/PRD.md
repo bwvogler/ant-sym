@@ -8177,6 +8177,8 @@ No single lane stands out. Each lane's shipped answers alone store a median 0.93
 
 **Fix (owner report 2026-11-25, same branch as the hexagon edges):** under the fog scent (trails and alarm) was still drawn, and the lens still read it, in ground a host had sensed within the last 20 s (§65's fade) but no longer senses: a narrow, ant-wide trail that outlived the ants and showed unseen change, since the pheromone field is live. Scent now shows, and the lens reads it, only in live cells (`ground.ts` paintChunk, `lens.ts` probe). Also: the edge cells between fog, remembered and live ground draw as hexagons up close (the strips left stair-stepped edges). Jev cost none.
 
+**Fix (owner report 2026-11-30):** zoomed out on the endless plane, chunks the game has not made or has freed showed the ground's colour while undiscovered ground in a made chunk was fog. Under the fog such a chunk is now fog where nothing was ever sensed (one rectangle, no canvas, so a far zoom costs one fill a chunk) and what was last seen where something was (the knowledge keeps its own snapshots, so they outlive the chunk; painted from them like any remembered chunk). `ground.ts` `draw`. Jev cost none.
+
 **What is left** (bead audit, 2026-11-24): the blurred fog mask (F3.5, `.3.5`, P3),  F7 on the endless world (its camera bound is E5.2, `ja-qpv.4.2`, built once for both), F8.
 
 **Still open.**

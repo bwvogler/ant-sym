@@ -333,3 +333,55 @@ test("a scent trail or alarm shows only where a host senses now: not in ground t
   assert.equal(px(remembered, 11, 10)[3], 70, "the open ground as it was, dimmed, with no trail on it");
   assert.equal(px(remembered, 9, 10)[3], 70, "and no alarm");
 });
+
+test("on an endless plane a chunk the game has not made, or has freed, is the fog's colour where nothing was sensed, and what was last seen where something was", () => {
+  const rock = new Uint8Array(CHUNK * CHUNK);
+  const loaded = new Set(["0,0", "1,0"]);
+  const peek = (cx: number, cy: number) => (loaded.has(`${cx},${cy}`) ? rock : undefined);
+  const layer = { peek, chunk: peek, empty: 0 } as never;
+  const empty = { peek: () => undefined, chunk: () => undefined, empty: 0 } as never;
+  const m = { endless: true, x0: -256, size: { w: 512, h: 128 }, rock: layer, food: empty } as unknown as WorldMap;
+  const { sensed, ground, rec, k } = setup(true);
+  const win = { rx0: 0, rx1: 191, ry0: 0, ry1: 20 }; // chunks 0, 1 and 2 of the top row: 2 was never made
+  const ctx = { ...k(1), m, ext: { endless: true, x0: -256, w: 512, h: 128 }, lv: PLANE } as unknown as FieldCtx;
+  const FOGSTYLE = `rgb(${FOG.join(",")})`;
+  const fogRects = () => {
+    let style = "";
+    let n = 0;
+    for (const l of rec.log) {
+      if (l.startsWith("fillStyle = ")) style = l.slice(12);
+      else if (l.startsWith("fillRect(") && style === FOGSTYLE) n++;
+    }
+    return n;
+  };
+  for (const hexMix of [0, 1]) {
+    rec.log.length = 0;
+    ground.draw(ctx, { food: true, home: true }, win, hexMix, false);
+    assert.ok(fogRects() >= 1, `hexMix ${hexMix}: the chunk nobody made is laid in the fog's colour`);
+    // Where: chunk 2 of the top row, from its left edge to half a cell past its right (the odd rows' shift), and from the top of its rows to the bottom of its 64th.
+    const zoom = 16;
+    const ox = 800 / 2 - 32 * zoom;
+    const oy = 600 / 2 - 20 * zoom;
+    const x0 = Math.round(2 * 64 * zoom + ox);
+    const y0 = Math.round(oy);
+    const want = `fillRect(${x0}, ${y0}, ${Math.round(3 * 64 * zoom + 0.5 * zoom + ox) - x0}, ${Math.round(64 * R * zoom + oy) - y0})`;
+    const at = rec.log.indexOf(want);
+    assert.ok(
+      at >= 0,
+      `hexMix ${hexMix}: the rectangle is the chunk's, half a cell wider (${want}; log has ${rec.log.filter((l) => l.startsWith("fillRect(")).join(" ")})`,
+    );
+    // And before the made chunks, whose odd rows run half a cell into it (strips in brick mode, strips under the hexagons in hexagon mode).
+    const firstImage = rec.log.findIndex((l) => l.startsWith("drawImage("));
+    assert.ok(firstImage < 0 || at < firstImage, `hexMix ${hexMix}: laid before any made chunk`);
+  }
+  // Something sensed in chunk 1, which the game then frees: it is no fog rectangle but what was last seen, from the snapshots.
+  sensed.stamp([host(70, 10)], 1);
+  ground.draw(ctx, { food: true, home: true }, win, 0, false);
+  loaded.delete("1,0");
+  rec.log.length = 0;
+  ground.draw(ctx, { food: true, home: true }, win, 0, false);
+  const draws = rec.log.filter((l) => l.startsWith("drawImage(")).length;
+  const before = fogRects();
+  assert.ok(draws > 0, "the freed chunk that was seen is still drawn, from the knowledge");
+  assert.equal(before, 1, "and only the chunk never made is a fog rectangle");
+});
