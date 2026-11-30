@@ -5,7 +5,7 @@ import { cues, newlyOpen, UNLOCK } from "../codex.ts";
 import { GUIDE } from "../guide.ts";
 import { hostSight } from "../fog/observers.ts";
 import { REACH_MARGIN } from "../fungusSight.ts";
-import { lastWalkNotice, lastWalkState, loadSite, SITE_ORDER, SITE_TEXT } from "../lastWalk.ts";
+import { homeLine, lastWalkNotice, lastWalkState, loadSite, SITE_ORDER, SITE_TEXT } from "../lastWalk.ts";
 import { buildGame, GAME_STRAIN } from "../useColony.ts";
 
 // The Last walk on the page (PRD §95, ja-xolq.1.7): the card's button, the Codex entry that opens on its first use, and a taken host
@@ -60,7 +60,10 @@ test("the button: pressable for a host, disabled with the reason for a clean ant
   const c = g.colonies[0]!;
   const i = host(g);
   const ok = lastWalkState(g, 0, i);
-  assert.deepEqual({ ...ok, hint: "" }, { show: true, label: "Take for its last walk", why: null, disabled: false, hint: "" });
+  assert.deepEqual(
+    { ...ok, hint: "", home: null },
+    { show: true, label: "Take for its last walk", why: null, disabled: false, hint: "", home: null },
+  );
   assert.match(ok.hint, /takes this host/, "its tooltip says what it does");
   c.load[i] = LAST_WALK.load - 0.1;
   const weak = lastWalkState(g, 0, i);
@@ -72,7 +75,10 @@ test("the button: pressable for a host, disabled with the reason for a clean ant
   assert.equal(c.taken[i], TAKEN.none);
   assert.equal(g.takeHost(0, i), null);
   const on = lastWalkState(g, 0, i);
-  assert.deepEqual({ ...on, hint: "" }, { show: true, label: "On its last walk", why: null, disabled: true, hint: "" });
+  assert.deepEqual(
+    { ...on, hint: "", home: null },
+    { show: true, label: "On its last walk", why: null, disabled: true, hint: "", home: null },
+  );
   assert.match(on.hint, /on its last walk/, "its tooltip says so, not the long description");
   // Another ant at once: refused, the wait is the reason.
   g.tick(DT);
@@ -147,4 +153,47 @@ test("the places the card offers: every site has its words, each listed once, an
   assert.equal(loadSite(), "trail", "nothing kept (no browser storage here): to a trail");
   assert.match(lastWalkNotice(3, null, "rock").text, /to rock/, "the notice names the place it was sent to");
   assert.match(lastWalkNotice(3, null, "away").text, /away from trails/);
+});
+
+test("the card says how far a host is from its own nest, and whether it is the farthest host outside (PRD §95.7, Assay C)", () => {
+  const g = landed();
+  unlock(g);
+  const c = g.colonies[0]!;
+  const nest = c.layers[PLANE]!.nest;
+  const i = host(g);
+  // A second host outside: any other ant on the plane, given the player's strain and enough of it.
+  let j = -1;
+  for (let q = 0; q < c.n && j < 0; q++) if (q !== i && c.alive[q]) j = q;
+  c.layer[j] = PLANE; // set outside (the line only reads it)
+  assert.ok(j >= 0, "a second ant outside");
+  c.load[j] = 0.8;
+  c.strain[j] = g.fungus.evolution!.strain;
+  // No other ant of the colony is a host that could be taken: only these two count.
+  for (let q = 0; q < c.n; q++) if (q !== i && q !== j) c.load[q] = 0;
+  c.x[i] = nest.x + 100;
+  c.y[i] = nest.y;
+  c.x[j] = nest.x;
+  c.y[j] = nest.y + 60;
+  assert.equal(homeLine(g, 0, i), "100 cells from its nest · the farthest of 2 hosts outside");
+  assert.equal(homeLine(g, 0, j), "60 cells from its nest · 1 of 2 hosts outside are farther out");
+  assert.equal(lastWalkState(g, 0, i).home, homeLine(g, 0, i), "the card's state carries it");
+  // Not a host that could be taken (too little of the fungus): the distance alone, with no rank.
+  c.load[j] = LAST_WALK.load - 0.1;
+  assert.equal(homeLine(g, 0, j), "60 cells from its nest");
+  assert.equal(
+    homeLine(g, 0, i),
+    "100 cells from its nest · the farthest of 1 hosts outside",
+    "and it is no longer counted among the hosts that could be taken",
+  );
+  // Underground: no distance to say.
+  c.layer[i] = 1;
+  assert.equal(homeLine(g, 0, i), null);
+});
+
+test("the home line is the card's only after Last walk is kept: the player cannot see ahead", () => {
+  const g = landed();
+  const i = host(g);
+  assert.equal(lastWalkState(g, 0, i).home, null, "before the upgrade the state is hidden and says nothing of the nest");
+  unlock(g);
+  assert.ok(lastWalkState(g, 0, i).home!.endsWith(" hosts outside") || lastWalkState(g, 0, i).home!.includes("cells from its nest"));
 });

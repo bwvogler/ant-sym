@@ -150,6 +150,17 @@ export default function AntCard({ followed, colonies, fungus, onClose, fields, p
           </button>
         </span>
       </div>
+      {(() => {
+        const home = lastWalk?.state(k, i);
+        return home?.show && home.home ? (
+          <p
+            className="mt-2 text-xs text-fg-3"
+            title="The farther from its nest a host is when the fungus takes it for its last walk, the farther the fungus is carried."
+          >
+            {home.home}
+          </p>
+        ) : null;
+      })()}
       {show.note && <p className="mt-2 text-xs text-fg-3">{show.note}</p>}
       {show.situation && !carrying && col.params.deliveryLane > 0 && col.deliveryState[i] > 0 && (
         <p className="mt-2 text-xs text-fg-3">{deliveryExplanation(col, i)}</p>

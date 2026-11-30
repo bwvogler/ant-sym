@@ -100,6 +100,10 @@ Runs 118–121 (PRD §95.7): with a cue ring of R = 16, 32 and 64 cells round ev
 
 `--lastwalk far` (PRD §95.7, runs 122–124): the host **farthest from its own colony's hole**, taken straight on, woke **30** colonies over seeds 1–6, against 32 for the pick that uses a cue of every sleeping nest (the nearest host to a site) and 10 for the verb as built, with quarter and queen unchanged. So the verb's gain does not need the player to know where any sleeping colony is: it needs the player to take a host that is far from its nest, which the page already shows. **That closes the question this note was opened for: no stranger-ground cue beyond Option 1 is needed, and Option 2 is dropped** unless the mechanism check (the `woken by:` lines, runs 126–128) overturns it. What is worth building instead is a line on the followed ant's card saying how far it is from its own nest (`ja-xolq.1.14.5`).
 
+## The home line (built 2026-11-30, `ja-xolq.1.14.5`)
+
+The one cue Assay C asks for: the followed ant's card says how far it is from its own nest and whether it is the farthest host outside it could take (`lastWalk.ts` `homeLine`). It shows once Last walk is kept, only for a host outside, and is a picture only. See PRD §95.7.
+
 ## Sources
 
 Full text read: Uematsu et al. 2019; Spehr et al. 2026; Jiang et al. 2026 (first author's family name per the search pass; not otherwise checked); Gordon 2025; Tschinkel 2015; Champer & Schlenoff 2024 (secondary). Everything else: abstract only, so its numbers are **unverified**.

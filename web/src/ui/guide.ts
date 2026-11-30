@@ -417,7 +417,7 @@ export const GUIDE: GuideEntry[] = [
     id: "last-walk",
     title: "Last walk",
     onScreen:
-      "Once you keep Last walk, the followed ant's card has a button, \u201cTake for its last walk\u201d, and a choice beside it of where the host goes: to a trail, to the nest's mound, to rock, away from trails, or straight on. The ant stops what it was doing and wanders off, walks to that place, holds still and dies, and the fungus grows out of it where it lies. It works on a host outside, carrying a lot of the fungus, one at a time, with a short wait between.",
+      "Once you keep Last walk, the followed ant's card has a button, \u201cTake for its last walk\u201d, and a choice beside it of where the host goes: to a trail, to the nest's mound, to rock, away from trails, or straight on. The ant stops what it was doing and wanders off, walks to that place, holds still and dies, and the fungus grows out of it where it lies. It works on a host outside, carrying a lot of the fungus, one at a time, with a short wait between. The card says how far the host is from its own nest and whether it is the farthest host outside: the farther out it is when it is taken, the farther the fungus is carried, and a colony the fungus comes near wakes.",
     realAnts:
       "Some fungi that kill ants send the host somewhere to die. Ants killed by Ophiocordyceps die biting the underside of a leaf vein about 25 cm up, near midday, and a body left in the nest does not make the fungus's spore-bearing stalk. The fungus in this game is modelled on Metarhizium, and nobody has shown Metarhizium doing this: its sick ants leave the nest on their own to die. So Last walk is borrowed from other fungi, a game idea and not a fact about Metarhizium.",
     inGame:
