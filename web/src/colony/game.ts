@@ -21,6 +21,7 @@ import {
   type RecognitionParams,
 } from "./recognition.ts";
 import type { Responses } from "./responses.ts";
+import type { DayParams } from "./heat.ts";
 import { GENERIC_ANT, speciesById, speciesFollows, type Species } from "./species.ts";
 import { clampCol, clampRow, hash01, hash4, mulberry32, qualityLike, rockAt, type Nest, type Rng, type WorldMap } from "./world.ts";
 import { type Line, lineSalt, lineSeed, nearestValidIn, type Reserved, type WildSite } from "./lines.ts";
@@ -74,6 +75,12 @@ export interface GameParams {
   autoFound: boolean;
   /** The species of every colony in the game (species.ts, docs/species.md): its parameters and local responses. One per game. */
   species: Species;
+  /**
+   * A world day and night (owner, 2026-11-30; docs/species-mix.md, ja-xolq.14.8): one sky for every colony, over any species' own day numbers. A species with
+   * no heat of its own (the generic ant) sees it and takes no heat from it; a species with heat (the desert ant) lives by it. Absent = today's game: each
+   * species' own day, or none.
+   */
+  day?: DayParams;
 }
 
 export const DEFAULT_GAME: GameParams = {
@@ -574,7 +581,14 @@ export class Game {
 
   /** The species' colony parameters, with whether it follows trails derived from its mode words (ja-fnd.5.9); its own params can still set it. */
   #speciesParams(sp: Species = this.params.species): Partial<ColonyParams> {
-    return { follows: speciesFollows(sp), ...sp.params };
+    return { follows: speciesFollows(sp), ...sp.params, ...this.#day(sp) };
+  }
+
+  /** The world day over a species' params: its sky, and no body heat for a species that has none of its own. */
+  #day(sp: Species): Partial<ColonyParams> {
+    const day = this.params.day;
+    if (!day) return {};
+    return { ...day, ...((sp.params.heatDay ?? 0) > 0 ? {} : { heatBody: false }) };
   }
 
   /** Wire every colony to the game: its grids, burials, enemies, the other nests, its raids. Again whenever a colony is added. */

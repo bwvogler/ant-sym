@@ -226,6 +226,11 @@ export interface ColonyParams {
    * field) and dies past heatDeath. 0 = no heat (the generic ant: main bit for bit).
    */
   heatDay: number;
+  /**
+   * Whether this colony's ants take the day's heat on their bodies (and die of it). True for every species with a day of its own; a world day
+   * (GameParams.day, docs/species-mix.md, ja-xolq.14.8) gives every colony the sky, and sets this false for a species with no heat (the generic ant).
+   */
+  heatBody: boolean;
   /** the ground's heat at dawn (°C) */
   heatDawn: number;
   /** the ground's heat at noon (°C) */
@@ -549,6 +554,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   tendDefend: 1,
   aphidPrey: 0.05,
   heatDay: 0,
+  heatBody: true,
   heatDawn: 25,
   heatNoon: 52,
   heatNest: 30,

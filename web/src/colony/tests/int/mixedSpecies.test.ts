@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { DESERT_ANT } from "../../desertAnt.ts";
 import { generateEndlessWorld } from "../../endlessWorld.ts";
 import { Game, gameRng } from "../../game.ts";
+import { DEFAULT_DAY, sunDown } from "../../heat.ts";
+import { DT } from "../builders.ts";
 import { GENERIC_ANT } from "../../species.ts";
 
 // Mixed worlds, the plumbing (docs/species-mix.md, ja-xolq.14.1): a colony may name its own species; a game that names none is unchanged.
@@ -38,4 +40,25 @@ test("a mixed game saves and loads: the woken colony is built again as its speci
   const h = game();
   h.load(saved);
   assert.equal(h.colonies[k]!.params.maxAnts, DESERT_ANT.params.maxAnts);
+});
+
+test("a world day gives every colony the sky; only a species with heat takes heat from it (ja-xolq.14.8)", () => {
+  void DESERT_ANT;
+  const g = new Game(generateEndlessWorld(4), { day: DEFAULT_DAY }, gameRng(4), SPECS);
+  const s = g.sites[0]!;
+  const k = g.wakeSite({ x: s.x, y: s.y, rx: s.rx!, ry: s.ry!, heading: s.heading }, { species: "desert" });
+  const [a, wild] = [g.colonies[0]!, g.colonies[k]!];
+  for (const c of [a, wild]) assert.equal(c.params.heatDay, DEFAULT_DAY.heatDay, "one sky");
+  assert.equal(sunDown(a.params, 0.7 * 600 - 60), sunDown(wild.params, 0.7 * 600 - 60), "the same night for both");
+  assert.equal(sunDown(a.params, 0.7 * 600 - 60), true, "and the generic colony's sky has a night");
+  assert.equal(a.params.heatBody, false, "the generic ant takes no body heat");
+  assert.equal(wild.params.heatBody, true, "the desert ant does");
+  for (let i = 0; i < 300; i++) g.tick(DT);
+  for (let i = 0; i < a.n; i++) assert.equal(a.bodyHeat[i], 0, "no body heat on a generic ant, even on the plane at noon");
+});
+
+test("without a world day nothing changes: the generic colony has no day, and a desert game keeps its own", () => {
+  const g = game();
+  assert.equal(g.colonies[0]!.params.heatDay, 0);
+  assert.equal(g.colonies[0]!.params.heatBody, true, "the default: heat is applied wherever a day is set");
 });

@@ -1509,7 +1509,7 @@ export class Colony {
     // Energy and felt hunger (ja-xu6.1): the curtain, where there is a queen and brood.
     if (this.housed) body(this, dt);
     // Heat (ja-rf5.5): only a species with a day of heat.
-    if (this.params.heatDay > 0) heatStep(this, dt);
+    if (this.params.heatDay > 0 && this.params.heatBody) heatStep(this, dt);
     const s = new AntStep();
     s.heldNow = 0; // the ants held at the gate this tick (stanceStep counts them)
     // What every stage reads and no stage writes: the tick's own values once, and the bound layer's (again at each layer switch).
