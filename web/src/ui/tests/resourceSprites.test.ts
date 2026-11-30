@@ -113,6 +113,7 @@ test("a builder pile grows a mark for each tap's worth up to the five-mark budge
   for (const honey of [0, 1, 2, 3, dust])
     assert.deepEqual(pileDensity(honey, tap, dust), foodDensity(honey), `honeydew ${honey} as before`);
   assert.equal(pileDensity(dust + 0.01, tap, dust).marks, foodDensity(dust).marks, "no jump where honeydew's range ends");
-  assert.deepEqual(foodMarks(dust, BUILD.sugar), foodDensity(dust), "a full honeydew cell draws what it did");
+  for (const honey of [1, 2, 3, dust])
+    assert.deepEqual(foodMarks(honey, APHID.quality), foodDensity(honey), `honeydew at ${honey}, through foodMarks, draws what it did`);
   assert.deepEqual(foodMarks(tap, 1), foodDensity(tap), "plain food keeps its density");
 });
