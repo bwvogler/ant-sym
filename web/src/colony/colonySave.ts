@@ -57,6 +57,7 @@ export const COLONY_SKIP: ReadonlySet<string> = new Set([
   "foeVec", // the learned foe's arrays, saved under `foe` when the colony has them (S4)
   "foeStr",
   "odourW", // the checked odourWeights, derived from params at construction (S3, PRD §91): species config, not state
+  "paints", // the builder's spray paint (looks only): Game saves and loads it as `paints`, only while any ant is painted
   "aphidOdour", // the game's, wired in and rebuilt from its saved clumps (aphids.ts)
   "policyDrew", // set and read within one ask (policyDraw)
   "policyDraw", // code: the draw handed to the mode policy
