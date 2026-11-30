@@ -636,7 +636,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
         )}
         {drawer === "evolve" && (
           <Drawer label="mutations" title="Body and mutations" onClose={closeDrawer} wide={wideTree}>
-            <EvolvePanel evolve={evolve} menu={controls.menu} wide={wideTree} />
+            <EvolvePanel evolve={evolve} menu={controls.menu} wide={wideTree} fog={!lab} />
           </Drawer>
         )}
         {drawer === "menu" && (
@@ -812,9 +812,23 @@ function GoalLine({ known }: { known: KnownColonies<SideStats> | null }) {
 }
 
 /** The fungus's body and its mutations, or that it has not landed. */
-function EvolvePanel({ evolve, menu, wide }: { evolve: (id: string) => boolean; menu: readonly string[]; wide: boolean }) {
+function EvolvePanel({
+  evolve,
+  menu,
+  wide,
+  fog,
+}: {
+  evolve: (id: string) => boolean;
+  menu: readonly string[];
+  wide: boolean;
+  fog: boolean;
+}) {
   const e = useStats(evolutionOf);
-  return e ? <Evolve e={e} evolve={evolve} menu={menu} wide={wide} /> : <p className="text-fg-3">The fungus has not landed yet.</p>;
+  return e ? (
+    <Evolve e={e} evolve={evolve} menu={menu} wide={wide} fog={fog} />
+  ) : (
+    <p className="text-fg-3">The fungus has not landed yet.</p>
+  );
 }
 
 /** Whether the fungus has a mutation it can keep: only upgrades the panel shows, and that would do something now (a lethal lever off the menu would not). */
@@ -942,7 +956,19 @@ function idle(u: Upgrade, menu: readonly string[]): boolean {
   return !!u.levers?.every((id) => LETHAL_LEVERS.has(id) && !menu.includes(id));
 }
 
-function Evolve({ e, evolve, menu, wide }: { e: EvolutionStats; evolve: (id: string) => boolean; menu: readonly string[]; wide: boolean }) {
+function Evolve({
+  e,
+  evolve,
+  menu,
+  wide,
+  fog,
+}: {
+  e: EvolutionStats;
+  evolve: (id: string) => boolean;
+  menu: readonly string[];
+  wide: boolean;
+  fog: boolean;
+}) {
   // Two pools, each with one price that rises with each level kept in it (PRD §80, §85 M3): shown here, by the mutations in hand in each, not on each level.
   const nextIn = (pool: Pool): number | null =>
     UPGRADES.some((u) => poolOf(u.id) === pool && nextCost(e.levels, u.id) !== null) ? price(keptLevels(e.levels, pool)) : null;
@@ -973,11 +999,10 @@ function Evolve({ e, evolve, menu, wide }: { e: EvolutionStats; evolve: (id: str
       {meter("free", "Mutations from the ground", FREE_TIP)}
       <p className="mt-1 text-[11px] text-fg-3">
         <Tip tip={MUTATION_TIP}>Every bit of new fungus can mutate</Tip>: fungus made in ants pays for the levels that act on ants; fungus
-        made on the ground and in corpses pays for the fungus's own (mycelium, knots, stalks, fruiting). You choose which to keep. Each pool
-        has its own price, which rises with each level you keep from it. +
-        {e.perMinute < 10 ? e.perMinute.toFixed(1) : Math.round(e.perMinute).toLocaleString()}/min in all.
+        made on the ground and in corpses pays for the fungus's own. You choose which to keep. Each pool has its own price, which rises with
+        each level you keep from it. +{e.perMinute < 10 ? e.perMinute.toFixed(1) : Math.round(e.perMinute).toLocaleString()}/min in all.
       </p>
-      <UpgradeTree levels={e.levels} pools={e.pools} evolve={evolve} idle={(u) => idle(u, menu)} wide={wide} />
+      <UpgradeTree levels={e.levels} pools={e.pools} evolve={evolve} idle={(u) => idle(u, menu)} wide={wide} fog={fog} />
     </div>
   );
 }
