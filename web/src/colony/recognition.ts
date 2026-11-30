@@ -67,6 +67,18 @@ export function binCentre(b: number): number {
 export const STRANGER_EPS = 1e-6;
 
 /**
+ * Whether ant i of colony c takes its living queen for a stranger, judged as it judges any ant (`battle.ts`): the centre of the band her odour
+ * is in, against the ant's own odour (weighted by `odourW`), further than the ant's own tolerance + STRANGER_EPS. The cue the ants at her side
+ * read (docs/odour-execution.md §1); the response to it is the bite (ja-gb3t.4). Never with no queen or a dead one.
+ */
+export function queenStrangerTo(c: Colony, i: number): boolean {
+  if (!c.queen?.alive) return false;
+  const K = c.odourAxes;
+  const o = queenOdour(c, new Float64Array(K));
+  return keyDistance(bandKey(o, 0, K), K, c.odour, i * K, c.odourW) > c.tolerance[i]! + STRANGER_EPS;
+}
+
+/**
  * The queen's odour in colony c's odour space, into `out` (K axes; docs/odour-execution.md §1, PRD §97, ja-gb3t.3). She is at the nest's odour, moved
  * by `Queen.shift` the way an ant is moved by `estrange`: `shift × 0.5` along the line from the nest's odour through the fungal point (clamped to
  * the space, as an ant's is). With no shift (0, or absent in an older save) it is the nest's odour exactly, so a queen is never a stranger as today.
@@ -87,9 +99,10 @@ export function queenOdour(c: Colony, out: Float64Array): Float64Array {
 }
 
 /**
- * Whether the colony's own ants take its living queen for a stranger: her odour is further from the nest's than the colony's tolerance
- * (a stranger is further than tolerance + STRANGER_EPS). Never with no shift, and never without a queen. The cue the ants at her side read
- * (docs/odour-execution.md §1); the response to it is the bite (ja-gb3t.4).
+ * A summary, not the ants' cue: whether the colony's ants at the default tolerance would take its living queen for a stranger, her raw odour
+ * further from the nest's than `params.tolerance` (a stranger is further than tolerance + STRANGER_EPS). It ignores each ant's own tolerance
+ * (`c.tolerance[i]`), the band an odour is read in, the axis weights and the perceiver's own odour, so the bite must read `queenStrangerTo`.
+ * Never with no shift, and never without a queen.
  */
 export function queenIsStranger(c: Colony): boolean {
   if (!c.queen?.alive) return false;

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Game, gameRng, generateOneWorld } from "../../index.ts";
-import { odourDistance, queenIsStranger, queenOdour } from "../../recognition.ts";
+import { odourDistance, queenIsStranger, queenOdour, queenStrangerTo } from "../../recognition.ts";
 
 // The queen's odour (ja-gb3t.3, docs/odour-execution.md §1, PRD §97): at the nest's odour as she is, moved by `Queen.shift` as an ant is moved by `estrange`.
 
@@ -53,4 +53,29 @@ test("the queen's odour is what an ant given the same push smells of (the one fo
     for (let a = 0; a < K; a++)
       assert.ok(Math.abs(c.odour[0 * K + a]! - q[a]!) < 1e-6, `colony ${k} axis ${a}: ant ${c.odour[a]} queen ${q[a]}`);
   }
+});
+
+test("an ant takes the queen for a stranger as it takes any ant: by its own tolerance, and she is no stranger at the nest's odour", () => {
+  const g = game();
+  const c = g.colonies[0]!;
+  g.recognition.step(g.colonies, 0.1);
+  assert.equal(queenStrangerTo(c, 0), false, "no shift: nobody's stranger");
+  c.queen!.shift = 1;
+  assert.equal(queenStrangerTo(c, 0), true, "a full shift: a stranger to a nurse at the default tolerance");
+  c.tolerance[0] = 2;
+  assert.equal(queenStrangerTo(c, 0), false, "to an ant whose own tolerance is wide: not");
+  assert.equal(queenStrangerTo(c, 1), true, "while the next ant is still of the default tolerance");
+  c.queen!.alive = false;
+  assert.equal(queenStrangerTo(c, 1), false, "a dead queen is nobody's stranger");
+});
+
+test("a nest at the middle of the space (where the line to the fungal point has no length) gives her the nest's odour, a finite one", () => {
+  const g = game();
+  const c = g.colonies[0]!;
+  c.nestVec.fill(0.5);
+  c.queen!.shift = 1;
+  const o = queenOdour(c, new Float64Array(c.odourAxes));
+  assert.ok([...o].every(Number.isFinite), "finite");
+  assert.deepEqual([...o], [...c.nestVec], "unmoved: there is no direction to move in");
+  assert.equal(queenIsStranger(c), false);
 });
