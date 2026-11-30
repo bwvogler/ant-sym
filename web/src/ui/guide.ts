@@ -749,6 +749,18 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "A plan for the fungus to take one dying host and choose where it dies: Ophiocordyceps hosts die on a leaf vein about 25 cm up near solar noon and cadavers in a nest make no spore-bearing stalk, Metarhizium hosts leave the nest by themselves and no paper shows the fungus choosing the place, and a corpse raised on grass is found 15 % of the time against 90 % on the ground; the game's own census of where hosts die.",
   },
   {
+    note: "finding-colonies",
+    title: "Finding a colony you have not reached",
+    covers:
+      "What a fungus or an ant can sense of a nest it has not reached: no entomopathogen was measured sensing an insect host or an ant nest from a distance (Metarhizium waits, and grows toward plant roots only), and foreign nests are found by meeting their ants or marks, or by scouts walking whose cue is unidentified. A plan to show a player only what the fog already knows.",
+  },
+  {
+    note: "stranger-ground",
+    title: "Stranger ground: a colony's mark at its door",
+    covers:
+      "What ants leave on the ground round a nest and what a stranger does with it: a colony-specific mark at the entrance read by contact (Pheidole, Tetramorium, Cataglyphis cursor), species-level marks further out that fade in minutes, a foreign mark meaning not mine with no bearing to its nest, and nothing measured that warns an outsider from more than about a metre. A plan to learn of a colony when a host comes onto its nest ground.",
+  },
+  {
     note: "builder",
     title: "Builder mode",
     covers:

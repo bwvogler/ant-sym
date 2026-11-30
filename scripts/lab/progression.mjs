@@ -40,7 +40,7 @@
 // --endless plays the page's default world instead of the bounded one (ja-xolq.1.10, PRD §95.6): the endless plane (generateEndlessWorld) with the awake rule
 // on (Game.enableSleep, the cap by colony size as the page sets it), so a wild colony can be woken by the fungus's body within W of its hole or by an awake host in its
 // nest ground. The seed's line then ends with `  wild colonies: N woken (first at S s)`. --walk N sets the Last walk's walk phase to N seconds (LAST_WALK.walk, design 8:
-// at 7 cells a second the reach is 56, which the oracle's aim turned out not to need: run 104, PRD §95.6). --lastwalk near and steer split that oracle (ja-xolq.1.13): near only picks the host nearest a wild site and sends it straight on; steer picks the host with the most fungus and steers it; toward does both. Under --endless the seed's lines also give `  fights @T s: colonies (awake), ants, ants with the fungus, losses` at 300 s, 450 s and the end (ja-xolq.1.12; reads only). --known (with --endless; Assay A, ja-xolq.1.14.1, PRD §95.7; reads only) counts the wild sites within 2 W of a start nest whose hole the fungus has sensed, as the page's fog would know it: a site is known once a host's disc (the hosts' sight, ui/fog/observers.ts) or the living body's reaches its hole. It prints `  known @T s: K of N sites known (A asleep), by hosts H and by the body B` at 150 s, 300 s, 600 s and the end, and one line `  woken, known before: X of Y` for the colonies that woke. --lastwalk toward is a lab oracle, not a game rule: it takes the host nearest a wild site (not the one with the
+// at 7 cells a second the reach is 56, which the oracle's aim turned out not to need: run 104, PRD §95.6). --lastwalk near and steer split that oracle (ja-xolq.1.13): near only picks the host nearest a wild site and sends it straight on; steer picks the host with the most fungus and steers it; toward does both. Under --endless the seed's lines also give `  fights @T s: colonies (awake), ants, ants with the fungus, losses` at 300 s, 450 s and the end (ja-xolq.1.12; reads only). --known (with --endless; Assay A, ja-xolq.1.14.1, PRD §95.7; reads only) counts the wild sites within 2 W of a start nest whose hole the fungus has sensed, as the page's fog would know it: a site is known once a host's disc (the hosts' sight, ui/fog/observers.ts) or the living body's reaches its hole. It prints `  known @T s: K of N sites known (A asleep), by hosts H and by the body B` at 150 s, 300 s, 600 s and the end, and one line `  woken, known before: X of Y` for the colonies that woke. --lastwalk known (Assay B', ja-xolq.1.14.2, docs/stranger-ground.md; implies --known) plays the player's verb with a stranger-ground cue of radius R (--known-radius R, default 0): a site is known once a host's disc or the body's comes within R of its hole, and the pick is the host nearest a known, still sleeping site, sent straight on (the game's own `ahead`); until one is known, the host with the most fungus as in the game. R = 16 is the nest ground (the page's rule since ja-xolq.1.14.7), the 32 near a plume's reach, 64 and 128 have no measured scale. --lastwalk toward is a lab oracle, not a game rule: it takes the host nearest a wild site (not the one with the
 // most fungus) and steers it at that site every tick of its walk, to ask how far a directed host could carry the fungus before deciding whether the player's point is worth building.
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
 import { readFileSync } from "node:fs";
@@ -85,6 +85,7 @@ if (isMainThread) {
     lastwalk: opt("lastwalk", null),
     endless: flag("endless"),
     known: flag("known"),
+    knownRadius: opt("known-radius", null),
     walk: opt("walk", null),
     ledger: flag("ledger"),
     sporeCost: opt("spore-cost", null),
@@ -320,7 +321,8 @@ if (isMainThread) {
   // fungus (as the game's player would) and steers it; `toward` does both.
   const pickNear = walkSite === "toward" || walkSite === "near";
   const steerOn = walkSite === "toward" || walkSite === "steer";
-  const takeSite = pickNear || steerOn ? "ahead" : walkSite;
+  const pickKnown = walkSite === "known";
+  const takeSite = pickNear || steerOn || pickKnown ? "ahead" : walkSite;
   const directed = [];
   const nearestSite = (x, y) => {
     let best = null;
@@ -343,7 +345,8 @@ if (isMainThread) {
   // --known (Assay A): the wild sites within 2 W of a start nest, and when and by whom each one's hole was first sensed. The page's fog knows a colony by its hole once
   // a host's disc or the living body has reached it (ui/fog/known.ts); this reads the same two sights with the page's reach margin (1), from the sites themselves.
   const knownSites = [];
-  if (workerData.known && workerData.endless && isEndless(g.map)) {
+  const knownR = Number(workerData.knownRadius ?? 0);
+  if ((workerData.known || walkSite === "known") && workerData.endless && isEndless(g.map)) {
     const W2 = 2 * 280;
     for (const c of g.colonies) {
       const h = c.layers[PLANE].nest;
@@ -356,7 +359,8 @@ if (isMainThread) {
   const knownMarks = [150, 300, 600, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
   const sightOf = (who) => (l, x, y, r) => {
     if (l !== PLANE) return;
-    for (const t of knownSites) if (t.at < 0 && Math.hypot(t.x - x, t.y - y) <= r) Object.assign(t, { by: who, at: Math.round(g.time) });
+    for (const t of knownSites)
+      if (t.at < 0 && Math.hypot(t.x - x, t.y - y) <= r + knownR) Object.assign(t, { by: who, at: Math.round(g.time) });
   };
   const sawHosts = sightOf("host");
   const sawBody = sightOf("body");
@@ -423,6 +427,7 @@ if (isMainThread) {
     if (walkSite && k % 30 === 0 && g.lastWalkKept) {
       // The host carrying the most of the player's fungus, outside, in either colony; takeHost says no inside its cooldown.
       const strain = g.fungus.evolution?.strain;
+      const asleepKnown = pickKnown ? knownSites.filter((t) => t.at >= 0 && t.woke < 0) : [];
       let best = null;
       for (let q = 0; q < g.colonies.length; q++) {
         if (g.isFrozen(q)) continue;
@@ -432,7 +437,9 @@ if (isMainThread) {
           // the most fungus, or (the oracle) the host nearest a wild site
           const near = pickNear ? nearestSite(c.x[i], c.y[i]) : null;
           if (pickNear && !near) continue;
-          const score = pickNear ? -near.d : c.load[i];
+          // `known`: the host nearest a known, still sleeping site; the host with the most fungus until one is known
+          let score = pickNear ? -near.d : c.load[i];
+          if (pickKnown && asleepKnown.length) score = -Math.min(...asleepKnown.map((t) => Math.hypot(t.x - c.x[i], t.y - c.y[i])));
           if (!best || score > best.score) best = { q, i, score };
         }
       }

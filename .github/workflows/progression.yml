@@ -95,6 +95,9 @@ on:
       walk:
         description: "Seconds a taken host walks (--walk; the lab's reach test, PRD §95.6). Empty: the game's 8. `lastwalk: toward` is a lab oracle that steers the host at the nearest wild colony"
         default: ""
+      knownradius:
+        description: "With `lastwalk: known` or `known`: the stranger-ground cue's radius R in cells (--known-radius; Assay B', ja-xolq.1.14.2): a site is known once a host or the body comes within R of its hole. Empty: 0 (the hole itself)"
+        default: ""
       known:
         description: "With endless: count the wild sites within 2 W of a start nest whose hole the fungus has sensed, by hosts or by the body (--known; Assay A, PRD §95.7, ja-xolq.1.14.1; reads only)"
         type: boolean
@@ -132,6 +135,7 @@ jobs:
           WALK: ${{ inputs.walk }}
           ENDLESS: ${{ inputs.endless }}
           KNOWN: ${{ inputs.known }}
+          KNOWNRADIUS: ${{ inputs.knownradius }}
           NOFOCI: ${{ inputs.nofoci }}
           ORDER: ${{ inputs.order }}
           SPLIT: ${{ inputs.split }}
@@ -153,7 +157,8 @@ jobs:
           [[ "$AIM" =~ ^(unite|spread|peace)$ ]] || bad "aim: unite, spread or peace"
           [[ "$BIAS" =~ ^(default|off|count|levels)$ ]] || bad "bias: default, off, count or levels"
           [[ -z "$ORDER" || "$ORDER" =~ ^[a-z]+(,[a-z]+)*$ ]] || bad "order: upgrade ids, comma-separated"
-          [[ "$LASTWALK" =~ ^(|none|trail|mound|rock|away|ahead|toward|near|steer)$ ]] || bad "lastwalk: empty, none, trail, mound, rock, away, ahead, toward, near or steer"
+          [[ "$LASTWALK" =~ ^(|none|trail|mound|rock|away|ahead|toward|near|steer|known)$ ]] || bad "lastwalk: empty, none, trail, mound, rock, away, ahead, toward, near, steer or known"
+          [[ -z "$KNOWNRADIUS" || "$KNOWNRADIUS" =~ ^[0-9]{1,3}$ ]] || bad "knownradius: empty or whole cells up to 999"
           [[ -z "$WALK" || "$WALK" =~ ^[0-9]{1,3}$ ]] || bad "walk: empty or whole seconds up to 999"
           [[ -z "$SPORECOST" || "$SPORECOST" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "sporecost: empty or a number"
           [[ -z "$FREEBUDGET" || "$FREEBUDGET" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "freebudget: empty or a number"
@@ -172,6 +177,7 @@ jobs:
           [ -n "$WALK" ] && args="$args --walk $WALK"
           [ "$ENDLESS" = "true" ] && args="$args --endless"
           [ "$KNOWN" = "true" ] && args="$args --known"
+          [ -n "$KNOWNRADIUS" ] && args="$args --known-radius $KNOWNRADIUS"
           [ "$NOFOCI" = "true" ] && args="$args --no-foci"
           [ "$BIAS" != "default" ] && args="$args --bias $BIAS"
           [ -n "$ORDER" ] && args="$args --order $ORDER"
