@@ -360,6 +360,11 @@ if (isMainThread) {
   };
   const sawHosts = sightOf("host");
   const sawBody = sightOf("body");
+  const knownLine = (t0) => {
+    const known = knownSites.filter((t) => t.at >= 0);
+    const asleep = knownSites.filter((t) => t.woke < 0);
+    return `  known @${t0}s: ${known.length} of ${knownSites.length} sites known (${known.filter((t) => t.woke < 0).length} of the ${asleep.length} asleep), by hosts ${known.filter((t) => t.by === "host").length} and by the body ${known.filter((t) => t.by === "body").length}`;
+  };
   const fights = [];
   const fightMarks = [300, 450, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
   const fightLine = (t) => {
@@ -411,14 +416,7 @@ if (isMainThread) {
           if (Math.hypot(h.x - t.x, h.y - t.y) < 6) t.woke = Math.round(g.time);
         }
       }
-      if (knownMarks.length && g.time >= knownMarks[0]) {
-        const t0 = knownMarks.shift();
-        const known = knownSites.filter((t) => t.at >= 0);
-        const asleep = knownSites.filter((t) => t.woke < 0);
-        knownLines.push(
-          `  known @${t0}s: ${known.length} of ${knownSites.length} sites known (${known.filter((t) => t.woke < 0).length} of the ${asleep.length} asleep), by hosts ${known.filter((t) => t.by === "host").length} and by the body ${known.filter((t) => t.by === "body").length}`,
-        );
-      }
+      if (knownMarks.length && g.time >= knownMarks[0]) knownLines.push(knownLine(knownMarks.shift()));
     }
     if (probe && k % 150 === 0) probe.sample(r.quarter >= 0);
     if (lichen && k % 150 === 0) lichen.sample();
@@ -498,6 +496,7 @@ if (isMainThread) {
     r.fights = fights;
     if (knownSites.length) {
       const woken = knownSites.filter((t) => t.woke >= 0);
+      while (knownMarks.length) knownLines.push(knownLine(knownMarks.shift())); // a mark at the game's last second is reached only here
       knownLines.push(`  woken, known before: ${woken.filter((t) => t.at >= 0 && t.at <= t.woke).length} of ${woken.length}`);
       r.known = knownLines;
     }
