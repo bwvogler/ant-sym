@@ -358,6 +358,21 @@ test("on an endless plane a chunk the game has not made, or has freed, is the fo
     rec.log.length = 0;
     ground.draw(ctx, { food: true, home: true }, win, hexMix, false);
     assert.ok(fogRects() >= 1, `hexMix ${hexMix}: the chunk nobody made is laid in the fog's colour`);
+    // Where: chunk 2 of the top row, from its left edge to half a cell past its right (the odd rows' shift), and from the top of its rows to the bottom of its 64th.
+    const zoom = 16;
+    const ox = 800 / 2 - 32 * zoom;
+    const oy = 600 / 2 - 20 * zoom;
+    const x0 = Math.round(2 * 64 * zoom + ox);
+    const y0 = Math.round(oy);
+    const want = `fillRect(${x0}, ${y0}, ${Math.round(3 * 64 * zoom + 0.5 * zoom + ox) - x0}, ${Math.round(64 * R * zoom + oy) - y0})`;
+    const at = rec.log.indexOf(want);
+    assert.ok(
+      at >= 0,
+      `hexMix ${hexMix}: the rectangle is the chunk's, half a cell wider (${want}; log has ${rec.log.filter((l) => l.startsWith("fillRect(")).join(" ")})`,
+    );
+    // And before the made chunks, whose odd rows run half a cell into it (strips in brick mode, strips under the hexagons in hexagon mode).
+    const firstImage = rec.log.findIndex((l) => l.startsWith("drawImage("));
+    assert.ok(firstImage < 0 || at < firstImage, `hexMix ${hexMix}: laid before any made chunk`);
   }
   // Something sensed in chunk 1, which the game then frees: it is no fog rectangle but what was last seen, from the snapshots.
   sensed.stamp([host(70, 10)], 1);

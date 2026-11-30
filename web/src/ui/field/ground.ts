@@ -177,7 +177,16 @@ export class Ground {
     const { m } = k;
     const { rx0, rx1, ry0, ry1 } = win;
     const endless = m.endless === true;
+    // Under the fog the chunks of an endless plane the game has not made (or has freed) and nothing ever sensed are laid first, as fog: the made chunks
+    // are drawn over them, as their odd rows run half a cell past the chunk's edge.
     const fogChunks: number[] = [];
+    if (endless && k.fog)
+      for (let cy = ry0 >> 6; cy <= ry1 >> 6; cy++)
+        for (let cx = rx0 >> 6; cx <= rx1 >> 6; cx++)
+          if (!chunkOf(endless, m.rock, cx, cy) && !k.fog.view(k.lv, cx, cy)) {
+            fogChunks.push(cx, cy);
+            if (hexMix === 0) this.layFog(k, cx, cy);
+          }
     for (let cy = ry0 >> 6; cy <= ry1 >> 6; cy++)
       for (let cx = rx0 >> 6; cx <= rx1 >> 6; cx++) {
         let rc = chunkOf(endless, m.rock, cx, cy);
@@ -188,10 +197,6 @@ export class Ground {
         if (unmade && !kept) {
           // A chunk the game has not made (or has since freed) has no canvas: nothing here makes it, and a canvas of one it let go is dropped.
           if (endless) this.chunks.delete(`${cx},${cy}`);
-          if (endless && k.fog) {
-            if (hexMix > 0) fogChunks.push(cx, cy);
-            else this.layFog(k, cx, cy);
-          }
           continue;
         }
         rc ??= NO_ROCK;
@@ -525,6 +530,7 @@ export class Ground {
     }
     this.paths.clear();
     this.edges.clear();
+    for (let i = 0; i < fogChunks.length; i += 2) this.layFog(k, fogChunks[i]!, fogChunks[i + 1]!);
     // Under the fog most cells in view are fog or remembered open ground: one strip a row lays them (a hexagon each, a path op a vertex, cost
     // the phone its frame rate); hexagons then draw only the cells with something on them.
     const fogPx = k.fog ? fogRgb(k.theme) : null;
@@ -534,7 +540,6 @@ export class Ground {
           const cc = this.chunks.get(`${cx},${cy}`);
           if (cc) this.layBricks(k, win, cx, cy, cc);
         }
-    for (let i = 0; i < fogChunks.length; i += 2) this.layFog(k, fogChunks[i]!, fogChunks[i + 1]!);
     // At the distant end these six vertices describe the same staggered rectangles as the chunk pass.
     const x = c.zoom * 0.5 * (1 + 0.04 * hexMix);
     const shoulder = c.zoom * (R / 2 + (SIDE * 0.52 - R / 2) * hexMix);
