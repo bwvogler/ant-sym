@@ -79,12 +79,14 @@ export function play(cue: Cue): void {
       tone(a, 500, 700, 0.08, "sine", 0.08);
       break;
     case "dig":
+    case "shovel":
       noise(a, 0.18, 600, "lowpass", 0.35);
       break;
     case "dirt":
       noise(a, 0.22, 300, "lowpass", 0.4);
       tone(a, 120, 60, 0.15, "sine", 0.2);
       break;
+    case "pick":
     case "rock":
       tone(a, 180, 90, 0.12, "triangle", 0.25);
       break;

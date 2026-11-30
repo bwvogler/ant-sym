@@ -11,11 +11,12 @@ import { persisted } from "./storage.ts";
 /** A tray tool: Move pans the map with one finger; the tweezers lift an ant; the rest are strokes. */
 export type TrayTool = "move" | "tweezers" | BuildTool;
 
-/** The full tray (the 7-year-old's), in order. The crayon appears once per colony (up to CRAYONS). */
+/** The full tray (the 7-year-old's), in order. */
 export const FULL: readonly TrayTool[] = [
   "move",
   "tweezers",
-  "dig",
+  "shovel",
+  "pick",
   "dirt",
   "rock",
   "sugar",
@@ -25,7 +26,7 @@ export const FULL: readonly TrayTool[] = [
   "noEntry",
   "rain",
 ];
-/** The little-hands tray: four tools only, bigger still (owner, PRD §73). */
+/** The little-hands tray: four tools only, bigger still (owner, PRD §73). Its Dig opens soil and rock alike: no shovel and pick to tell apart. */
 export const LITTLE: readonly TrayTool[] = ["move", "sugar", "dig", "rain"];
 /** Crayon colours offered at most, besides the rainbow: one per colony, the first few. */
 export const CRAYONS = 4;
@@ -57,6 +58,8 @@ export const LABEL: Record<TrayTool, string> = {
   tweezers: "Tweezers: pick up an ant",
   noEntry: "No entry sign",
   dig: "Dig",
+  shovel: "Shovel: dig soil",
+  pick: "Pick: break rock",
   dirt: "Dirt",
   rock: "Rock",
   sugar: "Sugar",
@@ -72,6 +75,8 @@ export const PICTURE: Record<TrayTool, string> = {
   tweezers: "tweezers",
   noEntry: "no-entry",
   dig: "dig",
+  shovel: "shovel",
+  pick: "pick",
   dirt: "dirt",
   rock: "rock",
   sugar: "sugar",
@@ -97,6 +102,8 @@ export const GESTURE: Record<TrayTool, "tap" | "drag"> = {
   tweezers: "drag",
   noEntry: "drag",
   dig: "drag",
+  shovel: "drag",
+  pick: "drag",
   dirt: "drag",
   rock: "tap",
   sugar: "tap",
@@ -138,6 +145,8 @@ export function trayItems(little: boolean, trails = true, tends = true, view?: "
       out.push({ tool, key: tool, label: LABEL.crayon, picture: PICTURE.crayon });
     } else if (tool === "noEntry" && !trails)
       continue; // the sign turns trail followers: no trails, nothing to turn
+    else if (tool === "shovel" && view === "above")
+      continue; // the surface has no soil to shovel: the Pick breaks its rock
     else if (tool === "dirt" && view === "above")
       continue; // dirt on a map with no soil is rock (builder.ts #apply): the Rock button already does that
     else if (tool === "aphids" && (!tends || view === "below"))

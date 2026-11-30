@@ -207,6 +207,29 @@ test("rain clears every colony's trails and alarm under the cloud, and the crayo
   assert.equal(g.crayons[0]!.cells.length, before);
 });
 
+test("the shovel opens soil only and the pick rock only; below both exist, above only the pick has work", () => {
+  const g = game();
+  const b = new Builder(g);
+  const map = g.layers[CURTAIN] as WorldMap;
+  const [sx, sy] = find(g, CURTAIN, SOIL);
+  const [rx, ry] = find(g, CURTAIN, ROCK);
+  b.apply({ tool: "pick", layer: CURTAIN, points: [pt(sx, sy)] });
+  assert.equal(rockAt(map, sx, sy), SOIL, "the pick leaves soil alone");
+  b.apply({ tool: "shovel", layer: CURTAIN, points: [pt(rx, ry)] });
+  assert.equal(rockAt(map, rx, ry), ROCK, "the shovel leaves rock alone");
+  assert.ok(b.apply({ tool: "shovel", layer: CURTAIN, points: [pt(sx, sy)] }) > 0);
+  assert.equal(rockAt(map, sx, sy), OPEN, "the shovel opens soil");
+  assert.ok(b.apply({ tool: "pick", layer: CURTAIN, points: [pt(rx, ry)] }) > 0);
+  assert.equal(rockAt(map, rx, ry), OPEN, "the pick breaks rock");
+  const plane = g.layers[PLANE] as WorldMap;
+  const [wx, wy] = find(g, PLANE, OPEN);
+  b.apply({ tool: "rock", layer: PLANE, points: [pt(wx, wy)] });
+  assert.equal(b.apply({ tool: "shovel", layer: PLANE, points: [pt(wx, wy)] }), 0, "no soil on the surface: the shovel does nothing");
+  assert.equal(rockAt(plane, wx, wy), ROCK);
+  assert.ok(b.apply({ tool: "pick", layer: PLANE, points: [pt(wx, wy)] }) > 0);
+  assert.equal(rockAt(plane, wx, wy), OPEN, "the pick breaks a wall on the surface");
+});
+
 test("undo: terrain and food go back as long as they are still the stroke's; a stroke that changes nothing records nothing", () => {
   const g = game();
   const b = new Builder(g);

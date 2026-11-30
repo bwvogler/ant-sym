@@ -1605,6 +1605,12 @@ try {
     await drag(mx - 90, my - 50, mx + 90, my - 50);
     const walls1 = await g(() => window.jevAnts.game.layers[0].filled);
     check(walls1 > walls0 + 5, `a drag with rock builds a wall (${walls1 - walls0} cells)`);
+    // On the surface there is no soil: the tray has the Pick and no Shovel, and the Pick breaks the wall just built.
+    check((await bp.getByRole("button", { name: "Shovel: dig soil", exact: true }).count()) === 0, "above, the tray has no shovel");
+    const dugAbove = await g(() => window.jevAnts.game.layers[0].dug);
+    await tool("Pick: break rock");
+    await drag(mx - 90, my - 50, mx + 90, my - 50);
+    check((await g(() => window.jevAnts.game.layers[0].dug)) > dugAbove + 5, "above, a drag with the pick breaks the wall");
     await tool("Trail crayon");
     // One crayon, and its colour defaults to the rainbow: a drag lays a line for every colony, and one undo takes them all back.
     const rainbow = bp.getByRole("button", { name: "Crayon colour: Rainbow: every colony's trail" });
@@ -1834,9 +1840,10 @@ try {
     check((await g(() => window.jevAnts.game.crayons.length)) === lines0 + 1, "one finger dragging with the crayon still draws a line");
     await bp.getByRole("button", { name: "below", exact: true }).tap();
     const dug0 = await g(() => window.jevAnts.game.layers[1].dug);
-    await tool("Dig");
+    await tool("Shovel: dig soil");
     await drag(mx - 60, my + 60, mx + 60, my + 90);
-    check((await g(() => window.jevAnts.game.layers[1].dug)) > dug0, "below, a drag with dig opens the soil");
+    check((await g(() => window.jevAnts.game.layers[1].dug)) > dug0, "below, a drag with the shovel opens the soil");
+    check((await bp.getByRole("button", { name: "Pick: break rock", exact: true }).count()) === 1, "and the pick is there beside it");
     await tool("Done building");
     check(await bp.getByRole("navigation", { name: "panels" }).isVisible(), "Done building gives the tab bar back");
     // Save to a slot, reload, Continue: the wall is still there.

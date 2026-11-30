@@ -325,3 +325,12 @@ A clump of aphids (🐛) the ants find by smell, milk for honeydew, defend where
 - Woodward J et al. (2016). Characterizing how interface complexity affects children's touchscreen interactions. *CHI 2016*. [doi:10.1145/2858036.2858200](https://doi.org/10.1145/2858036.2858200) (not reached)
 - Hiniker A et al. (2015). Touchscreen prompts for preschoolers: designing developmentally appropriate techniques for teaching young children to perform gestures. *IDC 2015*. [doi:10.1145/2771839.2771851](https://doi.org/10.1145/2771839.2771851) (abstract)
 - Hiniker A, Sobel K, Hong SR, Suh H, Irish I, Kientz JA (2016). Hidden symbols: how informal symbolism in digital interfaces disrupts usability for preschoolers. *Int J Hum-Comput Stud* 90:53–67. [pdf](https://faculty.washington.edu/alexisr/HiddenSymbols.pdf) (abstract)
+
+## Paint, pick and shovel, sugar piles (owner, 2026-11-30; epic `ja-sdze`)
+
+The owner asked for spray paint to colour ants and watch them move, rinsing with water, a pick and a shovel in place of one Dig tool, and sugar as a sprinkle that accumulates. Decisions (each chosen from options stated with their sources):
+
+- **Spray paint is looks only.** Researchers paint-mark ants to follow individuals: Lehue, Detrain & Collignon 2020 (*Myrmica rubra*, Insects 11:317, read in full on PubMed Central) marked each tracked ant with a drop of paint on the abdomen at the food source, 10–15 ants per colour for each entrance and food combination. **Not found:** a paper I could read that measures paint changing behaviour. That it can in some species is from memory, not fetched. So nothing in the game reacts to paint: no sense, no policy input, the goldens untouched. Paint belongs to the ant, not its slot (a new ant in a dead one's slot is unpainted), and is saved with the game.
+- **Rain also rinses paint** under the cloud. This is **design**: real enamel marks do not rinse off, and no source gives a rate. No separate Water tool.
+- **Pick and shovel.** Above ground the plane has no soil, so Dig becomes a **Pick** that opens rock only. Underground there are two tools: **Shovel** (soil only) and **Pick** (rock only). The tray already follows the view (no Dirt above, no aphids below).
+- **Sugar piles.** A tap already adds 12 to each cell under the brush up to 60 (`BUILD.foodCap`), so sugar accumulates today but nothing shows it. The pile's size is drawn (a mark more for each tap's worth up to five; honeydew, which shares sugar's quality, keeps its old drawing); the amounts and the cap stay, so the food assays are unchanged.
