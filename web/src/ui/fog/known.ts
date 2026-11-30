@@ -10,8 +10,9 @@ import { hostSight } from "./observers.ts";
 // **Its nest ground counts as its hole, for a host** (docs/stranger-ground.md, ja-xolq.1.14.7; owner, 2026-11-30): a colony is also known
 // once a host's reach comes within NEST_GROUND of its hole, the disc where a host meets the residents and wakes the colony. The mark a
 // stranger's colony leaves on its own ground is read by contact, out to about its mound, and it is a host's feet that read it (the fungus's
-// body does not: its landing patch on its own colony's ground teaches nothing). So a colony the verb wakes is known at once, not only
-// when a host happens to touch the hole cell.
+// body does not: its landing patch on its own colony's ground teaches nothing). So a colony is known when a host's reach comes onto its
+// ground, not only when a host touches the hole cell. It rarely fires for a colony the verb wakes: Assay C (PRD §95.7) found those are all woken by
+// the fungus's body, from up to W = 280 cells off, with no host near the hole.
 
 /** The nest ground in cells: the disc round a hole where an awake host wakes a sleeping colony (sleep.ts, owner 2026-11-25). */
 export const NEST_GROUND = DEFAULT_SLEEP.nestGround;
