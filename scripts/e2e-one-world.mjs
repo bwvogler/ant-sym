@@ -2586,13 +2586,6 @@ try {
       const m = window.jevAnts.game.world.plane;
       return x > m.x0 + 30 && x < m.x0 + m.size.w - 30 && y > 30 && y < m.size.h - 30;
     }, c);
-  let there = null;
-  for (const c of seen)
-    if ((await stateAt(...c)) === 1 && (await interior(c))) {
-      there = c;
-      break;
-    }
-  check(there !== null, "a remembered cell well inside the map is found to look at");
   /** [colony, slot] of the first living ant on the plane that is a host, or of one that is not. */
   const antWhere = (host) =>
     gp.evaluate((host) => {
@@ -2606,6 +2599,25 @@ try {
   const hostAnt = await antWhere(true);
   check(lone !== null && hostAnt !== null, "a plain ant and a host are found to move");
   const far = [0.5, 0.5]; // unknown ground, out of the crop
+  // A remembered cell well inside the map, made on purpose: the cells the hosts happened to stand on lie near the holes, often within 30 of the
+  // plane's edge, so looking among them failed on some runs (ja-avkn). A host is put on a cell near the middle (live), then sent to a corner and
+  // given the grace time to turn it remembered. Two more cells are tried in case a host of the game is by the first.
+  const cornerOf = await gp.evaluate(() => {
+    const m = window.jevAnts.game.world.plane;
+    return { corner: [m.x0 + m.size.w - 5, m.size.h - 5], tries: [[m.x0 + m.size.w * 0.5, m.size.h * 0.5], [m.x0 + m.size.w * 0.35, m.size.h * 0.4], [m.x0 + m.size.w * 0.65, m.size.h * 0.6]] };
+  });
+  let there = null;
+  for (const c of cornerOf.tries) {
+    await putAnt(hostAnt, c);
+    await gp.evaluate(() => window.jevAnts.step(1));
+    await putAnt(hostAnt, cornerOf.corner);
+    await gp.evaluate(() => window.jevAnts.step(60));
+    if ((await stateAt(...c)) === 1 && (await interior(c))) {
+      there = c;
+      break;
+    }
+  }
+  check(there !== null, "a remembered cell well inside the map is made to look at");
   const twoFrames = () => gp.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
   // The picture of the field at the middle of the screen, once it holds still: two crops in a row are the same (the game is paused, so what
