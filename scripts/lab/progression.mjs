@@ -42,11 +42,18 @@
 // nest ground. The seed's line then ends with `  wild colonies: N woken (first at S s)`. --walk N sets the Last walk's walk phase to N seconds (LAST_WALK.walk, design 8:
 // at 7 cells a second the reach is 56, which the oracle's aim turned out not to need: run 104, PRD §95.6). --lastwalk near and steer split that oracle (ja-xolq.1.13): near only picks the host nearest a wild site and sends it straight on; steer picks the host with the most fungus and steers it; toward does both. Under --endless the seed's lines also give `  fights @T s: colonies (awake), ants, ants with the fungus, losses` at 300 s, 450 s and the end (ja-xolq.1.12; reads only). --known (with --endless; Assay A, ja-xolq.1.14.1, PRD §95.7; reads only) counts the wild sites within 2 W of a start nest whose hole the fungus has sensed, as the page's fog would know it: a site is known once a host's disc (the hosts' sight, ui/fog/observers.ts) or the living body's reaches its hole. It prints `  known @T s: K of N sites known (A asleep), by hosts H and by the body B` at 150 s, 300 s, 600 s and the end, and one line `  woken, known before: X of Y` for the colonies that woke. --lastwalk known (Assay B', ja-xolq.1.14.2, docs/stranger-ground.md; implies --known) plays the player's verb with a stranger-ground cue of radius R (--known-radius R, default 0): a site is known once a host's disc or the body's comes within R of its hole, and the pick is the host nearest a known, still sleeping site, sent straight on (the game's own `ahead`); until one is known, the host with the most fungus as in the game. R = 16 is the nest ground (the page's rule since ja-xolq.1.14.7), the 32 near a plume's reach, 64 and 128 have no measured scale. --lastwalk far takes the host farthest from its own colony's hole and sends it straight on (the game's `ahead`): a pick a player can make from what the page shows. --lastwalk toward is a lab oracle, not a game rule: it takes the host nearest a wild site (not the one with the
 // most fungus) and steers it at that site every tick of its walk, to ask how far a directed host could carry the fungus before deciding whether the player's point is worth building.
+// --mix desert[:share] (with --endless; ja-xolq.14.2, docs/species-mix.md) wakes that share (default 0.5) of the wild sites as a second species, in its own odour region; --day gives
+// the game a world day and night (GameParams.day, DEFAULT_DAY). The seed's line then adds `  species: …`, the woken colonies, their ants, hosts and fight losses by species.
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
-import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
+import {
+  Worker,
+  isMainThread,
+  parentPort,
+  workerData,
+} from "node:worker_threads";
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -75,8 +82,12 @@ if (isMainThread) {
     flow: flag("flow"),
     hungry: flag("hungry"),
     price: opt("price", null),
-    landing: opt("landing", null) === null ? null : Number(opt("landing", null)),
-    rootRadius: opt("root-radius", null) === null ? null : Number(opt("root-radius", null)),
+    landing:
+      opt("landing", null) === null ? null : Number(opt("landing", null)),
+    rootRadius:
+      opt("root-radius", null) === null
+        ? null
+        : Number(opt("root-radius", null)),
     split: flag("split"),
     trace: flag("trace"),
     traffic: flag("traffic"),
@@ -84,6 +95,8 @@ if (isMainThread) {
     deaths: flag("deaths"),
     lastwalk: opt("lastwalk", null),
     endless: flag("endless"),
+    mix: opt("mix", null),
+    day: flag("day"),
     known: flag("known"),
     knownRadius: opt("known-radius", null),
     walk: opt("walk", null),
@@ -93,7 +106,8 @@ if (isMainThread) {
     freeBudget: opt("free-budget", null),
     bias: opt("bias", null),
     radius: opt("radius", null) === null ? null : Number(opt("radius", null)),
-    tropism: opt("tropism", null) === null ? null : Number(opt("tropism", null)),
+    tropism:
+      opt("tropism", null) === null ? null : Number(opt("tropism", null)),
     noFoci: flag("no-foci"),
   };
   const width = Math.min(seeds.length, Math.max(1, availableParallelism() - 1));
@@ -123,7 +137,9 @@ if (isMainThread) {
     console.log(
       `seed ${r.seed}: first host ${fmt(r.first)}, quarter ${fmt(r.quarter)}, half ${fmt(r.half)}, queen ${fmt(r.queen)}, rival's first ${fmt(r.rivalFirst)} · mutations earned ${r.earned} (growth ${r.growth}), kept ${r.spent}, mycelium ${r.mass}, patches ${r.patches} (flowers ${r.flowers}, spread ${r.spread}, mat cells ${r.mat}), first flower ${fmt(r.flowerFirst)} · hyphae ${r.cells} cells, spores on ${r.spores} cells · traffic leans ${r.leans}${r.lichenCells ? ` · lichen ${r.lichenCells} cells, first ${fmt(r.lichenFirst)}` : ""}`,
     );
-    if (r.traffic) for (const [name, t] of Object.entries(r.traffic)) if (t) console.log(trafficLine(name, t));
+    if (r.traffic)
+      for (const [name, t] of Object.entries(r.traffic))
+        if (t) console.log(trafficLine(name, t));
     if (job.split)
       console.log(
         `  growth made: ground ${r.split.ground.toFixed(0)} · corpses ${r.split.corpses.toFixed(0)} · hosts ${r.split.hosts.toFixed(0)}`,
@@ -139,6 +155,15 @@ if (isMainThread) {
       console.log(
         `  wild colonies: ${r.wild.woken} woken${r.wild.first >= 0 ? ` (first at ${r.wild.first} s)` : ""}, from ${r.wild.start} to start with`,
       );
+    if (r.species && job.mix)
+      console.log(
+        `  species: ${Object.entries(r.species)
+          .map(
+            ([id, s]) =>
+              `${id} ${s.colonies} colonies (${s.wild} wild), ${s.ants} ants, ${s.hosts} hosts, ${s.losses} lost in fights`,
+          )
+          .join(" · ")}`,
+      );
     if (r.known) for (const line of r.known) console.log(line);
     if (r.fights)
       for (const f of r.fights)
@@ -152,19 +177,31 @@ if (isMainThread) {
     if (r.deaths) console.log(deathsLine(r.deaths));
     console.log(`  per minute (share%/resist): ${r.minutes.join("  ")}`);
   }
-  const worst = (k) => (results.some((r) => r[k] < 0) ? "never (some seed)" : `${Math.max(...results.map((r) => r[k]))} s`);
-  console.log(`worst seed: quarter ${worst("quarter")}, queen ${worst("queen")}`);
+  const worst = (k) =>
+    results.some((r) => r[k] < 0)
+      ? "never (some seed)"
+      : `${Math.max(...results.map((r) => r[k]))} s`;
+  console.log(
+    `worst seed: quarter ${worst("quarter")}, queen ${worst("queen")}`,
+  );
 } else {
-  const { Game, GAME_REGROW, gameRng } = await import("../../web/src/colony/game.ts");
-  const { INFECTED, STRAINS, askedLevers } = await import("../../web/src/colony/fungus.ts");
+  const { Game, GAME_REGROW, gameRng } =
+    await import("../../web/src/colony/game.ts");
+  const { INFECTED, STRAINS, askedLevers } =
+    await import("../../web/src/colony/fungus.ts");
   const { fungalKey } = await import("../../web/src/colony/fungusBrain.ts");
   const { LAST_WALK } = await import("../../web/src/colony/lastWalk.ts");
-  const { STRAIN_DEFAULT } = await import("../../web/src/colony/fungalPolicy.ts");
+  const { STRAIN_DEFAULT } =
+    await import("../../web/src/colony/fungalPolicy.ts");
   const { generateOneWorld } = await import("../../web/src/colony/oneWorld.ts");
-  const { generateEndlessWorld } = await import("../../web/src/colony/endlessWorld.ts");
+  const { generateEndlessWorld } =
+    await import("../../web/src/colony/endlessWorld.ts");
   const { awakeCapFor } = await import("../../web/src/colony/sleep.ts");
+  const { DEFAULT_DAY } = await import("../../web/src/colony/heat.ts");
+  await import("../../web/src/colony/desertAnt.ts"); // registers the desert ant
   const { isEndless, PLANE } = await import("../../web/src/colony/index.ts");
-  const { hostSight, bodySight } = await import("../../web/src/ui/fog/observers.ts");
+  const { hostSight, bodySight } =
+    await import("../../web/src/ui/fog/observers.ts");
   const {
     seed,
     seconds,
@@ -190,18 +227,38 @@ if (isMainThread) {
     tropism,
     noFoci,
   } = workerData;
-  if (landing !== null) (await import("../../web/src/colony/game.ts")).LANDING.radius = landing;
+  if (landing !== null)
+    (await import("../../web/src/colony/game.ts")).LANDING.radius = landing;
   if (workerData.walk) LAST_WALK.walk = Number(workerData.walk);
   if (price) {
     const { PRICE } = await import("../../web/src/colony/evolution.ts");
     [PRICE.base, PRICE.ratio] = price.split(",").map(Number);
   }
-  const answers = new Map(JSON.parse(readFileSync(new URL(`../../web/public/precache/fungus-${aim}.json`, import.meta.url), "utf8")));
+  const answers = new Map(
+    JSON.parse(
+      readFileSync(
+        new URL(
+          `../../web/public/precache/fungus-${aim}.json`,
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    ),
+  );
   const g = new Game(
     workerData.endless ? generateEndlessWorld(seed) : generateOneWorld(seed),
     {
       regrow: GAME_REGROW,
       autoFound: false,
+      ...(workerData.day ? { day: DEFAULT_DAY } : {}),
+      ...(workerData.mix
+        ? {
+            mix: {
+              species: workerData.mix.split(":")[0],
+              share: Number(workerData.mix.split(":")[1] ?? 0.5),
+            },
+          }
+        : {}),
       fungus: {
         hyphae,
         flow,
@@ -218,10 +275,25 @@ if (isMainThread) {
   );
   if (workerData.endless) g.enableSleep({ cap: awakeCapFor(600) }); // as ui/useColony.ts buildGame does for the endless plane
   const menu = g.fungus.menu;
-  g.fungus.bindPolicy("fungus", (s) => answers.get(fungalKey(s, askedLevers(menu, s.task === "queen"))) ?? STRAIN_DEFAULT);
+  g.fungus.bindPolicy(
+    "fungus",
+    (s) =>
+      answers.get(fungalKey(s, askedLevers(menu, s.task === "queen"))) ??
+      STRAIN_DEFAULT,
+  );
   if (growth) {
     const { growthKey } = await import("../../web/src/colony/growthBrain.ts");
-    const grows = new Map(JSON.parse(readFileSync(new URL(`../../web/public/precache/growth-${aim}.json`, import.meta.url), "utf8")));
+    const grows = new Map(
+      JSON.parse(
+        readFileSync(
+          new URL(
+            `../../web/public/precache/growth-${aim}.json`,
+            import.meta.url,
+          ),
+          "utf8",
+        ),
+      ),
+    );
     g.fungus.bindPolicy("growth", (s) => grows.get(growthKey(s)) ?? null);
   }
   if (rootRadius !== null) {
@@ -261,10 +333,13 @@ if (isMainThread) {
   }
   if (workerData.sporeCost !== null || workerData.freeBudget !== null) {
     const { BODY } = await import("../../web/src/colony/evolution.ts");
-    if (workerData.sporeCost !== null) BODY.sporeCost = Number(workerData.sporeCost);
-    if (workerData.freeBudget !== null) BODY.freeBudget = Number(workerData.freeBudget);
+    if (workerData.sporeCost !== null)
+      BODY.sporeCost = Number(workerData.sporeCost);
+    if (workerData.freeBudget !== null)
+      BODY.freeBudget = Number(workerData.freeBudget);
   }
-  const { MUTATION, pathTo, poolOf } = await import("../../web/src/colony/evolution.ts");
+  const { MUTATION, pathTo, poolOf } =
+    await import("../../web/src/colony/evolution.ts");
   // A granted level comes with what it needs (the tree, ja-52ui): each is paid for at the price then, from its own pool (PRD §85 M3).
   for (const id of grant) {
     const e = g.fungus.evolution;
@@ -315,7 +390,10 @@ if (isMainThread) {
   const probe = wantTraffic ? await trafficProbe(g) : null;
   const lichen = workerData.lichen ? await lichenProbe(g, seconds) : null;
   // --lastwalk: the player's use of the verb (below), and the ids it took, which the deaths probe tells from the fights' hosts.
-  const walkSite = workerData.lastwalk && workerData.lastwalk !== "none" ? workerData.lastwalk : null;
+  const walkSite =
+    workerData.lastwalk && workerData.lastwalk !== "none"
+      ? workerData.lastwalk
+      : null;
   // `toward` is the lab oracle (header): the game's own site is `ahead`, and the harness aims the host at the nearest wild site every tick of its walk.
   // `near` and `steer` split the oracle in two (ja-xolq.1.13): `near` only picks the host nearest a wild site and sends it straight on, `steer` picks the host with the most
   // fungus (as the game's player would) and steers it; `toward` does both.
@@ -324,7 +402,8 @@ if (isMainThread) {
   const pickKnown = walkSite === "known";
   // `far` (PRD §95.7): the host farthest from its own colony's hole, straight on: a pick a player can make from what the page shows, with no cue of any nest.
   const pickFar = walkSite === "far";
-  const takeSite = pickNear || steerOn || pickKnown || pickFar ? "ahead" : walkSite;
+  const takeSite =
+    pickNear || steerOn || pickKnown || pickFar ? "ahead" : walkSite;
   const directed = [];
   const nearestSite = (x, y) => {
     let best = null;
@@ -348,21 +427,41 @@ if (isMainThread) {
   // a host's disc or the living body has reached it (ui/fog/known.ts); this reads the same two sights with the page's reach margin (1), from the sites themselves.
   const knownSites = [];
   const knownR = Number(workerData.knownRadius ?? 0);
-  if ((workerData.known || walkSite === "known") && workerData.endless && isEndless(g.map)) {
+  if (
+    (workerData.known || walkSite === "known") &&
+    workerData.endless &&
+    isEndless(g.map)
+  ) {
     const W2 = 2 * 280;
     for (const c of g.colonies) {
       const h = c.layers[PLANE].nest;
-      for (const t of g.map.plane.sitesIn(h.x - W2, h.y - W2, h.x + W2, h.y + W2))
+      for (const t of g.map.plane.sitesIn(
+        h.x - W2,
+        h.y - W2,
+        h.x + W2,
+        h.y + W2,
+      ))
         if (!knownSites.some((k) => k.rx === t.rx && k.ry === t.ry))
-          knownSites.push({ x: t.x, y: t.y, rx: t.rx, ry: t.ry, by: "", at: -1, woke: -1 });
+          knownSites.push({
+            x: t.x,
+            y: t.y,
+            rx: t.rx,
+            ry: t.ry,
+            by: "",
+            at: -1,
+            woke: -1,
+          });
     }
   }
   const knownLines = [];
-  const knownMarks = [150, 300, 600, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
+  const knownMarks = [150, 300, 600, seconds].filter(
+    (t, i, a) => t <= seconds && a.indexOf(t) === i,
+  );
   const sightOf = (who) => (l, x, y, r) => {
     if (l !== PLANE) return;
     for (const t of knownSites)
-      if (t.at < 0 && Math.hypot(t.x - x, t.y - y) <= r + knownR) Object.assign(t, { by: who, at: Math.round(g.time) });
+      if (t.at < 0 && Math.hypot(t.x - x, t.y - y) <= r + knownR)
+        Object.assign(t, { by: who, at: Math.round(g.time) });
   };
   const sawHosts = sightOf("host");
   const sawBody = sightOf("body");
@@ -372,7 +471,9 @@ if (isMainThread) {
     return `  known @${t0}s: ${known.length} of ${knownSites.length} sites known (${known.filter((t) => t.woke < 0).length} of the ${asleep.length} asleep), by hosts ${known.filter((t) => t.by === "host").length} and by the body ${known.filter((t) => t.by === "body").length}`;
   };
   const fights = [];
-  const fightMarks = [300, 450, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
+  const fightMarks = [300, 450, seconds].filter(
+    (t, i, a) => t <= seconds && a.indexOf(t) === i,
+  );
   const fightLine = (t) => {
     let living = 0;
     let infected = 0;
@@ -387,13 +488,19 @@ if (isMainThread) {
     }
     return { t, colonies: g.colonies.length, awake, living, infected, losses };
   };
-  const deaths = workerData.deaths || workerData.lastwalk ? await deathsProbe(g, walkIds) : null;
+  const deaths =
+    workerData.deaths || workerData.lastwalk
+      ? await deathsProbe(g, walkIds)
+      : null;
   // --ledger (ja-a2no.2): reads only. The mass made by source and spent by sink, and what the mycelium holds, at these times.
-  const marks = [120, 300, 600, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
+  const marks = [120, 300, 600, seconds].filter(
+    (t, i, a) => t <= seconds && a.indexOf(t) === i,
+  );
   r.ledger = [];
   const queue = [...order];
   // --lastwalk with the upgrade nowhere in the order: after everything else.
-  if (workerData.lastwalk && !queue.includes("lastwalk")) queue.push("lastwalk");
+  if (workerData.lastwalk && !queue.includes("lastwalk"))
+    queue.push("lastwalk");
   for (let k = 0; g.time < seconds; k++) {
     // The oracle's steering: a directed host on its walk heads for the nearest wild site, set before the tick that steps it.
     for (let d = directed.length - 1; d >= 0; d--) {
@@ -411,7 +518,8 @@ if (isMainThread) {
       if (wild.first < 0) wild.first = Math.round(g.time);
       wildSeen = g.colonies.length;
     }
-    if (workerData.endless && fightMarks.length && g.time >= fightMarks[0]) fights.push(fightLine(fightMarks.shift()));
+    if (workerData.endless && fightMarks.length && g.time >= fightMarks[0])
+      fights.push(fightLine(fightMarks.shift()));
     if (knownSites.length && k % 30 === 0) {
       hostSight(g.colonies, 1, sawHosts);
       bodySight(g.fungus, 1, sawBody);
@@ -425,34 +533,61 @@ if (isMainThread) {
             const hostNear = g.colonies.some((c, j) => {
               if (j === q || g.isFrozen(j)) return false;
               for (let i = 0; i < c.n; i++)
-                if (c.alive[i] && c.layer[i] === PLANE && c.load[i] > 0 && Math.hypot(c.x[i] - t.x, c.y[i] - t.y) <= 24) return true;
+                if (
+                  c.alive[i] &&
+                  c.layer[i] === PLANE &&
+                  c.load[i] > 0 &&
+                  Math.hypot(c.x[i] - t.x, c.y[i] - t.y) <= 24
+                )
+                  return true;
               return false;
             });
-            t.cause = hostNear ? "host" : g.fungus.bodyNear(PLANE, [t], 280)[0] ? "body" : "other";
+            t.cause = hostNear
+              ? "host"
+              : g.fungus.bodyNear(PLANE, [t], 280)[0]
+                ? "body"
+                : "other";
           }
         }
       }
-      if (knownMarks.length && g.time >= knownMarks[0]) knownLines.push(knownLine(knownMarks.shift()));
+      if (knownMarks.length && g.time >= knownMarks[0])
+        knownLines.push(knownLine(knownMarks.shift()));
     }
     if (probe && k % 150 === 0) probe.sample(r.quarter >= 0);
     if (lichen && k % 150 === 0) lichen.sample();
     if (walkSite && k % 30 === 0 && g.lastWalkKept) {
       // The host carrying the most of the player's fungus, outside, in either colony; takeHost says no inside its cooldown.
       const strain = g.fungus.evolution?.strain;
-      const asleepKnown = pickKnown ? knownSites.filter((t) => t.at >= 0 && t.woke < 0) : [];
+      const asleepKnown = pickKnown
+        ? knownSites.filter((t) => t.at >= 0 && t.woke < 0)
+        : [];
       let best = null;
       for (let q = 0; q < g.colonies.length; q++) {
         if (g.isFrozen(q)) continue;
         const c = g.colonies[q];
         for (let i = 0; i < c.n; i++) {
-          if (!c.alive[i] || c.layer[i] !== 0 || c.taken[i] || c.strain[i] !== strain || c.load[i] < LAST_WALK.load) continue;
+          if (
+            !c.alive[i] ||
+            c.layer[i] !== 0 ||
+            c.taken[i] ||
+            c.strain[i] !== strain ||
+            c.load[i] < LAST_WALK.load
+          )
+            continue;
           // the most fungus, or (the oracle) the host nearest a wild site
           const near = pickNear ? nearestSite(c.x[i], c.y[i]) : null;
           if (pickNear && !near) continue;
           // `known`: the host nearest a known, still sleeping site; the host with the most fungus until one is known
           let score = pickNear ? -near.d : c.load[i];
-          if (pickFar) score = Math.hypot(c.x[i] - c.layers[0].nest.x, c.y[i] - c.layers[0].nest.y);
-          if (pickKnown && asleepKnown.length) score = -Math.min(...asleepKnown.map((t) => Math.hypot(t.x - c.x[i], t.y - c.y[i])));
+          if (pickFar)
+            score = Math.hypot(
+              c.x[i] - c.layers[0].nest.x,
+              c.y[i] - c.layers[0].nest.y,
+            );
+          if (pickKnown && asleepKnown.length)
+            score = -Math.min(
+              ...asleepKnown.map((t) => Math.hypot(t.x - c.x[i], t.y - c.y[i])),
+            );
           if (!best || score > best.score) best = { q, i, score };
         }
       }
@@ -463,7 +598,8 @@ if (isMainThread) {
         if (steerOn) directed.push({ q: best.q, i: best.i });
       }
     }
-    if (workerData.ledger && marks.length && g.time >= marks[0]) r.ledger.push(ledgerLine(g, marks.shift()));
+    if (workerData.ledger && marks.length && g.time >= marks[0])
+      r.ledger.push(ledgerLine(g, marks.shift()));
     const e = g.fungus.evolution;
     if (e && buy) {
       // The first upgrade in the order it can keep now, as a player would: one it can't yet afford doesn't hold up a cheaper one.
@@ -475,7 +611,10 @@ if (isMainThread) {
         }
       }
     }
-    if (trace && (g.fungus.spread !== seen[0] || g.fungus.flowers !== seen[1])) {
+    if (
+      trace &&
+      (g.fungus.spread !== seen[0] || g.fungus.flowers !== seen[1])
+    ) {
       seen = [g.fungus.spread, g.fungus.flowers];
       r.trace.push(
         `${g.time.toFixed(1)}s spread ${seen[0]} flowers ${seen[1]} base ${g.fungus.patchOn(0).length / 2} hyphae ${g.fungus.hyphaeOn(0)?.parent.size}`,
@@ -489,11 +628,14 @@ if (isMainThread) {
     if (r.half < 0 && a.s >= 0.5) r.half = t;
     if (r.queen < 0 && g.revealed[0]) r.queen = t;
     // The first closed flower, counting one that extended a patch (docs/foci.md): when the web first made a new base.
-    if (r.flowerFirst < 0 && g.fungus.flowers + g.fungus.spread > 0) r.flowerFirst = t;
+    if (r.flowerFirst < 0 && g.fungus.flowers + g.fungus.spread > 0)
+      r.flowerFirst = t;
     if (r.rivalFirst < 0 && b && b.n > 0) r.rivalFirst = t;
-    if (k % (30 * 60) === 0 && k > 0) r.minutes.push(`${Math.round(100 * a.s)}/${a.resist.toFixed(2)}`);
+    if (k % (30 * 60) === 0 && k > 0)
+      r.minutes.push(`${Math.round(100 * a.s)}/${a.resist.toFixed(2)}`);
   }
-  if (workerData.ledger) while (marks.length) r.ledger.push(ledgerLine(g, marks.shift()));
+  if (workerData.ledger)
+    while (marks.length) r.ledger.push(ledgerLine(g, marks.shift()));
   r.earned = Math.round(g.fungus.evolution?.earned ?? 0);
   r.spent = g.fungus.evolution?.spent ?? 0;
   r.growth = Math.round(g.fungus.evolution?.growth ?? 0);
@@ -503,29 +645,59 @@ if (isMainThread) {
   r.patches = g.fungus.evolution?.patches ?? 0;
   r.mat = g.fungus.hyphaeOn(0)?.mat.size ?? 0;
   // How much mycelium and how many cells with spores the game ended with (ja-kura): every layer's hyphae, and Fungus.sporeCells (a total over layers).
-  for (let l = 0; l < g.layers.length; l++) r.cells += g.fungus.hyphaeOn(l)?.parent.size ?? 0;
+  for (let l = 0; l < g.layers.length; l++)
+    r.cells += g.fungus.hyphaeOn(l)?.parent.size ?? 0;
   r.spores = g.fungus.sporeCells;
   r.leans = `${g.fungus.hyphaeOn(0)?.trafficLeans ?? 0} of ${g.fungus.hyphaeOn(0)?.sideChoices ?? 0} side choices; tropisms ${g.fungus.hyphaeOn(0)?.tropisms ?? 0} of ${g.fungus.hyphaeOn(0)?.tropismChoices ?? 0} grow steps`;
   r.lichenCells = g.fungus.lichenCells().size;
-  r.lichenFirst = g.fungus.lichenFirst === null ? -1 : Math.round(g.fungus.lichenFirst);
+  r.lichenFirst =
+    g.fungus.lichenFirst === null ? -1 : Math.round(g.fungus.lichenFirst);
   if (probe) r.traffic = probe.result();
   if (lichen) r.lichen = lichen.result();
   if (deaths) r.deaths = deaths.result();
   if (workerData.endless) {
     r.wild = wild;
     r.fights = fights;
+    // By species (ja-xolq.14.2): each colony's species is its founding's (the game's when it names none), so the start colonies are the game's.
+    const by = {};
+    g.colonies.forEach((c, k) => {
+      const f = g.founded[k - wild.start];
+      const id = (k >= wild.start && f?.species) || g.params.species.id;
+      const s = (by[id] ??= {
+        colonies: 0,
+        ants: 0,
+        hosts: 0,
+        losses: 0,
+        wild: 0,
+      });
+      s.colonies++;
+      s.wild += k >= wild.start ? 1 : 0;
+      s.losses += c.losses;
+      for (let i = 0; i < c.n; i++)
+        if (c.alive[i]) {
+          s.ants++;
+          if (c.load[i] >= INFECTED) s.hosts++;
+        }
+    });
+    r.species = by;
     if (knownSites.length) {
       const woken = knownSites.filter((t) => t.woke >= 0);
       while (knownMarks.length) knownLines.push(knownLine(knownMarks.shift())); // a mark at the game's last second is reached only here
       knownLines.push(
         `  woken by: host ${woken.filter((t) => t.cause === "host").length}, body ${woken.filter((t) => t.cause === "body").length}, other ${woken.filter((t) => t.cause === "other").length}`,
       );
-      knownLines.push(`  woken, known before: ${woken.filter((t) => t.at >= 0 && t.at <= t.woke).length} of ${woken.length}`);
+      knownLines.push(
+        `  woken, known before: ${woken.filter((t) => t.at >= 0 && t.at <= t.woke).length} of ${woken.length}`,
+      );
       r.known = knownLines;
     }
   }
   if (workerData.lastwalk) {
-    r.walk = { site: workerData.lastwalk, ...walk, losses: g.colonies.map((c) => c.losses) };
+    r.walk = {
+      site: workerData.lastwalk,
+      ...walk,
+      losses: g.colonies.map((c) => c.losses),
+    };
     r.walkKept = r.bought.find((b) => b.endsWith(" lastwalk")) ?? null;
   }
   parentPort.postMessage(r);
@@ -568,8 +740,10 @@ function trafficLine(name, t) {
  * of game time; `result()` has the means over the samples taken while the plane had tips.
  */
 async function trafficProbe(g) {
-  const { CountGrid, occupancy } = await import("../../web/src/colony/battle.ts");
-  const { cellKey, keyCell, hexDistance, nx, ny, discOffsets } = await import("../../web/src/colony/hex.ts");
+  const { CountGrid, occupancy } =
+    await import("../../web/src/colony/battle.ts");
+  const { cellKey, keyCell, hexDistance, nx, ny, discOffsets } =
+    await import("../../web/src/colony/hex.ts");
   const { inBounds } = await import("../../web/src/colony/world.ts");
   const grids = g.colonies.map(() => new CountGrid());
   const bounds = g.colonies[0].layers[0].map;
@@ -598,7 +772,8 @@ async function trafficProbe(g) {
   const within = (x, y, r) => {
     const o = discOffsets(r)[y & 1];
     let n = 0;
-    for (let k = 0; k < o.length; k += 2) if (inside(x + o[k], y + o[k + 1])) n += count(x + o[k], y + o[k + 1]);
+    for (let k = 0; k < o.length; k += 2)
+      if (inside(x + o[k], y + o[k + 1])) n += count(x + o[k], y + o[k + 1]);
     return n;
   };
   return {
@@ -610,7 +785,8 @@ async function trafficProbe(g) {
       g.colonies.forEach((c, k) => occupancy(c, grids[k], 0));
       for (const gr of grids) {
         const st = gr.saveState();
-        for (let k = 0; k < st.length; k += 3) recent.set(cellKey(st[k], st[k + 1]), g.time);
+        for (let k = 0; k < st.length; k += 3)
+          recent.set(cellKey(st[k], st[k + 1]), g.time);
       }
       acc.samples++;
       const o = discOffsets(6);
@@ -632,7 +808,8 @@ async function trafficProbe(g) {
           const f = cells[b] ? occ[b] / cells[b] : 0;
           acc.occ[b] += f;
           if (occ[b] === 0) acc.empty[b]++;
-          if (b === 1) acc.levels[f === 0 ? 0 : f <= 0.04 ? 1 : f <= 0.1 ? 2 : 3]++;
+          if (b === 1)
+            acc.levels[f === 0 ? 0 : f <= 0.04 ? 1 : f <= 0.1 ? 2 : 3]++;
         }
         const sides = [-1, 1].map((d) => {
           const hd = (((t.heading + d) % 6) + 6) % 6;
@@ -640,7 +817,9 @@ async function trafficProbe(g) {
         });
         if (sides.every(([x, y]) => inside(x, y))) {
           acc.sides++;
-          for (let r = 1; r <= 3; r++) if (within(...sides[0], r) !== within(...sides[1], r)) acc.differ[r - 1]++;
+          for (let r = 1; r <= 3; r++)
+            if (within(...sides[0], r) !== within(...sides[1], r))
+              acc.differ[r - 1]++;
         }
       }
       // The share of hyphae within r cells (1, 2, 3) of a cell an ant stood on in the last 60 s.
@@ -654,7 +833,11 @@ async function trafficProbe(g) {
         let least = 4;
         for (let k = 0; k < off.length; k += 2) {
           const seen = recent.get(cellKey(x + off[k], y + off[k + 1]));
-          if (seen !== undefined && g.time - seen <= 60) least = Math.min(least, hexDistance(x, y, x + off[k], y + off[k + 1]));
+          if (seen !== undefined && g.time - seen <= 60)
+            least = Math.min(
+              least,
+              hexDistance(x, y, x + off[k], y + off[k + 1]),
+            );
         }
         for (let r = 1; r <= 3; r++) if (least <= r) near[r - 1]++;
       }
@@ -691,7 +874,8 @@ async function trafficProbe(g) {
  * `touched` could exceed `edge`, so bound it first.
  */
 async function lichenProbe(g, seconds) {
-  const { rockAt, inBounds, OPEN, ROCK } = await import("../../web/src/colony/world.ts");
+  const { rockAt, inBounds, OPEN, ROCK } =
+    await import("../../web/src/colony/world.ts");
   const { keyCell, nx, ny } = await import("../../web/src/colony/hex.ts");
   const map = g.colonies[0].layers[0].map;
   const rock = (x, y) => inBounds(map, x, y) && rockAt(map, x, y) === ROCK;
@@ -722,10 +906,14 @@ async function lichenProbe(g, seconds) {
             if (first < 0) first = Math.round(g.time);
           }
         }
-      if (lateFrom === null && g.time >= seconds - 180) lateFrom = [g.time, g.fungus.evolution?.earned ?? 0];
+      if (lateFrom === null && g.time >= seconds - 180)
+        lateFrom = [g.time, g.fungus.evolution?.earned ?? 0];
     },
     result() {
-      const late = lateFrom ? ((g.fungus.evolution?.earned ?? 0) - lateFrom[1]) / ((g.time - lateFrom[0]) / 60 || 1) : 0;
+      const late = lateFrom
+        ? ((g.fungus.evolution?.earned ?? 0) - lateFrom[1]) /
+          ((g.time - lateFrom[0]) / 60 || 1)
+        : 0;
       return { touched: touched.size, edge, first, lateRate: late };
     },
   };
@@ -741,7 +929,8 @@ function deathsLine(d) {
   const fights = d.lost;
   const other = d.n - d.lost - d.taken.n;
   let out = `  deaths probe: ${d.n} host deaths (fight ${fights}, taken ${d.taken.n}, other ${other}): plane ${d.plane.n}, curtain ${d.curtain}; rooted at once ${d.rooted}, buried at the midden ${d.buried}; ${spread(d.plane)}`;
-  if (d.taken.n > 0) out += `\n  taken hosts: ${d.taken.n} died; ${spread(d.taken)}`;
+  if (d.taken.n > 0)
+    out += `\n  taken hosts: ${d.taken.n} died; ${spread(d.taken)}`;
   return out;
 }
 

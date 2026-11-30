@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DESERT_ANT } from "../../desertAnt.ts";
 import { generateEndlessWorld } from "../../endlessWorld.ts";
-import { Game, gameRng } from "../../game.ts";
+import { Game, gameRng, wildOdour } from "../../game.ts";
+import { odourDistance, odourSalt } from "../../recognition.ts";
+import { hash01 } from "../../world.ts";
 import { DEFAULT_DAY, sunDown } from "../../heat.ts";
 import { DT } from "../builders.ts";
 import { GENERIC_ANT } from "../../species.ts";
@@ -61,4 +63,50 @@ test("without a world day nothing changes: the generic colony has no day, and a 
   const g = game();
   assert.equal(g.colonies[0]!.params.heatDay, 0);
   assert.equal(g.colonies[0]!.params.heatBody, true, "the default: heat is applied wherever a day is set");
+});
+
+// The odour regions and the wake pick (ja-xolq.14.3, .5): the other species is always a stranger; the pick is a pure hash of the site.
+function wake(g: Game, n: number): void {
+  while (g.colonies.length < n) {
+    const s = g.sites[0];
+    if (!s) break;
+    g.wakeSite({ x: s.x, y: s.y, rx: s.rx!, ry: s.ry!, heading: s.heading }, { ants: 5 });
+  }
+}
+
+test("in a mixed world the desert ant smells like a stranger to every generic colony, start and wild, and the generic wild colonies keep out of its region", () => {
+  void DESERT_ANT;
+  const g = new Game(generateEndlessWorld(6), { mix: { species: "desert", share: 0.5 } }, gameRng(6), SPECS);
+  wake(g, 24);
+  const tol = g.recognition.params.tolerance;
+  const gap = (a: number, b: number) => {
+    const [x, y] = [g.colonies[a]!, g.colonies[b]!];
+    return odourDistance(x.odourAxes, x.nestVec, 0, y.nestVec, 0, x.odourW);
+  };
+  const desert = g.colonies.map((c, k) => (c.params.maxAnts === DESERT_ANT.params.maxAnts ? k : -1)).filter((k) => k >= 0);
+  const generic = g.colonies.map((_, k) => k).filter((k) => !desert.includes(k));
+  assert.ok(desert.length >= 4 && generic.length >= 6, `both species woke (${desert.length} desert, ${generic.length} generic)`);
+  for (const d of desert)
+    for (const o of generic)
+      assert.ok(gap(d, o) > tol, `desert ${d} vs generic ${o}: ${gap(d, o).toFixed(3)} is within the tolerance ${tol}`);
+});
+
+test("the pick of a site's species is a pure hash: the same in two games, and about the share", () => {
+  void DESERT_ANT;
+  const picks = (seed: number) => {
+    const g = new Game(generateEndlessWorld(seed), { mix: { species: "desert", share: 0.5 } }, gameRng(seed), SPECS);
+    wake(g, 30);
+    return g.founded.map((f) => `${f.wild!.rx},${f.wild!.ry}:${f.species ?? "-"}`);
+  };
+  assert.deepEqual(picks(6), picks(6));
+  const p = picks(6);
+  const share = p.filter((s) => s.endsWith("desert")).length / p.length;
+  assert.ok(share > 0.25 && share < 0.75, `about half of ${p.length} woke as desert (${share.toFixed(2)})`);
+});
+
+test("without a mix a wild colony's odour is the hash it always was", () => {
+  assert.deepEqual(
+    wildOdour(6, 3, -2, 4),
+    [0, 1, 2, 3].map((k) => hash01(6, odourSalt(k), 3, -2)),
+  );
 });

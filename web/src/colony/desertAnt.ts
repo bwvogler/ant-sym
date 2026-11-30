@@ -91,6 +91,8 @@ export const DESERT_RULE_TEXT: ModeRuleText = {
 export const DESERT_ANT: Species = {
   id: "desert",
   name: "Desert ant",
+  // Its odour region in a mixed world (species-mix.md §2.1): the fourth axis held near the middle, 0.4 or more from a start colony's 0 and 1 (design numbers)
+  odour: { axis: 3, at: 0.5, spread: 0.05 },
   params: {
     maxAnts: 200,
     // No trail or alarm channel: only the nest's floor marks (it can tell its chambers apart: ja-fnd.5.14) and the brood's odour.

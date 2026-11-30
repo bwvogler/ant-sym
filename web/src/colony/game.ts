@@ -3,7 +3,7 @@ import { centreX, centreY, R } from "./hex.ts";
 import { around, CountGrid, resolveFights, occupancy, DEFAULT_FIGHT, type FightParams } from "./battle.ts";
 import { decayFoe } from "./foe.ts";
 import { cellKey as colonyCell, Colony, localPolicy, PLANE, type ColonyParams, type Layer } from "./colony.ts";
-import { type Policy, SITUATION_SCHEMA } from "./vocab.ts";
+import { type Policy, SITUATION_SCHEMA, TOLERANCE } from "./vocab.ts";
 import { generateCurtain, growWorld, mainGround, type OneWorld, type WorldLine } from "./oneWorld.ts";
 import { isFed, LARVA, PUPA } from "./brood.ts";
 import { DEFAULT_MENU, Fungus, INFECTED, menuFor, type FungusParams } from "./fungus.ts";
@@ -22,7 +22,7 @@ import {
 } from "./recognition.ts";
 import type { Responses } from "./responses.ts";
 import type { DayParams } from "./heat.ts";
-import { GENERIC_ANT, speciesById, speciesFollows, type Species } from "./species.ts";
+import { GENERIC_ANT, speciesById, speciesFollows, type Species, type SpeciesOdour } from "./species.ts";
 import { clampCol, clampRow, hash01, hash4, mulberry32, qualityLike, rockAt, type Nest, type Rng, type WorldMap } from "./world.ts";
 import { type Line, lineSalt, lineSeed, nearestValidIn, type Reserved, type WildSite } from "./lines.ts";
 import { cellAt, type Cell, type End, makeTransect, outward, type Transect } from "./transect.ts";
@@ -81,6 +81,11 @@ export interface GameParams {
    * species' own day, or none.
    */
   day?: DayParams;
+  /**
+   * A mixed world (docs/species-mix.md, ja-xolq.14.5): `share` of the wild sites (by the site's hash, so the same in every game of a seed) wake as `species`, not
+   * the game's. That species' colonies smell inside its odour region and the game's species' wild colonies stay out of it. Absent = every site wakes as the game's species.
+   */
+  mix?: { species: string; share: number };
 }
 
 export const DEFAULT_GAME: GameParams = {
@@ -344,9 +349,29 @@ const odourSpec = (v: ArrayLike<number>): number | number[] => (v.length === 1 ?
 
 /**
  * A wild site's odour, a pure hash of the site per axis (odourSalt: axis 0 is salt 101, the one scalar odour it always was, the others a block of their own; a number while the game has one axis). */
-export function wildOdour(seed: number, rx: number, ry: number, K: number): number | number[] {
+export function wildOdour(
+  seed: number,
+  rx: number,
+  ry: number,
+  K: number,
+  region: SpeciesOdour | null = null,
+  avoid: SpeciesOdour | null = null,
+  tolerance: number = TOLERANCE,
+): number | number[] {
   if (K === 1) return hash01(seed, 101, rx, ry);
-  return Array.from({ length: K }, (_, k) => hash01(seed, odourSalt(k), rx, ry));
+  return Array.from({ length: K }, (_, k) => {
+    const h = hash01(seed, odourSalt(k), rx, ry);
+    if (region && region.axis === k) return Math.min(1, Math.max(0, region.at + (h * 2 - 1) * region.spread));
+    if (avoid && avoid.axis === k) {
+      // The value with the band round `at` (its spread and a tolerance each side) cut out of [0, 1]: a pure, continuous remap of the hash.
+      const half = avoid.spread + tolerance;
+      const lo = Math.max(0, avoid.at - half);
+      const hi = Math.min(1, avoid.at + half);
+      const v = h * (1 - (hi - lo));
+      return v < lo ? v : v + (hi - lo);
+    }
+    return h;
+  });
 }
 
 /** How much of the way from "strangers" to "one population" the nests' odours are: 1 at a gap within the tolerance (or a tolerance of the whole space), 0 at the space's diameter D (the unity score's first factor). */
@@ -674,19 +699,42 @@ export class Game {
     const seed = this.world.seed;
     cellOf(site.x, site.y); // sets CELL: the site's hole cell
     const cell = { x: CELL[0] as number, y: CELL[1] as number };
-    const sp = opts.species ? speciesById(opts.species) : this.params.species;
+    const named = opts.species ?? this.#mixSpecies(site);
+    const sp = named ? speciesById(named) : this.params.species;
     const cap = sp.params.maxAnts ?? Math.round(1.5 * this.#firstAnts);
     return this.addColony({
-      ...(opts.species && opts.species !== this.params.species.id ? { species: opts.species } : {}),
+      ...(named && named !== this.params.species.id ? { species: named } : {}),
       x: site.x,
       y: site.y,
       antCount: opts.ants ?? cap,
       maxAnts: Math.max(cap, opts.ants ?? 0),
-      odour: wildOdour(seed, site.rx, site.ry, this.recognition.params.odourAxes),
+      odour: wildOdour(
+        seed,
+        site.rx,
+        site.ry,
+        this.recognition.params.odourAxes,
+        ...this.#mixRegions(sp),
+        this.recognition.params.tolerance,
+      ),
       wild: { rx: site.rx, ry: site.ry },
       rng: mulberry32(hash4(seed, 102, site.rx, site.ry)),
       spot: { end: "end", cell, line: this.world.lines.length, newLine: { heading: site.heading } },
     });
+  }
+
+  /** The species a wild site wakes as in a mixed world: the mix's, for `share` of the sites by the site's hash; else none named (the game's). */
+  #mixSpecies(site: WildSite): string | undefined {
+    const m = this.params.mix;
+    if (!m || m.species === this.params.species.id) return undefined;
+    return hash01(this.world.seed, 103, site.rx, site.ry) < m.share ? m.species : undefined;
+  }
+
+  /** The odour region a wild colony of `sp` is drawn in, and the region it keeps out of: in a mixed world the other species' colonies take theirs and the game's stay clear of it. */
+  #mixRegions(sp: Species): [SpeciesOdour | null, SpeciesOdour | null] {
+    const m = this.params.mix;
+    if (!m || m.species === this.params.species.id) return [null, null];
+    const other = speciesById(m.species).odour ?? null;
+    return sp.id === m.species ? [other, null] : [null, other];
   }
 
   /** The awake rule (E4.2), when the game has one: it decides each `every` seconds who sleeps. Off in every game that does not turn it on (the bounded game). */

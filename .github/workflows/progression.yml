@@ -106,6 +106,14 @@ on:
         description: "Play the endless world with wild colonies asleep (--endless, PRD §95.6) and report how many woke"
         type: boolean
         default: false
+      mix:
+        description: "With endless: wake this share of wild sites as a second species, e.g. desert or desert:0.5 (--mix, PRD §97)"
+        type: string
+        default: ""
+      day:
+        description: "Give the game a world day and night (--day, PRD §97)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -134,6 +142,8 @@ jobs:
           LASTWALK: ${{ inputs.lastwalk }}
           WALK: ${{ inputs.walk }}
           ENDLESS: ${{ inputs.endless }}
+          MIX: ${{ inputs.mix }}
+          DAY: ${{ inputs.day }}
           KNOWN: ${{ inputs.known }}
           KNOWNRADIUS: ${{ inputs.knownradius }}
           NOFOCI: ${{ inputs.nofoci }}
@@ -176,6 +186,8 @@ jobs:
           [ -n "$LASTWALK" ] && args="$args --lastwalk $LASTWALK"
           [ -n "$WALK" ] && args="$args --walk $WALK"
           [ "$ENDLESS" = "true" ] && args="$args --endless"
+          [ -n "$MIX" ] && args="$args --mix $MIX"
+          [ "$DAY" = "true" ] && args="$args --day"
           [ "$KNOWN" = "true" ] && args="$args --known"
           [ -n "$KNOWNRADIUS" ] && args="$args --known-radius $KNOWNRADIUS"
           [ "$NOFOCI" = "true" ] && args="$args --no-foci"
@@ -286,6 +298,12 @@ jobs:
         run: |
           if grep -q '^  wild colonies' out/seed-*.txt; then
             { echo; echo 'Wild colonies, per seed:'; echo '```'; grep -H '^  wild colonies' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      # --mix: the colonies, ants, hosts and fight losses by species (ja-xolq.14.2).
+      - name: species
+        run: |
+          if grep -q '^  species:' out/seed-*.txt; then
+            { echo; echo 'Species, per seed:'; echo '```'; grep -H '^  species:' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       # --known: how many sleeping wild colonies the fungus's hosts and body have sensed, over time (Assay A, ja-xolq.1.14.1).
       - name: known sites
