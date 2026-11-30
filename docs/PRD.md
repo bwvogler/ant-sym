@@ -8890,3 +8890,16 @@ For comparison (runs 105–109): no verb 2, the verb as built 10, steering only 
 
 **Decided (owner, 2026-11-30): a colony the verb wakes from afar is left unseen.** The player takes a far host and wakes colonies they cannot see (the fog shows nothing of a sleeper beyond the body's 2 cells); they find out by what comes of it (strangers, raids), which suits "you cannot see ahead". No notice is added. The card's "how far from home" line (`ja-xolq.1.14.5`, built) helps the player choose the host, not learn what it did. **The woken colonies stay the game's species** (PRD §62: one species per game); a different species is a later era's world, not a mixed one ([campaign](campaign.md)).
 
+
+
+## 97. Mixed worlds: wild colonies of a second species (design, ja-xolq.14, 2026-11-30)
+
+**Problem.** A game has one species (§62, "mixed worlds later"). The owner (2026-11-30: "we are now in later time. We should add it") asked for it now: the colonies the fungus's body wakes may be another species than the start colonies. Note: [species-mix.md](species-mix.md). Epic `ja-xolq.14` (extends `ja-wfw0`, `ja-fnd.5.4`).
+
+**Decisions so far.** Owner's: add multi-species now. Mine, for the owner to confirm: (1) a species is a region of the odour space, the tolerance stays game-wide; (2) no new fight rule (numbers win: Holway 1999, Zina 2024); (3) no new fungus mechanic: a host species changes the cost of the existing levers through ordinal per-colony settings, later; (4) the first pair is the generic ant with desert-ant wild colonies; (5) off setting `GameParams.mix = null` keeps every golden bit-exact.
+
+**Plan.** `ja-xolq.14.1` plumbing with no behaviour change; `.2` the assay first; `.3` odour regions; `.4` per-colony Jev lane and cost; `.5` the mixed world behind the switch; `.6` the page, saves and Codex; `.7` later work (*L. neglectus* mixed, a dear-enemy rule, nest-plugging, susceptibility).
+
+**Assays and targets.** Goldens bit-exact with mix off; mixed world over seeds 1-10 by the worst seed (quarter and queen not worse than one species), then 11-20; cost per lane from `colony-cost.mjs --species`, noted in the PR.
+
+**Open.** The first pair (owner); whether the mix is a start-screen choice or arrives with Era 5; can the desert ant run on the no-day generic plane; time per step of a mixed world; odour region sizes (design).

@@ -115,6 +115,7 @@ The biology and the full catalogue of levers:
 2. **Species ally without merging (parabiosis).**
    - Each species keeps its own odour.
    - Strains get a host range ([fungus-policy §10](fungus-policy.md#10-more-colonies-and-other-species-planned-with-mr-8-ja-8fd); species framework `ja-8fd`, waves `ja-jhd`, `ja-v06`).
+   - Mixed worlds, a second species among the wild colonies (owner, 2026-11-30): [species-mix.md](species-mix.md), PRD §97, epic `ja-xolq.14`.
    - The species after the desert ant, researched and ordered: [species.md](species.md#other-species-checked-2026-11-12-sourced-the-same-day), PRD §64 (`ja-e668` *Lasius neglectus*, `ja-vq14` leafcutter, `ja-n70l` Pharaoh ant, `ja-ehuv` army ants).
 3. **Beyond ants: open.** Termites are researched as the first candidate ([termites](termites.md), `ja-328h`; the owner decides). Each new organism brings:
    - its own sense table, a new version of the one above;

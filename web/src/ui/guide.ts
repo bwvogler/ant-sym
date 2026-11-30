@@ -767,6 +767,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "A plan for a long world that opens in eras: five stages opened by the game's own measured milestones (the first host, a quarter of the colony, the queen, the first wild colony), a field guide that links its entries and carries across games, the tree and the aim's words held back until earned, and direct verbs for the fungus in the era each belongs to. About the game's structure, not real fungi or ants.",
   },
   {
+    note: "species-mix",
+    title: "Mixed worlds: a second species",
+    covers:
+      "What happens when colonies of different ant species share a map: species told apart by smell, numbers winning the fight more than single workers, nests of different species aggregating, and what a fungus meets in a host with other defences (twelve species, one fungus, only an order of susceptibility). A plan for woken colonies of a second species.",
+  },
+  {
     note: "builder",
     title: "Builder mode",
     covers:

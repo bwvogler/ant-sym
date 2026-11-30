@@ -47,7 +47,7 @@ Each verb goes through `adding-mechanics` first and is gated by an upgrade that 
 
 ## Other species: now in scope (owner, 2026-11-30: "we are now in later time. We should add it")
 
-*I first read "this is later" as parked and marked it so; the owner meant the later time has come. It is being planned as its own mechanic (docs/species-mix.md once written); what follows is the earlier reading of the options.*
+*I first read "this is later" as parked and marked it so; the owner meant the later time has come. It is being planned as its own mechanic ([species-mix.md](species-mix.md), PRD §97, epic `ja-xolq.14`); what follows is the earlier reading of the options.*
 
 *(Owner's question, 2026-11-30: should the woken colonies be another species?)* The project decided **one species per game, mixed worlds later** (PRD §62, 2026-11-12). The campaign fits that: **a later era is a new world with a new species** (the desert ant, the leafcutter, the termite, the vision's "ladder"), carrying the profile (the Codex, the furthest era), not a mix inside one world. Reasons: a second species in one world needs species-level recognition across the colony boundary (a new sense), its own policy and Jev lane with its own cost and shipped answers, and its map (desert heat and the sun, a leafcutter's garden); it also changes every fight and raid. Each of those is a mechanic with its own note. *Not now:* the woken colonies stay the game's species with their own odour.
 
@@ -60,7 +60,7 @@ Each verb goes through `adding-mechanics` first and is gated by an upgrade that 
 5. **The aim's words by era** (`ja-xolq.9`).
 6. **Era 5's trigger, measured** (`ja-xolq.13`): which of "first wild colony woken" or "a sleeping site within W of the body" is reachable without the verb; an assay over seeds 1–20.
 7. **The verbs** (`ja-xolq.2` onward), each through `adding-mechanics`.
-8. **A second species** (now in scope: `adding-mechanics` first; its note and epic are being written).
+8. **A second species** (now in scope: `adding-mechanics` first; its note and epic are [species-mix.md](species-mix.md) and `ja-xolq.14`).
 
 ## Measures and risks
 
