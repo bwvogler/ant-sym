@@ -2604,7 +2604,14 @@ try {
   // given the grace time to turn it remembered. Two more cells are tried in case a host of the game is by the first.
   const cornerOf = await gp.evaluate(() => {
     const m = window.jevAnts.game.world.plane;
-    return { corner: [m.x0 + m.size.w - 5, m.size.h - 5], tries: [[m.x0 + m.size.w * 0.5, m.size.h * 0.5], [m.x0 + m.size.w * 0.35, m.size.h * 0.4], [m.x0 + m.size.w * 0.65, m.size.h * 0.6]] };
+    return {
+      corner: [m.x0 + m.size.w - 5, m.size.h - 5],
+      tries: [
+        [m.x0 + m.size.w * 0.5, m.size.h * 0.5],
+        [m.x0 + m.size.w * 0.35, m.size.h * 0.4],
+        [m.x0 + m.size.w * 0.65, m.size.h * 0.6],
+      ],
+    };
   });
   let there = null;
   for (const c of cornerOf.tries) {
