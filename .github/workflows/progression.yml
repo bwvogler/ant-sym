@@ -96,24 +96,16 @@ on:
         description: "Seconds a taken host walks (--walk; the lab's reach test, PRD §95.6). Empty: the game's 8. `lastwalk: toward` is a lab oracle that steers the host at the nearest wild colony"
         default: ""
       knownradius:
-        description: "With `lastwalk: known` or `known`: the stranger-ground cue's radius R in cells (--known-radius; Assay B', ja-xolq.1.14.2): a site is known once a host or the body comes within R of its hole. Empty: 0 (the hole itself)"
+        description: "With `lastwalk: known`, or alone to count the wild sites within 2 W of a start nest whose hole the fungus has sensed (--known --known-radius R; Assays A and B', ja-xolq.1.14.1-2): a site is known once a host or the body comes within R cells of its hole. Empty: no known-sites probe; 0: the hole itself"
         default: ""
-      known:
-        description: "With endless: count the wild sites within 2 W of a start nest whose hole the fungus has sensed, by hosts or by the body (--known; Assay A, PRD §95.7, ja-xolq.1.14.1; reads only)"
-        type: boolean
-        default: false
       endless:
         description: "Play the endless world with wild colonies asleep (--endless, PRD §95.6) and report how many woke"
         type: boolean
         default: false
       mix:
-        description: "With endless: wake this share of wild sites as a second species, e.g. desert or desert:0.5 (--mix, PRD §97)"
+        description: "With endless: wake this share of wild sites as a second species, e.g. desert or desert:0.5, and give the game a world day and night (--mix --day, PRD §97)"
         type: string
         default: ""
-      day:
-        description: "Give the game a world day and night (--day, PRD §97)"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -143,8 +135,6 @@ jobs:
           WALK: ${{ inputs.walk }}
           ENDLESS: ${{ inputs.endless }}
           MIX: ${{ inputs.mix }}
-          DAY: ${{ inputs.day }}
-          KNOWN: ${{ inputs.known }}
           KNOWNRADIUS: ${{ inputs.knownradius }}
           NOFOCI: ${{ inputs.nofoci }}
           ORDER: ${{ inputs.order }}
@@ -186,10 +176,8 @@ jobs:
           [ -n "$LASTWALK" ] && args="$args --lastwalk $LASTWALK"
           [ -n "$WALK" ] && args="$args --walk $WALK"
           [ "$ENDLESS" = "true" ] && args="$args --endless"
-          [ -n "$MIX" ] && args="$args --mix $MIX"
-          [ "$DAY" = "true" ] && args="$args --day"
-          [ "$KNOWN" = "true" ] && args="$args --known"
-          [ -n "$KNOWNRADIUS" ] && args="$args --known-radius $KNOWNRADIUS"
+          [ -n "$MIX" ] && args="$args --mix $MIX --day"
+                    [ -n "$KNOWNRADIUS" ] && args="$args --known --known-radius $KNOWNRADIUS"
           [ "$NOFOCI" = "true" ] && args="$args --no-foci"
           [ "$BIAS" != "default" ] && args="$args --bias $BIAS"
           [ -n "$ORDER" ] && args="$args --order $ORDER"
