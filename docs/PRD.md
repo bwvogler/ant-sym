@@ -8723,3 +8723,29 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 **No lethal label (owner, 2026-11-30).** "Other things could kill ants too: destroying its sense of home, for example", so the two levers are not marked as a kind apart. The player-facing "lethal" is gone: the lever kind draws in the accent colour with the row label "acts", the tree's branch is "Acts on others", the tips say "off until you turn it on", and the blurbs and Codex text no longer say "lethal". Internal names (`LeverKind` "lethal", `LETHAL_LEVERS`) and the rules are unchanged: they still start off the menu and are held off until their upgrade, so the goldens and the Jev legends do not move. Whether they should stop being gated at all (on the menu by default, widened by a reach upgrade like the other levers) is a behaviour change, not made here. Other senses to disturb, memory of home among them: bead ja-efr9.
 
 **Open.** The exact new names are mine to propose and the owner's to change; whether a level that needs another colony's contact (none now) would need its own rule; whether the Codex entry on mutations should say how many upgrades there are (it says nothing now).
+
+## 97. The colony turns on its queen by her odour, and `crown` goes (design, ja-gb3t, 2026-11-30)
+
+**Research basis:** [odour-execution.md](odour-execution.md).
+- Workers do kill queens on a cuticle cue, as a mismatch test: fire-ant workers execute BB queens in polygyne colonies (Eliyahu 2011; Keller & Ross 1998 **unverified**, not read), Argentine-ant workers kill up to 90 % of queens each season (Inoue 2015 citing Keller 1989, **unverified**). A few workers, even one, do it (Zeng 2025, informal); no kill time exists.
+- Brood is culled on its own odour as social immunity: *Lasius neglectus* workers destroy infected pupae within days (Pull 2018); queen pupae do not send the signal (Dawson 2025).
+- **No paper shows a fungus changing a queen's odour so her workers kill her.** The route is design.
+
+**The problem (measured).** The `crown` lever kills the queen and the brood a host touches by a chance a second (PRD §37, §39). It has no basis, is a scripted kill, and the owner (2026-11-30) asked for the effect to come through Queen's odour. The queen has no odour in the game today; the nest's odour reference drifts toward the ants in the royal chambers (`recognition.ts`).
+
+**Decisions.**
+- Queen and brood is design with no basis; the same effect should come through Queen's odour (owner, 2026-11-30).
+- The odour route (a queen odour, a lever `queenOdour` under the Queen's odour upgrade, nurses biting on the stranger cue) is **proposed**; the owner reviews the plan before any code.
+- `crown` stays until the odour route plays at least as well on the assays (proposed).
+
+**The mechanic.** Cue: the queen's odour against the nest's reference, read as the stranger scent by the ants at her side (no new situation field). Response: a few nurses bite her; harm builds; she dies over game minutes. Off = main bit for bit. Retires `crown`, `regicide`, the Queen and brood upgrade and the brood counter's † in one change (`ja-gb3t.7`). Brood culling on its own cue is the colony's immunity, a separate step (`ja-gb3t.6`).
+
+**Play.** A late tool behind Queen's odour; visible as a knot of nurses at the queen; the colony can stop it (grooming her, her resistance, its own brood immunity).
+
+**Assays and targets.** Baselines first: queen lifetime, share of games orphaned, royal-chamber drift, ants at the queen (`ja-gb3t.2`). Targets are design (none in the literature): one shifted host does not orphan a colony in ten game minutes; the full lever and upgrade orphan in a median 10 to 40 game minutes; worst seed of 1-10, confirmed on 11-20; orphaning needs three or fewer biting nurses.
+
+**Cost (estimated).** No new situation field. The fungus lane's legend gains `queenOdour` and loses `crown`: about the same tokens a question (measured in `ja-gb3t.5`; today 1,054 tokens, $0.038/h).
+
+**Beads.** `ja-gb3t` (this): `.1` research gaps, `.2` assays, `.3` the queen's odour, `.4` the bite and harm, `.5` the lever, `.6` brood immunity, `.7` retire crown, `.8` show it.
+
+**Still open.** Whether brood culling is built for every species or only *L. neglectus*; whether `queenOdour` starts on the menu; a species limit for the lever; the bite rate and threshold (assays).

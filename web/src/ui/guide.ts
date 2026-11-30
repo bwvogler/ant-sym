@@ -876,6 +876,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     title: "New queens",
     covers: "When a colony rears new queens, how they found, and the fungus's levers on it (not built).",
   },
+  {
+    note: "odour-execution",
+    title: "Killing a queen by her smell",
+    covers:
+      "When workers kill their own queen or brood on an odour cue, and what a fungus would have to change for it (a plan, not built; no study shows a fungus doing it).",
+  },
 ];
 
 export function guideEntry(id: string): GuideEntry | undefined {
