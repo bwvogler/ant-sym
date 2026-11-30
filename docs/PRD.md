@@ -8697,3 +8697,29 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 - **Open:** the tutorial runs at any size (its steps were written for 600: the fungus reaching a host may take longer with fewer ants); the awake cap is `awakeCapFor(ants)`, 6 at 200, 300 and 600 (settled: size does not change it); a loaded save keeps its own size.
 
 **Beads.** `ja-xsqv` and children `.1`–`.5`; related `ja-zqya`, `ja-qpv.5.6`, `ja-qpv.5.7`, `ja-qpv.4.9`, `ja-lp4.18`, `ja-vu6n`.
+
+## 96. Entrances: a colony's holes open, close and get plugged (design, ja-x6yb, 2026-11-30)
+
+**Research basis:** [entrance-dynamics.md](entrance-dynamics.md) (extends §52 and [entrances.md](entrances.md)):
+- Older harvester colonies keep a few more entrances: 1.3 at 4 years or less, 1.7 at 5 or more, range 1–3, every tunnel into one entrance chamber (Gordon 2025, full text). The data are cross-sectional and no entrance was watched being opened. After wind exposed chambers, all six monitored colonies were back to one entrance within a year.
+- The only measured worker-level cue is at leaf-cutters' openings: CO₂ in the outflowing air raises the number of openings in a turret (1 at atmospheric, 5 at 5 %, p < 0.001; one lab colony; airflow and humidity had no effect), and humid or dry air closes thatch openings (Halboth & Roces 2017, full text; Bollazzi & Roces 2010, abstract, **unverified**).
+- Holes close at the end of the day (*P. badius*, Tschinkel 2014, full text) and rivals plug them before dawn, delaying the owner's activity by 1–3 h (*Novomessor cockerelli*, Gordon 1988, abstract, **unverified**). No source names the worker cue for evening closing, and **none gives a worker-level trigger for opening a hole**: every opening rule here is design.
+
+**The problem (measured).** Each colony has one hole, and the crust forbids digging soil that touches the sky anywhere else (§52, `#crust`). Nothing is measured yet about how often that single-hole assumption is read: the first bead surveys every place in the code that does (homing, raids, mound, midden, backfill `byAnEntrance`/`ENTRANCE_ZONE`, saves), so the build starts from a list, not a guess.
+
+**Decisions.**
+- Research stands as written; the owner has not yet decided any behaviour (proposed: needs the owner).
+- Proposed order: stage A, holes as a list with the one-hole case bit-exact, plus the assays and the survey; the owner then chooses between B (open a second hole), C (close a hole) and D (plug a rival's hole). Stage A alone changes no behaviour.
+- `ja-4h2` (the crust as a sensed choice) stays deferred until the owner picks a trigger for B; `ja-lp4.9` and `ja-lsu` are the pieces this builds on, and neither is closed by this epic.
+
+**The mechanic.** Stage table in [entrance-dynamics.md](entrance-dynamics.md#the-mechanic): A holes as a list; B a digger at a tunnel face near the shaft top digs up when a leaky count of encounters there passes a threshold (cap 3 for a harvester ant, an unused extra hole filled by maintenance); C a maintenance worker plugs a hole on a weather or sun's-height cue; D a raider drops soil in a rival's hole. Each ships behind a setting whose off is `main` bit for bit; B–D are **design** for the trigger, with the biology behind the count and the timing only.
+
+**Play.** A second hole with its own mound appears near the first as a colony grows; holes seal at dusk or in rain; a raider plugs a rival's hole. No player lever: a colony's behaviour is its nature (§21). One consequence for the fungus: its mycelium roots at a hole (`Fungus.root`), so a second hole splits the traffic past the root and a plugged hole shuts it off. Risks: an invisible effect, loops between a colony's holes, a cliff in hole count, a weaker fungus, rules that assume one hole.
+
+**Assays and targets.** **E1** entrance count against colony size and age, 1.3 → 1.7, cap 3 (Gordon 2025). **E2** repair to one after a collapse. **E3** the share of holes closed at dusk, with a few that never close (Heath 1968, **unverified**). **E4** a plugged colony's activity starts 1–3 h late (Gordon 1988, **unverified**). New assays land first with no behaviour change; seeds 1–10, worst seed, confirm on 11–20.
+
+**Cost (estimated).** None: steering and a hole's own state, no new situation field in A, B or D; C adds none if closing is a hole's state. To be measured in the PR; a cached game spends nothing.
+
+**Beads.** `ja-x6yb` (this epic) with children in build order below it (`bd list --parent ja-x6yb`); builds on `ja-4h2`, `ja-lp4.9`, `ja-lsu`, `ja-0qs`.
+
+**Still open.** The owner's calls, with the sources for and against each option, are in the note's Open questions: which stage first; what opens a second hole (crowding at the entrance chamber, air at the opening, or a schedule by size); how closing gets its clock; whether a second hole is worth the effect on the fungus; whether 200–600 ants stand for a colony of thousands. Measurements: the one-hole survey; Gordon 1988's numbers if a full text can be reached.
