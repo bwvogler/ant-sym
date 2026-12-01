@@ -8,7 +8,7 @@ import { REACH_MARGIN } from "../fungusSight.ts";
 import { homeLine, lastWalkNotice, lastWalkState, loadSite, SITE_ORDER, SITE_TEXT } from "../lastWalk.ts";
 import { buildGame, GAME_STRAIN } from "../useColony.ts";
 
-// The Last walk on the page (PRD §95, ja-xolq.1.7): the card's button, the Codex entry that opens on its first use, and a taken host
+// The Last walk on the page (PRD §98, ja-xolq.1.7): the card's button, the Codex entry that opens on its first use, and a taken host
 // seeing through the fog as it walks.
 
 const DT = 1 / 30;
@@ -155,7 +155,7 @@ test("the places the card offers: every site has its words, each listed once, an
   assert.match(lastWalkNotice(3, null, "away").text, /away from trails/);
 });
 
-test("the card says how far a host is from its own nest, and whether it is the farthest host outside (PRD §95.7, Assay C)", () => {
+test("the card says how far a host is from its own nest, and whether it is the farthest host outside (PRD §98.7, Assay C)", () => {
   const g = landed();
   unlock(g);
   const c = g.colonies[0]!;

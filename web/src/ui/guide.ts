@@ -47,7 +47,7 @@ export const GUIDE: GuideEntry[] = [
     title: "Food trail",
     swatch: [HEAT],
     onScreen:
-      "The green wash (Trails: “to food”). Ants carrying food home lay it, so it leads out to food. You see any colony's trails only where your hosts have smelled them: around the paths infected ants walk, fading over about 20 s once they move on.",
+      "The green wash (Trails: “to food”). Ants carrying food home lay it, so it leads out to food. You see any colony's trails only where your hosts are smelling them right now: it shows around the paths infected ants walk and is gone from the map when they leave.",
     realAnts:
       "Recruitment trails last minutes, about as long as a trip; long-lived “route memory” trails last hours to days. Black garden ants (Lasius niger) lay about 43 % more trail marks for rich sugar than for weak, and that alone lets a colony pick the richer of two sources.",
     inGame:
@@ -343,6 +343,21 @@ export const GUIDE: GuideEntry[] = [
     ],
   },
   {
+    id: "fog",
+    title: "What you can see",
+    swatch: ["var(--spore)"],
+    onScreen:
+      'The map shows three kinds of ground. Plain grey is ground your fungus and its hosts have never been near: nothing is known of it. Ground in full colour is ground a host or your own body is sensing right now: ants, brood and trails show there. Ground in a duller colour, with no ants or trails, is ground remembered from the last time a host was near: it shows what it held then (the lens says how long ago). A colony\'s name appears once the fungus has found its nest, and its numbers once a host has been in it; they are marked "as of" when no host is in it now.',
+    realAnts:
+      "Nothing found shows a fungus seeing through its hosts, so this is the game's design and not biology (the two cells the body sees round itself are design too). What is real is that a parasite meets the world through its host's body: Ophiocordyceps cells spread through a host's body (not its brain), and an entomopathogen's first contact with a host is by touch on its cuticle.",
+    inGame:
+      "Your hosts are your eyes, each at the reach of its antennae, and your own mycelium sees two cells round itself. Spores on the ground and colonised corpses see nothing. Ants, brood and queens are drawn only where something senses them now, so the map never shows you an ant you could not know about. The Lab (Menu, or the key l) lifts the fog while it is open, and the builder has none: they are for looking, not part of play.",
+    sources: [
+      { note: "fog-of-war", anchor: "3-can-a-fungus-see", label: "Can a fungus see?" },
+      { note: "fog-of-war", anchor: "42-three-states-per-cell", label: "Three states per cell" },
+    ],
+  },
+  {
     id: "aim",
     title: "Your aim",
     swatch: ["var(--spore)"],
@@ -369,7 +384,7 @@ export const GUIDE: GuideEntry[] = [
     realAnts:
       "A fungus lives in and on its host's body. What it could read there is the host's body: amines that rise with fighting, the cuticle it touches, the juvenile hormone that tracks a worker's task. That a fungus reads these is the game's design; what parasites do with them, changing what a host perceives and gives off, is real (Rickia's alkane, Ophiocordyceps's lost rhythm).",
     inGame:
-      "Your aim, in words, is read by Jev, which sets a level for every lever in each situation the fungus senses: perception levers (food, rival trails, home, alarm, stranger scent, floor marks, time out) and emission levers (trail laid, trail leaked, alarm laid, calming cue, fungal odour, showing). Lethal levers stay off until you turn them on, and in the game even then do nothing until your fungus earns them (the Odour weapon and Crown upgrades). The ant still decides, from what it now perceives.",
+      "Your aim, in words, is read by Jev, which sets a level for every lever in each situation the fungus senses: perception levers (food, rival trails, home, alarm, stranger scent, floor marks, time out) and emission levers (trail laid, trail leaked, alarm laid, calming cue, fungal odour, showing). Levers that act on others stay off until you turn them on, and in the game even then do nothing until your fungus has kept what lets them act. The ant still decides, from what it now perceives.",
     sources: [
       {
         note: "fungus-policy",
@@ -406,7 +421,7 @@ export const GUIDE: GuideEntry[] = [
     realAnts:
       "Metarhizium lives for months in soil and around roots without an insect. Passed through groups of grooming ants for ten cycles, it evolved to make more spores and to carry less of the cue groomers detect. In experimental evolution, more replication buys far less than proportionally faster adaptation.",
     inGame:
-      "The fungus lands weak: it passes on slowly, clears from a host on its own, and nestmates groom it out of the nest. Its mycelium by the hole grows and turns some of its mass into spores, so foragers keep walking through them. Spores left out on the open plane, off its patch, die in the sun twice as fast as in the soil (the game's number: full sun kills Metarhizium spores within an hour). Every bit of new fungus can mutate, as its mycelium grows and as it passes from ant to ant, so the faster it grows the faster mutations come (the game's licence: real mutations are random, and selection keeps what works). You choose which to keep. They form a tree: some levels need others kept first (the lethal ones last), and every level costs the same price, which rises with each one you keep. Its body (infectivity, persistence, mycelium, fruiting body, immune evasion) or its reach, how far each group of levers may go, the lethal ones included: a lethal lever you put on the menu stays held off until you keep its upgrade. Jev is asked every lever on its full scale either way, so a new level re-asks nothing.",
+      "The fungus lands weak: it passes on slowly, clears from a host on its own, and nestmates groom it out of the nest. Its mycelium by the hole grows and turns some of its mass into spores, so foragers keep walking through them. Spores left out on the open plane, off its patch, die in the sun twice as fast as in the soil (the game's number: full sun kills Metarhizium spores within an hour). Every bit of new fungus can mutate, as its mycelium grows and as it passes from ant to ant, so the faster it grows the faster mutations come (the game's licence: real mutations are random, and selection keeps what works). You choose which to keep. They form a tree: some levels need others kept first, and every level costs the same price, which rises with each one you keep. Its body or its reach, how far each group of levers may go, the ones that act on others included: such a lever you put on the menu stays held off until you keep its upgrade. Jev is asked every lever on its full scale either way, so a new level re-asks nothing.",
     sources: [
       { note: "fungus-body", anchor: "1-growth-without-a-host", label: "Growth without a host" },
       { note: "fungus-body", anchor: "3-adapting-to-hosts", label: "Adapting to hosts" },
@@ -491,7 +506,8 @@ export const GUIDE: GuideEntry[] = [
     id: "builder-sugar",
     title: "Sugar and crumbs",
     swatch: ["rgb(214, 72, 140)", "rgb(150, 100, 52)"],
-    onScreen: "Pink sugar (🍬) and brown crumbs (🍪) where you put them. Ants that find them carry them home.",
+    onScreen:
+      "Pink sugar (🍬) and brown crumbs (🍪) where you put them. Tap the same spot again and the pile grows, up to a heap. Ants that find them carry them home.",
     realAnts:
       "Black garden ants lay more trail for sweet sugar than for weak, so a colony picks the sweeter of two dishes put out together. But if the ants already have a busy trail to weak food, many keep using it even after sweeter food turns up.",
     inGame:
@@ -524,12 +540,31 @@ export const GUIDE: GuideEntry[] = [
   {
     id: "builder-dig",
     title: "Digging and filling",
-    onScreen: "Underground (below), the pickaxe (⛏️) opens soil and dirt (🟫) fills tunnels back in.",
+    onScreen:
+      "Underground, the shovel opens soil, the pick breaks rock, and dirt (🟫) fills tunnels back in. On the surface there is no soil, so the pick breaks rock walls.",
     realAnts:
       "When part of a nest caves in, carpenter ants of every age dig it out again, until most of what was lost is back. Ants in flooded places mend broken walls within the hour.",
     inGame:
       "Ants walk into new tunnels you dig and dig at dirt you pour in, with the digging they already do: they clear about a third of a filled chamber in four minutes. The all-hands dig after a cave-in is not in the game yet.",
     sources: [{ note: "builder", anchor: "damaged-nests-are-repaired", label: "Damaged nests are repaired" }],
+  },
+  {
+    id: "builder-paint",
+    title: "Spray paint",
+    swatch: ["#e63946", "#ffd60a", "#2dc653", "#1d6fe0"],
+    onScreen:
+      "The spray can puts a dot of colour on the ants under it. Pick a colour first. The dot stays on the ant as it walks, so you can follow it. Rain rinses it off.",
+    realAnts:
+      "Scientists mark ants the same way, with a drop of paint on the back, to follow single ants: one study of red ants gave 10 to 15 ants each their own colour to see which nest door each used and where it fed. How paint changes how an ant behaves is not something this game knows, so here it changes nothing.",
+    inGame:
+      "A painted ant looks different and nothing else: it walks, carries and fights as before, and its colour ends when it dies. Colours are for watching.",
+    sources: [
+      {
+        note: "builder",
+        anchor: "paint-pick-and-shovel-sugar-piles-owner-2026-11-30-epic-ja-sdze",
+        label: "Paint, pick and shovel, sugar piles",
+      },
+    ],
   },
   {
     id: "builder-tweezers",
@@ -892,6 +927,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     note: "new-queens",
     title: "New queens",
     covers: "When a colony rears new queens, how they found, and the fungus's levers on it (not built).",
+  },
+  {
+    note: "odour-execution",
+    title: "Killing a queen by her smell",
+    covers:
+      "When workers kill their own queen or brood on an odour cue, and what a fungus would have to change for it (a plan, not built; no study shows a fungus doing it).",
   },
 ];
 

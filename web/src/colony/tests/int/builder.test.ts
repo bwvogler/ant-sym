@@ -1,6 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BUILD, Builder, crayonLevel, FOLLOWED_AT, guarded, RAIN_CHANNELS, strokeCells, type BuildTool } from "../../builder.ts";
+import {
+  BUILD,
+  BUILD_TOOLS,
+  Builder,
+  crayonLevel,
+  FOLLOWED_AT,
+  guarded,
+  RAIN_CHANNELS,
+  strokeCells,
+  type BuildTool,
+} from "../../builder.ts";
 import { believePlane, fromHomePlane, piSpan } from "../../homing.ts";
 import { crossUp } from "../../crossing.ts";
 import { NO_ENTRY_PAINTED } from "../../params.ts";
@@ -145,6 +155,28 @@ test("a crayon lays one colony's food trail, kept topped up as it fades at the h
   assert.equal(g.crayons.length, 0);
 });
 
+test("a rainbow drag: a line per colony, each going on as the drag does, all taken back by one undo", () => {
+  const g = game(1);
+  const b = new Builder(g);
+  const [x, y] = find(g, PLANE, OPEN);
+  const stroke = (from: number, to: number, first: boolean) => {
+    if (first) b.begin();
+    for (const colony of [0, 1]) b.apply({ tool: "crayon", layer: PLANE, colony, points: [pt(from, y), pt(to, y)] }, true);
+  };
+  stroke(x, x + 3, true);
+  stroke(x + 3, x + 6, false);
+  stroke(x + 6, x + 9, false);
+  assert.equal(g.crayons.length, 2, "one line per colony, not one per piece");
+  assert.deepEqual(g.crayons.map((l) => l.colony).sort(), [0, 1]);
+  assert.ok(
+    g.crayons.every((l) => l.cells.length >= 18),
+    "each reaches the whole drag",
+  );
+  assert.ok(b.undo());
+  assert.equal(g.crayons.length, 0);
+  assert.equal(b.canUndo, false);
+});
+
 test("crayon lines are saved with the game", () => {
   const g = game(1);
   const b = new Builder(g);
@@ -155,6 +187,87 @@ test("crayon lines are saved with the game", () => {
   const h = game(1);
   h.load(saved);
   assert.deepEqual(h.crayons, g.crayons);
+});
+
+test("BUILD_TOOLS lists every tool, each with a brush radius", () => {
+  assert.deepEqual([...BUILD_TOOLS].sort(), Object.keys(BUILD.radius).sort());
+});
+
+test("spray paint colours the ants under the brush, on its layer, and only them; looks only; one undo takes it back", () => {
+  const g = game(3);
+  const b = new Builder(g);
+  const c = g.colonies[0]!;
+  const [x, y] = find(g, PLANE, OPEN);
+  const [fx, fy] = find(g, PLANE, OPEN, [0, 40], 4);
+  c.putAnt(0, PLANE, pt(x, y).x, pt(x, y).y);
+  c.putAnt(1, PLANE, pt(fx + 8, fy).x, pt(fx + 8, fy).y);
+  const before = [c.x[0], c.y[0], c.mode[0]];
+  assert.ok(b.apply({ tool: "paint", layer: PLANE, paint: 2, points: [pt(x, y)] }) > 0);
+  assert.equal(c.paints.get(0)?.colour, 2, "the ant under the brush wears the colour");
+  assert.equal(c.paints.get(0)?.gen, c.gen[0], "and the generation it was put on");
+  assert.equal(c.paints.has(1), false, "an ant beyond the brush is untouched");
+  assert.deepEqual([c.x[0], c.y[0], c.mode[0]], before, "nothing about the ant changes");
+  assert.equal(
+    b.apply({ tool: "paint", layer: CURTAIN, paint: 4, points: [pt(x, y)] }),
+    0,
+    "the other layer's ants are not under the brush",
+  );
+  assert.equal(b.apply({ tool: "paint", layer: PLANE, paint: 2, points: [pt(x, y)] }), 0, "the same colour again changes nothing");
+  assert.ok(b.apply({ tool: "paint", layer: PLANE, paint: 4, points: [pt(x, y)] }) > 0, "another colour paints over it");
+  assert.equal(c.paints.get(0)?.colour, 4);
+  assert.ok(b.undo());
+  assert.equal(c.paints.get(0)?.colour, 2, "undo gives back the colour before");
+  assert.ok(b.undo());
+  assert.equal(c.paints.has(0), false, "and then the bare ant");
+});
+
+test("rain rinses the paint off the ants under the cloud, not the others'; one undo gives it back", () => {
+  const g = game(3);
+  const b = new Builder(g);
+  const c = g.colonies[0]!;
+  const [x, y] = find(g, PLANE, OPEN);
+  const [fx, fy] = find(g, PLANE, OPEN, [0, 40], 4);
+  c.putAnt(0, PLANE, pt(x, y).x, pt(x, y).y);
+  c.putAnt(1, PLANE, pt(fx + 20, fy).x, pt(fx + 20, fy).y);
+  b.apply({ tool: "paint", layer: PLANE, paint: 1, points: [pt(x, y)] });
+  b.apply({ tool: "paint", layer: PLANE, paint: 5, points: [pt(fx + 20, fy)] });
+  assert.equal(c.paints.size, 2);
+  assert.ok(b.apply({ tool: "rain", layer: PLANE, points: [pt(x, y)] }) > 0);
+  assert.equal(c.paints.has(0), false, "the ant under the cloud is rinsed");
+  assert.equal(c.paints.get(1)?.colour, 5, "the one outside it is not");
+  assert.ok(b.undo());
+  assert.equal(c.paints.get(0)?.colour, 1, "undo gives the colour back");
+});
+
+test("paint belongs to the ant: a new ant in its slot is not painted, and an undo leaves it alone", () => {
+  const g = game(2);
+  const b = new Builder(g);
+  const c = g.colonies[0]!;
+  const [x, y] = find(g, PLANE, OPEN);
+  c.putAnt(0, PLANE, pt(x, y).x, pt(x, y).y);
+  b.apply({ tool: "paint", layer: PLANE, paint: 1, points: [pt(x, y)] });
+  c.gen[0] = c.gen[0]! + 1; // the slot's next ant
+  assert.notEqual(c.paints.get(0)?.gen, c.gen[0], "the stored paint no longer matches the slot's ant");
+  assert.ok(b.undo());
+  assert.equal(c.paints.get(0)?.colour, 1, "the undo does not touch a paint it did not put on this ant");
+});
+
+test("spray paint is saved with the game, for the ant it was put on", () => {
+  const g = game(2);
+  const b = new Builder(g);
+  const c = g.colonies[0]!;
+  const [x, y] = find(g, PLANE, OPEN);
+  c.putAnt(0, PLANE, pt(x, y).x, pt(x, y).y);
+  b.apply({ tool: "paint", layer: PLANE, paint: 3, points: [pt(x, y)] });
+  const saved = JSON.parse(JSON.stringify(g.save()));
+  assert.equal("paints" in game(2).save(), false, "a game with no paint saves no paint");
+  c.paints.set(1, { gen: c.gen[1]! + 7, colour: 4 }); // a dead ant's: the slot has had another since
+  assert.deepEqual((g.save().paints ?? [])[0], [[0, c.gen[0], 3]], "a save keeps only the paint of the ant still in its slot");
+  c.paints.delete(1);
+  const h = game(2);
+  h.load(saved);
+  assert.deepEqual([...h.colonies[0]!.paints], [...c.paints]);
+  assert.equal(h.colonies[1]!.paints.size, 0);
 });
 
 test("a map given a quality layer by sugar loads with it, and plays on (the load left it a plain object: ja-nzkg.2)", () => {
@@ -183,6 +296,29 @@ test("rain clears every colony's trails and alarm under the cloud, and the crayo
   assert.ok(b.undo());
   for (const ch of RAIN_CHANNELS) assert.ok(g.colonies[1]!.layers[PLANE]!.ph.fields[ch].get(x, y) >= 2 - 1e-6, ch);
   assert.equal(g.crayons[0]!.cells.length, before);
+});
+
+test("the shovel opens soil only and the pick rock only; below both exist, above only the pick has work", () => {
+  const g = game();
+  const b = new Builder(g);
+  const map = g.layers[CURTAIN] as WorldMap;
+  const [sx, sy] = find(g, CURTAIN, SOIL);
+  const [rx, ry] = find(g, CURTAIN, ROCK);
+  b.apply({ tool: "pick", layer: CURTAIN, points: [pt(sx, sy)] });
+  assert.equal(rockAt(map, sx, sy), SOIL, "the pick leaves soil alone");
+  b.apply({ tool: "shovel", layer: CURTAIN, points: [pt(rx, ry)] });
+  assert.equal(rockAt(map, rx, ry), ROCK, "the shovel leaves rock alone");
+  assert.ok(b.apply({ tool: "shovel", layer: CURTAIN, points: [pt(sx, sy)] }) > 0);
+  assert.equal(rockAt(map, sx, sy), OPEN, "the shovel opens soil");
+  assert.ok(b.apply({ tool: "pick", layer: CURTAIN, points: [pt(rx, ry)] }) > 0);
+  assert.equal(rockAt(map, rx, ry), OPEN, "the pick breaks rock");
+  const plane = g.layers[PLANE] as WorldMap;
+  const [wx, wy] = find(g, PLANE, OPEN);
+  b.apply({ tool: "rock", layer: PLANE, points: [pt(wx, wy)] });
+  assert.equal(b.apply({ tool: "shovel", layer: PLANE, points: [pt(wx, wy)] }), 0, "no soil on the surface: the shovel does nothing");
+  assert.equal(rockAt(plane, wx, wy), ROCK);
+  assert.ok(b.apply({ tool: "pick", layer: PLANE, points: [pt(wx, wy)] }) > 0);
+  assert.equal(rockAt(plane, wx, wy), OPEN, "the pick breaks a wall on the surface");
 });
 
 test("undo: terrain and food go back as long as they are still the stroke's; a stroke that changes nothing records nothing", () => {

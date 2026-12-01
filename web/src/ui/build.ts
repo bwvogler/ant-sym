@@ -11,11 +11,12 @@ import { persisted } from "./storage.ts";
 /** A tray tool: Move pans the map with one finger; the tweezers lift an ant; the rest are strokes. */
 export type TrayTool = "move" | "tweezers" | BuildTool;
 
-/** The full tray (the 7-year-old's), in order. The crayon appears once per colony (up to CRAYONS). */
+/** The full tray (the 7-year-old's), in order. */
 export const FULL: readonly TrayTool[] = [
   "move",
   "tweezers",
-  "dig",
+  "shovel",
+  "pick",
   "dirt",
   "rock",
   "sugar",
@@ -23,24 +24,52 @@ export const FULL: readonly TrayTool[] = [
   "aphids",
   "crayon",
   "noEntry",
+  "paint",
   "rain",
 ];
-/** The little-hands tray: four tools only, bigger still (owner, PRD §73). */
+/** The little-hands tray: four tools only, bigger still (owner, PRD §73). Its Dig opens soil and rock alike: no shovel and pick to tell apart. */
 export const LITTLE: readonly TrayTool[] = ["move", "sugar", "dig", "rain"];
-/** Crayons shown at most: one per colony, the first few. */
+/** Crayon colours offered at most, besides the rainbow: one per colony, the first few. */
 export const CRAYONS = 4;
+
+/** The crayon's colour choice: every colony's trail at once (the default), or one colony's. */
+export type CrayonColour = "rainbow" | number;
+
+export interface CrayonChoice {
+  key: string;
+  colour: CrayonColour;
+  label: string;
+  /** the colour's short name, said in the crayon button's name ("Trail crayon, Rainbow") */
+  name: string;
+}
+
+/** The crayon's colours: the rainbow first (every colony known), then each colony's own. */
+export function crayonChoices(names: readonly string[]): CrayonChoice[] {
+  return [
+    { key: "rainbow", colour: "rainbow", label: "Rainbow: every colony's trail", name: "Rainbow" },
+    ...names.slice(0, CRAYONS).map((name, colony) => ({ key: `colony-${colony}`, colour: colony, label: name, name })),
+  ];
+}
+
+/** The colonies a crayon stroke lays a trail for: all of them for the rainbow, else the one. */
+export function crayonColonies(colour: CrayonColour, colonyCount: number): number[] {
+  return colour === "rainbow" ? Array.from({ length: colonyCount }, (_, k) => k) : [colour];
+}
 
 export const LABEL: Record<TrayTool, string> = {
   move: "Move",
   tweezers: "Tweezers: pick up an ant",
   noEntry: "No entry sign",
   dig: "Dig",
+  shovel: "Shovel: dig soil",
+  pick: "Pick: break rock",
   dirt: "Dirt",
   rock: "Rock",
   sugar: "Sugar",
   crumb: "Crumbs",
   aphids: "Aphids",
   crayon: "Trail crayon",
+  paint: "Spray paint: colour the ants",
   rain: "Rain",
 };
 
@@ -50,12 +79,15 @@ export const PICTURE: Record<TrayTool, string> = {
   tweezers: "tweezers",
   noEntry: "no-entry",
   dig: "dig",
+  shovel: "shovel",
+  pick: "pick",
   dirt: "dirt",
   rock: "rock",
   sugar: "sugar",
   crumb: "crumb",
   aphids: "aphids",
   crayon: "trail-crayon",
+  paint: "spray-paint",
   rain: "rain",
 };
 
@@ -75,12 +107,15 @@ export const GESTURE: Record<TrayTool, "tap" | "drag"> = {
   tweezers: "drag",
   noEntry: "drag",
   dig: "drag",
+  shovel: "drag",
+  pick: "drag",
   dirt: "drag",
   rock: "tap",
   sugar: "tap",
   crumb: "tap",
   aphids: "tap",
   crayon: "drag",
+  paint: "drag",
   rain: "drag",
 };
 
@@ -95,8 +130,6 @@ export const PALM_PX = 60;
 
 export interface TrayItem {
   tool: TrayTool;
-  /** the crayon's colony */
-  colony?: number;
   key: string;
   label: string;
   /** the icon file name (see PICTURE) */
@@ -104,24 +137,22 @@ export interface TrayItem {
 }
 
 /**
- * The tray's tools: the little four, or the full set with a crayon per colony (`names`: each colony's name; `trails`: the species
+ * The tray's tools: the little four, or the full set with one crayon (its colour is chosen apart, crayonChoices; `trails`: the species
  * lays a food trail; `tends`: it takes honeydew and tends aphids, docs/aphids.md; `view`: the view showing, when a tool works in
  * one only: the surface has no soil, so Dirt there would place rock (Rock is offered); aphids live on the surface, so below they
  * could not be placed. Left out, both are offered).
  */
-export function trayItems(little: boolean, names: readonly string[], trails = true, tends = true, view?: "above" | "below"): TrayItem[] {
+export function trayItems(little: boolean, trails = true, tends = true, view?: "above" | "below"): TrayItem[] {
   const out: TrayItem[] = [];
   for (const tool of little ? LITTLE : FULL) {
     if (tool === "crayon") {
       // A species that lays no food trail (the desert ant, ja-rf5.11) gets no crayon: it would draw nothing its ants read.
       if (!trails) continue;
-      names
-        .slice(0, CRAYONS)
-        .forEach((name, colony) =>
-          out.push({ tool, colony, key: `crayon-${colony}`, label: `${LABEL.crayon}, ${name}`, picture: PICTURE.crayon }),
-        );
+      out.push({ tool, key: tool, label: LABEL.crayon, picture: PICTURE.crayon });
     } else if (tool === "noEntry" && !trails)
       continue; // the sign turns trail followers: no trails, nothing to turn
+    else if (tool === "shovel" && view === "above")
+      continue; // the surface has no soil to shovel: the Pick breaks its rock
     else if (tool === "dirt" && view === "above")
       continue; // dirt on a map with no soil is rock (builder.ts #apply): the Rock button already does that
     else if (tool === "aphids" && (!tends || view === "below"))

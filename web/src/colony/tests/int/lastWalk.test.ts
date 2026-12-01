@@ -9,7 +9,7 @@ import { cellOf, CELL, centreX, centreY, DIR_ANGLE, hexDistance, nx, ny } from "
 import { generateOneWorld } from "../../oneWorld.ts";
 import { inBounds, OPEN, rockAt } from "../../world.ts";
 
-// Last walk (docs/last-walk.md, PRD §95, ja-xolq.1.4): the fungus takes one dying host, which loosens, walks, holds and dies, and the fungus
+// Last walk (docs/last-walk.md, PRD §98, ja-xolq.1.4): the fungus takes one dying host, which loosens, walks, holds and dies, and the fungus
 // roots where it lies. These tests hold the rules: what may be taken, when, how far it can go, and what is left where it falls.
 
 const GARDEN = STRAINS.findIndex((s) => s.id === "garden");
@@ -67,7 +67,7 @@ function host(g: Game, load = 0.8): number {
   return i;
 }
 
-test("nothing is taken without the upgrade; the upgrade needs Infectivity strong alone (D2, PRD §95.5)", () => {
+test("nothing is taken without the upgrade; the upgrade needs Infectivity strong alone (D2, PRD §98.5)", () => {
   const g = game();
   const i = host(g);
   assert.equal(g.lastWalkKept, false);

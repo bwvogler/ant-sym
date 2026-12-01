@@ -65,13 +65,13 @@ const WHY: Record<string, string> = {
   royal:
     "Widens how far it can change the queen's royal mark: what she lays, and what nurses perceive of it. Only where there is a nest. It is the route to new queens.",
   weapon:
-    "Lethal, and off until you turn it on. Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. Without both a host runs as is, so no power comes free.",
+    "Off until you turn it on. Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. Without both a host runs as is, so no power comes free.",
   lastwalk:
     "Some fungi that kill ants send a host off to die where the fungus will do best: Ophiocordyceps makes ants climb and bite a leaf, and Pandora sends them up grass near the nest. Nobody has shown this for Metarhizium, the fungus this game is modelled on, so it is borrowed, a design. Once kept, you can take one host that carries a lot of the fungus and choose where it goes: up a trail, to the nest's mound, to rock, or away from the trails. It wanders off, walks there, holds still and dies, and the fungus grows out of it where it lies. It costs an ant and cannot be used again for a little while.",
   lichen:
     "A free-pool upgrade, after the borer. Scarce alga films lie on rock beside open ground, and a few wild lichens. A hypha that reaches one takes the alga: its rock cell becomes lichen, which then spreads over the rock from its rim. Not built yet: what lichen gives (light, soil from rock) comes in later steps.",
   crown:
-    "Lethal, and off until you turn it on. Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. Without both a host runs as is. Only where there is a nest.",
+    "Off until you turn it on. Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. Without both a host runs as is. Only where there is a nest.",
 };
 
 const pct = (x: number): string => `${+(x * 100).toFixed(1)} %`;
@@ -164,9 +164,9 @@ export function nextLevelTip(
 
 /** Tooltips for the panel's two top figures. */
 export const MUTATION_TIP =
-  "A mutation is one change the fungus can keep. Every bit of new fungus (its mycelium growing on the ground, and load passing from ant to ant) is a chance to mutate, so the faster it grows, the faster they come. They come in two pools: fungus made in ants pays for the levels that act on ants, and fungus made on the ground and in corpses pays for the fungus's own (mycelium, knots, stalks, fruiting). You choose which upgrade gets them. Some levels need others kept first (a level of one pool can need a level of the other), and each pool has its own price, which rises with each level you keep from it. In real fungi mutations are random and selection keeps what works; here you do the keeping. The figure after is how many a minute it is making now, in both pools.";
-export const ANTS_TIP = `Mutations from fungus made in ants (load passed from ant to ant): they pay for infectivity, persistence, immune evasion, stealth, senses, recognition, trails, royal, the odour weapon and the crown. Their price rises with each of those levels you keep. The fungus lands with ${ANTS_START} of them, so the spread can start; after that this pool fills only from fungus passed between ants.`;
+  "A mutation is one change the fungus can keep. Every bit of new fungus (its mycelium growing on the ground, and load passing from ant to ant) is a chance to mutate, so the faster it grows, the faster they come. They come in two pools: fungus made in ants pays for the levels that act on ants, and fungus made on the ground and in corpses pays for the fungus's own. You choose which upgrade gets them. Some levels need others kept first (a level of one pool can need a level of the other), and each pool has its own price, which rises with each level you keep from it. In real fungi mutations are random and selection keeps what works; here you do the keeping. The figure after is how many a minute it is making now, in both pools.";
+export const ANTS_TIP = `Mutations from fungus made in ants (load passed from ant to ant): they pay for the levels that act on ants. Their price rises with each of those levels you keep. The fungus lands with ${ANTS_START} of them, so the spread can start; after that this pool fills only from fungus passed between ants.`;
 export const FREE_TIP =
-  "Mutations from fungus made on the ground and in corpses: they pay for the fungus's own levels: mycelium, knots, stalks and fruiting. Their price rises with each of those levels you keep. This pool earns less than the ants': most fungus is made in ants.";
+  "Mutations from fungus made on the ground and in corpses: they pay for the fungus's own levels. Their price rises with each of those levels you keep. This pool earns less than the ants': most fungus is made in ants.";
 export const BODY_TIP =
   "Mycelium: the fungus growing on the ground by the hole, which puts out spores. In ants: the fungus carried by hosts, in all. Both are in units of fungus; the mycelium's mass is capped by the Mycelium upgrade.";

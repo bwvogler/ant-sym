@@ -19,6 +19,8 @@ import {
   INFECTED,
   type ColonyParams,
 } from "./colony/index.ts";
+import { PerformancePanel } from "./ui/PerformancePanel.tsx";
+import { profileFromUrl } from "./ui/pageProfile.ts";
 import BuilderTray, { ToolDemo } from "./ui/BuilderTray.tsx";
 import { sunChip } from "./ui/sun.ts";
 import type { GameLoop } from "./ui/gameLoop.ts";
@@ -81,17 +83,17 @@ import { clock } from "./ui/clock.ts";
 import Specimens from "./ui/Specimens.tsx";
 import { sameAnt, unpin } from "./ui/specimens.ts";
 import { useSpecimens } from "./ui/useSpecimens.ts";
-import { useCodex, useCodexWatch } from "./ui/useCodex.ts";
+import { newNews, useCodex, useCodexWatch } from "./ui/useCodex.ts";
 import { clearProbe, offerProbe } from "./ui/lensStore.ts";
 import Palette, { type Runnable } from "./ui/Palette.tsx";
 import Shortcuts from "./ui/Shortcuts.tsx";
 import { openLearn } from "./ui/learn.ts";
 import { openLab, toggleLab, useLab } from "./ui/labStore.ts";
-import { MutationNotice } from "./ui/codex.ts";
+import { type GuideNotices, MutationNotice } from "./ui/codex.ts";
 import { chapterToast, FurthestChapter, goalWords, readGoal, type SeenStep } from "./ui/goal.ts";
 import Toasts from "./ui/Toasts.tsx";
 import Notices from "./ui/Notices.tsx";
-import { pushToast, toastPlace, useNoticeLevel } from "./ui/toasts.ts";
+import { type NoticeLevel, pushToast, setNoticeLevel, toastPlace, useNoticeLevel } from "./ui/toasts.ts";
 import { useBuilder } from "./ui/useBuilder.ts";
 import QueenPen from "./ui/QueenPen.tsx";
 import { useFlight } from "./ui/useFlight.ts";
@@ -109,6 +111,9 @@ type DrawerId = "fungus" | "evolve" | "menu";
 
 /** The speeds the HUD offers (4× is the game's default; PRD §50); the Lab's World tab has the slider for the rest. */
 const SPEEDS = [1, 2, 4, MAX_SPEED] as const;
+
+/** `?profile=1`: the ten-second performance capture (ui/PerformancePanel.tsx, ja-xsqv.1). */
+const PROFILE = profileFromUrl();
 
 export default function ColonyApp() {
   const colony = useColony();
@@ -188,7 +193,9 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   // What tells the player something (the Codex unlocks, a flight's notice, an ending) reads what the fungus has sensed, `fogMemory()`, not `sensed.known`: that reads
   // null while the Lab or the builder is open, and the unlock a Lab open made would be kept for good (review of #459, S1).
   const codexStats = useCallback(() => knownCodexStats(loop.stats(), sensed.fogMemory().known), [loop, sensed]);
-  useCodexWatch(game, onFrame, codexStats);
+  // The page's news toasts for this game: the field guide's and the mutation line come as one (GuideNotices, PRD §94).
+  const news = useMemo(() => newNews(game), [game]);
+  useCodexWatch(game, onFrame, codexStats, news);
   const codex = useCodex();
   // One world's two views (docs/one-world.md §5): a camera switch, the key `v` too (the page's key handler, below).
   const oneWorld = game.world;
@@ -216,6 +223,11 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     traces,
     aphidsNow,
     building,
+    crayon,
+    setCrayon,
+    paint,
+    setPaint,
+    crayonColours,
     toggleBuilding,
     undoBuild,
     picked,
@@ -244,8 +256,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     return loop.onStep(() => sensed.stampGame(game));
   }, [loop, game, sensed]);
   const onStart = useCallback(
-    (seed: number, withTutorial: boolean, species?: string) => {
-      start(seed, withTutorial, species);
+    (seed: number, withTutorial: boolean, species?: string, ants?: number) => {
+      start(seed, withTutorial, species, ants);
       if (withTutorial) tut.run();
       // The tutorial is the generic ant's: only a generic start without it marks it done (review of #142, S1).
       else if ((species ?? GENERIC_ANT.id) === GENERIC_ANT.id) skipTutorial();
@@ -255,16 +267,28 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   // The start screen's "Build a world": a game with no tutorial, then the builder's tray once the game is under way (PRD §94 D3).
   const buildNext = useRef(false);
   const onBuild = useCallback(
-    (seed: number, species: string) => {
+    (seed: number, species: string, ants?: number) => {
       buildNext.current = true;
-      onStart(seed, false, species);
+      onStart(seed, false, species, ants);
     },
     [onStart],
   );
+  const quietedFrom = useRef<NoticeLevel | null>(null);
+  useEffect(() => {
+    if (building || quietedFrom.current === null) return;
+    // Only if the player has not chosen another level meanwhile.
+    if (noticeLevel === "bell") setNoticeLevel(quietedFrom.current);
+    quietedFrom.current = null;
+  }, [building, noticeLevel]);
   useEffect(() => {
     if (!controls.started || !buildNext.current) return;
     // Defensive: `started` turns true once per page today, so a later start cannot find the ref set; reset first so it never reopens the tray.
     buildNext.current = false;
+    // A game started from the builder is a child's: normal speed, and the notices only in the bell (owner, 2026-11-29).
+    update({ speed: 1 });
+    // Bell only lasts while building: leaving the builder gives back the level the player had (owner, review of #468 D1).
+    quietedFrom.current = noticeLevel;
+    setNoticeLevel("bell");
     toggleBuilding();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [controls.started]);
@@ -382,7 +406,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   };
   // A mutation the fungus can keep: the rail's badge (the page draws again only when that changes) and a notice (useNotices).
   const affordable = useLoopStats(loop, (s) => affordableIn(s, controls.menu));
-  useNotices(loop, affordable, jevLock, jevPhase, sensed.fogMemory().known);
+  useNotices(loop, affordable, jevLock, jevPhase, sensed.fogMemory().known, news);
   const shownLayer = oneWorld ? (controls.view === "above" ? PLANE : belowLayer) : -1;
   // The palette's commands (ui/paletteCommands.ts; commands.ts ranks them): built only while the palette is open (review of #196, N3).
   const paletteCommands = (): Runnable[] =>
@@ -408,6 +432,22 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     });
   return (
     <main className="fixed inset-0 overflow-hidden bg-ground text-fg">
+      {PROFILE && (
+        <PerformancePanel
+          loop={loop}
+          game={game}
+          playing={controls.playing}
+          scene={{
+            speed: controls.speed,
+            seed: settings.seed,
+            antsPerColony: settings.antCount,
+            world: controls.world,
+            view: controls.view,
+            dpr: window.devicePixelRatio,
+            viewport: `${window.innerWidth}×${window.innerHeight}`,
+          }}
+        />
+      )}
       {/* The stage: the map and all over it. In Lab mode it gives the workbench the bottom of the screen (PRD §69.7). */}
       <div className={`absolute inset-x-0 top-0 ${lab ? "bottom-[42dvh]" : "bottom-0"}`}>
         <div className="absolute inset-0">
@@ -431,7 +471,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             pen={pen}
             lens={lensOn}
             onProbe={offerProbe}
-            toolsAt="top-[7.25rem] left-1/2 -translate-x-1/2 items-center sm:top-[4.5rem]"
+            toolsAt={building ? "top-3 left-3" : "top-[7.25rem] left-1/2 -translate-x-1/2 items-center sm:top-[4.5rem]"}
             build={build}
             traces={traces}
             aphids={aphidsNow}
@@ -439,83 +479,106 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           {demo && <ToolDemo key={demo.at} tool={demo.tool} />}
         </div>
 
-        {/* The HUD: time and the goal, over the map's top edge. */}
+        {/* The HUD: time and the goal, over the map's top edge. While building only the bell stays: no clock, speed or goal (owner, 2026-11-29). */}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-stretch gap-2">
-          <div className={`pointer-events-auto flex items-center gap-1 px-1.5 py-1 ${FLOAT}`} aria-label="game bar">
-            <span className="hidden items-center gap-1.5 pr-2 pl-1.5 text-[15px] font-semibold tracking-tight md:flex">
-              <Icon name="fungus" className="size-5 text-spore" />
-              Jev Ants
-            </span>
-            <IconButton
-              icon={controls.playing ? "pause" : "play"}
-              label={controls.playing ? "Pause" : "Play"}
-              onClick={() => update({ playing: !controls.playing })}
-            />
-            <Segmented
-              label="speed"
-              options={SPEEDS.map((v) => ({
-                key: String(v),
-                label: `${v}×`,
-                on: controls.speed === v,
-                onPick: () => update({ speed: v }),
-                className: "max-sm:px-1.5 max-sm:text-[13px]",
-              }))}
-            />
-            {oneWorld && (
-              <Segmented
-                label="view"
-                className="ml-1"
-                options={(["above", "below"] as const).map((v) => ({
-                  key: v,
-                  label: (
+          {(!building || oneWorld || lensOn) && (
+            <div className={`pointer-events-auto flex items-center gap-1 px-1.5 py-1 ${FLOAT}`} aria-label="game bar">
+              {/* Space and a queen's flight can pause the game; with no bar while building, a paused game shows its Play (review of #468, S1). */}
+              {building && !controls.playing && <IconButton icon="play" label="Play" onClick={() => update({ playing: true })} />}
+              {!building && (
+                <>
+                  <span className="hidden items-center gap-1.5 pr-2 pl-1.5 text-[15px] font-semibold tracking-tight md:flex">
+                    <Icon name="fungus" className="size-5 text-spore" />
+                    Jev Ants
+                  </span>
+                  <IconButton
+                    icon={controls.playing ? "pause" : "play"}
+                    label={controls.playing ? "Pause" : "Play"}
+                    onClick={() => update({ playing: !controls.playing })}
+                  />
+                  <Segmented
+                    label="speed"
+                    options={SPEEDS.map((v) => ({
+                      key: String(v),
+                      label: `${v}×`,
+                      on: controls.speed === v,
+                      onPick: () => update({ speed: v }),
+                      className: "max-sm:px-1.5 max-sm:text-[13px]",
+                    }))}
+                  />
+                </>
+              )}
+              {oneWorld && (
+                <Segmented
+                  label="view"
+                  className="ml-1"
+                  options={(["above", "below"] as const).map((v) => ({
+                    key: v,
+                    label: (
+                      <>
+                        <Icon name={v} className="size-5" />
+                        <span className="max-sm:sr-only">{v}</span>
+                      </>
+                    ),
+                    on: controls.view === v,
+                    onPick: () => setView(v),
+                    className: "flex items-center justify-center gap-1 max-sm:px-1.5",
+                    title:
+                      v === "above"
+                        ? "The surface from above: foraging, trails, the mound and the line through the holes (v)"
+                        : "Underground: the curtain under the line, unrolled, with every nest (v)",
+                  }))}
+                />
+              )}
+              {/* The lens button is the lens's off switch: while building it shows only if the lens was left on. */}
+              {(!building || lensOn) && (
+                <IconButton
+                  icon="lens"
+                  label="Lens: say what is under the pointer (i)"
+                  active={lensOn}
+                  onClick={toggleLens}
+                  className="ml-1"
+                />
+              )}
+              {!building && (
+                <>
+                  <IconButton icon="search" label={`Commands (${MOD_K})`} onClick={() => setPalette(true)} className="max-sm:hidden" />
+                  <SimClock className="px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden" />
+                  {/* A species with a day (the desert ant, ja-rf5.8): the sun as its ants see it, and the ground's heat now. */}
+                  {game.colonies[0]!.params.heatDay > 0 && (
                     <>
-                      <Icon name={v} className="size-5" />
-                      <span className="max-sm:sr-only">{v}</span>
+                      <span
+                        className="flex items-center gap-1 px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden"
+                        aria-label="sun"
+                        title="The sun as the desert ants see it (out under a high sun, in when it is low or down), and the ground's heat"
+                      >
+                        <Sun params={game.colonies[0]!.params} />
+                        {/* Only where the species has its own guide entry (review of #194, N2). */}
+                        {ownEntry && <Help to={{ tab: "guide", id: ownEntry }} label={game.params.species.name.toLowerCase()} />}
+                      </span>
+                      {/* On a phone, short (owner, review of #194 D1). */}
+                      <span className="px-1.5 font-mono text-[12px] text-fg-2 tabular-nums sm:hidden" aria-label="sun, short">
+                        <Sun params={game.colonies[0]!.params} short />
+                      </span>
                     </>
-                  ),
-                  on: controls.view === v,
-                  onPick: () => setView(v),
-                  className: "flex items-center justify-center gap-1 max-sm:px-1.5",
-                  title:
-                    v === "above"
-                      ? "The surface from above: foraging, trails, the mound and the line through the holes (v)"
-                      : "Underground: the curtain under the line, unrolled, with every nest (v)",
-                }))}
-              />
-            )}
-            <IconButton icon="lens" label="Lens: say what is under the pointer (i)" active={lensOn} onClick={toggleLens} className="ml-1" />
-            <IconButton icon="search" label={`Commands (${MOD_K})`} onClick={() => setPalette(true)} className="max-sm:hidden" />
-            <SimClock className="px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden" />
-            {/* A species with a day (the desert ant, ja-rf5.8): the sun as its ants see it, and the ground's heat now. */}
-            {game.colonies[0]!.params.heatDay > 0 && (
-              <>
-                <span
-                  className="flex items-center gap-1 px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden"
-                  aria-label="sun"
-                  title="The sun as the desert ants see it (out under a high sun, in when it is low or down), and the ground's heat"
-                >
-                  <Sun params={game.colonies[0]!.params} />
-                  {/* Only where the species has its own guide entry (review of #194, N2). */}
-                  {ownEntry && <Help to={{ tab: "guide", id: ownEntry }} label={game.params.species.name.toLowerCase()} />}
-                </span>
-                {/* On a phone, short (owner, review of #194 D1). */}
-                <span className="px-1.5 font-mono text-[12px] text-fg-2 tabular-nums sm:hidden" aria-label="sun, short">
-                  <Sun params={game.colonies[0]!.params} short />
-                </span>
-              </>
-            )}
-            <SlowBadge playing={controls.playing} speed={controls.speed} wide />
-          </div>
-          {/* The goal, and the bell at the top right: on a phone they share the second row. */}
-          <div className="flex min-w-0 basis-full items-stretch gap-2 sm:flex-1 sm:basis-0">
-            <div
-              className={`pointer-events-auto flex min-w-0 flex-1 items-center px-3 py-2 text-[13px] text-fg-2 ${FLOAT}`}
-              aria-label="goal"
-            >
-              <SimClock className="mr-2 font-mono text-fg-3 tabular-nums sm:hidden" />
-              <SlowBadge playing={controls.playing} speed={controls.speed} />
-              <GoalLine known={sensed.known} />
+                  )}
+                  <SlowBadge playing={controls.playing} speed={controls.speed} wide />
+                </>
+              )}
             </div>
+          )}
+          {/* The goal, and the bell at the top right: on a phone they share the second row. */}
+          <div className={`flex min-w-0 items-stretch gap-2 ${building ? "ml-auto" : "basis-full sm:flex-1 sm:basis-0"}`}>
+            {!building && (
+              <div
+                className={`pointer-events-auto flex min-w-0 flex-1 items-center px-3 py-2 text-[13px] text-fg-2 ${FLOAT}`}
+                aria-label="goal"
+              >
+                <SimClock className="mr-2 font-mono text-fg-3 tabular-nums sm:hidden" />
+                <SlowBadge playing={controls.playing} speed={controls.speed} />
+                <GoalLine known={sensed.known} />
+              </div>
+            )}
             <Notices />
           </div>
         </div>
@@ -528,6 +591,11 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             little={little}
             smell={smell}
             canUndo={builder.canUndo}
+            crayon={crayon}
+            crayonColours={crayonColours}
+            onCrayon={setCrayon}
+            paint={paint}
+            onPaint={setPaint}
             odours={game.colonies.map((c) => c.nestOdour)}
             onPick={pickTool}
             onUndo={undoBuild}
@@ -579,7 +647,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
         )}
         {drawer === "evolve" && (
           <Drawer label="mutations" title="Body and mutations" onClose={closeDrawer} wide={wideTree}>
-            <EvolvePanel evolve={evolve} menu={controls.menu} wide={wideTree} />
+            <EvolvePanel evolve={evolve} menu={controls.menu} wide={wideTree} fog={!lab} />
           </Drawer>
         )}
         {drawer === "menu" && (
@@ -673,7 +741,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           />
         )}
 
-        <LearnDrawer colonies={game.colonies} game={game} known={sensed.known} />
+        <LearnDrawer colonies={game.colonies} game={game} known={sensed.known} knowledge={sensed.knowledge} />
         <LensLayer
           on={lensOn}
           colonies={game.colonies}
@@ -702,6 +770,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
         {!controls.started && (
           <StartScreen
             seed={controls.seed}
+            antCount={controls.antCount}
             onStart={onStart}
             firstGame={firstGame()}
             colonies={game.colonies.length}
@@ -766,9 +835,23 @@ function GoalLine({ known }: { known: KnownColonies<SideStats> | null }) {
 }
 
 /** The fungus's body and its mutations, or that it has not landed. */
-function EvolvePanel({ evolve, menu, wide }: { evolve: (id: string) => boolean; menu: readonly string[]; wide: boolean }) {
+function EvolvePanel({
+  evolve,
+  menu,
+  wide,
+  fog,
+}: {
+  evolve: (id: string) => boolean;
+  menu: readonly string[];
+  wide: boolean;
+  fog: boolean;
+}) {
   const e = useStats(evolutionOf);
-  return e ? <Evolve e={e} evolve={evolve} menu={menu} wide={wide} /> : <p className="text-fg-3">The fungus has not landed yet.</p>;
+  return e ? (
+    <Evolve e={e} evolve={evolve} menu={menu} wide={wide} fog={fog} />
+  ) : (
+    <p className="text-fg-3">The fungus has not landed yet.</p>
+  );
 }
 
 /** Whether the fungus has a mutation it can keep: only upgrades the panel shows, and that would do something now (a lethal lever off the menu would not). */
@@ -896,7 +979,19 @@ function idle(u: Upgrade, menu: readonly string[]): boolean {
   return !!u.levers?.every((id) => LETHAL_LEVERS.has(id) && !menu.includes(id));
 }
 
-function Evolve({ e, evolve, menu, wide }: { e: EvolutionStats; evolve: (id: string) => boolean; menu: readonly string[]; wide: boolean }) {
+function Evolve({
+  e,
+  evolve,
+  menu,
+  wide,
+  fog,
+}: {
+  e: EvolutionStats;
+  evolve: (id: string) => boolean;
+  menu: readonly string[];
+  wide: boolean;
+  fog: boolean;
+}) {
   // Two pools, each with one price that rises with each level kept in it (PRD §80, §85 M3): shown here, by the mutations in hand in each, not on each level.
   const nextIn = (pool: Pool): number | null =>
     UPGRADES.some((u) => poolOf(u.id) === pool && nextCost(e.levels, u.id) !== null) ? price(keptLevels(e.levels, pool)) : null;
@@ -927,11 +1022,10 @@ function Evolve({ e, evolve, menu, wide }: { e: EvolutionStats; evolve: (id: str
       {meter("free", "Mutations from the ground", FREE_TIP)}
       <p className="mt-1 text-[11px] text-fg-3">
         <Tip tip={MUTATION_TIP}>Every bit of new fungus can mutate</Tip>: fungus made in ants pays for the levels that act on ants; fungus
-        made on the ground and in corpses pays for the fungus's own (mycelium, knots, stalks, fruiting). You choose which to keep. Each pool
-        has its own price, which rises with each level you keep from it. +
-        {e.perMinute < 10 ? e.perMinute.toFixed(1) : Math.round(e.perMinute).toLocaleString()}/min in all.
+        made on the ground and in corpses pays for the fungus's own. You choose which to keep. Each pool has its own price, which rises with
+        each level you keep from it. +{e.perMinute < 10 ? e.perMinute.toFixed(1) : Math.round(e.perMinute).toLocaleString()}/min in all.
       </p>
-      <UpgradeTree levels={e.levels} pools={e.pools} evolve={evolve} idle={(u) => idle(u, menu)} wide={wide} />
+      <UpgradeTree levels={e.levels} pools={e.pools} evolve={evolve} idle={(u) => idle(u, menu)} wide={wide} fog={fog} />
     </div>
   );
 }
@@ -951,7 +1045,14 @@ function goalLine(stats: ColonyStats | null, known: KnownColonies<SideStats> | n
 }
 
 /** Notices for what changed: the game's outcome, and Jev's state where it locks the policies. */
-function useNotices(loop: GameLoop, affordable: boolean, lock: string | null, phase: string, known: KnownColonies<SideStats> | null): void {
+function useNotices(
+  loop: GameLoop,
+  affordable: boolean,
+  lock: string | null,
+  phase: string,
+  known: KnownColonies<SideStats> | null,
+  news: GuideNotices,
+): void {
   // The page draws again when the outcome or the chapter changes, not on every tick: the text is read from the stats then.
   const outcome = useLoopStats(loop, outcomeOf);
   const seenOutcome = useRef(outcome);
@@ -985,9 +1086,8 @@ function useNotices(loop: GameLoop, affordable: boolean, lock: string | null, ph
   const mutationNotice = useRef<MutationNotice | null>(null);
   mutationNotice.current ??= new MutationNotice(affordable);
   useEffect(() => {
-    if (mutationNotice.current!.step(affordable, hosted))
-      pushToast("The fungus has mutations to keep: choose where they go, in the Mutations drawer.", "good");
-  }, [affordable, hosted]);
+    if (mutationNotice.current!.step(affordable, hosted)) news.addMutation();
+  }, [affordable, hosted, news]);
   // Losing Jev mid-game (the cap, a stop) is worth a notice; the lock at page load is in the panel already.
   const wasRunning = useRef(false);
   useEffect(() => {

@@ -57,6 +57,7 @@
 //     followed ant's card shows its four odour axes against its nest's and the tolerance.
 //  21. the Menu (PRD §94 D3): New world and Restart ask first and the focus lands on Keep playing, Escape and Keep playing clear the question, Yes begins
 //     a new world at once; the start screen's "Build a world" opens a started game's builder with no tutorial; a later new world, and a plain Start, do not open it.
+//  22. the colony size on the start screen (PRD §95, ja-xsqv): 600 ants a colony by default; choosing 200 starts both colonies with 200, also from "Build a world".
 // Sections 1–18 are the bounded game's: they open the page with `?world=bounded`.
 // Steps 1–6 start without the tutorial (each context is a fresh browser, where Start would run it).
 // No fixed waits before a camera is read: each is polled until it holds still or is where it should be.
@@ -75,6 +76,7 @@ import { fileURLToPath } from "node:url";
 import { binCentre, binOf } from "../web/src/colony/index.ts";
 import { nestRgb, odourRgb, odourToneRgb, quantiseTone } from "../web/src/ui/field/colour.ts";
 import { helpAndExit } from "./lib/usage.mjs";
+import { setColonySize, setSeed, setSpecies } from "./lib/startScreen.mjs";
 helpAndExit(import.meta.url);
 
 const require = createRequire(import.meta.url);
@@ -289,7 +291,7 @@ try {
 
   // ——— 1. A one-world game, seed fixed: it opens above ———
   section("1. a one-world game");
-  await page.getByLabel("world seed").fill(String(SEED));
+  await setSeed(page, SEED);
   // The seed chooses the colony the fungus lands by (PRD §65): seed 3 of two colonies lands by the second, Amber.
   check(
     /hole of the Amber colony/.test((await page.getByRole("dialog", { name: "Start" }).textContent()) ?? ""),
@@ -825,6 +827,13 @@ try {
   const mutations = (p) => p.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Mutations", exact: true });
   await mutations(page).click();
   check((await mutations(page).getAttribute("aria-pressed")) === "true", "the rail opens the Mutations drawer");
+  // PRD §96: a fresh fungus's tree has only its roots; nothing later is named, and no later level has a box.
+  const tree = await page.getByLabel("upgrades").innerText();
+  check(
+    !/crown|odour weapon|odour shift|royal|queen|lethal|knots|stalks|foci|lichen/i.test(tree),
+    `a fresh tree names nothing ahead (${JSON.stringify(tree.slice(0, 120))})`,
+  );
+  check(/infectivity/i.test(tree), "a fresh tree shows its roots");
   await firstUpgrade(page).hover();
   await until(async () => (await tips(page)) === 1, "a hover opens a level's tooltip", 3000, 50);
   await page.keyboard.press("Escape");
@@ -945,7 +954,7 @@ try {
   });
   tu.on("pageerror", (e) => errors.push(String(e)));
   await tu.goto(bounded);
-  await tu.getByLabel("world seed").fill(String(SEED));
+  await setSeed(tu, SEED);
   await tu.getByRole("button", { name: "Start the tutorial", exact: true }).click();
   const tcard = tu.getByRole("dialog", { name: "tutorial" });
   const bar = (name) => tu.getByRole("group", { name: "speed" }).getByRole("button", { name, exact: true });
@@ -1113,7 +1122,7 @@ try {
   const dp = await dctx.newPage();
   dp.on("pageerror", (e) => errors.push(String(e)));
   await dp.goto(url);
-  await dp.getByRole("combobox", { name: "species" }).selectOption("desert");
+  await setSpecies(dp, "desert");
   check(
     (await dp.getByRole("button", { name: "Start without the tutorial", exact: true }).count()) === 0,
     "no tutorial for the desert ant",
@@ -1210,7 +1219,7 @@ try {
   const lp = await lctx.newPage();
   lp.on("pageerror", (e) => errors.push(String(e)));
   await lp.goto(url);
-  await lp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(lp, SEED);
   await lp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => lp.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null), "a game for the palette");
   const rail = (name) => lp.getByRole("navigation", { name: "panels" }).getByRole("button", { name, exact: true });
@@ -1563,7 +1572,10 @@ try {
     const g = (expr) => bp.evaluate(expr);
     /** Pick a tray button; a tool is in hand once the field shows its cursor and a frame has passed (a finger takes longer). */
     const tool = async (name) => {
-      await bp.getByRole("navigation", { name: "builder tools" }).getByRole("button", { name, exact: true }).tap();
+      await bp
+        .getByRole("navigation", { name: "builder tools" })
+        .getByRole("button", { name, exact: !/^(Trail crayon|Spray paint)/.test(name) })
+        .tap();
       if (["Undo", "Done building", "Move"].includes(name)) return;
       await until(
         () => bp.evaluate(() => document.querySelector("canvas").classList.contains("cursor-crosshair")),
@@ -1596,12 +1608,62 @@ try {
     await drag(mx - 90, my - 50, mx + 90, my - 50);
     const walls1 = await g(() => window.jevAnts.game.layers[0].filled);
     check(walls1 > walls0 + 5, `a drag with rock builds a wall (${walls1 - walls0} cells)`);
-    await tool("Trail crayon, Amber");
+    // On the surface there is no soil: the tray has the Pick and no Shovel, and the Pick breaks the wall just built.
+    check((await bp.getByRole("button", { name: "Shovel: dig soil", exact: true }).count()) === 0, "above, the tray has no shovel");
+    const dugAbove = await g(() => window.jevAnts.game.layers[0].dug);
+    await tool("Pick: break rock");
+    await drag(mx - 90, my - 50, mx + 90, my - 50);
+    check((await g(() => window.jevAnts.game.layers[0].dug)) > dugAbove + 5, "above, a drag with the pick breaks the wall");
+    // Spray paint: ants under the brush wear the colour (looks only); Rain rinses it off.
+    await tool("Spray paint: colour the ants");
+    await bp.getByRole("button", { name: "Paint colour: Blue", exact: true }).tap();
+    const painted = () => g(() => window.jevAnts.game.colonies.reduce((n, c) => n + c.paints.size, 0));
+    // Where the ants are on the screen now (the median of the plane's ants in view), whatever the viewport's zoom: sweep there.
+    const at = await bp.evaluate(
+      ({ left, top }) => {
+        const cam = window.jevAnts.camera("above");
+        const k = cam.zoom / Math.min(2, window.devicePixelRatio || 1);
+        const field = document.querySelector("canvas").getBoundingClientRect();
+        const pts = [];
+        for (const c of window.jevAnts.game.colonies)
+          for (let i = 0; i < c.n; i++) {
+            if (!c.alive[i] || c.layer[i] !== 0) continue;
+            const x = field.x + field.width / 2 + (c.x[i] - cam.x) * k;
+            const y = field.y + field.height / 2 + (c.y[i] - cam.y) * k;
+            if (x > field.x + 40 && x < field.right - 40 && y > field.y + 40 && y < field.bottom - 120) pts.push([x, y]);
+          }
+        pts.sort((a, b) => a[0] - b[0]);
+        const mid = pts[Math.floor(pts.length / 2)];
+        return mid ? { x: mid[0], y: mid[1] } : { x: left, y: top };
+      },
+      { left: mx, top: my },
+    );
+    for (let k = -2; k <= 2; k++) await drag(at.x - 120, at.y + 20 * k, at.x + 120, at.y + 20 * k);
+    const sprayed = await painted();
+    check(sprayed > 0, `a spray over the nest paints the ants under it (${sprayed})`);
+    await tool("Rain");
+    for (let k = -2; k <= 2; k++) await drag(at.x - 120, at.y + 20 * k, at.x + 120, at.y + 20 * k);
+    const rinsed = await painted();
+    check(rinsed < sprayed, `rain rinses paint off (${sprayed} down to ${rinsed})`);
+    await tool("Trail crayon");
+    // One crayon, and its colour defaults to the rainbow: a drag lays a line for every colony, and one undo takes them all back.
+    const rainbow = bp.getByRole("button", { name: "Crayon colour: Rainbow: every colony's trail" });
+    check((await rainbow.getAttribute("aria-pressed")) === "true", "the crayon's colour starts as the rainbow");
+    const colonies = await g(() => window.jevAnts.game.colonies.length);
     await drag(mx - 90, my + 40, mx + 90, my + 40);
     const lines = await g(() => window.jevAnts.game.crayons.length);
-    check(lines === 1, `a crayon drag draws one line (${lines})`);
+    check(lines === colonies, `a rainbow drag draws a line per colony (${lines} of ${colonies})`);
     await tool("Undo");
     check((await g(() => window.jevAnts.game.crayons.length)) === 0, "one undo takes the whole crayon drag back");
+    // One colony's colour draws that colony's line only.
+    await bp.getByRole("button", { name: "Crayon colour: Amber", exact: true }).tap();
+    check(
+      (await bp.getByRole("button", { name: "Trail crayon, Amber", exact: true }).count()) === 1,
+      "the crayon button's name says its colour",
+    );
+    await drag(mx - 90, my + 40, mx + 90, my + 40);
+    check((await g(() => window.jevAnts.game.crayons.map((l) => l.colony).join())) === "1", "Amber's colour draws Amber's line only");
+    await tool("Undo");
     // The no-entry sign (PRD §73.3): every colony's "no entry" wakes under the stroke.
     await tool("No entry sign");
     await drag(mx - 90, my + 40, mx + 90, my + 40);
@@ -1803,7 +1865,8 @@ try {
     check(Math.hypot(camC.x - camB.x, camC.y - camB.y) > 0.5, "two fingers moving together pan it");
     check((await g(() => window.jevAnts.game.layers[0].foodLeft)) === foodHeld, "and neither gesture put any sugar down");
     // One finger still builds: a drag with the crayon draws one line, from where the finger landed.
-    await tool("Trail crayon, Amber");
+    await tool("Trail crayon");
+    await bp.getByRole("button", { name: "Crayon colour: Amber", exact: true }).tap();
     const lines0 = await g(() => window.jevAnts.game.crayons.length);
     await touches([[mx - 60, my + 60]], "touchStart");
     for (let k = 1; k <= 8; k++) {
@@ -1815,9 +1878,10 @@ try {
     check((await g(() => window.jevAnts.game.crayons.length)) === lines0 + 1, "one finger dragging with the crayon still draws a line");
     await bp.getByRole("button", { name: "below", exact: true }).tap();
     const dug0 = await g(() => window.jevAnts.game.layers[1].dug);
-    await tool("Dig");
+    await tool("Shovel: dig soil");
     await drag(mx - 60, my + 60, mx + 60, my + 90);
-    check((await g(() => window.jevAnts.game.layers[1].dug)) > dug0, "below, a drag with dig opens the soil");
+    check((await g(() => window.jevAnts.game.layers[1].dug)) > dug0, "below, a drag with the shovel opens the soil");
+    check((await bp.getByRole("button", { name: "Pick: break rock", exact: true }).count()) === 1, "and the pick is there beside it");
     await tool("Done building");
     check(await bp.getByRole("navigation", { name: "panels" }).isVisible(), "Done building gives the tab bar back");
     // Save to a slot, reload, Continue: the wall is still there.
@@ -1838,7 +1902,7 @@ try {
   const cp = await cctx.newPage();
   cp.on("pageerror", (e) => errors.push(String(e)));
   await cp.goto(url);
-  await cp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(cp, SEED);
   await cp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => cp.evaluate(() => window.jevAnts?.game.landed !== null), "a game for the Codex");
   // Paused once the spores land: the game's own first host (~3 s) would race the checks below (review of #206, S4).
@@ -1944,7 +2008,7 @@ try {
   const sp = await sctx.newPage();
   sp.on("pageerror", (e) => errors.push(String(e)));
   await sp.goto(url);
-  await sp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(sp, SEED);
   await sp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => sp.evaluate(() => window.jevAnts?.game.landed !== null), "a game for the specimens");
   await sp.getByRole("button", { name: "Pause", exact: true }).click(); // no ant dies or is born under the checks
@@ -2139,7 +2203,7 @@ try {
   const lbp = await bctx2.newPage();
   lbp.on("pageerror", (e) => errors.push(String(e)));
   await lbp.goto(url);
-  await lbp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(lbp, SEED);
   await lbp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => lbp.evaluate(() => (window.jevAnts?.game.time ?? 0) > 4), "a game a few seconds in, for the Lab", 20_000, 100);
   const canvasH = () =>
@@ -2307,7 +2371,7 @@ try {
   const plp = await plctx.newPage();
   plp.on("pageerror", (e) => errors.push(String(e)));
   await plp.goto(url);
-  await plp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(plp, SEED);
   await plp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => plp.evaluate(() => !!window.jevAnts?.game.world), "a game for the polish checks", 20_000, 100);
   const theme = () => plp.evaluate(() => [document.documentElement.dataset.theme ?? null, localStorage.getItem("jevants.theme")]);
@@ -2349,7 +2413,7 @@ try {
   const rp = await rctx.newPage();
   rp.on("pageerror", (e) => errors.push(String(e)));
   await rp.goto(url);
-  await rp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(rp, SEED);
   await rp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => rp.evaluate(() => !!window.jevAnts?.game.world), "a game for the reduced-motion check", 20_000, 100);
   await openMenu(rp, "click");
@@ -2363,7 +2427,7 @@ try {
   const hp = await hctx.newPage();
   hp.on("pageerror", (e) => errors.push(String(e)));
   await hp.goto(url);
-  await hp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(hp, SEED);
   await hp.getByRole("button", { name: "Start without the tutorial", exact: true }).tap();
   await until(() => hp.evaluate(() => !!window.jevAnts?.game.world), "a game for the phone checks", 20_000, 100);
   await hp.getByRole("button", { name: "Pause", exact: true }).tap();
@@ -2400,7 +2464,7 @@ try {
   const fp = await fctx.newPage();
   fp.on("pageerror", (e) => errors.push(String(e)));
   await fp.goto(url);
-  await fp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(fp, SEED);
   await fp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => fp.evaluate(() => !!window.jevAnts?.game.world), "a game for the notices checks", 20_000, 100);
   await fp.getByRole("button", { name: "Pause", exact: true }).click();
@@ -2455,7 +2519,7 @@ try {
     p.on("pageerror", (e) => errors.push(String(e)));
     // `query` is the fog's own (the page's default, or ?fog=0); the world is the bounded one (the endless sections open their own pages)
     await p.goto(`${base}${query}${query ? "&" : "?"}world=bounded`);
-    await p.getByLabel("world seed").fill(String(SEED));
+    await setSeed(p, SEED);
     await p.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
     await until(() => p.evaluate(() => !!window.jevAnts?.game.world), "a game for the fog checks", 20_000, 100);
     await p.getByRole("button", { name: "Pause", exact: true }).click();
@@ -2574,13 +2638,6 @@ try {
       const m = window.jevAnts.game.world.plane;
       return x > m.x0 + 30 && x < m.x0 + m.size.w - 30 && y > 30 && y < m.size.h - 30;
     }, c);
-  let there = null;
-  for (const c of seen)
-    if ((await stateAt(...c)) === 1 && (await interior(c))) {
-      there = c;
-      break;
-    }
-  check(there !== null, "a remembered cell well inside the map is found to look at");
   /** [colony, slot] of the first living ant on the plane that is a host, or of one that is not. */
   const antWhere = (host) =>
     gp.evaluate((host) => {
@@ -2594,6 +2651,32 @@ try {
   const hostAnt = await antWhere(true);
   check(lone !== null && hostAnt !== null, "a plain ant and a host are found to move");
   const far = [0.5, 0.5]; // unknown ground, out of the crop
+  // A remembered cell well inside the map, made on purpose: the cells the hosts happened to stand on lie near the holes, often within 30 of the
+  // plane's edge, so looking among them failed on some runs (ja-avkn). A host is put on a cell near the middle (live), then sent to a corner and
+  // given the grace time to turn it remembered. Two more cells are tried in case a host of the game is by the first.
+  const cornerOf = await gp.evaluate(() => {
+    const m = window.jevAnts.game.world.plane;
+    return {
+      corner: [m.x0 + m.size.w - 5, m.size.h - 5],
+      tries: [
+        [m.x0 + m.size.w * 0.5, m.size.h * 0.5],
+        [m.x0 + m.size.w * 0.35, m.size.h * 0.4],
+        [m.x0 + m.size.w * 0.65, m.size.h * 0.6],
+      ],
+    };
+  });
+  let there = null;
+  for (const c of cornerOf.tries) {
+    await putAnt(hostAnt, c);
+    await gp.evaluate(() => window.jevAnts.step(1));
+    await putAnt(hostAnt, cornerOf.corner);
+    await gp.evaluate(() => window.jevAnts.step(60));
+    if ((await stateAt(...c)) === 1 && (await interior(c))) {
+      there = c;
+      break;
+    }
+  }
+  check(there !== null, "a remembered cell well inside the map is made to look at");
   const twoFrames = () => gp.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
   // The picture of the field at the middle of the screen, once it holds still: two crops in a row are the same (the game is paused, so what
@@ -2667,7 +2750,7 @@ try {
   await lnp.addInitScript(`window.__onField = ${onField.toString()};`);
   lnp.on("pageerror", (e) => errors.push(String(e)));
   await lnp.goto(url);
-  await lnp.getByLabel("world seed").fill(String(SEED));
+  await setSeed(lnp, SEED);
   await lnp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
   await until(() => lnp.evaluate(() => !!window.jevAnts?.game.world), "a game for line picking", 20_000, 100);
   await lnp.getByRole("button", { name: "Pause", exact: true }).click();
@@ -2760,7 +2843,7 @@ try {
     const p = await c.newPage();
     p.on("pageerror", (e) => errors.push(String(e)));
     await p.goto(`${base}${query}`);
-    await p.getByLabel("world seed").fill(String(seed));
+    await setSeed(p, seed);
     await p.getByRole("button", { name, exact: true }).click();
     await until(
       () => p.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null),
@@ -3189,7 +3272,7 @@ try {
     const mp = await mctx.newPage();
     mp.on("pageerror", (e) => errors.push(String(e)));
     await mp.goto(`${base}?fog=0&world=bounded`);
-    await mp.getByLabel("world seed").fill(String(SEED));
+    await setSeed(mp, SEED);
     await mp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
     await until(() => mp.evaluate(() => !!window.jevAnts?.game.world), "a game for the Menu checks", 20_000, 100);
     await mp.getByRole("button", { name: "Pause", exact: true }).click();
@@ -3250,9 +3333,38 @@ try {
       "Build a world opens the builder on a started game, with no tutorial",
     );
     check((await mp.getByRole("dialog", { name: "tutorial" }).count()) === 0, "and no tutorial card waits behind the tray");
+    // The builder's screen is clean: no clock, speed or goal line (the view switch stays), only the bell; and a build start is a child's, 1× and Bell only.
+    check(
+      (await mp.getByLabel("speed", { exact: true }).count()) === 0 && (await mp.getByLabel("goal", { exact: true }).count()) === 0,
+      "while building there is no goal line, and the game bar holds only the view switch",
+    );
+    check(
+      (await mp.evaluate(() => localStorage.getItem("jevants.notices"))) === "bell",
+      "a game started from Build a world keeps notices in the bell only",
+    );
+    // A paused game shows its Play while building (nothing else would say it is paused).
+    const play = mp.getByRole("button", { name: "Play", exact: true });
+    const before = await play.count();
+    await mp.keyboard.press("Space");
+    await until(async () => (await play.count()) === 1, "Space pauses and the builder shows a Play button", 3000, 50);
+    await mp.keyboard.press("Space");
+    await until(async () => (await play.count()) === 0, "Space again resumes and the Play button goes", 3000, 50);
+    check(before === 0, "a running game shows no Play button while building");
+    // A lens left on has its off switch while building (the bar is otherwise gone): the key turns it on, the button turns it off.
+    await mp.keyboard.press("i");
+    const lensButton = mp.getByRole("button", { name: /^Lens: say what is under the pointer/ });
+    await until(async () => (await lensButton.count()) === 1, "a lens left on shows its button while building", 3000, 50);
+    await lensButton.click();
+    await until(async () => (await lensButton.count()) === 0, "and the button turns it off, and goes", 3000, 50);
     // Done, and a new world in the same session does not open the tray again.
     await mp.getByRole("button", { name: "Done building" }).click();
     await until(async () => !(await trayUp()), "Done building closes the tray", 3000, 50);
+    check((await mp.getByLabel("game bar").count()) === 1, "closing the builder brings the game bar back");
+    check((await mp.evaluate(() => localStorage.getItem("jevants.notices"))) !== "bell", "and gives back the notices level the player had");
+    check(
+      (await mp.getByRole("button", { name: "1×", exact: true }).getAttribute("aria-pressed")) === "true",
+      "and the game runs at 1× (a Build a world start)",
+    );
     menu = await openMenu(mp);
     await menu.getByRole("button", { name: "New world", exact: true }).click();
     await menu.getByRole("button", { name: "Yes, new world", exact: true }).click();
@@ -3267,6 +3379,34 @@ try {
     await mp.waitForTimeout(800);
     check(!(await trayUp()), "a plain Start opens no builder");
     await mctx.close();
+  }
+  section("22. the colony size on the start screen (PRD §95)");
+  {
+    const sc = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    const sp = await sc.newPage();
+    sp.on("pageerror", (e) => errors.push(String(e)));
+    await sp.goto(`${base}?fog=0`);
+    check((await sp.getByLabel("colony size").inputValue()) === "600", "the start screen's colony size is the full 600 by default");
+    await setColonySize(sp, 200);
+    await sp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
+    await until(() => sp.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null), "the small game, landed");
+    const ants = await sp.evaluate(() => window.jevAnts.game.colonies.map((c) => c.population));
+    check(ants.length >= 2 && ants.every((n) => n === 200), `each colony starts with 200 ants, not 600 (${ants.join(", ")})`);
+    await sc.close();
+    // "Build a world" takes the chosen size too (review of #455, S1): the start screen is the one place it is chosen.
+    const bc = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    const bp = await bc.newPage();
+    bp.on("pageerror", (e) => errors.push(String(e)));
+    await bp.goto(`${base}?fog=0`);
+    await setColonySize(bp, 200);
+    await bp.getByRole("button", { name: "Build a world (for young players)" }).click();
+    await until(() => bp.evaluate(() => !!window.jevAnts?.game.world), "the built world's game");
+    const built = await bp.evaluate(() => window.jevAnts.game.colonies.map((c) => c.population));
+    check(
+      built.length >= 2 && built.every((n) => n === 200),
+      `Build a world starts both colonies with the chosen 200 (${built.join(", ")})`,
+    );
+    await bc.close();
   }
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   console.log(`e2e-one-world: all passed in ${((Date.now() - t0) / 1000).toFixed(1)} s`);

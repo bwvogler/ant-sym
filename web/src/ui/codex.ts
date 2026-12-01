@@ -26,6 +26,7 @@ export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
   fungus: { cue: "start", hint: "open from the start" },
   "fungus-senses": { cue: "start", hint: "open from the start" },
   aim: { cue: "start", hint: "open from the start" },
+  fog: { cue: "start", hint: "open from the start" },
   "one-world": { cue: "start", hint: "open from the start" },
   "desert-ant": { cue: "start", hint: "open from the start" },
   "mass-flow": { cue: "start", hint: "open from the start" }, // the mycelium grows from the landing
@@ -36,6 +37,7 @@ export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
   "builder-dig": { cue: "start", hint: "open from the start" },
   "builder-rain": { cue: "start", hint: "open from the start" },
   "builder-tweezers": { cue: "start", hint: "open from the start" },
+  "builder-paint": { cue: "start", hint: "open from the start" },
   "builder-noentry": { cue: "start", hint: "open from the start" },
   "builder-aphids": { cue: "start", hint: "open from the start" },
   jobs: { cue: "host", hint: "your first host" },
@@ -112,7 +114,7 @@ export function cues(colonies: readonly Colony[], g: CodexNumbers): Set<Cue> {
       // desert ant's rule never fights): review of #206, S1.
       if (c.foes[i]! > 0) out.add("hostFighting");
       if (c.tired[i]) out.add("hostTired");
-      if (c.taken[i]) out.add("lastWalk"); // a host the fungus has taken (Last walk, PRD §95)
+      if (c.taken[i]) out.add("lastWalk"); // a host the fungus has taken (Last walk, PRD §98)
       // Alarm the field would show at the host's cell: a host senses its own cell, so it shows at full sight there.
       if (!out.has("alarm"))
         for (const o of colonies) {
@@ -142,12 +144,18 @@ export function guideNotice(titles: readonly string[]): string {
   return `New in the field guide: ${said}. The Codex has it.`;
 }
 
+/** What the notice says of mutations to keep, alone and after the guide's news. */
+export const MUTATION_ALONE = "The fungus has mutations to keep: choose where they go, in the Mutations drawer.";
+export const MUTATION_AFTER = "The fungus also has mutations to keep: choose where they go, in the Mutations drawer.";
+
 /**
- * The field guide's notices, a few at a time (PRD §94, ja-77si.4): what opens is held and told as one notice, at most one in `gap` seconds of game
- * time, so a busy minute is not a stack of toasts. Every entry still opens, and the rail's badge counts them all; this is only the notice.
+ * The page's news toasts, a few at a time (PRD §94, ja-77si.4, ja-77si.12): what the field guide opens, and that the fungus has mutations to keep, are held
+ * and told as one toast, at most one in `gap` seconds of game time, so a busy minute, and a start, are not a stack of toasts. Every entry still opens, and the
+ * rail's badge counts them all; this is only the notice.
  */
 export class GuideNotices {
   #pending: string[] = [];
+  #mutation = false;
   #at = -Infinity;
   /** `titleOf` says an entry's title (its id where it has none): what the notice names. */
   readonly titleOf: (id: string) => string;
@@ -158,15 +166,21 @@ export class GuideNotices {
   add(ids: readonly string[]): void {
     this.#pending.push(...ids);
   }
+  /** Hold that the fungus has mutations to keep (MutationNotice says when). */
+  addMutation(): void {
+    this.#mutation = true;
+  }
   /**
-   * The notice due at game time `now` (null: nothing held, a host not yet in (`hosted` false: the first notices wait for one), or one told less than `gap`
-   * seconds ago). Taking it clears what it told.
+   * The toast due at game time `now` (null: nothing held, a host not yet in (`hosted` false: the first notices wait for one), or one told less than `gap`
+   * seconds ago). Taking it clears what it told: the guide's news, then the mutation line, in one text.
    */
   take(now: number, hosted = true, gap = 30): string | null {
-    if (!hosted || !this.#pending.length || now - this.#at < gap) return null;
+    if (!hosted || (!this.#pending.length && !this.#mutation) || now - this.#at < gap) return null;
     // The host's own entry first, over everything held: an entry that opened before the host (the evolution one, at landing) does not push it out of the notice.
-    const text = guideNotice(hostEntryFirst(this.#pending).map(this.titleOf));
+    const guide = this.#pending.length ? guideNotice(hostEntryFirst(this.#pending).map(this.titleOf)) : "";
+    const text = this.#mutation ? (guide ? `${guide} ${MUTATION_AFTER}` : MUTATION_ALONE) : guide;
     this.#pending = [];
+    this.#mutation = false;
     this.#at = now;
     return text;
   }

@@ -1,5 +1,6 @@
 import type { Game, Journal } from "../colony/index.ts";
 import { decisionsOf, statsOf, type ColonyStats } from "./stats.ts";
+import type { PageProfile } from "./pageProfile.ts";
 
 // The game's animation loop as a plain class (ja-fnd.6.1, docs/refactor.md S5.1): it steps the game each frame, takes the stats every
 // 150 ms and counts frames a second, and tells whoever subscribed. Before, it was one effect in useColony that tore itself down and
@@ -67,6 +68,8 @@ export class GameLoop {
   #rate = 0;
   #paceAt = { wall: 0, sim: 0 };
   #pace = 0;
+  #profile: PageProfile | null = null;
+  #stepsThisFrame = 0;
 
   constructor(game: Game, journal: Journal | null, o: LoopOptions) {
     this.game = game;
@@ -91,9 +94,20 @@ export class GameLoop {
 
   /** One sim step of `dt`: the game ticks, the step subscribers run, the journal sees it. Every way the page steps the game goes through here, so nothing keeping up with the sim misses one. */
   advance(dt: number): void {
+    const p = this.#profile;
+    const t0 = p ? p.now() : 0;
     this.game.tick(dt);
+    const t1 = p ? p.now() : 0;
     for (const fn of this.#steps) fn();
     this.#journal?.observe(this.game);
+    this.#stepsThisFrame++;
+    if (p) p.step(dt, t1 - t0, p.now() - t1);
+  }
+
+  /** Time the frames and steps into `p` until its capture ends (pageProfile.ts, the `?profile=1` panel); null stops one early. */
+  measure(p: PageProfile | null): void {
+    this.#profile?.cancel();
+    this.#profile = p;
   }
 
   /** The latest stats (null until the first is taken). */
@@ -133,6 +147,7 @@ export class GameLoop {
 
   stop(): void {
     if (!this.#running) return;
+    this.measure(null);
     this.#running = false;
     this.#env.cancel(this.#raf);
   }
@@ -195,7 +210,14 @@ export class GameLoop {
       changed = true;
     }
     if (changed) this.#notify();
+    const p = this.#profile;
+    const w0 = p ? p.now() : 0;
     for (const fn of this.#frame) fn();
+    if (p) {
+      p.frame(t, this.#stepsThisFrame, p.now() - w0);
+      if (p.done) this.#profile = null;
+    }
+    this.#stepsThisFrame = 0;
     if (this.#running) this.#raf = this.#env.request(this.#loop);
   };
 }

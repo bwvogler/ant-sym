@@ -1,4 +1,4 @@
-// Last walk (docs/last-walk.md, PRD §95, ja-xolq.1): the fungus takes one dying host at the end of its life. The host stops its task, wanders
+// Last walk (docs/last-walk.md, PRD §98, ja-xolq.1): the fungus takes one dying host at the end of its life. The host stops its task, wanders
 // from the nest, walks on for a short time, holds still and dies, and the game's onDie roots the fungus where it falls (a host that dies
 // outside on the plane is a new start there, game.ts). This is the fungus's body effector, not a policy: the vision lets the fungus act on
 // "the body of a host near the end", never on an ant's choices before it. Real *Ophiocordyceps* and *Pandora* hosts do this; no paper shows

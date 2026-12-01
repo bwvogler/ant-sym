@@ -8,7 +8,7 @@ export const BRANCHES: readonly { name: string; ids: readonly string[] }[] = [
   { name: "Body", ids: ["infectivity", "persistence", "evasion"] },
   { name: "Mycelium and spores", ids: ["mycelium", "lichen", "knots", "foci", "fruiting", "stalks"] },
   { name: "Reach", ids: ["stealth", "recognition", "trails", "senses", "royal"] },
-  { name: "Lethal", ids: ["weapon", "lastwalk", "crown"] },
+  { name: "Acts on others", ids: ["weapon", "lastwalk", "crown"] },
 ];
 
 /**

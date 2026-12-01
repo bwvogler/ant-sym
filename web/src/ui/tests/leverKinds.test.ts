@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LETHAL_LEVERS, LEVERS } from "../../colony/index.ts";
+import { LEVERS } from "../../colony/index.ts";
 import { LEVER_KIND, LEVER_KINDS, leverNameClass } from "../leverKinds.ts";
 
 // How a lever's kind looks and reads, once (ja-fnd.6.4.4): the ant card, the Policy tab and the Lab's levers used to choose each for themselves.
@@ -27,11 +27,16 @@ test("the colours and words of each kind are as the three places had them", () =
     what: "what it gives off",
     chipOn: "border-accent bg-accent-soft text-accent",
   });
-  assert.deepEqual(LEVER_KIND.lethal, { nameClass: "text-err", row: "lethal", what: "lethal", chipOn: "border-err bg-err-soft text-err" });
+  assert.deepEqual(LEVER_KIND.lethal, {
+    nameClass: "text-accent",
+    row: "acts",
+    what: "what it does to others",
+    chipOn: "border-accent bg-accent-soft text-accent",
+  });
 });
 
-test("a chip is in the lethal colours exactly when the lever is lethal (the Lab used the set of lethal ids, this uses the kind)", () => {
-  for (const v of LEVERS) assert.equal(LEVER_KIND[v.kind].chipOn.includes("border-err"), LETHAL_LEVERS.has(v.id), v.id);
+test("no lever kind is drawn in the danger colour: the ones that act on others look like the rest (owner, 2026-11-30)", () => {
+  for (const v of LEVERS) assert.ok(!LEVER_KIND[v.kind].chipOn.includes("border-err"), v.id);
 });
 
 // No component chooses a lever kind's look for itself. Prose may say "what it perceives" anywhere; what is held is the code: each of the three

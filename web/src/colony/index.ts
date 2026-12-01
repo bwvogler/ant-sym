@@ -18,6 +18,7 @@ export * from "./fungalPolicy.ts";
 export * from "./fungus.ts";
 export * from "./fungusBrain.ts";
 export * from "./game.ts";
+export * from "./tickProfile.ts";
 export * from "./growthBrain.ts";
 export * from "./hex.ts";
 export * from "./hunger.ts";

@@ -1,4 +1,5 @@
 import { snapshotAttackCue } from "./attackCue.ts";
+import type { TickProfile } from "./tickProfile.ts";
 import { centreX, centreY, R } from "./hex.ts";
 import { around, CountGrid, resolveFights, occupancy, DEFAULT_FIGHT, type FightParams } from "./battle.ts";
 import { decayFoe } from "./foe.ts";
@@ -204,6 +205,8 @@ export interface GameSave {
   crayons?: CrayonLine[];
   /** the builder's aphid clumps still living (Game.aphids, aphids.ts) */
   aphids?: AphidClump[];
+  /** per colony: the ants' spray paint as [slot, generation, colour] (Colony.paints); absent while nothing is painted */
+  paints?: [number, number, number][][];
   params: unknown;
   map: unknown;
   colonies: Record<string, unknown>[];
@@ -1113,6 +1116,8 @@ export class Game {
 
   /** Alates that have flown (ja-lo8.9) and wait for the page to found or lose them (GameParams.autoFound off). */
   flights: Flight[] = [];
+  /** Where each tick's time goes, while something profiles the game (tickProfile.ts: the page's ?profile=1, colony-bench --profile); null otherwise. */
+  profile: TickProfile | null = null;
 
   /** The last flight whose queen was lost, and why ("no room beyond the line's ends within her flight"): what the page says. */
   lastLoss: { flight: Flight; reason: string } | null = null;
@@ -1697,6 +1702,9 @@ export class Game {
   }
 
   tick(dt: number): void {
+    // Timing on demand (tickProfile.ts): null unless something is profiling the game; it reads the clock only.
+    const prof = this.profile;
+    const tStart = prof ? prof.now() : 0;
     this.time += dt;
     if (this.crayons.length) stepCrayons(this, dt);
     if (this.aphids.length || this.aphidOdour.dist) {
@@ -1710,7 +1718,10 @@ export class Game {
     // The colonies asleep (freeze) are not stepped: their ants, scent and curtains stand as they were; no one meets them. With none asleep this is the whole list.
     const awake = this.#awake();
     const attackCue = this.params.fight.intent && this.params.fight.counterattack ? snapshotAttackCue(awake) : undefined;
-    for (const c of awake) c.tick(dt, attackCue);
+    for (const c of awake) {
+      c.profile = prof;
+      c.tick(dt, attackCue);
+    }
     if (this.#foeMemory > 0) for (const c of awake) decayFoe(c, dt);
     // Alates that flew this tick (ja-lo8.9): founded at once with autoFound, else held for the page's pen.
     this.colonies.forEach((c, k) => {
@@ -1722,6 +1733,7 @@ export class Game {
       }
       c.flown.length = 0;
     });
+    const tMeet = prof ? prof.now() : 0;
     const fungal = this.fungus.due(dt);
     // Occupancy is needed every tick with a rival (fights, recognition), underground (crowded digging, backfill), or when the fungus steps.
     if (this.colonies.length > 1 || fungal || this.layers.some((m) => m.hasSoil)) this.#refresh();
@@ -1745,6 +1757,7 @@ export class Game {
       // Whether the colonies meet as allies (unity, ja-i0f): read after odours move, from this tick's occupancy.
       this.#meet(dt);
     }
+    const tMeetEnd = prof ? prof.now() : 0;
     // After fights: the dead neither pass load on nor groom (the occupancy grids still count them as groomers for this one step).
     // The fungus steps every few ticks (fungus.ts advance); when it is idle its clock does not run.
     // The midden's spores (nest slices 7–8) are laid as each corpse is buried: see onBury in the constructor.
@@ -1752,15 +1765,22 @@ export class Game {
     this.colonies.forEach((c, k) => {
       if (!this.revealed[k] && c.queen && c.queen.load >= INFECTED) this.revealed[k] = true;
     });
+    const tFungus = prof ? prof.now() : 0;
     if (this.fungus.active) {
       const recs = this.colonies.length > 1 ? this.#recs : null;
       this.fungus.advanceLayers(awake, this.#frozen.size ? this.#grids.map((gs) => this.#awakeOf(gs)) : this.#grids, dt, recs);
     }
+    const tFungusEnd = prof ? prof.now() : 0;
     if (this.#sleep && this.time >= this.#sleepNext) this.#decideSleep();
     if (isEndless(this.map)) this.#chunkStep(this.map);
     if (this.time >= this.#nextRivalCheck) {
       this.#nextRivalCheck = this.time + this.params.rivalEvery;
       this.#aimAll();
+    }
+    if (prof) {
+      prof.part("meeting", tMeetEnd - tMeet);
+      prof.part("fungus", tFungusEnd - tFungus);
+      prof.tick(prof.now() - tStart);
     }
   }
 
@@ -1828,7 +1848,7 @@ export class Game {
   }
 
   /**
-   * Last walk (docs/last-walk.md, PRD §95): take ant i of colony k for its last walk, or say why not (null: taken). It needs the upgrade, an
+   * Last walk (docs/last-walk.md, PRD §98): take ant i of colony k for its last walk, or say why not (null: taken). It needs the upgrade, an
    * ant outside on the plane carrying the fungus you play at LAST_WALK.load or more, and LAST_WALK.cooldown seconds since the last one, so
    * one host is taken at a time. `force` skips the upgrade and the cooldown, for the lab and the assays.
    */
@@ -1953,6 +1973,14 @@ export class Game {
       flights: this.flights.map((f) => ({ ...f })),
       crayons: this.crayons.map((l) => ({ ...l, cells: [...l.cells] })),
       ...(this.aphids.length ? { aphids: this.aphids.map((a) => ({ ...a, cells: [...a.cells] })) } : {}),
+      // Only paint on the ant still in its slot: the dead's entries are not kept.
+      ...(this.colonies.some((c) => [...c.paints].some(([i, p]) => p.gen === c.gen[i]))
+        ? {
+            paints: this.colonies.map((c) =>
+              [...c.paints].filter(([i, p]) => p.gen === c.gen[i]).map(([i, p]) => [i, p.gen, p.colour] as [number, number, number]),
+            ),
+          }
+        : {}),
       // The species is code (functions), not data: the save leaves it out (docs/species.md step 3 saves its id) and a load keeps the game's own.
       params: encode(withoutSpecies(this.params)),
       // An endless plane saves the seed and what changed, never the plane (endlessMap.ts saveEndless).
@@ -2076,6 +2104,11 @@ export class Game {
       fillLike(curtain, m.curtain);
     });
     this.colonies.forEach((c, k) => c.loadState(saved.colonies[k] as Record<string, unknown>));
+    // Spray paint: only where the ant is still the one painted (its generation); a save with none leaves every colony unpainted.
+    this.colonies.forEach((c, k) => {
+      c.paints.clear();
+      for (const [i, gen, colour] of saved.paints?.[k] ?? []) if (c.gen[i] === gen) c.paints.set(i, { gen, colour });
+    });
     this.colonies.forEach((c, k) => {
       const t = this.colonies[saved.raids[k] ?? -1];
       if (t) this.#aimAt(c, t);

@@ -26,7 +26,7 @@ import {
   PLANE,
   CURTAIN,
 } from "./vocab.ts";
-import { type AntDraw, type Draw, unitOf } from "./weighted.ts";
+import { type AntDraw, type Draw, FNV_START, fnvOn, unitFrom } from "./weighted.ts";
 import type { Schema } from "./schema.ts";
 import { DonorGrid, FeltGrid } from "./hunger.ts";
 import { type Alate, scentShare, MeanGrid } from "./royal.ts";
@@ -69,6 +69,7 @@ import { AntStep, gatesFor } from "./step.ts";
 import { atGate, crossed } from "./crossing.ts";
 import { localPolicy, localSteer } from "./localRules.ts";
 import { speciesSituation } from "./colonySituation.ts";
+import type { TickProfile } from "./tickProfile.ts";
 export { localPolicy, localSteer } from "./localRules.ts";
 export { SITUATIONS, decodeSituation, encodeSituation, packSituation } from "./situation.ts";
 export {
@@ -193,6 +194,11 @@ export interface Queen {
   show: number;
   /** her royal mark laid × this (the queen-signal lever) */
   signal: number;
+  /**
+   * how far the fungus in her has moved her odour from the nest's, 0 to 1 (the queen-odour lever, docs/odour-execution.md; 0 as she is):
+   * an odour weapon's push (`estrange`) on a queen. Absent in a save from before it, and read as 0.
+   */
+  shift?: number;
   /** her energy, 0..1 (ja-xu6.1): drained with time, refilled from the food in her chamber; at 0 she dies */
   energy: number;
   /** seconds since she last laid with no food in her chamber to lay with (ja-xu6.1): past QUEEN_WAIT she begs */
@@ -253,6 +259,11 @@ export interface HoleCell {
 export interface Colony extends AntArrays {}
 
 export class Colony {
+  /**
+   * The builder's spray paint (builder.ts, docs/builder.md): ant slot -> the colour it wears and the generation it was put on. Looks only:
+   * nothing in a tick reads it. Paint belongs to the ant, not its slot: a slot's next ant (a new `gen`) is unpainted. Saved by the game.
+   */
+  readonly paints = new Map<number, { gen: number; colour: number }>();
   /** the map, the colony's scent and its nest on the layer being stepped; between ticks, the home layer's */
   map: WorldMap;
   ph: Pheromones;
@@ -288,6 +299,8 @@ export class Colony {
    * interim rule until the world grows a new neighbour when none is left (ja-5hm). The game sets it every rival check (`rivalEvery`).
    */
   raidable = true;
+  /** Where this colony's ticks' time goes, when the game is being profiled (tickProfile.ts): the game hands its own to each colony it steps; null otherwise. */
+  profile: TickProfile | null = null;
   /** the situation handed to a response, refilled for each call (touchProbe): a response reads it and does not keep it */
   /** the ant the shared Touch describes */
   ti = 0;
@@ -571,15 +584,31 @@ export class Colony {
   drawSalt = -1;
   /** the ant antDraw is handing out draws for */
   #drawAnt = 0;
+  /** each ant's part of its draws' hash (antDraw): the FNV state of `${drawSalt}|${i}|${gen}`, its phase, the generation and salt it is for */
+  #drawPartGen: Float64Array;
+  #drawPartHash: Int32Array;
+  #drawPartPhase: Float64Array;
+  #drawPartSalt = -1;
   readonly #antDraw: AntDraw = Object.defineProperty(
     (salt: string): number => {
       if (this.drawSalt < 0) this.drawSalt = this.rng();
       const i = this.#drawAnt;
+      // The ant's part of the hash, `${drawSalt}|${i}|${gen}`, is the same for every draw of its life: hashed once per ant and generation
+      // (PRD §95; the draw was the hash of the whole string each time). A load may set drawSalt: then every ant's part is made again.
+      if (this.#drawPartSalt !== this.drawSalt) {
+        this.#drawPartSalt = this.drawSalt;
+        this.#drawPartGen.fill(-1);
+      }
+      if (this.#drawPartGen[i] !== this.gen[i]) {
+        const h = fnvOn(FNV_START, `${this.drawSalt}|${i}|${this.gen[i]}`);
+        this.#drawPartGen[i] = this.gen[i]!;
+        this.#drawPartHash[i] = h;
+        this.#drawPartPhase[i] = unitFrom(h);
+      }
       // Its own clock: an ant draws afresh every `reroll` seconds, each ant at its own phase (not the whole colony at once).
-      const at = `${this.drawSalt}|${i}|${this.gen[i]}`;
       const r = this.params.reroll;
-      const epoch = r > 0 ? Math.floor(this.time / r + unitOf(at)) : 0;
-      return unitOf(`${at}|${epoch}|${salt}`);
+      const epoch = r > 0 ? Math.floor(this.time / r + this.#drawPartPhase[i]!) : 0;
+      return unitFrom(fnvOn(this.#drawPartHash[i]!, `|${epoch}|${salt}`));
     },
     "temperature",
     { get: () => this.params.sampleTemp },
@@ -681,6 +710,9 @@ export class Colony {
     seeHoles(this);
     const n = this.params.maxAnts;
     this.n = n;
+    this.#drawPartGen = new Float64Array(n).fill(-1);
+    this.#drawPartHash = new Int32Array(n);
+    this.#drawPartPhase = new Float64Array(n);
     this.odourAxes = this.params.odourAxes;
     this.odourW = checkOdourWeights(this.params.odourWeights, this.odourAxes);
     const foe = (this.params.foeMemory ?? 0) > 0;
@@ -699,6 +731,7 @@ export class Colony {
         resist: 0,
         show: 1,
         signal: 1,
+        shift: 0,
         energy: 1,
         unfed: 0,
         held: 0,
@@ -1485,6 +1518,9 @@ export class Colony {
 
   /** Advance by dt seconds: ants decide (when their situation changed), steer, lay trail, move; then the fields evaporate and spread, and stored food becomes ants. */
   tick(dt: number, attackCue?: AttackCue): void {
+    // Timing on demand (tickProfile.ts): null unless the game is being profiled; it reads the clock only.
+    const prof = this.profile;
+    const tStart = prof ? prof.now() : 0;
     const p = this.params;
     const rng = this.rng;
     // The layer being stepped (between ticks, and here, home): rebound below for each ant on another layer.
@@ -1531,6 +1567,7 @@ export class Colony {
     s.threatLeak = threatLeak;
     s.crowdKeep = crowdKeep;
     const combatObserver = combatObservers.get(this);
+    const tAnts = prof ? prof.now() : 0;
     for (let i = 0; i < this.n; i++) {
       if (!this.alive[i]) continue;
       // An ant on another layer than the one bound: bind its own (a colony on one layer never does).
@@ -1557,17 +1594,21 @@ export class Colony {
         continue;
       }
       if (map.sky) unbury(this, i);
+      const pr = prof !== null && prof.samples(i) ? prof : null;
+      const t0 = pr ? pr.now() : 0;
       perceive(this, i, s);
+      const t1 = pr ? pr.now() : 0;
       stanceStep(this, i, s);
       decide(this, i, s, combatObserver, attackCue);
+      const t2 = pr ? pr.now() : 0;
       steer(this, i, s);
-      const moveDigDone = moveDig(this, i, s);
-      if (moveDigDone) continue;
-
-      const arriveDone = arrive(this, i, s);
-      if (arriveDone) continue;
-      this.heading[i] = s.h;
+      const t3 = pr ? pr.now() : 0;
+      // An ant that dug, entered or left a layer, or arrived somewhere has set its own heading.
+      const done = moveDig(this, i, s) || arrive(this, i, s);
+      if (pr) pr.ant(t0, t1, t2, t3, pr.now());
+      if (!done) this.heading[i] = s.h;
     }
+    const tAfter = prof ? prof.now() : 0;
     this.gateHeld = s.heldNow;
     // Colony-wide work from here on is the home layer's (the nest, its count of ants in and out, its brood).
     if (multi) this.bind(this.home);
@@ -1579,13 +1620,20 @@ export class Colony {
       this.outside = out;
     }
     // Every layer's fields evaporate and spread (on one layer, `ph`'s).
+    const tScent = prof ? prof.now() : 0;
     for (const L of this.layers) if (L) L.ph.advance(dt);
+    const tScentEnd = prof ? prof.now() : 0;
     for (let j = this.remains.length - 1; j >= 0; j--) if (this.time - this.remains[j]!.died > CORPSE_ROT) this.remains.splice(j, 1);
     // Growth: the queen and brood (nestLife). A colony with no queen (a bare one on a field) grows no more, and ages only if its species is mortal.
     if (this.housed) {
       nestLife(this, dt);
       middenSmell(this, dt);
     } else if (p.mortalWithoutQueen) ageWorkers(this, dt);
+    if (prof) {
+      prof.part("ants", tAfter - tAnts);
+      prof.part("scent", tScentEnd - tScent);
+      prof.part("upkeep", tAnts - tStart + (tScent - tAfter) + (prof.now() - tScentEnd));
+    }
   }
 
   /** This colony's state for a save (colonySave.ts saveColony). */

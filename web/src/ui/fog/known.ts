@@ -11,7 +11,7 @@ import { hostSight } from "./observers.ts";
 // once a host's reach comes within NEST_GROUND of its hole, the disc where a host meets the residents and wakes the colony. The mark a
 // stranger's colony leaves on its own ground is read by contact, out to about its mound, and it is a host's feet that read it (the fungus's
 // body does not: its landing patch on its own colony's ground teaches nothing). So a colony is known when a host's reach comes onto its
-// ground, not only when a host touches the hole cell. It rarely fires for a colony the verb wakes: Assay C (PRD §95.7) found those are all woken by
+// ground, not only when a host touches the hole cell. It rarely fires for a colony the verb wakes: Assay C (PRD §98.7) found those are all woken by
 // the fungus's body, from up to W = 280 cells off, with no host near the hole.
 
 /** The nest ground in cells: the disc round a hole where an awake host wakes a sleeping colony (sleep.ts, owner 2026-11-25). */

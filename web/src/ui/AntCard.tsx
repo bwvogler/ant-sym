@@ -50,7 +50,7 @@ interface Props {
   /** whether this ant is one of the specimens (PRD §69.5), and the button that pins or unpins it */
   pinned?: boolean;
   onPin?: () => void;
-  /** the Last walk button (PRD §95): what it shows for an ant now, and what pressing it does; absent, no button */
+  /** the Last walk button (PRD §98): what it shows for an ant now, and what pressing it does; absent, no button */
   lastWalk?: {
     state: (k: number, i: number) => LastWalkState;
     take: (k: number, i: number) => void;
@@ -305,7 +305,7 @@ function Fungal({
                 key={lever.id}
                 kind={lever.kind}
                 className={`rounded bg-raised px-1.5 py-0.5 font-mono ${stale ? "opacity-50" : ""}`}
-                title={`${LEVER_KIND[lever.kind].what}: ${lever.blurb}${by ? `. Its policy wants ${lever.words[level]}; your fungus reaches ${lever.words[runs]}: keep ${by.name} to go further.` : ""}`}
+                title={`${LEVER_KIND[lever.kind].what}: ${lever.blurb}${by ? `. Its policy wants ${lever.words[level]}; your fungus reaches ${lever.words[runs]}.` : ""}`}
               >
                 {lever.name}: {lever.words[runs]}
                 {by && <span className="text-fg-3"> (wants {lever.words[level]})</span>}

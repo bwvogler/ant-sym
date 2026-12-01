@@ -30,6 +30,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join, resolve } from "node:path";
 import { helpAndExit } from "./lib/usage.mjs";
 import { startDevServer } from "./lib/devServer.mjs";
+import { setSeed, setSpecies } from "./lib/startScreen.mjs";
 helpAndExit(import.meta.url);
 
 const require = createRequire(import.meta.url);
@@ -248,7 +249,7 @@ const tap = (page, at) => landed(page, "a tap", () => page.mouse.click(at[0], at
 
 /** Take a tray tool (its exact accessible name) and wait until the tray says it is the one in hand: a stroke before that would not be the tool's. */
 async function tool(page, name) {
-  const button = page.getByRole("button", { name, exact: true });
+  const button = page.getByRole("button", { name, exact: !/^(Trail crayon|Spray paint)/.test(name) });
   await button.click();
   await page.waitForFunction((el) => el.getAttribute("aria-pressed") === "true", await button.elementHandle());
 }
@@ -386,7 +387,7 @@ const SCENES = [
       await stroke(p, [c[0] + 20, c[1] - 200], [c[0] + 90, c[1] - 220]);
       await tool(p, "Rock");
       await stroke(p, [c[0] + 100, c[1] - 140], [c[0] + 220, c[1] - 100]);
-      await tool(p, "Trail crayon, Ink");
+      await tool(p, "Trail crayon");
       await stroke(p, [c[0] - 220, c[1] + 120], [c[0] + 60, c[1] + 160]);
       await tool(p, "Aphids");
       await tap(p, [c[0] + 160, c[1] + 120]);
@@ -508,12 +509,12 @@ if (mode === "check") {
 async function freshGame(page, url, species) {
   await page.goto(`${url}?fog=0&world=bounded`); // the bounded game (the endless world is the page's default, PRD §66 E6), the whole map: the fog is the page's default (PRD §89), and the base the guard compares with has none
   if (species) {
-    await page.getByRole("combobox", { name: "species" }).selectOption(species);
-    await page.getByLabel("world seed").fill(String(SEED));
+    await setSpecies(page, species);
+    await setSeed(page, SEED);
     await page.getByRole("button", { name: "Start", exact: true }).click();
     await page.waitForFunction((id) => window.jevAnts?.game.params.species.id === id && window.jevAnts.game.landed !== null, species);
   } else {
-    await page.getByLabel("world seed").fill(String(SEED));
+    await setSeed(page, SEED);
     await page.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
     await page.waitForFunction(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null);
   }

@@ -9,7 +9,7 @@ import { InspectionSoftware } from "./inspectionSoftware.ts";
 import { buildPatchTerrain, faceColour } from "./drawInspectionPatch.ts";
 import type { InspectionPatch } from "./inspectionPatch.ts";
 import { cellKey, centreX, centreY } from "../colony/index.ts";
-import { FOOD_SPOTS, APHID_SPOTS, foodDensity, foodKind, aphidDensity } from "./resourceSprites.ts";
+import { FOOD_SPOTS, APHID_SPOTS, foodMarks, foodKind, aphidDensity } from "./resourceSprites.ts";
 import { leafTiles, LEAF_STEP, LEAF_BOTTOM, LEAF_TOP, LEAF_VEIN_TOP } from "./surfaceFood.ts";
 import { inspectionScents, inspectionMarkers, SCENT_STYLES, type InspectionOverlays } from "./inspectionOverlays.ts";
 import { hyphaShape, HYPHA_COLOURS } from "./hyphaVisual.ts";
@@ -583,7 +583,7 @@ export class InspectionScene {
       for (const d of s.cadavers ?? []) this.actor(`corpse-${d.stage}`, x, y, 0, d.heading ?? 0);
       if (!s.cadavers && s.fallen > 0) this.actor("corpse", x, y);
       for (let i = 0; i < 3; i++) if (s.brood[i] > 0) this.actor("brood-" + i, x + [-0.22, 0, 0.23][i], y + [-0.18, 0.14, -0.12][i]);
-      const food = foodDensity(s.place.food);
+      const food = foodMarks(s.place.food, s.quality);
       if (!(mode === "surface" && foodKind(s.quality) === "plain"))
         for (let i = 0; i < food.marks; i++) this.actor("food-" + foodKind(s.quality), x + FOOD_SPOTS[i][0], y + FOOD_SPOTS[i][1]);
       const stores = s.storedFoodMarks ?? 0;

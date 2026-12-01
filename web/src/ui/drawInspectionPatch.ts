@@ -4,7 +4,7 @@ import surface from "../assets/inspection/projection.json" with { type: "json" }
 import lifecycle from "../assets/inspection/lifecycle-manifest.json" with { type: "json" };
 import below from "../assets/inspection/below-manifest.json" with { type: "json" };
 import { CELL, cellKey, cellOf, centreX, centreY } from "../colony/index.ts";
-import { FOOD_SPOTS, APHID_SPOTS, foodDensity, foodKind, aphidDensity } from "./resourceSprites.ts";
+import { FOOD_SPOTS, APHID_SPOTS, foodMarks, foodKind, aphidDensity } from "./resourceSprites.ts";
 import { workerDirection } from "./workerSprites.ts";
 import {
   DEFAULT_INSPECTION_OVERLAYS,
@@ -485,7 +485,7 @@ export class InspectionPatchRenderer {
         ctx.fillStyle = "#7A4FA0";
         ctx.fillRect(b[0] - 3 * scale, b[1] - 3 * scale, 6 * scale, 5 * scale);
       }
-      const food = foodDensity(p.food);
+      const food = foodMarks(p.food, s.quality);
       if (mode === "surface" && p.ground === "open" && foodKind(s.quality) === "plain") {
         const tiles = this.leaves.get(...s.cell, (a, b) => lookup.get(cellKey(a, b)) ?? 0);
         sheets.push(tiles);

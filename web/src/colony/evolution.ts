@@ -209,9 +209,9 @@ export const UPGRADES: readonly Upgrade[] = [
     values: [0, 1],
   },
   {
-    // Last walk (ja-xolq.1, PRD §95, docs/last-walk.md; owner 2026-11-28, D2): its value is the level game.ts takeHost reads (0 none, 1 the fungus
+    // Last walk (ja-xolq.1, PRD §98, docs/last-walk.md; owner 2026-11-28, D2): its value is the level game.ts takeHost reads (0 none, 1 the fungus
     // may take one host at the end of its life and the host walks, holds and dies where it goes). Lethal: it costs an ant. Needs Infectivity
-    // strong alone (the lethal levers come late). It needed a stalk too until the play measure (PRD §95.5, 2026-11-29): Stalks bought early cost
+    // strong alone (the lethal levers come late). It needed a stalk too until the play measure (PRD §98.5, 2026-11-29): Stalks bought early cost
     // three seeds more than 10 % to a quarter and added nothing to the verb. Design: no paper shows *Metarhizium* doing it.
     id: "lastwalk",
     kind: "spread",
@@ -314,7 +314,7 @@ export const UPGRADES: readonly Upgrade[] = [
   {
     id: "royal",
     kind: "reach",
-    name: "Royal",
+    name: "Queen's odour",
     blurb:
       "how far it bends the queen's royal mark: what she lays (queen signal) and what nurses perceive of it (queen scent): the route to new queens",
     steps: ["none", "one step", "the full range"],
@@ -328,9 +328,8 @@ export const UPGRADES: readonly Upgrade[] = [
   {
     id: "weapon",
     kind: "reach",
-    name: "Odour weapon",
-    blurb:
-      "whether a host can smell like nobody's, so its own colony and the others kill it (odour weapon, lethal): only once it is on the menu",
+    name: "Odour shift",
+    blurb: "whether a host can smell like nobody's, so its own colony and the others kill it (odour shift): only once it is on the menu",
     steps: ["held off", "free"],
     needs: [[{ id: "infectivity", level: 2 }]],
     levers: ["weapon"],
@@ -339,8 +338,8 @@ export const UPGRADES: readonly Upgrade[] = [
   {
     id: "crown",
     kind: "reach",
-    name: "Crown",
-    blurb: "whether a host can kill the queen and the brood it tends, orphaning the colony (crown, lethal): only once it is on the menu",
+    name: "Queen and brood",
+    blurb: "whether a host can kill the queen and the brood it tends, orphaning the colony (queen and brood): only once it is on the menu",
     steps: ["held off", "free"],
     needs: [
       [
@@ -384,7 +383,7 @@ export interface Traits {
   lichen: number;
   /** the Foci level (fungus.ts #settle, PRD §92): 0 none, 1 a closed flower of hyphae becomes a patch */
   foci: number;
-  /** the Last walk level (game.ts takeHost, PRD §95): 0 none, 1 the fungus may take a dying host */
+  /** the Last walk level (game.ts takeHost, PRD §98): 0 none, 1 the fungus may take a dying host */
   lastwalk: number;
 }
 

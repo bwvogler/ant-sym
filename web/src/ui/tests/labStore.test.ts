@@ -50,7 +50,7 @@ test("the Lab's Colonies tab opens by its name, and the page lifts the fog while
     "the Codex unlocks read what the fungus has sensed, not what the Lab shows",
   );
   assert.match(app, /known: sensed\.fogMemory\(\)\.known,\n\s*\}\);/, "and so does a flight's notice");
-  assert.match(app, /useNotices\(loop, affordable, jevLock, jevPhase, sensed\.fogMemory\(\)\.known\)/, "and an ending's");
+  assert.match(app, /useNotices\(loop, affordable, jevLock, jevPhase, sensed\.fogMemory\(\)\.known, news\)/, "and an ending's");
   const bench = readFileSync(new URL("../LabBench.tsx", import.meta.url), "utf8");
   assert.match(bench, /<Colonies known=\{null\} \/>/, "the Lab's table has no fog: every colony, live");
 });
