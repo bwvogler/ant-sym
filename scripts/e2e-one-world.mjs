@@ -1617,6 +1617,14 @@ try {
     check(/ui-icons\/cursors\/pick\.png/.test(pointer) && /crosshair/.test(pointer), `the pick in hand is the pointer (${pointer})`);
     await drag(mx - 90, my - 50, mx + 90, my - 50);
     check((await g(() => window.jevAnts.game.layers[0].dug)) > dugAbove + 5, "above, a drag with the pick breaks the wall");
+    // Move is no tool: the pointer is the hand again, not a picture.
+    await tool("Move");
+    await until(
+      async () => /grab/.test(await g(() => getComputedStyle(document.querySelector("canvas")).cursor)),
+      "Move gives the hand back",
+      3000,
+      50,
+    );
     // Spray paint: ants under the brush wear the colour (looks only); Rain rinses it off.
     await tool("Spray paint: colour the ants");
     await bp.getByRole("button", { name: "Paint colour: Blue", exact: true }).tap();

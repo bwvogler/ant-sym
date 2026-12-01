@@ -103,7 +103,7 @@ export const CURSOR_PX = 48;
 
 /**
  * Where on a tool's pointer image it works, in its CSS px (the image's top left is 0, 0): the blade of a shovel, the head of a pick, the
- * crayon's point, the spray can's nozzle. A tool not listed works at its picture's centre (a stamp or a pour).
+ * crayon's point, the spray can's nozzle. A tool not listed works at its picture's centre: the stamps and pours (dirt, rock, sugar, crumbs, aphids, the no-entry sign, rain) and the tweezers.
  */
 export const CURSOR_HOTSPOT: Partial<Record<TrayTool, readonly [number, number]>> = {
   dig: [6, 42],

@@ -109,6 +109,9 @@ test("every tool in hand has a pointer: its picture at 48 px, hot where it works
   }
   for (const [tool, [x, y]] of Object.entries(CURSOR_HOTSPOT))
     assert.ok(x >= 0 && x < CURSOR_PX && y >= 0 && y < CURSOR_PX, `${tool}'s hotspot is on its image`);
+  // The whole table, checked against the pictures by eye (the review of #480 rendered each with its hotspot marked): a hotspot moved is a tool that
+  // paints beside where its picture points.
+  assert.deepEqual(CURSOR_HOTSPOT, { dig: [6, 42], shovel: [6, 42], pick: [44, 31], crayon: [8, 41], paint: [17, 12] });
   assert.match(toolCursor("rock", "/ant-sym/"), /\) 24 24, crosshair$/, "a stamp works at its centre");
   assert.match(toolCursor("shovel", "/"), /\) 6 42, crosshair$/, "a shovel at its blade");
 });
