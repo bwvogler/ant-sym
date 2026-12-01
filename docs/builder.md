@@ -334,3 +334,7 @@ The owner asked for spray paint to colour ants and watch them move, rinsing with
 - **Rain also rinses paint** under the cloud. This is **design**: real enamel marks do not rinse off, and no source gives a rate. No separate Water tool.
 - **Pick and shovel.** Above ground the plane has no soil, so Dig becomes a **Pick** that opens rock only. Underground there are two tools: **Shovel** (soil only) and **Pick** (rock only). The tray already follows the view (no Dirt above, no aphids below).
 - **Sugar piles.** A tap already adds 12 to each cell under the brush up to 60 (`BUILD.foodCap`), so sugar accumulates today but nothing shows it. The pile's size is drawn (a mark more for each tap's worth up to five; honeydew, which shares sugar's quality, keeps its old drawing); the amounts and the cap stay, so the food assays are unchanged.
+
+### The tool in hand is the pointer (owner, 2026-12-01)
+
+On a desktop the crosshair is replaced by the tool's own picture, so a player can see where the tool works. The pictures are `web/public/ui-icons/cursors/<picture>.png`, the tray's pictures at 48 px (nearest neighbour: `Image.resize((48, 48), Image.NEAREST)` in Pillow), hot where each tool works (`CURSOR_HOTSPOT` in `ui/build.ts`: the blade of a shovel, the head of a pick, a crayon's point, the spray can's nozzle; the centre for a stamp or a pour). The crosshair stays behind the image: Chrome does not draw a pointer image over 32 px near the window's edge. A touch screen has no pointer, so this is a desktop change only. The Move tool keeps its hand.

@@ -1612,6 +1612,9 @@ try {
     check((await bp.getByRole("button", { name: "Shovel: dig soil", exact: true }).count()) === 0, "above, the tray has no shovel");
     const dugAbove = await g(() => window.jevAnts.game.layers[0].dug);
     await tool("Pick: break rock");
+    // On a desktop the tool in hand is the pointer (its picture, hot at its working end), the crosshair behind it.
+    const pointer = await g(() => getComputedStyle(document.querySelector("canvas")).cursor);
+    check(/ui-icons\/cursors\/pick\.png/.test(pointer) && /crosshair/.test(pointer), `the pick in hand is the pointer (${pointer})`);
     await drag(mx - 90, my - 50, mx + 90, my - 50);
     check((await g(() => window.jevAnts.game.layers[0].dug)) > dugAbove + 5, "above, a drag with the pick breaks the wall");
     // Spray paint: ants under the brush wear the colour (looks only); Rain rinses it off.
