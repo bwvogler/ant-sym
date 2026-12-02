@@ -14,6 +14,18 @@ export type DayParams = Pick<ColonyParams, "heatDay" | "heatNight" | "heatStart"
 export const DEFAULT_DAY: DayParams = { heatDay: 600, heatNight: 1 / 3, heatStart: 60, heatDawn: 25, heatNoon: 52, heatSunHigh: 0.2 };
 
 /**
+ * The night rules of a mixed world's generic ant (docs/species-mix.md §2.5, ja-xolq.14.9): all **design numbers** with the direction measured (Jones 2019: *Lasius niger* laid
+ * more trail in the dark; Braga 2001: *Metarhizium* conidia die in strong UV-B within hours). `lay` multiplies the trail an ant lays while the sun is down (1 = off); `sunNoon`
+ * makes spores on the sunlit plane fade `1 + (sunNoon − 1) × sunHeight` times faster than in the dark, in place of the flat `FungusParams.sun`: at 4 the mean over a day is 2, the
+ * flat figure's (the sun's mean height is 1/3 of a day), and the night is 1.
+ */
+export interface NightRules {
+  lay: number;
+  sunNoon: number;
+}
+export const DEFAULT_NIGHT: NightRules = { lay: 2, sunNoon: 4 };
+
+/**
  * Where game time t falls in the day, 0 to 1 (a game starts heatStart seconds after sunrise): the sun rises at 0, stands highest at half the daylight
  * (1 − heatNight) / 2, sets at 1 − heatNight, and is down until the next rise.
  */
@@ -25,6 +37,11 @@ export function dayPhase(p: ColonyParams, t: number): number {
 /** Whether the sun is down at game time t: the last heatNight of each day (heatDay 0: no day, never). */
 export function sunDown(p: ColonyParams, t: number): boolean {
   return p.heatDay > 0 && dayPhase(p, t) >= 1 - p.heatNight;
+}
+
+/** The factor on the trail an ant lays at game time t: `nightLay` while the sun is down (heatDay 0: never), else 1. */
+export function nightGain(p: ColonyParams, t: number): number {
+  return p.nightLay === 1 || !sunDown(p, t) ? 1 : p.nightLay;
 }
 
 /** The sun's height at game time t: 0 at sunrise and sunset, 1 at noon (sin² over the daylight); 0 all night. */
