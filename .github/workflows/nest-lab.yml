@@ -99,7 +99,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           path: head
           # A PR needs history for its merge base.
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+          # A string: 0 is falsy in an expression, so `cond && 0 || 1` is always 1.
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
           persist-credentials: false
       # The base is where the PR's branch left the base branch, not the base branch's tip: when main has moved on, the tip
       # carries changes the head lacks, and the comment's deltas would mix the PR's effect with main's (review of #483, S3).
@@ -110,6 +111,7 @@ jobs:
         run: |
           set -euo pipefail
           # The head was checked out by commit, so no origin/<branch> exists yet: fetch the base branch (a public repo: no token).
+          if [ "$(git -C head rev-parse --is-shallow-repository)" = true ]; then git -C head fetch --no-tags --unshallow origin; fi
           git -C head fetch --no-tags origin "$BASE_REF"
           mb=$(git -C head merge-base HEAD FETCH_HEAD)
           git -C head worktree add --detach "$GITHUB_WORKSPACE/base" "$mb"
