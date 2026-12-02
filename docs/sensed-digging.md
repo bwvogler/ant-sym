@@ -95,9 +95,11 @@ Four slices, cheapest and best-grounded first. Each is a **steering or body rule
 
 ## Open questions
 
-- **Depth (owner).** The biology gives no sensed depth cue. Does the game admit **depth below the hole as the vertical part of its home vector** (design, already kept) as the one sensed depth, so a chamber's chance can fall with it, or does the depth profile go unscored and unproduced until a source turns up? The first keeps Tschinkel's bands reachable and is invented; the second is honest and probably fails the bands.
-- **Roles for which ants (owner).** The contents-first result is leaf-cutter (lab) and harvester (field, a template-or-sorting question open). Ship it for the generic ant as design, or for the leaf-cutter species only ([leafcutter.md](leafcutter.md), `ja-vq14`)?
-- **The spoil cue (owner).** Admit "fresh spoil" as a new design sense (S2, S4), knowing no excavation pheromone is identified.
+*The owner's calls of 2026-12-02 (PRD §99): build without a depth cue first and decide after S2's results; "fresh spoil" admitted as a labelled design sense; roles from contents deferred and built last. What follows is what each call left open.*
+
+- **Depth (owner; decided: build without one first).** The biology gives no sensed depth cue. Does the game admit **depth below the hole as the vertical part of its home vector** (design, already kept) as the one sensed depth, so a chamber's chance can fall with it, or does the depth profile go unscored and unproduced until a source turns up? The first keeps Tschinkel's bands reachable and is invented; the second is honest and probably fails the bands.
+- **Roles for which ants (owner; decided: defer, build last).** The contents-first result is leaf-cutter (lab) and harvester (field, a template-or-sorting question open). Ship it for the generic ant as design, or for the leaf-cutter species only ([leafcutter.md](leafcutter.md), `ja-vq14`)?
+- **The spoil cue (owner; decided: admitted as a labelled design sense, S2 and S4).** No excavation pheromone is identified, so it is a stand-in, not a pheromone.
 - **Which fungus levers go on the menu (owner, after M3).**
 - **To measure.** Whether a leaky count at a face reproduces Toffin's area thresholds (a game assay, not a lab number); the chosen parameter values (all design) by the worst seed.
 - **To read.** The full texts above marked not reached, and whether any paper measures what makes an individual ant stop digging.

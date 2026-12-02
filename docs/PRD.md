@@ -8817,13 +8817,14 @@ Read with care: this is one seed, a baseline to compare against, not a verdict.
 
 **Next (beads under `ja-ksqx`).**
 - **M2, digging from the senses:**
-  - the nest and dig constants into `ColonyParams`, goldens bit-exact;
+  - the nest and dig constants into `ColonyParams`, goldens bit-exact (built, M2a: below);
   - one seam where an ant's nest choices read only a record of cues at its body: nestmates met, brood odour, gravity and depth by gravity, the soil face, floor marks, fresh pellets' building pheromone (after a research note), its load;
   - today's path kept as `legacy`;
   - roles from what a chamber holds.
 - **M3, manipulation:** `--perturb <cue>=<gain>[,<share>]` and a sensitivity table that names candidate fungus levers. Each goes through `adding-mechanics` and the fungus lane.
 - **Follow-ups:** PNGs on the `gh-pages` previews, inline in the comment; checkpointed multi-hour runs (`Game.save`/`load`).
 
+<<<<<<< HEAD
 ## 99. Sensed digging: the nest's choices from what an ant senses where it stands (design, ja-ksqx.6, 2026-12-02)
 
 **Research basis:** [sensed-digging.md](sensed-digging.md):
@@ -8835,7 +8836,7 @@ Read with care: this is one seed, a baseline to compare against, not a verdict.
 
 **Decisions.**
 - Owner (2026-12-02): digging and upkeep follow the rest of the sim: each ant senses only grounded things and chooses locally; every sense must be reasonable; each is a signal the fungus could manipulate, so the effect of manipulating it is measured before it is a lever.
-- Proposed (needs the owner): the depth question (admit the vertical part of the home vector as the one sensed depth, or leave Tschinkel's depth bands unproduced); "fresh spoil" as a new design sense; roles from contents for the generic ant or the leaf-cutter only (`ja-ksqx.6.3`).
+- Owner (2026-12-02), on the three open calls: **depth**: build without a sensed depth cue first (S1 and S4 need none), run the sensed chamber start and look at the nests, and decide whether to admit a depth sense only with those results (Tschinkel's depth bands are reported, not held, until then); **fresh spoil**: admitted as a labelled design sense (a short-range value that fades, a stand-in, not a pheromone: none is identified for excavation), for face choice and for where soil is dropped; **roles from contents**: deferred, built last, the species decided with the earlier slices' results (`ja-ksqx.6.3`).
 
 **The mechanic.** Four slices, each a steering or body rule behind a setting whose off matches `main` bit for bit; the nest lab scores each against `main` on every PR (PRD §98). **S1** the digging gate from nestmates met at the face (retires `Colony.crowded`, `ja-k4k.3.1`); **S2** face and chamber start from brood odour, fresh spoil and a quiet wall (retires the table's spacing and brood pull, `ja-k4k.3`); **S3** a chamber's role read from what lies in it (retires `roleFor`); **S4** soil dropped where spoil lies after a short leg (retires `spoilTo` from `heaped`, `ja-k4k.5`). The routing of contents (`nurse`, `port`, `foodTo`, `chamberGoal`) is not changed here (`ja-k4k.2`, `ja-k4k.4`).
 
@@ -8847,4 +8848,7 @@ Read with care: this is one seed, a baseline to compare against, not a verdict.
 
 **Beads.** `ja-ksqx.6` (this): `.1` research gaps, `.2` assay and baseline, `.3` owner decision on depth, `.4` S1, `.5` S4, `.6` S2, `.7` S3. `ja-ksqx.3` (M3, the perturbation probe) follows.
 
-**Still open.** The depth call; the spoil cue; whether roles ship for the generic ant; all parameter values (design, by the worst seed); the full texts not reached (Rasse & Deneubourg 2001, Buhl et al. 2005, Mikheyev & Tschinkel 2004, Pielström & Roces 2012, Khuong 2016).
+**Still open.** Whether a depth sense is admitted (after S2 runs without one); which ants get roles from contents (after S1, S2, S4); all parameter values (design, by the worst seed); the full texts not reached (Rasse & Deneubourg 2001, Buhl et al. 2005, Mikheyev & Tschinkel 2004, Pielström & Roces 2012, Khuong 2016).
+=======
+**The nest's tuning is the colony's own (M2a, `ja-ksqx.2`, 2026-12-02; no behaviour change).** The 18 constants that shape the nest (`FLOOR_PER_ANT`, `WIDEN`, `BROOD_PULL`, `WIDEN_DEPTH`, `NEW_CHAMBER`, `CHAMBER_DEPTH`, `CHAMBER_MIN_DEPTH`, `CHAMBER_GAP`, `CHAMBER_GAP_GROWTH`, `CHAMBER_SPREAD`, `ROOMY_DIG`, `DIG_ALONE`, `DIG_CROWD`, `FORK`, `START`, `START_HUG`, `RECEPTION_ABOVE`, `STORE_BELOW`) are now `ColonyParams.digging` (`DIGGING` in `params.ts`, built from the constants, as `backfill` is from `BACKFILL`). Each use site reads `params.digging.<name>`: the arithmetic and the order of random draws are unchanged, so the golden masters are bit-exact (fast tier 4/4, slow golden 1/1). The lab sweeps them: `--set colony.digging.widen=0,0.6 --set colony.digging.chamberGap=4,12`. Seeds 1-2, 200 ants, 12 sim-minutes: the default nest has 15 chambers; `widen` 0 with `chamberGap` 12 gives 8, with both at 0.6 and 12 gives 6, and 0.6 with 4 gives 12 (stacked chambers 2.5, 1.0, 1.5, 2.5): so the constants do shape the nest, and none of the four settings beats the default on the scorecard, which is what the sensed variants of M2b have to do. The `tuning.ts` barrel is not imported from `params.ts` (`tuning/brood.ts` imports `params.ts`, so the barrel would be a cycle); the two leaf files are. A test (`int/diggingReads.test.ts`) pins which function reads each of the 18 keys from the colony's own params, since at the defaults a use site back on its constant is equal to the setting and the goldens cannot see it (review of #484, S1). Jev cost: none.
+>>>>>>> origin/main

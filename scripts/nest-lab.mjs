@@ -3,7 +3,7 @@
 // the nest's open bugs (colony/nestMetrics.ts NEST_TARGETS), with a picture of the dug nest.
 //
 // Usage: node scripts/nest-lab.mjs run [--sizes 200,300,600] [--seeds 1-3] [--minutes 60] [--every 10]
-//          [--set colony.backfill.hold=30,60] [--variants experiments/nest-lab/<file>.json] [--arm head]
+//          [--set colony.backfill.hold=30,60] [--set colony.digging.widen=0,0.6] [--variants experiments/nest-lab/<file>.json] [--arm head]
 //          [--json out.json] [--png dir/] [--jobs N] [--quiet]
 //        node scripts/nest-lab.mjs merge <file.json ...> --json out.json
 //        node scripts/nest-lab.mjs report <file.json ...> [--base <arm>] [--md out.md] [--casts | --casts-smallest]
