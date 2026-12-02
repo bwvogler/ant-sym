@@ -1870,7 +1870,7 @@ export class Game {
   }
 
   /**
-   * Last walk (docs/last-walk.md, PRD §98): take ant i of colony k for its last walk, or say why not (null: taken). It needs the upgrade, an
+   * Last walk (docs/last-walk.md, PRD §99): take ant i of colony k for its last walk, or say why not (null: taken). It needs the upgrade, an
    * ant outside on the plane carrying the fungus you play at LAST_WALK.load or more, and LAST_WALK.cooldown seconds since the last one, so
    * one host is taken at a time. `force` skips the upgrade and the cooldown, for the lab and the assays.
    */

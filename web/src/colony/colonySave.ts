@@ -63,6 +63,7 @@ export const COLONY_SKIP: ReadonlySet<string> = new Set([
   "policyDrew", // set and read within one ask (policyDraw)
   "policyDraw", // code: the draw handed to the mode policy
   "profile", // the game's tick profile while something times it (tickProfile.ts): handed in each tick, never state
+  "scriptedReads", // the nest lab's counts (nestMetrics.ts, PRD §98): never read by the game, so a loaded game counts from 0
   "rng",
   "own",
   "map",

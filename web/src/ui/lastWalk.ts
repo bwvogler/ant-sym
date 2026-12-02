@@ -1,7 +1,7 @@
 import { LAST_WALK, PLANE, type Game, type Site, SITES, TAKEN } from "../colony/index.ts";
 import { persisted } from "./storage.ts";
 
-// The Last walk button on the followed ant's card (docs/last-walk.md, PRD §98; ja-xolq.1.7). Pure: what the button says and whether it
+// The Last walk button on the followed ant's card (docs/last-walk.md, PRD §99; ja-xolq.1.7). Pure: what the button says and whether it
 // can be pressed, from the game, so `node --test` covers it; the card draws it and the page presses it (Game.takeHost).
 
 /** What the card shows for ant `i` of colony `k`. Nothing before the upgrade is kept (the player cannot see ahead). */
@@ -14,7 +14,7 @@ export interface LastWalkState {
   disabled: boolean;
   /** the button's tooltip: the reason, or what the walk does, or that the host is on it */
   hint: string;
-  /** how far the host is from its own nest, and whether it is the farthest host outside (PRD §98.7, Assay C); null while it is underground or has no nest to measure from */
+  /** how far the host is from its own nest, and whether it is the farthest host outside (PRD §99.7, Assay C); null while it is underground or has no nest to measure from */
   home: string | null;
 }
 
@@ -24,7 +24,7 @@ const HIDDEN: LastWalkState = { show: false, label: "", why: null, disabled: tru
 
 /**
  * How far ant `i` of colony `k` is from its own colony's hole, in cells, and where that puts it among the colony's hosts that could be taken (outside, carrying
- * enough of the player's strain, not on a walk). The verb carries the fungus as far out as the host is when it dies (Assay C, PRD §98.7: the host farthest from its
+ * enough of the player's strain, not on a walk). The verb carries the fungus as far out as the host is when it dies (Assay C, PRD §99.7: the host farthest from its
  * nest wakes 3 times the colonies the one with the most fungus does), so this is the line that helps the player choose. A picture only; null underground.
  */
 export function homeLine(game: Game, k: number, i: number): string | null {

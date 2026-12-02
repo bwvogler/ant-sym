@@ -114,7 +114,7 @@ export function cues(colonies: readonly Colony[], g: CodexNumbers): Set<Cue> {
       // desert ant's rule never fights): review of #206, S1.
       if (c.foes[i]! > 0) out.add("hostFighting");
       if (c.tired[i]) out.add("hostTired");
-      if (c.taken[i]) out.add("lastWalk"); // a host the fungus has taken (Last walk, PRD §98)
+      if (c.taken[i]) out.add("lastWalk"); // a host the fungus has taken (Last walk, PRD §99)
       // Alarm the field would show at the host's cell: a host senses its own cell, so it shows at full sight there.
       if (!out.has("alarm"))
         for (const o of colonies) {

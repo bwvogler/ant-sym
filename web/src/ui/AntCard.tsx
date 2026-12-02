@@ -50,7 +50,7 @@ interface Props {
   /** whether this ant is one of the specimens (PRD §69.5), and the button that pins or unpins it */
   pinned?: boolean;
   onPin?: () => void;
-  /** the Last walk button (PRD §98): what it shows for an ant now, and what pressing it does; absent, no button */
+  /** the Last walk button (PRD §99): what it shows for an ant now, and what pressing it does; absent, no button */
   lastWalk?: {
     state: (k: number, i: number) => LastWalkState;
     take: (k: number, i: number) => void;

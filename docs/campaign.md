@@ -12,7 +12,7 @@
 - **The upgrade tree** (`colony/evolution.ts`, `ui/UpgradeTree.tsx`): 17 upgrades in a tree with needs; **the whole tree is drawn, locked nodes included, with their names**. Nothing is hidden ahead.
 - **Saves** (`ui/saves.ts`): three IndexedDB slots, an autosave every 60 s; `SAVE_VERSION` 17. There is no profile object across games.
 - **The endless world** (`colony/endlessWorld.ts`, `sleep.ts`): wild colonies sleep until the fungus's body comes within 280 cells, an awake cap of 4–6, saved with the game. Nothing runs while the page is closed.
-- **The verbs:** Last walk is built (the button, the Codex entry, the card's "how far from home" line). Its measures (PRD §98.5–§98.7) say the verb arrives late (the first host is taken about 150 s in), moves neither the quarter nor the queen, and works by carrying the body outward: **the host farthest from its own nest wakes 3 times the colonies** the host with the most fungus does, with no cue of any nest.
+- **The verbs:** Last walk is built (the button, the Codex entry, the card's "how far from home" line). Its measures (PRD §99.5–§99.7) say the verb arrives late (the first host is taken about 150 s in), moves neither the quarter nor the queen, and works by carrying the body outward: **the host farthest from its own nest wakes 3 times the colonies** the host with the most fungus does, with no cue of any nest.
 
 ## The arc: five eras, each opened by a measured milestone
 
@@ -47,7 +47,7 @@ Each verb goes through `adding-mechanics` first and is gated by an upgrade that 
 
 ## Other species: now in scope (owner, 2026-11-30: "we are now in later time. We should add it")
 
-*I first read "this is later" as parked and marked it so; the owner meant the later time has come. It is being planned as its own mechanic ([species-mix.md](species-mix.md), PRD §99, epic `ja-xolq.14`); what follows is the earlier reading of the options.*
+*I first read "this is later" as parked and marked it so; the owner meant the later time has come. It is being planned as its own mechanic ([species-mix.md](species-mix.md), PRD §100, epic `ja-xolq.14`); what follows is the earlier reading of the options.*
 
 *(Owner's question, 2026-11-30: should the woken colonies be another species?)* The project decided **one species per game, mixed worlds later** (PRD §62, 2026-11-12). The campaign fits that: **a later era is a new world with a new species** (the desert ant, the leafcutter, the termite, the vision's "ladder"), carrying the profile (the Codex, the furthest era), not a mix inside one world. Reasons: a second species in one world needs species-level recognition across the colony boundary (a new sense), its own policy and Jev lane with its own cost and shipped answers, and its map (desert heat and the sun, a leafcutter's garden); it also changes every fight and raid. Each of those is a mechanic with its own note. *Not now:* the woken colonies stay the game's species with their own odour.
 
@@ -77,4 +77,4 @@ Each verb goes through `adding-mechanics` first and is gated by an upgrade that 
 
 ## Sources
 
-The repo's own notes and code (listed above), and the measures in [PRD §98](PRD.md). No external source: this is a design over the game's own structure.
+The repo's own notes and code (listed above), and the measures in [PRD §99](PRD.md). No external source: this is a design over the game's own structure.

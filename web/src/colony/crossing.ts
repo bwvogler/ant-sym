@@ -21,6 +21,7 @@ export function carryOut(c: Colony, i: number): void {
     // The side view's draw (2 + reach × √u: uniform over a disc), with the disc's reach grown so its area tracks the soil
     // brought out at MOUND_HEIGHT levels deep (Tschinkel 2015), as the side view's length does along the ground: grown as
     // the side view's (linearly), the 2D disc thinned to under a pellet a cell.
+    c.scriptedReads.moundReach++;
     c.spoilTo[i] = 2 + planeMoundReach(c.heaped) * Math.sqrt(c.rng());
   }
   c.wall[i] = 0;

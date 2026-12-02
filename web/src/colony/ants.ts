@@ -58,7 +58,7 @@ export const ANT_FIELDS = {
   pellet: { type: Uint8Array, reset: "spawn" },
   /** seconds of digging left at the soil face ahead; 0 = not digging */
   digT: { type: Float32Array, reset: "spawn" },
-  /** the fungus has taken this host for its last walk (lastWalk.ts, docs/last-walk.md, PRD §98): 0 not taken, else the phase (TAKEN) */
+  /** the fungus has taken this host for its last walk (lastWalk.ts, docs/last-walk.md, PRD §99): 0 not taken, else the phase (TAKEN) */
   taken: { type: Uint8Array, reset: "spawn" },
   /** seconds left in the taken phase */
   takenT: { type: Float32Array, reset: "spawn" },

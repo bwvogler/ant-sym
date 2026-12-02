@@ -472,6 +472,7 @@ export function hug(col: Colony, i: number, cx: number, cy: number, fresh: boole
   const crowded = col.crowded();
   const here = map.chambers?.at(cx, cy) ?? -1;
   const brood = here >= 0 ? map.chambers!.list[here]!.brood : 0;
+  if (here >= 0) col.scriptedReads.broodPull++;
   const widen =
     !fresh &&
     here >= 0 &&
@@ -526,6 +527,7 @@ export function widenWay(col: Colony, cx: number, cy: number, prefer: number): n
   if (id < 0) return -1;
   const c = ch.list[id]!;
   if (c.colony !== col.params.nest) return -1;
+  col.scriptedReads.widenDepth++;
   // Chambers near the top are widened most (traffic: every forager passes them), so the nest is top-heavy (Tschinkel).
   if (col.rng() > Math.exp(-Math.max(0, c.floorRow - col.soilTop(cx)) / WIDEN_DEPTH)) return -1;
   for (let k = 0; k < 6; k++) {
@@ -556,6 +558,7 @@ export function newChamberWay(col: Colony, cx: number, cy: number): number {
   const ch = col.map.chambers;
   if (!ch || isSky(col.map, cx, cy) || ch.at(cx, cy) >= 0) return -1;
   const depth = cy - col.soilTop(cx);
+  col.scriptedReads.chamberDepth++;
   if (depth < CHAMBER_MIN_DEPTH || col.rng() > NEW_CHAMBER * Math.exp(-depth / CHAMBER_DEPTH)) return -1;
   if (!col.chamberRoom(cx, cy, depth)) return -1;
   const first = col.rng() < 0.5 ? 0 : 3; // east or west, along the row

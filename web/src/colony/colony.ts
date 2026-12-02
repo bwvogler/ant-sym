@@ -178,6 +178,24 @@ export interface Corpse {
 export { swapBroodStore } from "./pheromone.ts";
 
 /**
+ * Each scripted read in the nest code that the gap table names (docs/vision.md): the digging gate's head count against the
+ * colony's floor (`crowded`), the chamber table's spacing (`chamberRoom`), a new chamber's exact depth (`chamberDepth`), a
+ * widened chamber's exact depth (`widenDepth`), the table's brood count pulling widening (`broodPull`), a new chamber's role
+ * by rows from the royal one (`roleFor`), a chamber's centroid as a carrier's goal (`chamberGoal`), and the colony's total
+ * soil out setting how far a carrier walks (`moundReach`).
+ */
+export interface ScriptedReads {
+  crowded: number;
+  chamberRoom: number;
+  chamberDepth: number;
+  widenDepth: number;
+  broodPull: number;
+  roleFor: number;
+  chamberGoal: number;
+  moundReach: number;
+}
+
+/**
  * A colony's queen (nest slice 4): where she lies, and the fungus in her (ja-lo8.7): her attendants infect her by
  * contact as they would any ant, her nestmates groom it off, and what the fungus does in her is her levers: how much
  * of it she shows, and how much of her royal mark she lays.
@@ -556,6 +574,21 @@ export class Colony {
   /** pellets put back into unused space on the way home (backfill), and pellets lost with ants that died carrying them */
   soilFilled = 0;
   soilLost = 0;
+  /**
+   * How often the nest code decided from something an ant can't sense (docs/vision.md, the gap table's rows for digging,
+   * chambers and the mound): the nest lab's measure of how scripted the nest still is (nestMetrics.ts, PRD §98). Counts
+   * only: never saved, never read by the game.
+   */
+  readonly scriptedReads: ScriptedReads = {
+    crowded: 0,
+    chamberRoom: 0,
+    chamberDepth: 0,
+    widenDepth: 0,
+    broodPull: 0,
+    roleFor: 0,
+    chamberGoal: 0,
+    moundReach: 0,
+  };
   /** ants lost */
   losses = 0;
   births = 0;
@@ -1340,6 +1373,7 @@ export class Colony {
   crowded(): boolean {
     const ch = this.map.chambers;
     if (!ch || this.onPlane) return true;
+    this.scriptedReads.crowded++;
     return this.inNest * FLOOR_PER_ANT > (ch.floorOf[this.params.nest] ?? 0);
   }
 
@@ -1377,6 +1411,7 @@ export class Colony {
   /** Whether a new chamber may start at row cy near column cx: no chamber (of any colony) within the gap for that depth. */
   chamberRoom(cx: number, cy: number, depth: number): boolean {
     const ch = this.map.chambers!;
+    this.scriptedReads.chamberRoom++;
     const gap = CHAMBER_GAP + depth * CHAMBER_GAP_GROWTH;
     for (const c of ch.list) {
       if (c.cells === 0) continue; // any colony's: a chamber is not started inside or against another nest's

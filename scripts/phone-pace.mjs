@@ -14,6 +14,7 @@
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { startDevServer } from "./lib/devServer.mjs";
+import { setSeed } from "./lib/startScreen.mjs";
 import { helpAndExit } from "./lib/usage.mjs";
 helpAndExit(import.meta.url);
 
@@ -44,7 +45,7 @@ try {
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await page.goto(base.href);
-  await page.getByLabel("world seed").fill(String(seed));
+  await setSeed(page, seed); // the seed sits under "More options" on the start screen
   await page.getByRole("button", { name: "Start without the tutorial", exact: true }).tap();
   // Slowed only once the world is built: the start screen and the map's generation are not what is measured.
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });

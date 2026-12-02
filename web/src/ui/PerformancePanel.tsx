@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Game } from "../colony/index.ts";
 import type { GameLoop } from "./gameLoop.ts";
+import { colonyName } from "./names.ts";
 import { PageProfile, type PageReport, type Spread } from "./pageProfile.ts";
 
 // The `?profile=1` panel (ja-xsqv.1): a ten-second capture of the game as it plays on this device (pageProfile.ts), so a phone can say
@@ -95,6 +96,23 @@ export function PerformancePanel({ loop, game, scene, playing }: Props) {
           </p>
           <p className="my-1">tick by pass: {parts(report.passes.parts)}</p>
           <p className="my-1">ant loop by stage: {parts(report.passes.stages)}</p>
+          <p className="my-1">
+            colonies awake {report.census.awake} of {report.census.colonies} · ants moved {report.census.total.moved} of{" "}
+            {report.census.total.tracked}, stood still {report.census.total.still}
+            {report.census.flights > 0 ? ` · ${report.census.flights} queen's flight waiting` : ""}
+          </p>
+          {report.census.perColony.map((c) => (
+            <p key={c.k} className="my-0.5 pl-2 text-fg-3">
+              {colonyName(c.k)}: {c.awake ? "awake" : "ASLEEP"}, {c.alive} alive, moved {c.moved}, still {c.still}
+              {c.still > 0
+                ? ` (${Object.entries(c.stillModes)
+                    .filter(([, n]) => n > 0)
+                    .map(([m, n]) => `${m} ${n}`)
+                    .join(", ")}; ${c.stillUnderground} below)`
+                : ""}
+              , held {c.held}, hosts {c.hosts}
+            </p>
+          ))}
           <button
             type="button"
             className="mb-1 rounded border border-line px-2 py-1"
