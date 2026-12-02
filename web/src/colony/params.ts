@@ -1,7 +1,7 @@
 // The colony's parameters (a step of docs/refactor.md S3, ja-fnd.4.7): what a species or a game sets for a colony, and the defaults. Moved out of colony.ts as they were.
 
 import { DEFAULT_CHANNELS, type Channel, type ChannelParams } from "./pheromone.ts";
-import { TOLERANCE } from "./vocab.ts";
+import { QUEEN_BITE, TOLERANCE } from "./vocab.ts";
 
 /**
  * Backfill tuning (frozen; tests and sweeps change it only through ColonyParams.backfill, per colony). A pellet carrier may fill only
@@ -462,6 +462,12 @@ export interface ColonyParams {
   /** odours further apart than this are strangers, as a healthy ant perceives it */
   tolerance: number;
   /**
+   * The chance a second that a nurse beside the queen bites her while it takes her for a stranger (docs/odour-execution.md §2, ja-gb3t.4); 0 turns
+   * the bite off. It acts only while the fungus has shifted her odour (`Queen.shift` above 0), which nothing does until the queen-odour lever, so a
+   * game is unchanged by it today.
+   */
+  queenBite: number;
+  /**
    * How much each odour axis counts in the distance this colony's ants measure (S3 of docs/odour-space.md, PRD §91): d = sqrt(sum w_k (a_k − b_k)^2), one weight
    * per axis, each from 0 to 1 (recognition.ts checkOdourWeights says why not more), at least one above 0. Absent: every axis counts fully, the distance the
    * game ran before S3, bit for bit. A weight override in a spec's `colony` is NOT inherited by daughters: a founded colony is built from the species' weights.
@@ -608,6 +614,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   odour: 0,
   odourAxes: 1,
   tolerance: TOLERANCE,
+  queenBite: QUEEN_BITE,
   enemyRange: 2,
   channels: Object.freeze({}),
   channelSet: null,
