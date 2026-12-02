@@ -198,6 +198,8 @@ export interface Queen {
    * an odour weapon's push (`estrange`) on a queen. Absent in a save from before it, and read as 0.
    */
   shift?: number;
+  /** the harm her colony's bites have done her, 0 to 1 (ja-gb3t.4); she dies at 1. Absent in a save from before it, and read as 0. */
+  harm?: number;
   /** her energy, 0..1 (ja-xu6.1): drained with time, refilled from the food in her chamber; at 0 she dies */
   energy: number;
   /** seconds since she last laid with no food in her chamber to lay with (ja-xu6.1): past QUEEN_WAIT she begs */
@@ -731,6 +733,7 @@ export class Colony {
         show: 1,
         signal: 1,
         shift: 0,
+        harm: 0,
         energy: 1,
         unfed: 0,
         held: 0,

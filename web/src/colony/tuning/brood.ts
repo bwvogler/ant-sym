@@ -54,6 +54,9 @@ export const LAY_INTERVAL = 0.5;
 /** The fungus's crown (nest slice 8): the chance a second that a host by the queen, or by a brood item, kills it, at full load (× its load). */
 export const CROWN_RATE = 0.05;
 
+/** The harm one bite does the queen, of 1 (she dies at 1): ten bites. DESIGN. */
+export const BITE_HARM = 0.1;
+
 /** Food a larva takes per second with two nurses or more by it. */
 export const FEED_RATE = 0.5;
 

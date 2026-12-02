@@ -126,6 +126,13 @@ export const ENEMY = 0.5;
 /** How far an odour may sit from an ant's own before it is a stranger. Tied to MAX_MASK, FUNGAL and BINS (above); colonies built alone use it too. */
 export const TOLERANCE = 0.35;
 
+/**
+ * The queen's own colony turns on her (docs/odour-execution.md §2, PRD §97, ja-gb3t.4): the chance a second that a nurse beside her bites her
+ * when it takes her for a stranger. DESIGN: no paper gives a rate (a few workers, even one, bite, pull and sting a fire-ant queen: Zeng et al.
+ * 2025, informal; the assay scores at 48 h). Set by the assay `q3` so that a queen her colony takes for a stranger dies in game minutes, not at once.
+ */
+export const QUEEN_BITE = 0.004;
+
 /** One world's layers (docs/one-world.md §2): the plane, the surface, is layer 0; the curtain, underground, layer 1 (a colony's home there). */
 export const PLANE = 0;
 export const CURTAIN = 1;
