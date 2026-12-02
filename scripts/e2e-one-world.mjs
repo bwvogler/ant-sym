@@ -1585,6 +1585,11 @@ try {
       );
       await bp.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     };
+    /** Space plays or pauses, but not while a button has focus (a tapped tray button keeps it): let go of the focus first. */
+    const playKey = async () => {
+      await bp.evaluate(() => document.activeElement?.blur());
+      await bp.keyboard.press("Space");
+    };
     /** A drag with one pointer (Playwright's touchscreen only taps: the mouse makes the same pointer events). */
     const drag = async (x0, y0, x1, y1) => {
       await bp.mouse.move(x0, y0);
@@ -1632,7 +1637,7 @@ try {
     // The game is paused so no ant moves between measuring and spraying (Space, with Play showing). Where the ants are on the screen now (the
     // median ant of the plane in view), whatever the viewport's zoom: sweep close rows there, tighter than the brush is wide.
     const clock = () => g(() => window.jevAnts.game.time);
-    await bp.keyboard.press("Space");
+    await playKey();
     await sleep(300);
     const t0 = await clock();
     await sleep(300);
@@ -1663,7 +1668,7 @@ try {
     for (let k = -4; k <= 4; k++) await drag(at.x - 120, at.y + 6 * k, at.x + 120, at.y + 6 * k);
     const rinsed = await painted();
     check(rinsed < sprayed, `rain rinses paint off (${sprayed} down to ${rinsed})`);
-    await bp.keyboard.press("Space");
+    await playKey();
     await until(async () => (await clock()) > t0, "Space resumes the game", 3000, 50);
     await tool("Trail crayon");
     // One crayon, and its colour defaults to the rainbow: a drag lays a line for every colony, and one undo takes them all back.
@@ -1745,7 +1750,7 @@ try {
     // The game is paused for the pick: a running game (4×) walks the ant off the finger's spot between measuring it and the finger landing, and
     // the tweezers then lift nothing (ja-bbtf: "x unchanged", "belief carried 0.0" in a run where the ant walked 16 units the other way).
     const tClock = () => g(() => window.jevAnts.game.time);
-    await bp.keyboard.press("Space");
+    await playKey();
     await sleep(300);
     const tw0 = await tClock();
     await sleep(300);
@@ -1765,7 +1770,7 @@ try {
       Math.abs(after[0] - ant.x) > 2 && Math.abs(after[1]) > 2,
       `the tweezers carry the ant, and its belief of home with it (colony ${ant.k} ant ${ant.i}: x ${ant.x.toFixed(1)} → ${after[0].toFixed(1)}, belief carried ${after[1].toFixed(1)})`,
     );
-    await bp.keyboard.press("Space");
+    await playKey();
     await until(async () => (await tClock()) > tw0, "Space resumes the game after the tweezers", 3000, 50);
     // Its way home is drawn from where it was set down (ja-cwjp): step the game a frame at a time until the trace has a
     // few points (the field records one a frame, once the ant has walked on).
