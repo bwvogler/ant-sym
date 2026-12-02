@@ -120,7 +120,7 @@ export default function ColonyApp() {
   const { game, journal } = colony;
   // The Jev session (ui/useColonyJev.ts, jevSession.ts): built here, above the page, and given to it through a context, so each component reads its
   // own slice of it (ui/jevContext.tsx) and nothing here draws again when the lock or the aim changes.
-  const jevSession = useColonyJev(game.colonies, game.fungus, useBackend(), journal, game.params.species);
+  const jevSession = useColonyJev(game.colonies, game.fungus, useBackend(), journal, game.params.species, (k) => game.speciesOf(k));
   // The loop reaches the components below through a context, so each reads its own slice of the stats (ui/session.ts).
   return (
     <SessionContext.Provider value={colony.loop}>
@@ -256,8 +256,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     return loop.onStep(() => sensed.stampGame(game));
   }, [loop, game, sensed]);
   const onStart = useCallback(
-    (seed: number, withTutorial: boolean, species?: string, ants?: number) => {
-      start(seed, withTutorial, species, ants);
+    (seed: number, withTutorial: boolean, species?: string, ants?: number, mix?: string) => {
+      start(seed, withTutorial, species, ants, mix);
       if (withTutorial) tut.run();
       // The tutorial is the generic ant's: only a generic start without it marks it done (review of #142, S1).
       else if ((species ?? GENERIC_ANT.id) === GENERIC_ANT.id) skipTutorial();

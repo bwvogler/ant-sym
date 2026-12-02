@@ -1,4 +1,4 @@
-import type { Channel } from "../colony/index.ts";
+import type { Channel, Game } from "../colony/index.ts";
 import { BROOD_RGB, css, HOME_RGB, ROLE_RGB } from "./palette.ts";
 
 // The Learn drawer's field guide: one entry per thing on screen, in three
@@ -941,8 +941,14 @@ export function guideEntry(id: string): GuideEntry | undefined {
 }
 
 /** The guide's entries for a species whose colonies lay the trails `has` says: one about a trail it lacks is left out (owner, ja-rf5.11). */
-export function guideFor(has: (channel: Channel) => boolean, species?: string): GuideEntry[] {
-  return GUIDE.filter((e) => (e.trail === undefined || has(e.trail)) && (e.species === undefined || e.species === species));
+export function guideFor(has: (channel: Channel) => boolean, species?: string | readonly string[]): GuideEntry[] {
+  const own = typeof species === "string" ? [species] : (species ?? []);
+  return GUIDE.filter((e) => (e.trail === undefined || has(e.trail)) && (e.species === undefined || own.includes(e.species)));
+}
+
+/** The species ids in a game now: the game's, and in a mixed world those of the colonies woken (docs/species-mix.md): a species' own entry shows once one of its colonies is on the map. */
+export function speciesIn(game: Game): string[] {
+  return [...new Set([game.params.species.id, ...game.colonies.map((_, k) => game.speciesOf(k).id)])];
 }
 
 /** The line above the guide's entries for a species that lays no trails of some kinds (ja-rf5.11); null when it sees every entry. */

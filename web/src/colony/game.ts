@@ -545,6 +545,7 @@ export class Game {
       if (n > have) throw new Error(`${n} colonies on line ${li}, and it has ${have} start nests (a founding makes any more)`);
     });
     this.#firstAnts = specs[0]!.antCount;
+    this.#speciesOf = specs.map((s) => s.species ?? this.params.species);
     this.colonies = specs.map((spec, k) => {
       const li = spec.line ?? 0;
       const wl = world.lines[li] as WorldLine;
@@ -679,6 +680,14 @@ export class Game {
     this.#syncFrozen();
     this.#refresh(); // its first tick must read grids and bands that count it (else its crowd, one tick, is another colony's)
     this.#aimAll();
+  }
+
+  /** Each colony's species, by index (a mixed world: the game's for the start colonies, the woken colony's own after). */
+  #speciesOf: Species[] = [];
+
+  /** The species of colony k: its own in a mixed world, else the game's. */
+  speciesOf(k: number): Species {
+    return this.#speciesOf[k] ?? this.params.species;
   }
 
   /** Whether colony k is asleep. */
@@ -1347,6 +1356,7 @@ export class Game {
       c.aimVec.set(driftAimVec(odourVector(f.odour, c.odourAxes), this.recognition.params.tolerance, dir, c.odourW));
     }
     this.colonies.push(c);
+    this.#speciesOf.push(sp);
     for (const g of this.#grids) g.push(new CountGrid());
     this.#sleep?.addColony(this.time);
     if (f.wild) {

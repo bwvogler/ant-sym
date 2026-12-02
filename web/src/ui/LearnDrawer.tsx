@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { type Colony, type Game } from "../colony/index.ts";
 import { UNLOCK } from "./codex.ts";
 import { ESCAPE_LAYER, useEscape } from "./escape.ts";
-import { docUrl, guideFor, guideNote, NOTES, type GuideEntry } from "./guide.ts";
+import { docUrl, guideFor, guideNote, NOTES, speciesIn, type GuideEntry } from "./guide.ts";
 import Help from "./Help.tsx";
 import { closeLearn, openLearn, useLearn, type LearnTab } from "./learn.ts";
 import { colonyName, colonyTone } from "./names.ts";
@@ -108,7 +108,7 @@ export default function LearnDrawer(props: Props) {
 function GuideTab({ focus, game }: { focus?: string; game: Props["game"] }) {
   // A species that lays no trail of a kind doesn't see the entries about it (owner, ja-rf5.11): its colonies' scent says which it lays.
   const ph = game.colonies[0]!.ph;
-  const entries = guideFor((c) => ph.has(c), game.params.species.id);
+  const entries = guideFor((c) => ph.has(c), speciesIn(game));
   const note = guideNote((c) => ph.has(c), game.params.species.name);
   // The Codex (PRD §69.4): an entry opens once its cue has shown; the rest wait, named, with what to look for. A link
   // straight to one (a "?", the lens) opens it anyway, and so does the player's "Read it anyway" or "Show every entry".

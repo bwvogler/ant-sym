@@ -4,6 +4,7 @@ import {
   menuFor,
   SPECIES,
   DEFAULT_COLONY,
+  DEFAULT_DAY,
   DEFAULT_FIGHT,
   STRAINS,
   Game,
@@ -21,6 +22,7 @@ import {
 } from "../colony/index.ts";
 import { fogCarried } from "./fog/sources.ts";
 import { journalFromUrl } from "./journal.ts";
+import { MIX_SHARE } from "./mixWorld.ts";
 import { pushToast } from "./toasts.ts";
 import { loadFailure, type GameSettings, type SaveRecord } from "./saves.ts";
 import { landingOf } from "./landing.ts";
@@ -44,6 +46,8 @@ export { situationsOf } from "./stats.ts";
 export interface ColonyControls {
   /** the species both colonies are (Species.id: colony/species.ts SPECIES); chosen on the start screen (ja-rf5) */
   species: string;
+  /** a second species among the wild colonies, with a world day and night (Species.id; docs/species-mix.md, ja-xolq.14.6): absent or empty, every wild colony is the game's species */
+  mix?: string;
   seed: number;
   antCount: number;
   speed: number;
@@ -96,10 +100,12 @@ export function startControls(
   tutorial = false,
   species: string = GENERIC_ANT.id,
   antCount?: number,
+  mix = "",
 ): ColonyControls {
   return {
     ...freshGame(c),
     species,
+    mix,
     antCount: antCount !== undefined && antCount >= 1 ? Math.floor(antCount) : c.antCount,
     // The menu follows the species: rouse on where finders invite, off where they don't (owner, review of #202 D2).
     menu: menuFor(c.menu, (SPECIES[species]?.params.invitePace ?? 0) > 0),
@@ -117,7 +123,7 @@ export const clampLine = (line: number, lines: number): number => Math.max(0, Ma
  * The controls that make a different game when they change (they are the game's memo deps): a patch touching one is a new game, so it begins on line 0 as
  * Restart, New world and Start do (owner, 2026-11-25, `ja-bof4`). The Lab's seed, ants-per-colony and rival controls were new games that kept a stale line.
  */
-export const NEW_GAME_KEYS = ["seed", "antCount", "rival", "species", "world"] as const;
+export const NEW_GAME_KEYS = ["seed", "antCount", "rival", "species", "world", "mix"] as const;
 export const startsNewGame = (c: ColonyControls, patch: Partial<ColonyControls>): boolean =>
   NEW_GAME_KEYS.some((k) => patch[k] !== undefined && patch[k] !== c[k]);
 
@@ -179,6 +185,8 @@ export function buildGame(s: GameSettings): Game {
       fungus: { hyphae: true },
       species,
       fight: { ...DEFAULT_FIGHT, intent: true, attackDistance: 0.65, counterattack: true },
+      // A mixed world (docs/species-mix.md): half the wild sites wake as the second species, under one sky with a day and a night. Only the endless plane has wild sites.
+      ...(endless && s.mix ? { mix: { species: s.mix, share: MIX_SHARE }, day: DEFAULT_DAY } : {}),
     },
     gameRng(s.seed, s.generation),
     // The settings' ant count and rival box name the colonies the game starts with: one, or a pair of the same size.
@@ -206,6 +214,7 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
         antCount: controls.antCount,
         rival: controls.rival,
         world: controls.world,
+        mix: controls.mix,
         generation,
       });
     const g = build();
@@ -216,6 +225,7 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
       r.settings.seed === controls.seed &&
       r.settings.antCount === controls.antCount &&
       r.settings.rival === controls.rival &&
+      (r.settings.mix ?? "") === (controls.mix ?? "") &&
       worldOf(r.settings) === controls.world &&
       r.settings.generation === generation
     ) {
@@ -234,7 +244,7 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
     // `loads` rebuilds the game when a save has the same settings as the game now. `view` is not here: one world's two
     // views are one game.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [controls.species, controls.seed, controls.antCount, controls.rival, controls.world, generation, loads]);
+  }, [controls.species, controls.seed, controls.antCount, controls.rival, controls.world, controls.mix, generation, loads]);
   // The player's policy settings outlive a game: apply them to every new one's fungus.
   useEffect(() => {
     game.fungus.configure({ hide: controls.hide, cull: controls.cull }, controls.menu);
@@ -290,6 +300,7 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
       seed: r.settings.seed,
       antCount: r.settings.antCount,
       rival: r.settings.rival,
+      mix: r.settings.mix ?? "",
       world: worldOf(r.settings),
       started: true,
       playing: true,
@@ -315,13 +326,14 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
     antCount: controls.antCount,
     rival: controls.rival,
     world: controls.world,
+    ...(controls.mix ? { mix: controls.mix } : {}),
     generation,
   };
 
   /** The start screen's Start: this seed and colony size, the fungus lands; playing at the game's speed, or paused at 1× for the tutorial (PRD §61). */
   const start = useCallback(
-    (seed: number, tutorial = false, species: string = GENERIC_ANT.id, antCount?: number) =>
-      setControls((c) => startControls(c, seed, tutorial, species, antCount)),
+    (seed: number, tutorial = false, species: string = GENERIC_ANT.id, antCount?: number, mix = "") =>
+      setControls((c) => startControls(c, seed, tutorial, species, antCount, mix)),
     [],
   );
 

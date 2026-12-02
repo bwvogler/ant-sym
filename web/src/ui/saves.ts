@@ -19,6 +19,8 @@ export interface GameSettings {
   generation: number;
   /** which world the game is on (PRD §66 E6): absent in a save from before the endless world, which is bounded (`worldOf`, worldKind.ts); `buildGame` reads absent as bounded too */
   world?: WorldKind;
+  /** a second species among the wild colonies (docs/species-mix.md, ja-xolq.14.6); absent in a save without one, which reads as none */
+  mix?: string;
 }
 
 /** The player's side of the game: the fungus's policy, and the colonies' doctrines as they stand. */

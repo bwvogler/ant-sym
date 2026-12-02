@@ -2,6 +2,7 @@ import { useState } from "react";
 import { GENERIC_ANT, SPECIES } from "../colony/index.ts";
 import { COLONY_SCALES, scaleOf } from "./colonyScale.ts";
 import { REPO } from "./guide.ts";
+import { MIX_BLURB, MIX_SPECIES } from "./mixWorld.ts";
 import { colonyName } from "./names.ts";
 import { landingColony } from "./useColony.ts";
 import { describe, type SaveRecord } from "./saves.ts";
@@ -32,7 +33,7 @@ export default function StartScreen({
   /** ants a colony the game has now (the one the choice starts from) */
   antCount: number;
   /** Start; `tutorial`: with the tutorial (PRD §61); `species`: the one both colonies are (Species.id); `ants`: ants a colony */
-  onStart: (seed: number, tutorial: boolean, species: string, ants: number) => void;
+  onStart: (seed: number, tutorial: boolean, species: string, ants: number, mix?: string) => void;
   /** no tutorial finished or skipped in this browser: Start runs it */
   firstGame: boolean;
   latest: SaveRecord | null;
@@ -42,6 +43,8 @@ export default function StartScreen({
 }) {
   const [s, setS] = useState(seed);
   const [species, setSpecies] = useState(GENERIC_ANT.id);
+  // Some wild colonies are another species, under one sky with a day and a night (docs/species-mix.md): off by default.
+  const [mixed, setMixed] = useState(false);
   // A size between the offered ones (the Lab's slider) is kept as it is until another is chosen. Read once, at mount: the screen mounts afresh for each new world.
   const [ants, setAnts] = useState(antCount);
   // The tutorial walks through the generic ant's trails and raids: another species starts without it.
@@ -89,6 +92,13 @@ export default function StartScreen({
             </select>
             <span className="text-xs text-fg-3">{SPECIES_BLURB[species] ?? ""}</span>
           </label>
+          {generic && (
+            <label className="mt-3 flex flex-wrap items-center gap-2">
+              <input type="checkbox" checked={mixed} onChange={(e) => setMixed(e.target.checked)} aria-label="mixed wild colonies" />
+              <span>Wild colonies include desert ants, with a day and a night</span>
+              <span className="text-xs text-fg-3">{MIX_BLURB}</span>
+            </label>
+          )}
           <label className="mt-3 flex flex-wrap items-center gap-2">
             <span>Colony size</span>
             <select
@@ -131,7 +141,7 @@ export default function StartScreen({
           <button
             type="button"
             className="rounded-md bg-accent px-5 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover"
-            onClick={() => onStart(s, tutorial, species, ants)}
+            onClick={() => onStart(s, tutorial, species, ants, mixed && generic ? MIX_SPECIES : "")}
             autoFocus={!latest}
           >
             {tutorial ? "Start the tutorial" : "Start"}
@@ -142,7 +152,7 @@ export default function StartScreen({
             <button
               type="button"
               className="text-fg-3 underline-offset-2 hover:text-fg-2 hover:underline"
-              onClick={() => onStart(s, !firstGame, species, ants)}
+              onClick={() => onStart(s, !firstGame, species, ants, mixed && generic ? MIX_SPECIES : "")}
             >
               {firstGame ? "Start without the tutorial" : "Play the tutorial"}
             </button>

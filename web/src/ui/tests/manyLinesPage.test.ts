@@ -320,7 +320,11 @@ test("a new game begins on line 0 (Restart, New world, Start, and a Lab setting 
   assert.equal(freshGame(ended).line, 0);
   assert.deepEqual({ ...freshGame(ended), line: 3 }, ended, "and changes nothing else");
   assert.deepEqual([clampLine(3, 2), clampLine(1, 2), clampLine(0, 1), clampLine(-1, 2), clampLine(5, 0)], [1, 1, 0, 0, 0]);
-  assert.deepEqual([...NEW_GAME_KEYS].sort(), ["antCount", "rival", "seed", "species", "world"], "the controls that make a different game");
+  assert.deepEqual(
+    [...NEW_GAME_KEYS].sort(),
+    ["antCount", "mix", "rival", "seed", "species", "world"],
+    "the controls that make a different game",
+  );
   // a patch that changes what makes a different game is a new game; one that does not, or that sets a key to its current value, is not (owner, 2026-11-25, ja-bof4)
   const D = DEFAULT_COLONY_CONTROLS;
   const other = (v: unknown) => (typeof v === "number" ? v + 1 : typeof v === "boolean" ? !v : v === "endless" ? "bounded" : "other");

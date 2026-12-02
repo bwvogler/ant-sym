@@ -81,5 +81,5 @@ test("directed combat follows species recognition and contact decisions when wor
 test("the page asks the response lanes, and the hook that attaches the colonies passes the flag", () => {
   assert.equal(PAGE_ASKS_RESPONSE_LANES, true);
   const hook = readFileSync(new URL("../useColonyJev.ts", import.meta.url), "utf8");
-  assert.match(hook, /attachColonies\(colonies, species, PAGE_ASKS_RESPONSE_LANES\)/);
+  assert.match(hook, /attachColonies\(colonies, species, PAGE_ASKS_RESPONSE_LANES, speciesOf\)/);
 });
