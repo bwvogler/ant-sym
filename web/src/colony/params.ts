@@ -2,6 +2,23 @@
 
 import { DEFAULT_CHANNELS, type Channel, type ChannelParams } from "./pheromone.ts";
 import { TOLERANCE } from "./vocab.ts";
+// The two leaf tuning files, not the tuning.ts barrel: tuning/brood.ts imports this module, so the barrel would be a cycle.
+import {
+  BROOD_PULL,
+  CHAMBER_DEPTH,
+  CHAMBER_GAP,
+  CHAMBER_GAP_GROWTH,
+  CHAMBER_MIN_DEPTH,
+  CHAMBER_SPREAD,
+  FLOOR_PER_ANT,
+  NEW_CHAMBER,
+  RECEPTION_ABOVE,
+  ROOMY_DIG,
+  STORE_BELOW,
+  WIDEN,
+  WIDEN_DEPTH,
+} from "./tuning/nest.ts";
+import { DIG_ALONE, DIG_CROWD, FORK, START, START_HUG } from "./tuning/dig.ts";
 
 /**
  * Backfill tuning (frozen; tests and sweeps change it only through ColonyParams.backfill, per colony). A pellet carrier may fill only
@@ -22,6 +39,50 @@ export const BACKFILL = Object.freeze({
   hold: 600,
   young: 200,
 } as const);
+
+/**
+ * The nest-shaping tuning (tuning/nest.ts, tuning/dig.ts: each constant's comment says what it does), as a colony's own
+ * parameters so the nest lab and the assays can sweep them (`--set colony.digging.widen=0.2`, nest-lab.md; PRD §98, ja-ksqx.2).
+ * The values are the constants', so a colony that sets none plays as it always did, bit for bit.
+ */
+export const DIGGING = Object.freeze({
+  /** floor cells a nest keeps per ant underground: below it the nest is crowded and digs */
+  floorPerAnt: FLOOR_PER_ANT,
+  /** an explorer on a chamber's wall widens it, per touch */
+  widen: WIDEN,
+  /** widening's pull to brood: more per brood lying in the chamber, up to 10 */
+  broodPull: BROOD_PULL,
+  /** widening falls off with the chamber's depth below the ground, over this many rows */
+  widenDepth: WIDEN_DEPTH,
+  /** a new chamber starts off a tunnel, per touch, at the ground */
+  newChamber: NEW_CHAMBER,
+  /** and falls off with depth over this many rows */
+  chamberDepth: CHAMBER_DEPTH,
+  /** no chamber starts nearer the ground than this many rows */
+  chamberMinDepth: CHAMBER_MIN_DEPTH,
+  /** the least gap between chambers' floors, in rows, at the ground, and its growth with depth */
+  chamberGap: CHAMBER_GAP,
+  chamberGapGrowth: CHAMBER_GAP_GROWTH,
+  /** columns either side of a chamber that a new one keeps clear */
+  chamberSpread: CHAMBER_SPREAD,
+  /** how much a roomy (not crowded) nest still digs, as a share of a crowded one's */
+  roomyDig: ROOMY_DIG,
+  /** the chance a lone ant digs on, and the nestmates within two cells that bring it to 1 */
+  digAlone: DIG_ALONE,
+  digCrowd: DIG_CROWD,
+  /** a tunnel forks, per cell dug */
+  fork: FORK,
+  /** an explorer facing soil starts to dig, per look */
+  start: START,
+  /** an explorer on a wall starts a tunnel off it, per touch */
+  startHug: START_HUG,
+  /** a new chamber more than this many rows above the royal one is reception; more than storeBelow under it, a store */
+  receptionAbove: RECEPTION_ABOVE,
+  storeBelow: STORE_BELOW,
+} as const);
+
+/** The digging tuning as a type, each number free to vary (ColonyParams.digging). */
+export type DiggingTuning = { readonly [K in keyof typeof DIGGING]: number };
 
 /** The backfill tuning as a type, each number free to vary (ColonyParams.backfill). */
 export type BackfillTuning = { readonly [K in keyof typeof BACKFILL]: number };
@@ -491,6 +552,8 @@ export interface ColonyParams {
   arrive: "explore" | "follow" | "return";
   /** the backfill tuning (BACKFILL): a test or sweep changes it for the colonies it builds, not for the process */
   backfill: BackfillTuning;
+  /** the nest-shaping tuning (DIGGING): chambers, widening, digging; swept by the nest lab (docs/nest-lab.md) */
+  digging: DiggingTuning;
   /** how much a tunnel's run drifts per cell dug (radians, standard deviation): the meander. 0 = tunnels run straight. */
   tunnelDrift: number;
 }
@@ -613,6 +676,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   channelSet: null,
   arrive: "explore",
   backfill: BACKFILL,
+  digging: DIGGING,
   tunnelDrift: 0.2,
 };
 
