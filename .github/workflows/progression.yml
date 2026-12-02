@@ -295,7 +295,7 @@ jobs:
       - name: species
         run: |
           if grep -q '^  species' out/seed-*.txt; then
-            { echo; echo 'Species, per seed:'; echo '```'; grep -H -E '^  species' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+            { echo; echo 'Species, per seed:'; echo '```'; grep -H -E '^  (species|desert contact)' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       # --known: how many sleeping wild colonies the fungus's hosts and body have sensed, over time (Assay A, ja-xolq.1.14.1).
       - name: known sites

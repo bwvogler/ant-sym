@@ -150,6 +150,11 @@ if (isMainThread) {
           .join(" · ")}`,
       );
     if (r.speciesTimeline) for (const line of r.speciesTimeline) console.log(line);
+    if (r.contact)
+      for (const c of r.contact)
+        console.log(
+          `  desert contact: colony ${c.q} woke ${c.born} s, ${c.exposed >= 0 ? `first fungus on an ant at ${c.exposed} s (${c.layer}, ${c.fromHole} cells from its hole, an infected foreign ant within 12: ${c.foreigner ? "yes" : "no"})` : "never exposed"}, ${c.host >= 0 ? `first host at ${c.host} s` : "no host"}`,
+        );
     if (r.known) for (const line of r.known) console.log(line);
     if (r.fights)
       for (const f of r.fights)
@@ -392,6 +397,36 @@ if (isMainThread) {
   // --mix: hosts by species over time (ja-xolq.14.10): does the fungus ever get into the second species' colonies?
   const speciesMarks = [300, 400, 500, 600, 800, 1000, 1200, 1500, 1800].filter((x) => x < seconds);
   const speciesTimeline = [];
+  // --mix, first contact (ja-xolq.14.11): for each colony of the second species, the first moment any of its ants carries the fungus (load above 0), the first host
+  // (load at INFECTED), and for the first carrier where it was (layer, cells from its own hole) and whether an infected ant of another colony was within 12 cells.
+  const contact = new Map();
+  const sampleContact = () => {
+    for (let q = wild.start; q < g.colonies.length; q++) {
+      if (!g.founded[q - wild.start]?.species) continue;
+      const c = g.colonies[q];
+      let rec = contact.get(q);
+      if (rec?.host >= 0) continue;
+      if (!rec) contact.set(q, (rec = { born: Math.round(g.time), exposed: -1, host: -1 }));
+      for (let i = 0; i < c.n; i++) {
+        if (!c.alive[i] || c.load[i] <= 0) continue;
+        if (rec.exposed < 0) {
+          rec.exposed = Math.round(g.time);
+          const h = c.layers[PLANE].nest;
+          rec.layer = c.layer[i] === PLANE ? "plane" : "below";
+          rec.fromHole = Math.round(Math.hypot(c.x[i] - h.x, c.y[i] - h.y));
+          rec.foreigner = g.colonies.some(
+            (o, j) =>
+              j !== q &&
+              Array.from({ length: o.n }, (_, m) => m).some(
+                (m) =>
+                  o.alive[m] && o.layer[m] === c.layer[i] && o.load[m] >= INFECTED && Math.hypot(o.x[m] - c.x[i], o.y[m] - c.y[i]) <= 12,
+              ),
+          );
+        }
+        if (c.load[i] >= INFECTED && rec.host < 0) rec.host = Math.round(g.time);
+      }
+    }
+  };
   // --endless: what the woken colonies cost (ja-xolq.1.12): at these times, the colonies, how many are awake, their ants, the ants carrying the fungus and the fights' losses. Reads only.
   // --known (Assay A): the wild sites within 2 W of a start nest, and when and by whom each one's hole was first sensed. The page's fog knows a colony by its hole once
   // a host's disc or the living body has reached it (ui/fog/known.ts); this reads the same two sights with the page's reach margin (1), from the sites themselves.
@@ -468,6 +503,7 @@ if (isMainThread) {
       if (wild.first < 0) wild.first = Math.round(g.time);
       wildSeen = g.colonies.length;
     }
+    if (workerData.mix && k % 25 === 0) sampleContact();
     if (workerData.mix && speciesMarks.length && g.time >= speciesMarks[0]) {
       const at = speciesMarks.shift();
       speciesTimeline.push(
@@ -583,6 +619,7 @@ if (isMainThread) {
     const by = speciesNow();
     r.species = by;
     r.speciesTimeline = speciesTimeline;
+    r.contact = [...contact].map(([q, c]) => ({ q, ...c }));
     if (knownSites.length) {
       const woken = knownSites.filter((t) => t.woke >= 0);
       while (knownMarks.length) knownLines.push(knownLine(knownMarks.shift())); // a mark at the game's last second is reached only here
