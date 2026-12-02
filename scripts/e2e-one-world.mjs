@@ -1629,7 +1629,14 @@ try {
     await tool("Spray paint: colour the ants");
     await bp.getByRole("button", { name: "Paint colour: Blue", exact: true }).tap();
     const painted = () => g(() => window.jevAnts.game.colonies.reduce((n, c) => n + c.paints.size, 0));
-    // Where the ants are on the screen now (the median of the plane's ants in view), whatever the viewport's zoom: sweep there.
+    // The game is paused so no ant moves between measuring and spraying (Space, with Play showing). Where the ants are on the screen now (the
+    // median ant of the plane in view), whatever the viewport's zoom: sweep close rows there, tighter than the brush is wide.
+    const clock = () => g(() => window.jevAnts.game.time);
+    await bp.keyboard.press("Space");
+    await sleep(300);
+    const t0 = await clock();
+    await sleep(300);
+    check((await clock()) === t0, "Space pauses the game, so no ant moves while the spray is aimed");
     const at = await bp.evaluate(
       ({ left, top }) => {
         const cam = window.jevAnts.camera("above");
@@ -1649,13 +1656,15 @@ try {
       },
       { left: mx, top: my },
     );
-    for (let k = -2; k <= 2; k++) await drag(at.x - 120, at.y + 20 * k, at.x + 120, at.y + 20 * k);
+    for (let k = -4; k <= 4; k++) await drag(at.x - 120, at.y + 6 * k, at.x + 120, at.y + 6 * k);
     const sprayed = await painted();
     check(sprayed > 0, `a spray over the nest paints the ants under it (${sprayed})`);
     await tool("Rain");
-    for (let k = -2; k <= 2; k++) await drag(at.x - 120, at.y + 20 * k, at.x + 120, at.y + 20 * k);
+    for (let k = -4; k <= 4; k++) await drag(at.x - 120, at.y + 6 * k, at.x + 120, at.y + 6 * k);
     const rinsed = await painted();
     check(rinsed < sprayed, `rain rinses paint off (${sprayed} down to ${rinsed})`);
+    await bp.keyboard.press("Space");
+    await until(async () => (await clock()) > t0, "Space resumes the game", 3000, 50);
     await tool("Trail crayon");
     // One crayon, and its colour defaults to the rainbow: a drag lays a line for every colony, and one undo takes them all back.
     const rainbow = bp.getByRole("button", { name: "Crayon colour: Rainbow: every colony's trail" });
