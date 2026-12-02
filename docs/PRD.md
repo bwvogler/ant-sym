@@ -9130,7 +9130,7 @@ Run [46811874909](https://github.com/bwvogler/ant-sym/actions/runs/46811874909):
 | first carrier on the plane | 14 of 16 (median 41 cells from its hole) | **13 of 13 (median 57)** |
 | an infected foreign ant within 12 cells | 0 of 16 | **0 of 13** |
 | host within 3 s of first exposure | 11 of 16 | **10 of 13** |
-| desert hosts at 1500 s, seeds 1-6 | 0, 134, 339, 602, 0, 0 (plus seed 1's 222) | **0, 359, 130, 473, 0, 0** |
+| desert hosts at 1500 s, seeds 1-6 | 222, 134, 339, 602, 0, 0 | **0, 359, 130, 473, 0, 0** |
 
 - **What this says:** the headline of §99.3 does not depend on the clock fix. A desert colony takes the fungus **late (after 1200 s), by the ground, in one dose, and not from a foreign host**, on a shared sky as on separate ones. The owner's decision to accept the hard host (2026-12-02) rested on exactly that, so it stands.
 - **What moved:** the per-seed counts (the fungus's path differs once the desert colonies keep the world's hours: 44 desert colonies woke against 50; seed 1's 1500 s count went from 222 hosts to 0 and seed 2's from 134 to 359). Counts of this kind are noisy; none of the conclusions above rest on one seed.
