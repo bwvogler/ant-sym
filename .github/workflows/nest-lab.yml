@@ -109,7 +109,9 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          mb=$(git -C head merge-base HEAD "origin/$BASE_REF")
+          # The head was checked out by commit, so no origin/<branch> exists yet: fetch the base branch (a public repo: no token).
+          git -C head fetch --no-tags origin "$BASE_REF"
+          mb=$(git -C head merge-base HEAD FETCH_HEAD)
           git -C head worktree add --detach "$GITHUB_WORKSPACE/base" "$mb"
           echo "base is $mb (the merge base of the head and $BASE_REF)" >> "$GITHUB_STEP_SUMMARY"
       # The colony core has no dependencies: Node 22.18 strips its types, so no npm ci (as delivery-calibration.yml).
