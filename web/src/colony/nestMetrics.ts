@@ -90,17 +90,47 @@ export function nestCells(map: WorldMap, hole: { col: number; row: number }): Ma
 }
 
 /**
- * How many separate runs of open cells the ring of six neighbours of (x, y) has: 1 a dead end or the side of a wide space, 2 a
- * passage, or a junction where it has three or more open neighbours (on hexes a branch always touches one arm of the way it
- * leaves, so a T has two runs).
+ * The open cells joined to (x, y) within `radius` steps by a way that stays within them: what an ant at (x, y) could walk to
+ * close by. A neighbouring tunnel that passes near without meeting this one is not among them.
  */
-function ringRuns(open: (x: number, y: number) => boolean, x: number, y: number): number {
-  let runs = 0;
-  for (let d = 0; d < 6; d++) {
-    const here = open(nx(x, y, d), ny(y, d));
-    const prev = open(nx(x, y, (d + 5) % 6), ny(y, (d + 5) % 6));
-    if (here && !prev) runs++;
+function near(open: (x: number, y: number) => boolean, x: number, y: number, radius: number): (x: number, y: number) => boolean {
+  const seen = new Set<string>([key(x, y)]);
+  const queue: [number, number][] = [[x, y]];
+  for (let k = 0; k < queue.length; k++) {
+    const [qx, qy] = queue[k]!;
+    for (let d = 0; d < 6; d++) {
+      const tx = nx(qx, qy, d);
+      const ty = ny(qy, d);
+      if (seen.has(key(tx, ty)) || !open(tx, ty) || hexDistance(x, y, tx, ty) > radius) continue;
+      seen.add(key(tx, ty));
+      queue.push([tx, ty]);
+    }
   }
+  return (a, b) => seen.has(key(a, b));
+}
+
+/**
+ * How many separate runs of open cells cross the ring of cells `radius` steps round (x, y), walked in order: a dead end has 1,
+ * a passage 2, a branching 3 or more. The ring two out is used for junctions: on the ring of six neighbours a branch always
+ * touches an arm of the way it leaves, and a ragged wide space reads as many short runs there.
+ */
+function ringRuns(open: (x: number, y: number) => boolean, x: number, y: number, radius: number): number {
+  const ring: boolean[] = [];
+  let cx = x;
+  let cy = y;
+  for (let k = 0; k < radius; k++) {
+    cx = nx(cx, cy, 0);
+    cy = ny(cy, 0);
+  }
+  for (let side = 0; side < 6; side++)
+    for (let k = 0; k < radius; k++) {
+      ring.push(open(cx, cy));
+      const d = (side + 2) % 6;
+      cx = nx(cx, cy, d);
+      cy = ny(cy, d);
+    }
+  let runs = 0;
+  for (let k = 0; k < ring.length; k++) if (ring[k] && !ring[(k + ring.length - 1) % ring.length]) runs++;
   return runs;
 }
 
@@ -119,7 +149,7 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
 
   let maxDepth = 0;
   let tunnelCells = 0;
-  let junctions = 0;
+  const branching = new Set<string>();
   let deadEnds = 0;
   let x0 = Infinity;
   let x1 = -Infinity;
@@ -132,9 +162,29 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
     tunnelCells++;
     let n = 0;
     for (let d = 0; d < 6; d++) if (inNest(nx(x, y, d), ny(y, d))) n++;
-    const runs = ringRuns(inNest, x, y);
+    const runs = ringRuns(near(inNest, x, y, 2), x, y, 2);
     if (n === 1 && y > hole.row) deadEnds++;
-    else if (n >= 3 && runs >= 2) junctions++;
+    else if (n >= 3 && runs >= 3) branching.add(k);
+  }
+
+  // Junctions: the branching cells in touching groups, one junction a group (a branch point on hexes is a few cells wide).
+  let junctions = 0;
+  const grouped = new Set<string>();
+  for (const k of branching) {
+    if (grouped.has(k)) continue;
+    junctions++;
+    const q = [k];
+    grouped.add(k);
+    for (let i = 0; i < q.length; i++) {
+      const [qx, qy] = q[i]!.split(",").map(Number) as [number, number];
+      for (let d = 0; d < 6; d++) {
+        const t = key(nx(qx, qy, d), ny(qy, d));
+        if (branching.has(t) && !grouped.has(t)) {
+          grouped.add(t);
+          q.push(t);
+        }
+      }
+    }
   }
 
   // Loops: islands of ground (LOOP_MIN cells or more) the nest's open cells ring right round, not touching the box's edge.

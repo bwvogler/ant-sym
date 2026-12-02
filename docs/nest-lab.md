@@ -39,7 +39,7 @@ Until now the only ways to see a nest were a whole game or the slow chambers tes
 - `gapDepthR`: the gap to the stacked chamber above against depth;
 - `topHeavy`: the share of chamber area in the upper half;
 - `stacked`: the most chambers over one column;
-- junctions (a tunnel cell with 3+ open neighbours not all in one run), dead ends, loops (an island of 6+ cells of ground ringed by the nest);
+- junctions (where three or more ways cross the ring two cells out, counting only cells joined to it close by; a branch point's touching cells are one junction), dead ends, loops (an island of 6+ cells of ground ringed by the nest);
 - the mean path from the hole to each chamber and its tortuosity;
 - brood's distance from royal, and stores below reception.
 

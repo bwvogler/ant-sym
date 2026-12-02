@@ -10,7 +10,7 @@ import type { Game } from "../../game.ts";
 // The nest lab's measures (nestMetrics.ts, PRD §98) on nests dug by hand into the lab's own world (nestLab.ts, its caves
 // filled): a known shape must read as that shape. Mutations checked when written: dropping fillCaves leaves the fresh nest
 // joined to caves (fresh-nest test fails); counting dead ends at the hole too; ringRuns ≥ 2 for a junction (every passage cell
-// would be one); the gap pairs read against the chamber below, not above; a loop counted where its island touches the box's edge.
+// would be one); the ring at radius 1; each branching cell a junction (not their touching groups); the ring read without `near` (cells close by but not joined); the gap pairs read against the chamber below, not above; a loop counted where its island touches the box's edge.
 
 /** A fresh lab game: 1 worker, seed 1. */
 const fresh = (): Game => nestLabGame({ seed: 1, workers: 1, minutes: 1 });
@@ -67,7 +67,7 @@ test("a tunnel dug out of the royal chamber to a blind end is one dead end and i
   // A branch down from its third cell: a junction there, and a second dead end.
   for (let y = row + 1; y <= row + 4; y++) open(g, east + 3, y);
   const b = nestArchitecture(g);
-  assert.ok(b.junctions! > a.junctions!, `junctions ${a.junctions} → ${b.junctions}`);
+  assert.equal(b.junctions, a.junctions! + 1, "one branch point, however many cells it spans");
   assert.equal(b.deadEnds, 2);
 });
 
@@ -80,6 +80,38 @@ test("a tunnel two cells wide has no junctions along it", () => {
   const before = nestArchitecture(g).junctions;
   for (let x = east + 1; x <= east + 8; x++) for (const y of [row, row + 1]) open(g, x, y);
   assert.equal(nestArchitecture(g).junctions, before);
+});
+
+test("a ragged wide space dug out of the chamber's side has no junctions", () => {
+  const g = fresh();
+  const r = royal(g);
+  const row = Math.round(r.sumY / r.cells);
+  let east = r.x0;
+  for (let x = r.x0; x <= r.x1; x++) if (g.world.curtain.chambers!.at(x, row) === r.id) east = x;
+  const before = nestArchitecture(g).junctions;
+  // Three rows of 9, their ends ragged: one cell more or less each row.
+  for (const [dy, len] of [
+    [-1, 8],
+    [0, 10],
+    [1, 7],
+  ] as const)
+    for (let x = east + 1; x <= east + len; x++) open(g, x, row + dy);
+  assert.equal(nestArchitecture(g).junctions, before);
+});
+
+test("a wide tunnel and a narrow one a row below it, joined only at their far ends (a U), make no junction", () => {
+  const g = fresh();
+  const r = royal(g);
+  const row = Math.round(r.sumY / r.cells);
+  let east = r.x0;
+  for (let x = r.x0; x <= r.x1; x++) if (g.world.curtain.chambers!.at(x, row) === r.id) east = x;
+  const before = nestArchitecture(g).junctions;
+  for (let x = east + 1; x <= east + 10; x++) for (const y of [row - 1, row]) open(g, x, y);
+  for (let x = east + 4; x <= east + 10; x++) open(g, x, row + 2);
+  open(g, east + 10, row + 1);
+  const a = nestArchitecture(g);
+  assert.equal(a.junctions, before, "the lower arm passes near the upper without meeting it");
+  assert.equal(a.deadEnds, 1);
 });
 
 test("a ring of tunnel round an island of ground is a loop", () => {
