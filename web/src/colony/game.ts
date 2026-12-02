@@ -682,6 +682,11 @@ export class Game {
     this.#aimAll();
   }
 
+  /** Every colony reads the day on the game's clock, not its own (Colony.skyShift): the shift is how far the game is ahead of it, kept each tick, so a woken or a sleeping colony shares the sky. */
+  #syncSky(): void {
+    for (const c of this.colonies) c.skyShift = this.time - c.time;
+  }
+
   /** Each colony's species, by index (a mixed world: the game's for the start colonies, the woken colony's own after). */
   #speciesOf: Species[] = [];
 
@@ -713,6 +718,11 @@ export class Game {
     const cell = { x: CELL[0] as number, y: CELL[1] as number };
     const named = opts.species ?? this.#mixSpecies(site);
     const sp = named ? speciesById(named) : this.params.species;
+    // A species' odour region lives on one axis: a game with fewer axes would silently share the odour space (the page always plays GAME_ODOUR_AXES = 4).
+    if (named && sp.odour && this.recognition.params.odourAxes > 1 && sp.odour.axis >= this.recognition.params.odourAxes)
+      throw new Error(
+        `species "${sp.id}" keeps odour axis ${sp.odour.axis}, which a game of ${this.recognition.params.odourAxes} axes does not have`,
+      );
     const cap = sp.params.maxAnts ?? Math.round(1.5 * this.#firstAnts);
     return this.addColony({
       ...(named && named !== this.params.species.id ? { species: named } : {}),
@@ -1357,6 +1367,7 @@ export class Game {
     }
     this.colonies.push(c);
     this.#speciesOf.push(sp);
+    if (this.params.day) this.#syncSky();
     for (const g of this.#grids) g.push(new CountGrid());
     this.#sleep?.addColony(this.time);
     if (f.wild) {
@@ -1716,6 +1727,7 @@ export class Game {
     const prof = this.profile;
     const tStart = prof ? prof.now() : 0;
     this.time += dt;
+    if (this.params.day) this.#syncSky();
     if (this.crayons.length) stepCrayons(this, dt);
     if (this.aphids.length || this.aphidOdour.dist) {
       stepAphids(this, dt);

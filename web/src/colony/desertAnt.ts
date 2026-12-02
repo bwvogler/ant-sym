@@ -139,7 +139,7 @@ export const DESERT_ANT: Species = {
   // nothing in its jaws fights a stranger it touches, whatever the odds; a carrier takes its load home (owner, review of #138 D1).
   // It senses its own heat (the sense table's own-body row): hot near the heat that kills it.
   // It sees the sun's height where the sky is in view: out on the plane, or at the top of its own shaft; deeper in, unseen (desert-heat.md §2).
-  sense: (c, i) => ({ hot: c.hot[i] === 1, sun: c.layer[i] === PLANE || atGate(c, i) ? sunSeen(c.params, c.time) : "unseen" }),
+  sense: (c, i) => ({ hot: c.hot[i] === 1, sun: c.layer[i] === PLANE || atGate(c, i) ? sunSeen(c.params, c.sky) : "unseen" }),
   responses: {
     ...localResponses,
     contact: (t) => (t.carrying === "none" ? "fight" : "flee"),

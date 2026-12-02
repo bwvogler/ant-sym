@@ -537,6 +537,15 @@ export class Colony {
   /** every other colony's nest, however many (set by the game): whose ground a column is, and which way the midden faces */
   others: Nest[] = [];
   time = 0;
+  /**
+   * What the game's clock is ahead of this colony's own by (a world day, GameParams.day): a colony's `time` starts at 0 when it is built and stops while it sleeps, but the sky is the
+   * game's. The game sets it each tick when it has a day; 0 otherwise, so `sky` is `time` exactly.
+   */
+  skyShift = 0;
+  /** The clock the day is read on: the game's, so every colony of a world shares one sky (heat.ts). */
+  get sky(): number {
+    return this.time + this.skyShift;
+  }
   /** food units brought home */
   stored = 0;
   /** stored food not yet turned into ants */

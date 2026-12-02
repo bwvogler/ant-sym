@@ -74,7 +74,7 @@ export function pastCritical(p: ColonyParams, body: number): boolean {
  */
 export function heatStep(c: Colony, dt: number): void {
   const p = c.params;
-  const ground = groundHeat(p, c.time) - p.heatNest;
+  const ground = groundHeat(p, c.sky) - p.heatNest;
   const { nest } = c;
   for (let i = 0; i < c.n; i++) {
     if (!c.alive[i]) continue;
