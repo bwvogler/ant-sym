@@ -8823,3 +8823,28 @@ Read with care: this is one seed, a baseline to compare against, not a verdict.
   - roles from what a chamber holds.
 - **M3, manipulation:** `--perturb <cue>=<gain>[,<share>]` and a sensitivity table that names candidate fungus levers. Each goes through `adding-mechanics` and the fungus lane.
 - **Follow-ups:** PNGs on the `gh-pages` previews, inline in the comment; checkpointed multi-hour runs (`Game.save`/`load`).
+
+## 99. Sensed digging: the nest's choices from what an ant senses where it stands (design, ja-ksqx.6, 2026-12-02)
+
+**Research basis:** [sensed-digging.md](sensed-digging.md):
+- Digging stops and chambers start by local thresholds, not a head count: dug-area and activity-density thresholds in *Lasius niger* (Toffin 2009, 2010: full text); the density that counts is digging activity per area, and the per-ant threshold is inferred from group fits (**unverified** as an individual cue).
+- Fresh spoil draws diggers (*Atta*: 70 % of first digs, Pielström & Roces 2013) and brood draws digging and rounds the cavity (*Acromyrmex*, Römer & Roces 2014): lab, leaf-cutters, one or two species. No pheromone at the excavation face (Bruce 2016, abstract).
+- **No sensed depth cue is established** (Tschinkel 2013: venting or reversing the CO₂ gradient changed nothing), and **nothing was found** on how workers find the queen or on infected ants digging or carrying soil differently.
+
+**The problem (measured).** The nest's shape is mostly scripted (PRD §98): at 200, 300 and 600 workers the nest code makes 212,000, 369,000 and 530,000 choices a simulated minute from something an ant cannot sense (median of seeds 1–3, 30 minutes): the digging gate reads the colony's head count against its total floor (`Colony.crowded`), chamber spacing and starts read the chamber table and exact depth, widening reads the table's brood count, a chamber's role is fixed from its row, and a soil carrier's reach is set by the colony's total soil moved. The baseline nest is a maze with soil carriers that stall (PRD §98 table).
+
+**Decisions.**
+- Owner (2026-12-02): digging and upkeep follow the rest of the sim: each ant senses only grounded things and chooses locally; every sense must be reasonable; each is a signal the fungus could manipulate, so the effect of manipulating it is measured before it is a lever.
+- Proposed (needs the owner): the depth question (admit the vertical part of the home vector as the one sensed depth, or leave Tschinkel's depth bands unproduced); "fresh spoil" as a new design sense; roles from contents for the generic ant or the leaf-cutter only (`ja-ksqx.6.3`).
+
+**The mechanic.** Four slices, each a steering or body rule behind a setting whose off matches `main` bit for bit; the nest lab scores each against `main` on every PR (PRD §98). **S1** the digging gate from nestmates met at the face (retires `Colony.crowded`, `ja-k4k.3.1`); **S2** face and chamber start from brood odour, fresh spoil and a quiet wall (retires the table's spacing and brood pull, `ja-k4k.3`); **S3** a chamber's role read from what lies in it (retires `roleFor`); **S4** soil dropped where spoil lies after a short leg (retires `spoilTo` from `heaped`, `ja-k4k.5`). The routing of contents (`nurse`, `port`, `foodTo`, `chamberGoal`) is not changed here (`ja-k4k.2`, `ja-k4k.4`).
+
+**Play.** Nests whose shape follows the colony's circumstances and whose rooms are what is kept in them; for the fungus, each cue is a sense a host can read wrongly (contact rate at the face, brood odour, fresh spoil, floor marks): all design, measured by the lab's perturbation probe (`ja-ksqx.3`) before any goes on the menu.
+
+**Assays and targets.** The lab's scorecard (`NEST_TARGETS`) and `scriptedPerMin` per counter: the soil, food and zoning measures and population must not get worse by the worst of seeds 1–3, confirmed on 4–8; the scripted counter of each retired read falls to 0; Tschinkel's depth bands are reported against the baseline, not held, unless the depth decision says otherwise. The assay bead lands first, with no behaviour change (goldens bit-exact), plus a per-cue "deaf" switch for ablations.
+
+**Cost (estimated).** None: no situation field is added (the policy picks modes; these are body and steering rules), so no lane's tokens change; the lab prints ms a tick.
+
+**Beads.** `ja-ksqx.6` (this): `.1` research gaps, `.2` assay and baseline, `.3` owner decision on depth, `.4` S1, `.5` S4, `.6` S2, `.7` S3. `ja-ksqx.3` (M3, the perturbation probe) follows.
+
+**Still open.** The depth call; the spoil cue; whether roles ship for the generic ant; all parameter values (design, by the worst seed); the full texts not reached (Rasse & Deneubourg 2001, Buhl et al. 2005, Mikheyev & Tschinkel 2004, Pielström & Roces 2012, Khuong 2016).
