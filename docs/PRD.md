@@ -9100,3 +9100,13 @@ Run [46780968310](https://github.com/bwvogler/ant-sym/actions/runs/46780968310):
 - **Saves.** `SAVE_VERSION` is **not** bumped (a deviation from the plan in the note): every new field is optional (`Founding.species`, `GameParams.mix`, `GameParams.day`, `GameSettings.mix`), so a save without them reads exactly as before and nothing is misread. A save from this build opened by an older one would build a woken desert colony as the game's species; the owner has said saves are not migrated.
 - **Not built:** colony names and colours by species (they stay by index), and the Era 5 trigger (no eras exist yet: `ja-xolq.10`); the choice stays on the start screen until they do.
 - **Browser check:** desktop and phone: the choice is on the start screen, Start builds the mixed game (one sky: the generic colony has the day numbers and no body heat), a woken desert colony is a desert colony in the page's own game, no console errors.
+
+### 99.5 The gate (ja-xolq.14.5, 2026-12-02): seeds 1-20, 600 s, mixed against baseline
+
+Runs [46793469381](https://github.com/bwvogler/ant-sym/actions/runs/46793469381) (`--mix desert:0.5`) and [46793486490](https://github.com/bwvogler/ant-sym/actions/runs/46793486490) (no mix), both `--endless --lastwalk far`, code `088b493a`.
+
+- **P1 holds exactly.** The time to a quarter and to the queen is **identical on all 20 seeds**. Worst seed on seeds 1-10: quarter 178 s, queen 217 s, in both arms; on seeds 11-20: quarter 227 s, queen 264 s, in both arms. (As in §99.1: the first wild colony wakes after both milestones.)
+- **The awake cap is kept** (`awakeCapFor`, unchanged): a woken desert colony is 200 ants, a generic one 900, and the cap counts colonies, so a mixed world is no heavier than the one-species one on this measure. Desert colonies per seed: 0 to 5 (14 seeds of the 20 woke at least one; seeds 7, 16 and 20 woke none).
+- **Time per step: not measured directly.** The per-seed job durations are the only proxy: median **317 s mixed against 406 s baseline**, per-seed ratios 0.46 to 1.59 with no pattern. Runner variance (checkout, install, a shared host) dominates; the proxy shows **no slowdown**, and no more. A direct per-step timing would need the sim run alone; nothing here suggests it is needed.
+- **The fungus in the desert colonies at 600 s** stays at 0 hosts on every seed (§99.1); §99.3 explains the late entry.
+- **Goldens:** unchanged by the whole mixed-world work (`test:golden` 4 of 4, bit-exact, with `mix` and `day` off).
