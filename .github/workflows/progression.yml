@@ -64,6 +64,13 @@ on:
         description: "The fungus is hungry (--hungry, FungusParams.hungry, PRD §93): a cheap spore, a landing reserve and the free pool's higher share"
         type: boolean
         default: false
+      litter:
+        description: "With hungry, the ground holds litter that hyphae draw down (--litter, PRD §93, ja-a2no.10)"
+        type: boolean
+        default: false
+      litterset:
+        description: "Lab overrides of the litter's numbers, k=v comma-separated, e.g. rich=3,patchOdds=0.15 (--litter-set; keys block, patchOdds, rich, poor, landingRadius, landing, rate)"
+        default: ""
       earnedshare:
         description: "The free pool's share of earned mass when hungry (--earned-share, PRD §93): lab override; only with hungry; empty: EARNED.share"
         default: ""
@@ -120,6 +127,8 @@ jobs:
           LEDGER: ${{ inputs.ledger }}
           SPORECOST: ${{ inputs.sporecost }}
           HUNGRY: ${{ inputs.hungry }}
+          LITTER: ${{ inputs.litter }}
+          LITTERSET: ${{ inputs.litterset }}
           EARNEDSHARE: ${{ inputs.earnedshare }}
           FREEBUDGET: ${{ inputs.freebudget }}
           BIAS: ${{ inputs.bias }}
@@ -138,6 +147,7 @@ jobs:
           [[ -z "$SPORECOST" || "$SPORECOST" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "sporecost: empty or a number"
           [[ -z "$FREEBUDGET" || "$FREEBUDGET" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "freebudget: empty or a number"
           [[ -z "$EARNEDSHARE" || "$EARNEDSHARE" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "earnedshare: empty or a number"
+          [[ -z "$LITTERSET" || "$LITTERSET" =~ ^[A-Za-z]+=[0-9.]+(,[A-Za-z]+=[0-9.]+)*$ ]] || bad "litterset: k=v,k=v with numbers"
           [[ -z "$RADIUS" || "$RADIUS" =~ ^[1-6]$ ]] || bad "radius: empty or 1 to 6"
           [[ -z "$TROPISM" || "$TROPISM" =~ ^[0-9]{1,2}$ ]] || bad "tropism: empty or 0 to 99"
           # --map one: the script's default was the side world, since removed (ja-fnd.3.4); a ref from before that needs it, a
@@ -154,6 +164,8 @@ jobs:
           [ "$SPLIT" = "true" ] && args="$args --split"
           [ "$LEDGER" = "true" ] && args="$args --ledger"
           [ "$HUNGRY" = "true" ] && args="$args --hungry"
+          [ "$LITTER" = "true" ] && args="$args --litter"
+          [ -n "$LITTERSET" ] && args="$args --litter-set $LITTERSET"
           [ -n "$EARNEDSHARE" ] && args="$args --earned-share $EARNEDSHARE"
           [ -n "$SPORECOST" ] && args="$args --spore-cost $SPORECOST"
           [ -n "$FREEBUDGET" ] && args="$args --free-budget $FREEBUDGET"

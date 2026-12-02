@@ -48,6 +48,7 @@ import {
   TIP_STEP,
 } from "./hyphae.ts";
 import { Lichen } from "./lichen.ts";
+import { Litter } from "./litter.ts";
 
 // The fungus, pure: the player. It is spores on the ground and load inside ants
 // (docs/fungus-policy.md), and in the game a mycelium where it landed, which
@@ -212,6 +213,11 @@ export interface FungusParams {
    */
   hungry: boolean;
   /**
+   * with hungry, the ground holds litter that hypha lying on it draw down (litter.ts, docs/energy.md §7, PRD §93, ja-a2no.10):
+   * the free term pays nothing, the ground does; off, a hungry fungus lives on its landing reserve as before
+   */
+  litter: boolean;
+  /**
    * a tip that may turn either way leans toward ants (docs/hyphal-traffic.md, PRD §88, ja-ogph.3), read from the occupancy grids:
    * "count" takes the side with more ants within `trafficRadius` cells of it, "levels" the side whose neighbourhood has the
    * higher level of occupied cells (none, one cell, up to a tenth, more); "off" is the alternating choice as before
@@ -249,6 +255,7 @@ export const DEFAULT_FUNGUS: FungusParams = {
   // On since 2026-11-14 (owner: turn it on and record the P1 miss, PRD §72.1).
   flow: true,
   hungry: false,
+  litter: false,
   // On since 2026-11-23 (owner: turn it on with N = 4, PRD §88): a growing tip leans toward ants on every 4th cell. It shortens
   // the slowest progression seeds (seed 6: 350 s to 219 s) and leaves the median alone; the side-choice lean it rides on is inert.
   trafficBias: "count",
@@ -516,6 +523,10 @@ export class Fungus {
         y: number,
       ) => { x: number; y: number; /** the curtain it opens into (default: the first line's) */ layer?: number } | null)
     | null = null;
+  /** the litter its hyphae have drawn down on the plane (litter.ts, PRD §93); null until the first draw, so a game without it saves as it did */
+  #litter: Litter | null = null;
+  /** seconds since the hyphae last drew from the litter: they draw on each round of tip steps */
+  #litterClock = 0;
   /** seconds the hyphae have grown, counted on every growth step; saved inside the `lichen` record once there is one, and only stamps `Lichen.first` */
   #elapsed = 0;
   /** the corpses lying at (x, y) on map `layer` (the midden's), for a hypha that reaches one; set by the game */
@@ -1054,6 +1065,7 @@ export class Fungus {
     if (!e) return;
     const p = this.params;
     e.hungry = p.hungry;
+    e.litter = p.hungry && p.litter;
     const before = e.growth;
     e.replicate(this.#made);
     if (p.hyphae && this.#hyphae.some((h) => h)) {
@@ -1433,6 +1445,21 @@ export class Fungus {
         lichen.step(this.map, dt);
       }
     }
+    // A hungry fungus on litter: each hypha cell draws its cell's litter down, and the mass joins the body (litter.ts, PRD §93).
+    if (e.hungry && e.litter) {
+      this.#litterClock += dt;
+      const plane = this.#hyphae[0];
+      if (stepped && plane && !this.frozenLayers.has(0)) {
+        const lit = (this.#litter ??= new Litter());
+        const base = (this.#layers[0] as SporeLayer).base[0];
+        const cells = (function* () {
+          for (const k of plane.parent.keys()) yield keyCell(k);
+        })();
+        const got = lit.draw(this.map, cells, base === undefined ? null : keyCell(base), this.#litterClock);
+        this.#litterClock = 0;
+        if (got > 0) e.forage(got);
+      }
+    }
     this.#elapsed += dt;
     // At a web (the Mycelium upgrade's third level, ja-2bw.8): the hyphae feeding many tips thicken into cords, which take
     // CORD_DIGS digs to cut, and dead ends nothing uses fade, freeing their mass (a corpse's cell is kept).
@@ -1582,6 +1609,7 @@ export class Fungus {
   evolve(strain: number): Evolution {
     this.#evolution ??= new Evolution(Math.max(0, Math.min(this.strains.length - 1, Math.floor(strain))));
     this.#evolution.hungry = this.params.hungry;
+    this.#evolution.litter = this.params.hungry && this.params.litter;
     this.#evolved();
     return this.#evolution;
   }
@@ -2066,6 +2094,7 @@ export class Fungus {
       ...(this.flowers ? { flowers: this.flowers } : {}),
       ...(this.spread ? { spread: this.spread } : {}),
       ...(this.#lichen ? { lichen: { ...this.#lichen.save(), elapsed: this.#elapsed } } : {}),
+      ...(this.#litter ? { litter: this.#litter.save(), litterClock: this.#litterClock } : {}),
       base: [...L.base],
       hyphae: this.#hyphae.map((h) => h?.save() ?? null),
       corpses: this.#corpses.map((m) => [...m]),
@@ -2100,6 +2129,8 @@ export class Fungus {
     L.base = [...((r.base as number[] | undefined) ?? [])];
     this.flowers = (r.flowers as number | undefined) ?? 0;
     this.spread = (r.spread as number | undefined) ?? 0;
+    this.#litter = r.litter ? Litter.load(r.litter as [number, number][]) : null;
+    this.#litterClock = (r.litterClock as number | undefined) ?? 0;
     this.#lichen = r.lichen ? Lichen.load(r.lichen as ReturnType<Lichen["save"]>) : null;
     this.#elapsed = (r.lichen as { elapsed?: number } | undefined)?.elapsed ?? 0;
     const layers = r.layers as Record<string, unknown>[] | undefined;

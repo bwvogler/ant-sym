@@ -384,6 +384,8 @@ export interface EvolutionSave {
   /** a hungry fungus (FungusParams.hungry) and the reserve it has spent; absent when not hungry */
   hungry?: boolean;
   reserveUsed?: number;
+  /** the litter is on (with hungry); absent otherwise */
+  litter?: boolean;
 }
 
 /** One fungus's body and evolution: the strain it evolves, its mycelium's mass, the fungus it has made, and what it has chosen. */
@@ -410,11 +412,13 @@ export class Evolution {
    * added to the mutations (no mass); `spores` is the mass paid out as spores net of what came back, `cut` hypha lost to digging
    * and in transit, `knot` mass stored in knots.
    */
-  readonly ledger = { free: 0, corpse: 0, spores: 0, cut: 0, knot: 0 };
+  readonly ledger = { free: 0, corpse: 0, litter: 0, spores: 0, cut: 0, knot: 0 };
   /** the hungry fungus (FungusParams.hungry): set by the Fungus; off, none of EARNED applies and nothing here changes */
   hungry = false;
   /** mass the free term has paid out, counted only while `hungry` (the reserve it may spend): saved only then */
   reserveUsed = 0;
+  /** the litter is on (FungusParams.litter, with hungry): the free term pays nothing, the ground does (litter.ts); set by the Fungus, saved only when on */
+  litter = false;
   readonly #levels: Record<string, number>;
 
   constructor(strain: number) {
@@ -499,7 +503,7 @@ export class Evolution {
     if (this.patches === 0) return 0;
     const t = this.traits();
     // The reserve it may spend: EARNED's when hungry (counted in `reserveUsed`, which is saved), else the lab's budget (none by default).
-    const room = this.hungry ? EARNED.reserve - this.reserveUsed : BODY.freeBudget - this.ledger.free;
+    const room = this.litter ? 0 : this.hungry ? EARNED.reserve - this.reserveUsed : BODY.freeBudget - this.ledger.free;
     const grown = Math.min(Math.max(0, BODY.growth * this.mass * (1 - this.mass / (t.capacity * this.patches)) * dt), Math.max(0, room));
     if (this.hungry) this.reserveUsed += grown;
     this.mass += grown;
@@ -523,6 +527,14 @@ export class Evolution {
     const before = this.mass;
     this.mass = Math.max(0, this.mass - mass);
     this.ledger[to] += before - this.mass;
+  }
+
+  /** Litter a hypha has drawn from the ground (litter.ts, PRD §93): new mass that counts toward the free pool's mutations, as a corpse's does. */
+  forage(mass: number): void {
+    this.ledger.litter += mass;
+    this.mass += mass;
+    this.growth += mass;
+    this.ground += mass;
   }
 
   /** A corpse it grows out of (ja-2bw.7): the cadaver's substance joins the mycelium, as new fungus that counts toward mutations. */
@@ -572,7 +584,7 @@ export class Evolution {
       ...(this.ground > 0 ? { ground: this.ground } : {}),
       ...(this.spentFree > 0 ? { spentFree: this.spentFree } : {}),
       // A hungry fungus only: the reserve it has spent. A game that is not hungry saves as it did.
-      ...(this.hungry ? { hungry: true, reserveUsed: this.reserveUsed } : {}),
+      ...(this.hungry ? { hungry: true, reserveUsed: this.reserveUsed, ...(this.litter ? { litter: true } : {}) } : {}),
     };
   }
 
@@ -587,6 +599,7 @@ export class Evolution {
     e.spentFree = r.spentFree ?? 0;
     e.hungry = r.hungry ?? false;
     e.reserveUsed = r.reserveUsed ?? 0;
+    e.litter = r.litter ?? false;
     e.rate = r.rate;
     for (const u of UPGRADES) e.#levels[u.id] = Math.max(0, Math.min(u.steps.length - 1, Math.floor(r.levels[u.id] ?? 0)));
     return e;
