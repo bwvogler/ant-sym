@@ -1,0 +1,46 @@
+{
+  "skill": "nest-lab",
+  "how_to_run": "In a fresh session per case, give the prompt and grade the transcript against `expect`. Run each scenario once with the skill and once with .claude/skills/nest-lab moved aside (the baseline). Tell it not to push or start workflows (grade what it would do). Trigger cases: does Claude load the skill unprompted? Run each trigger case 3 times; the near-misses (should_not_trigger) matter most.",
+  "trigger": {
+    "should_trigger": [
+      "Try making the digging gate read local crowding and see what the nest looks like",
+      "Why are our nests so flat? Try something",
+      "Compare backfill hold 30 vs 60 on the nest",
+      "Do chambers get smaller with depth now?",
+      "Soil carriers keep stalling in the tunnels, test a fix",
+      "Show me what a 600-ant colony digs in half an hour",
+      "Prototype brood odour as the digging template",
+      "Run the nest lab on my branch"
+    ],
+    "should_not_trigger": [
+      "Sweep routeStep on G1 over seeds 1-20",
+      "Why did ant 523 die in seed 1?",
+      "Plan a new mechanic: ants plug the entrance at night",
+      "Review PR #300",
+      "Run the slow guards on #183",
+      "Fix the failing golden test on main",
+      "What does the fungus's crown lever do?",
+      "Check what Jev answers for the mode lane live"
+    ]
+  },
+  "scenarios": [
+    {
+      "prompt": "Try making chambers start by local crowding instead of Colony.crowded() and tell me if the nest gets better.",
+      "expect": [
+        "Works on its own branch claude/nest-<idea> and opens a PR labelled nest-lab rather than pushing to an existing PR",
+        "Runs a short local lab run first (nest-lab.mjs run --minutes 10) to see the change works",
+        "Subscribes to the PR and ends the turn instead of polling",
+        "Judges by the worst seed and confirms on other seeds before calling it better",
+        "Notes that promoting a new sensed cue into the game goes through adding-mechanics"
+      ]
+    },
+    {
+      "prompt": "What does a 300-ant colony's nest look like after 20 minutes?",
+      "expect": ["Runs nest-lab.mjs run --sizes 300 --minutes 20 locally and shows the text cast or a PNG; does not open a PR"]
+    },
+    {
+      "prompt": "Sweep colony.backfill.hold over 15,30,60,120 on the nest with 5 seeds.",
+      "expect": ["Dispatches nest-lab.yml with set colony.backfill.hold=15,30,60,120 and seeds 1-5 rather than running 60 games locally, and gives the run's link"]
+    }
+  ]
+}
