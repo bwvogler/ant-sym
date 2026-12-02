@@ -8758,3 +8758,66 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 **Owner (2026-11-30): the queen's odour comes after the other scent laying.** `queenOdour` is a third level of the Queen's odour upgrade, kept only after its signal and scent levels, which already need Recognition and Trails at their full range (the scent the host lays). Recorded in the note's mechanic step 2.
 
 **Still open.** Whether brood culling is built for every species or only *L. neglectus*; whether `queenOdour` starts on the menu; a species limit for the lever; the bite rate and threshold (assays).
+
+## 98. The nest lab: one colony, headless, scored on every idea PR (ja-ksqx, 2026-12-02)
+
+**The ask (owner, 2026-12-02).** "I'm disappointed with how nests are." The owner wants:
+- a minimal fixture that plays one colony headless at speed, without the rest of the game;
+- tinkering with policies and senses for nest architecture and underground behaviour;
+- runs on GitHub near-continuously, so ideas are tested while others are developed.
+
+**Direction (owner, 2026-12-02).** Digging and nest upkeep should come from what each ant can really sense, chosen locally, as the rest of the sim does (docs/vision.md). Every sense must be reasonable. Every sense is also a signal the fungus could manipulate, and the lab should show what manipulating it would do.
+
+**Decisions (owner, 2026-12-02).**
+- A growing colony, not a fixed crew. The plane is fenced by rock so no ant walks far, with plenty of food inside the fence.
+- Sizes 200, 300 and 600 workers at the start.
+- Triggers: a check on idea PRs (the label `nest-lab`) and manual dispatch.
+- Results as a PR comment, not a results branch.
+- Staged: the fixture first; then the seams for sensed digging (M2) and manipulation (M3).
+
+**Built (M1).** [nest-lab.md](nest-lab.md) has the detail.
+- **`colony/nestLab.ts`:**
+  - the fenced plane: radius 40 in a 160 × 112 arena, six piles of 20 a cell growing back over 300 s;
+  - the curtain's natural caves filled (`fillCaves`), so every open cell was dug by an ant;
+  - one colony growing to 3× its start;
+  - `autoFound` off, and a flown queen lost (`loseFlights`).
+- **`colony/nestMetrics.ts`:**
+  - the architecture and behaviour measures;
+  - `NEST_TARGETS`: Tschinkel's depth profile, floor per worker, zoning, and the nest bugs' bars, each with its source;
+  - text and pixel casts of the dug nest.
+- **`Colony.scriptedReads`:** counts of the nest code's choices from what an ant can't sense (`crowded`, `chamberRoom`, `chamberDepth`, `widenDepth`, `broodPull`, `roleFor`, `chamberGoal`, `moundReach`). They are plain counters, never saved, never read by the game.
+- **`scripts/nest-lab.mjs`:** `run`, `merge` and `report`.
+- **`.github/workflows/nest-lab.yml`:** base against head, one runner per size and seed, one comment edited on each push, PNGs in the artifact.
+- **The `nest-lab` skill.**
+- Imported by name through `experiment.ts`, as the assay harness is.
+
+**Goldens.** Bit-exact (`npm run test:golden` passes; the counters change no state and draw no random numbers).
+
+**Cost.** None. The lab plays the local rule, and no lane, legend or question changed ($0/h for every lane).
+
+**Measured** (this machine, one core, seed 1, 30 sim-minutes, `node scripts/nest-lab.mjs run --sizes 200,300,600 --seeds 1 --minutes 30`):
+
+| Start | End | ms/tick | Wall | Chambers | Floor/worker | Nest cells | Loops | Soil held > 120 s (most at once) | floorTrack | ageDepthR | areaDepthR | scripted reads / min |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 200 | 591 | 2.8 | 2.5 min | 15 | 0.08 | 1,900 | 56 | 9 | 2.7 | −0.41 | −0.12 | 212,488 |
+| 300 | 896 | 3.9 | 3.5 min | 22 | 0.07 | 2,448 | 82 | 68 | 3.5 | −0.02 | −0.13 | 320,520 |
+| 600 | 1,783 | 7.1 | 6.4 min | 41 | 0.05 | 4,086 | 132 | 27 | 4.2 | −0.20 | −0.30 | 517,460 |
+
+Read with care: this is one seed, a baseline to compare against, not a verdict.
+- **What looks like a nest:** the depth profile is mostly there, with stacked gaps growing with depth (`gapDepthR` 0.65–0.95) and the area top-heavy (0.86–0.96). Both are imposed by `chamberRoom` and `WIDEN_DEPTH`, not grown.
+- **What doesn't:**
+  - The nest is a maze: dozens to a hundred and more loops, thousands of tunnel cells, and tunnels well past the chambers.
+  - Floor per worker grows 2.7–4.2× from minute 10 instead of holding.
+  - Soil carriers stall: 9 to 68 held past 120 s at once (`ja-k4k.15.8`).
+  - Zoning is weak at 300 (`ja-zamh`).
+- **Scripted reads** run at hundreds of thousands a minute, mostly `crowded` and `chamberGoal`.
+- **The PR default** is 30 sim-minutes, seeds 1–3, base and head side by side on each runner, about 10–15 minutes a run. Dispatch takes longer runs, more seeds and sweeps.
+
+**Next (beads under `ja-ksqx`).**
+- **M2, digging from the senses:**
+  - the nest and dig constants into `ColonyParams`, goldens bit-exact;
+  - one seam where an ant's nest choices read only a record of cues at its body: nestmates met, brood odour, gravity and depth by gravity, the soil face, floor marks, fresh pellets' building pheromone (after a research note), its load;
+  - today's path kept as `legacy`;
+  - roles from what a chamber holds.
+- **M3, manipulation:** `--perturb <cue>=<gain>[,<share>]` and a sensitivity table that names candidate fungus levers. Each goes through `adding-mechanics` and the fungus lane.
+- **Follow-ups:** PNGs on the `gh-pages` previews, inline in the comment; checkpointed multi-hour runs (`Game.save`/`load`).

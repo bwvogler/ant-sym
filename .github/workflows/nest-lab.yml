@@ -1,0 +1,220 @@
+# The nest lab (docs/nest-lab.md, PRD §98; scripts/nest-lab.mjs, colony/nestLab.ts): one growing colony on a fenced plane, its
+# nest scored against the literature and the nest's open bugs, on GitHub's runners: one runner per size and seed, each playing
+# the head (and, on a PR, the base beside it) on its four cores. Offline: the local rule, no Jev, no spend.
+# - On a pull request labelled `nest-lab`: every push runs base against head (sizes 200, 300, 600, seeds 1-3, 30 sim-minutes) (plus any variants in the head's
+#   experiments/nest-lab/variants.json) and the result is one comment on the PR, edited on each push, and the run's summary.
+#   The comment is a check-like wake for a watching session (the nest-lab skill). Take the label off to stop.
+# - On demand from the Actions tab (or a workflow_dispatch call) for any branch: the inputs below, no base arm.
+# The casts (PNG pictures of each nest) are in the run's `nest-lab` artifact; the comment carries the median seed's as text.
+name: Nest lab
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      sizes:
+        description: "Workers at the start, comma-separated"
+        default: "200,300,600"
+      seeds:
+        description: "Seeds: a range or list, e.g. 1-5 or 1,4 (one runner per size and seed, at most 40 runners)"
+        default: "1-3"
+      minutes:
+        description: "Sim minutes per run"
+        default: "60"
+      set:
+        description: "Overrides, space-separated, each path=v1,v2 under colony., game., world. or cap (their cross product runs beside the default)"
+        default: ""
+      variants:
+        description: "A variants file in the branch, e.g. experiments/nest-lab/variants.json"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  # A `labeled` event for another label gets a group of its own: concurrency applies before the job's if:, so it would
+  # otherwise cancel a running nest-lab run and then skip itself (as in slow.yml).
+  group: nest-lab-${{ github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'nest-lab' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.pull_request.labels.*.name, 'nest-lab') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'nest-lab'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      cells: ${{ steps.plan.outputs.cells }}
+      args: ${{ steps.plan.outputs.args }}
+    steps:
+      # The inputs reach the shell as environment variables, never spliced into the script, and each is checked against a
+      # narrow pattern before it becomes an argument (as assays.yml does).
+      - id: plan
+        env:
+          SIZES: ${{ inputs.sizes || '200,300,600' }}
+          SEEDS: ${{ inputs.seeds || '1-3' }}
+          MINUTES: ${{ inputs.minutes || '30' }}
+          SET: ${{ inputs.set }}
+          VARIANTS: ${{ inputs.variants }}
+        run: |
+          set -f
+          bad() { echo "::error title=nest-lab input::$1"; exit 1; }
+          [[ "$SIZES" =~ ^[0-9]+(,[0-9]+)*$ ]] || bad "sizes: e.g. 200,300,600"
+          [[ "$SEEDS" =~ ^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$ ]] || bad "seeds: e.g. 1-3 or 1,4"
+          [[ "$MINUTES" =~ ^[0-9]+$ ]] && [ "$MINUTES" -ge 1 ] && [ "$MINUTES" -le 300 ] || bad "minutes: 1 to 300"
+          [[ -z "$VARIANTS" || "$VARIANTS" =~ ^experiments/nest-lab/[A-Za-z0-9._-]+\.json$ ]] || bad "variants: a file under experiments/nest-lab"
+          [[ "$VARIANTS" == *..* ]] && bad "variants: no .."
+          args="--minutes $MINUTES"
+          for s in $SET; do
+            [[ "$s" =~ ^[A-Za-z0-9_.]+=[A-Za-z0-9_.,-]+$ ]] || bad "set: path=v1,v2, got $s"
+            args="$args --set $s"
+          done
+          [ -n "$VARIANTS" ] && args="$args --variants $VARIANTS"
+          cells=$(node -e '
+            const list = (s) => s.split(",").flatMap((p) => { const [a, b = a] = p.split("-").map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); });
+            const sizes = [...new Set(process.argv[1].split(",").map(Number))];
+            const seeds = [...new Set(list(process.argv[2]))];
+            const cells = sizes.flatMap((size) => seeds.map((seed) => ({ size, seed })));
+            if (!cells.length || cells.length > 40) { console.error(`${cells.length} runners: 1 to 40`); process.exit(1); }
+            console.log(JSON.stringify(cells));' "$SIZES" "$SEEDS") || bad "sizes × seeds: 1 to 40 runners"
+          echo "cells=$cells" >> "$GITHUB_OUTPUT"
+          echo "args=$args" >> "$GITHUB_OUTPUT"
+          echo "nest-lab.mjs run $args over $cells" >> "$GITHUB_STEP_SUMMARY"
+
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: ${{ fromJSON(needs.plan.outputs.cells) }}
+    name: ${{ matrix.cell.size }} ants, seed ${{ matrix.cell.seed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: head
+          persist-credentials: false
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      # The colony core has no dependencies: Node 22.18 strips its types, so no npm ci (as delivery-calibration.yml).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.18
+      - name: base and head
+        env:
+          ARGS: ${{ needs.plan.outputs.args }}
+          SIZE: ${{ matrix.cell.size }}
+          SEED: ${{ matrix.cell.seed }}
+          PR: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/out"
+          mkdir -p "$out/png"
+          head_args=""
+          # A PR's own variants: experiments/nest-lab/variants.json in the head, if it has one.
+          if [ "$PR" = "true" ] && [ -f head/experiments/nest-lab/variants.json ]; then head_args="--variants experiments/nest-lab/variants.json"; fi
+          # Checked in plan; word splitting turns them back into arguments. Base and head run side by side, two cores each.
+          # shellcheck disable=SC2086
+          (cd head && node scripts/nest-lab.mjs run $ARGS $head_args --arm head --sizes "$SIZE" --seeds "$SEED" --jobs 2 --quiet \
+            --json "$out/head-$SIZE-s$SEED.json" --png "$out/png" > /dev/null) &
+          head_pid=$!
+          if [ "$PR" = "true" ]; then
+            if [ -f base/scripts/nest-lab.mjs ]; then
+              # The base plays its own default only (no --set, no variants: they may name what the base lacks).
+              minutes=$(sed -E 's/.*--minutes ([0-9]+).*/\1/' <<< "$ARGS")
+              (cd base && node scripts/nest-lab.mjs run --minutes "$minutes" --arm base --sizes "$SIZE" --seeds "$SEED" --jobs 2 --quiet \
+                --json "$out/base-$SIZE-s$SEED.json" --png "$out/png" > /dev/null) &
+              base_pid=$!
+              wait "$base_pid"
+            else
+              echo "::notice title=nest lab::the base has no scripts/nest-lab.mjs: head only"
+            fi
+          fi
+          wait "$head_pid"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nest-lab-${{ matrix.cell.size }}-s${{ matrix.cell.seed }}
+          path: out
+          retention-days: 7
+
+  report:
+    needs: [plan, run]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.18
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: nest-lab-*
+          path: out
+          merge-multiple: true
+      - name: report
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FAILED: ${{ needs.run.result != 'success' }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(out/*.json)
+          [ ${#files[@]} -gt 0 ] || { echo "::error title=nest lab::no runner finished"; exit 1; }
+          node scripts/nest-lab.mjs merge "${files[@]}" --json "$RUNNER_TEMP/nest-lab.json"
+          cp "$RUNNER_TEMP/nest-lab.json" out/nest-lab.json
+          body="$RUNNER_TEMP/comment.md"
+          marker='<!-- nest-lab (scripts/nest-lab.mjs) -->'
+          write() {
+            {
+              echo "$marker"
+              node scripts/nest-lab.mjs report "$RUNNER_TEMP/nest-lab.json" "$@"
+              echo
+              if [ "$FAILED" = "true" ]; then echo "⚠️ Some runners failed: the table holds the ones that finished."; fi
+              echo "[The run]($RUN_URL): PNG casts of every nest and the merged JSON are its \`nest-lab\` artifact. Offline, no spend (docs/nest-lab.md)."
+            } > "$body"
+          }
+          # A comment holds 65,536 characters: the casts of every size, else of the smallest, else none.
+          chars() { node -e 'console.log([...require("fs").readFileSync(process.argv[1], "utf8")].length)' "$body"; }
+          write --casts
+          if [ "$(chars)" -gt 60000 ]; then write --casts-smallest; fi
+          if [ "$(chars)" -gt 60000 ]; then write; fi
+          cat "$body" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nest-lab
+          path: |
+            out/nest-lab.json
+            out/png
+          retention-days: 30
+      - name: comment
+        # A fork's token can't comment, so fork PRs are skipped.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          marker='<!-- nest-lab (scripts/nest-lab.mjs) -->'
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@$RUNNER_TEMP/comment.md" > /dev/null
+          fi
