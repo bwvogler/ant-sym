@@ -87,6 +87,14 @@ Owner (2026-11-25): **make the free term earn its place.** The fungus is hungry,
 
 **Recommendation (for the owner to overrule): A for the substrate, with corpses and lichen as the rich sources.** It is the only one in which a tip's choice matters, which the policy over sensed cues needs. The cost is the largest, so the order is: assays first (the split, a starvation probe), then the litter layer behind a setting whose off is main bit for bit, then corpses made finite, then light as carbon (L2 changes shape: it feeds mass, not mutations alone). Each milestone is a PR with P1 measured against a baseline the owner chooses (§ Open questions).
 
+**Slice 4b: the litter (`ja-a2no.10`, owner's model A, design numbers).** A second setting, `FungusParams.litter`, used with `hungry`; off, the game is slice 4a as merged.
+- **The ground.** `litterAt(map, x, y, landing)` is the mass a cell's litter can give a hypha lying on it: a pure hash of the seed and the cell (nothing stored, no random draw, as the alga films are). Litter lies in **patches**: blocks of `LITTER.block` cells, `LITTER.patchOdds` of them rich, a cell's richness `LITTER.rich` times a hashed 0.5 to 1.5; between the patches a poor ground of `LITTER.poor`; a **landing disc** of `LITTER.landingRadius` cells where each cell holds `LITTER.landing`, so the fungus starts on rich ground (the lab reserve of 4a, built). None on rock.
+- **The uptake.** Each hypha cell takes `LITTER.rate` mass a second from the litter on its cell until it is used; the mass goes into the body (`Evolution.forage`: mass, growth and ground, so the free pool earns on it) and is counted in the ledger. A cell is drawn down once: the fungus must grow on to find more.
+- **The free term is off** when litter is on: the body's mass comes from the ground, corpses and the start mass.
+- **What tips know:** nothing new. They find patches by growing, the traffic bias and the flowers spreading them; a cue (`ja-a2no.8`) only if the assays show tips need it.
+- **Numbers are design.** The biology gives no litter carbon per area for this fungus (§1, not found). They are set so that the landing gives about what the reserve did (about 110), the poor ground a little (tens of mass over a game), and a patch the fungus reaches a few tens more; the late-spread bar (below) and P1 tune them, with lab overrides.
+- **The late-spread bar** (owner D1, review of #438): hyphal cells at 900 s with a median not below the not-hungry game's, and flowers in at least as many games, on seeds 1–20; plus P1 by the worst seed against the not-hungry game.
+
 **What this retires:** the free logistic term, the Mycelium level's "capacity" meaning (it becomes how much a patch can hold, or how fast it takes up), and L2's mutations-only light income.
 
 **Off:** the setting off is main bit for bit.
