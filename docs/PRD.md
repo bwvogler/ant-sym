@@ -9117,3 +9117,22 @@ Runs [46793469381](https://github.com/bwvogler/ant-sym/actions/runs/46793469381)
 - **The fix.** `Colony.skyShift` (how far the game's clock is ahead of the colony's) is set each tick when the game has a day (`Game.#syncSky`), and the day is read on `Colony.sky = time + skyShift`. Without a `day` the shift is 0 and `sky` is `time` exactly: goldens bit-exact (`test:golden` 4 of 4), a desert-only game unchanged (`desertHeat` soak green). A test pins that a colony woken at 500 s shares the game's sky (`mixedSpecies.test.ts`).
 - **What it touches in this note.** The **quarter and queen times** (§99.1, §99.5) are unaffected: colonies wake after both. The **desert-colony findings** of §99.1-§99.3 (0 hosts to 1200 s; first contact 1272-1473 s whatever the colony's age; hard host) were measured with per-colony clocks, so each desert colony's foraging window began when *it* woke. They are **provisional** until the rerun below; the owner's decision to accept the hard host (2026-12-02) was made on them.
 - **Rerun:** seeds 1-6, 1500 s, `--mix desert:0.5` on the fixed code: see §99.7 when read.
+
+### 99.7 The rerun on the shared sky (ja-xolq.14.11, 2026-12-02): the findings stand
+
+Run [46811874909](https://github.com/bwvogler/ant-sym/actions/runs/46811874909): `--mix desert:0.5`, seeds 1-6, 1500 s, code `dbcb4245` (the shared-sky fix, §99.6), against §99.2/§99.3 (per-colony clocks).
+
+| | before the fix (§99.2, §99.3) | after the fix |
+|---|---|---|
+| desert hosts at 300 to 1200 s, every seed | 0 | **0** |
+| first fungus on a desert ant | 1272 to 1473 s | **1266 to 1486 s** |
+| colonies exposed by 1500 s | 16 of 50 | **13 of 44** |
+| first carrier on the plane | 14 of 16 (median 41 cells from its hole) | **13 of 13 (median 57)** |
+| an infected foreign ant within 12 cells | 0 of 16 | **0 of 13** |
+| host within 3 s of first exposure | 11 of 16 | **10 of 13** |
+| desert hosts at 1500 s, seeds 1-6 | 0, 134, 339, 602, 0, 0 (plus seed 1's 222) | **0, 359, 130, 473, 0, 0** |
+
+- **What this says:** the headline of §99.3 does not depend on the clock fix. A desert colony takes the fungus **late (after 1200 s), by the ground, in one dose, and not from a foreign host**, on a shared sky as on separate ones. The owner's decision to accept the hard host (2026-12-02) rested on exactly that, so it stands.
+- **What moved:** the per-seed counts (the fungus's path differs once the desert colonies keep the world's hours: 44 desert colonies woke against 50; seed 1's 1500 s count went from 222 hosts to 0 and seed 2's from 134 to 359). Counts of this kind are noisy; none of the conclusions above rest on one seed.
+- **A new observation, not yet tested:** every first exposure falls in the **third day's daylight** (the sun is up from 1140 to about 1540 s on the 600 s day, with the 60 s start): none in the second day's (540 to 940 s), although desert colonies were awake from about 400 s. So the late entry may be the fungus's reach arriving near 1200 s, together with the desert ant going out only under a high sun, which would make it a daylight effect as much as a distance one. `ja-xolq.14.12` asks for the spore density near a desert hole by time, which would tell them apart.
+- **Quarter and queen:** unaffected (§99.5).
