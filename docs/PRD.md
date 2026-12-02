@@ -8849,4 +8849,4 @@ Read with care: this is one seed, a baseline to compare against, not a verdict.
 
 **Beads.** `ja-ksqx.6` (this): `.1` research gaps, `.2` assay and baseline, `.3` owner decision on depth, `.4` S1, `.5` S4, `.6` S2, `.7` S3. `ja-ksqx.3` (M3, the perturbation probe) follows.
 
-**Still open.** Whether a depth sense is admitted (after S2 runs without one); which ants get roles from contents (after S1, S2, S4); all parameter values (design, by the worst seed); the full texts not reached (Rasse & Deneubourg 2001, Buhl et al. 2005, Mikheyev & Tschinkel 2004, Pielström & Roces 2012, Khuong 2016).
+**Still open.** Whether a depth sense is admitted (after S2 runs without one); which ants get roles from contents (after S1, S2, S4); all parameter values (design, by the worst seed); the full texts still not reached (Rasse & Deneubourg 2001, Buhl et al. 2005, Mikheyev & Tschinkel 2004, Pielström & Roces 2012: no abstract or text is reachable) and a measured per-ant stop cue for digging (a second search found none; the collision cue in the fire-ant work is a model assumption).
