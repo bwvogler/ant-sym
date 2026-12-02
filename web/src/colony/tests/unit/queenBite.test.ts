@@ -72,8 +72,8 @@ test("a queen saved before the harm field reads as unharmed", () => {
   run(g, 5);
   assert.equal(c.queen!.alive, true);
   c.queen!.shift = 1;
-  run(g, 5);
-  assert.ok((c.queen!.harm ?? 0) >= 0);
+  run(g, 30);
+  assert.ok(Number.isFinite(c.queen!.harm) && c.queen!.harm! > 0, `bitten from a start of no harm field: ${c.queen!.harm}`);
 });
 
 test("the biters Q3 counts are the ants beside her that take her for a stranger: none while she smells of her nest, none among weapon hosts, never more than stand beside her", () => {
@@ -107,4 +107,43 @@ test("a save keeps the queen's shift and harm, and a save from before them loads
   run(b, 5);
   assert.equal(b.colonies[0]!.queen!.alive, true);
   assert.ok((b.colonies[0]!.queen!.harm ?? 0) === 0 && (b.colonies[0]!.queen!.shift ?? 0) === 0);
+  b.colonies[0]!.queen!.shift = 1;
+  b.colonies[0]!.params.queenBite = 1;
+  run(b, 30);
+  assert.ok(b.colonies[0]!.queen!.harm! > 0, "and she is bitten from there");
+});
+
+test("a shift too small to make her a stranger is not bitten: the threshold is the ants' own", () => {
+  const g = game(1);
+  const c = g.colonies[0]!;
+  c.queen!.shift = 0.05; // 0.025 from the nest's odour: well within the tolerance
+  run(g, 120);
+  assert.equal(c.queen!.harm, 0, "no bite below the tolerance");
+  assert.equal(c.queen!.alive, true);
+});
+
+test("a host the colony partly takes for a stranger does not judge her either (a part-shifted weapon host)", () => {
+  const partly = game(1);
+  const c = partly.colonies[0]!;
+  c.queen!.shift = 1;
+  for (let i = 0; i < c.n; i++) c.estrange[i] = 0.2;
+  run(partly, 60);
+  assert.equal(c.queen!.harm, 0, "every ant is a part-shifted host: none bit her");
+  const plain = game(1);
+  plain.colonies[0]!.queen!.shift = 1;
+  run(plain, 60);
+  assert.ok(plain.colonies[0]!.queen!.harm! > 0, "the control: the same run with ordinary ants bites her");
+});
+
+test("she dies on the tenth bite, not the eleventh (ten bites of a tenth sum to a hair under 1)", () => {
+  const g = game(1);
+  const c = g.colonies[0]!;
+  c.queen!.shift = 1;
+  let t = 0;
+  while (c.queen!.alive && t < 600) {
+    run(g, 1);
+    t++;
+  }
+  assert.equal(c.queen!.alive, false);
+  assert.ok(Math.abs(c.queen!.harm! - 1) < 1e-9, `harm ${c.queen!.harm}: the tenth bite killed her`);
 });

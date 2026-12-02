@@ -13,6 +13,7 @@ import { Game } from "./game.ts";
 import { CELL, cellOf, hexDistance } from "./hex.ts";
 import { bandStrangerTo, GAME_ODOUR_AXES, odourDistance, queenBand } from "./recognition.ts";
 import { generateOneWorld } from "./oneWorld.ts";
+import { BITE_HARM } from "./tuning.ts";
 import { TOLERANCE } from "./vocab.ts";
 
 import { type Assay, type Probe, type RunSpec } from "./harness.ts";
@@ -220,7 +221,7 @@ export function biters(c: Colony): number {
 /**
  * Q3 — the bite (ja-gb3t.4, docs/odour-execution.md §2). Two colonies of Q_ANTS play Q3_SECONDS on the local rule; at Q3_SHIFT_AT the first colony's
  * queen's odour is fully shifted (`Queen.shift` 1: what the queen-odour lever will do, ja-gb3t.5), so her nurses take her for a stranger and bite her.
- * Reports `deathAt` (seconds after the shift until she dies; NaN while she lives at the end), `harm` at the end, `bitersMean` and `bitersMax` (ants
+ * Reports `deathAt` (seconds after the shift until she dies; NaN while she lives at the end), `died` (1 if she is dead at the end: the survivors are the runs with 0), `harm` and `bites` (harm over a bite's) at the end, `bitersMean` and `bitersMax` (ants
  * beside her that take her for a stranger, sampled each second while she lives) and `other` (the second colony's queen alive at the end, 1: untouched).
  * Target (design): a death in 10 to 40 minutes (600 to 2400 s) of the shift, by at most a handful of biters; `QUEEN_BITE` is set by it.
  */
@@ -251,6 +252,9 @@ export const queenBite: Assay = {
           harm: c.queen!.harm ?? 0,
           bitersMean: mean,
           bitersMax: here.length ? Math.max(...here) : NaN,
+          // bites: her harm over a bite's (each bite is BITE_HARM of her life); died: 1 if she is dead at the end
+          bites: Math.round((c.queen!.harm ?? 0) / BITE_HARM),
+          died: c.queen!.alive ? 0 : 1,
           other: game.colonies[1]!.queen!.alive ? 1 : 0,
         };
       },
