@@ -1612,37 +1612,59 @@ try {
     check((await bp.getByRole("button", { name: "Shovel: dig soil", exact: true }).count()) === 0, "above, the tray has no shovel");
     const dugAbove = await g(() => window.jevAnts.game.layers[0].dug);
     await tool("Pick: break rock");
+    // On a desktop the tool in hand is the pointer (its picture, hot at its working end), the crosshair behind it.
+    const pointer = await g(() => getComputedStyle(document.querySelector("canvas")).cursor);
+    check(/ui-icons\/cursors\/pick\.png/.test(pointer) && /crosshair/.test(pointer), `the pick in hand is the pointer (${pointer})`);
     await drag(mx - 90, my - 50, mx + 90, my - 50);
     check((await g(() => window.jevAnts.game.layers[0].dug)) > dugAbove + 5, "above, a drag with the pick breaks the wall");
+    // Move is no tool: the pointer is the hand again, not a picture.
+    await tool("Move");
+    await until(
+      async () => /grab/.test(await g(() => getComputedStyle(document.querySelector("canvas")).cursor)),
+      "Move gives the hand back",
+      3000,
+      50,
+    );
     // Spray paint: ants under the brush wear the colour (looks only); Rain rinses it off.
     await tool("Spray paint: colour the ants");
     await bp.getByRole("button", { name: "Paint colour: Blue", exact: true }).tap();
     const painted = () => g(() => window.jevAnts.game.colonies.reduce((n, c) => n + c.paints.size, 0));
-    // Where the ants are on the screen now (the median of the plane's ants in view), whatever the viewport's zoom: sweep there.
-    const at = await bp.evaluate(
-      ({ left, top }) => {
-        const cam = window.jevAnts.camera("above");
-        const k = cam.zoom / Math.min(2, window.devicePixelRatio || 1);
-        const field = document.querySelector("canvas").getBoundingClientRect();
-        const pts = [];
-        for (const c of window.jevAnts.game.colonies)
-          for (let i = 0; i < c.n; i++) {
-            if (!c.alive[i] || c.layer[i] !== 0) continue;
-            const x = field.x + field.width / 2 + (c.x[i] - cam.x) * k;
-            const y = field.y + field.height / 2 + (c.y[i] - cam.y) * k;
-            if (x > field.x + 40 && x < field.right - 40 && y > field.y + 40 && y < field.bottom - 120) pts.push([x, y]);
-          }
-        pts.sort((a, b) => a[0] - b[0]);
-        const mid = pts[Math.floor(pts.length / 2)];
-        return mid ? { x: mid[0], y: mid[1] } : { x: left, y: top };
-      },
-      { left: mx, top: my },
-    );
-    for (let k = -2; k <= 2; k++) await drag(at.x - 120, at.y + 20 * k, at.x + 120, at.y + 20 * k);
+    // The game is paused in this step (see above), so no ant moves between measuring and spraying. The ant to spray: the one nearest the middle of
+    // the field whose whole sweep (a short stroke each way, rows tighter than the brush is wide) lies on the canvas: a notice floats over the map
+    // as a button that takes a press (ja-w7ef.24), and a stroke that starts on one paints nothing. Its screen point is worked out as the pick's below.
+    const at = await bp.evaluate(() => {
+      const cam = window.jevAnts.camera("above");
+      const cv = document.querySelector("canvas");
+      const box = cv.getBoundingClientRect();
+      const k = cv.clientWidth / cv.width;
+      let best = null;
+      for (const c of window.jevAnts.game.colonies)
+        for (let i = 0; i < c.n; i++) {
+          if (!c.alive[i] || c.layer[i] !== 0) continue;
+          const sx = box.x + ((c.x[i] - cam.x) * cam.zoom + cv.width / 2) * k;
+          const sy = box.y + ((c.y[i] - cam.y) * cam.zoom + cv.height / 2) * k;
+          const d = Math.hypot(sx - (box.x + box.width / 2), sy - (box.y + box.height * 0.4));
+          if (!(sx > box.x + 60 && sx < box.right - 60 && sy > box.y + 160 && sy < box.y + box.height * 0.6) || (best && d >= best.d))
+            continue;
+          let clear = true;
+          for (const [dx, dy] of [
+            [-30, -24],
+            [30, -24],
+            [-30, 24],
+            [30, 24],
+            [0, 0],
+          ])
+            if (document.elementFromPoint(sx + dx, sy + dy) !== cv) clear = false;
+          if (clear) best = { x: sx, y: sy, d };
+        }
+      return best;
+    });
+    check(at !== null, "an ant on the top view to spray, with clear canvas round it");
+    for (let k = -4; k <= 4; k++) await drag(at.x - 30, at.y + 6 * k, at.x + 30, at.y + 6 * k);
     const sprayed = await painted();
     check(sprayed > 0, `a spray over the nest paints the ants under it (${sprayed})`);
     await tool("Rain");
-    for (let k = -2; k <= 2; k++) await drag(at.x - 120, at.y + 20 * k, at.x + 120, at.y + 20 * k);
+    for (let k = -4; k <= 4; k++) await drag(at.x - 30, at.y + 6 * k, at.x + 30, at.y + 6 * k);
     const rinsed = await painted();
     check(rinsed < sprayed, `rain rinses paint off (${sprayed} down to ${rinsed})`);
     await tool("Trail crayon");

@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { IMAGE_ICONS, iconUrl } from "../iconUrl.ts";
 import { BUILD } from "../../colony/index.ts";
 import { PAINTS } from "../paints.ts";
+import { CURSOR_HOTSPOT, CURSOR_PX, toolCursor } from "../build.ts";
 import { crayonChoices, crayonColonies, EXTRA_PICTURE, PICTURE, FULL, isPalm, LITTLE, PALM_PX, TRAY_PX, trayItems } from "../build.ts";
 
 // The builder's tray, pure (docs/builder.md, PRD §73, ja-kjj8.3, ja-kjj8.5).
@@ -93,4 +94,24 @@ test("a palm is a touch wider or taller than a fingertip; a mouse or pen never i
   assert.equal(isPalm({ pointerType: "touch", width: 12, height: 14 }), false);
   assert.equal(isPalm({ pointerType: "touch", width: PALM_PX + 1, height: 20 }), true);
   assert.equal(isPalm({ pointerType: "mouse", width: 200, height: 200 }), false);
+});
+
+test("every tool in hand has a pointer: its picture at 48 px, hot where it works, with the crosshair behind it", () => {
+  const dir = new URL("../../../public/ui-icons/cursors/", import.meta.url);
+  const tools = [...new Set([...FULL, ...LITTLE])].filter((t) => t !== "move");
+  for (const tool of tools) {
+    const file = new URL(`${PICTURE[tool]}.png`, dir);
+    assert.ok(existsSync(file), `${tool}: public/ui-icons/cursors/${PICTURE[tool]}.png`);
+    const png = readFileSync(file);
+    assert.equal(png.readUInt32BE(16), CURSOR_PX, `${tool}: ${CURSOR_PX} px wide`);
+    assert.equal(png.readUInt32BE(20), CURSOR_PX, `${tool}: ${CURSOR_PX} px high`);
+    assert.match(toolCursor(tool, "/"), new RegExp(`^url\\("/ui-icons/cursors/${PICTURE[tool]}\\.png"\\) \\d+ \\d+, crosshair$`));
+  }
+  for (const [tool, [x, y]] of Object.entries(CURSOR_HOTSPOT))
+    assert.ok(x >= 0 && x < CURSOR_PX && y >= 0 && y < CURSOR_PX, `${tool}'s hotspot is on its image`);
+  // The whole table, checked against the pictures by eye (the review of #480 rendered each with its hotspot marked): a hotspot moved is a tool that
+  // paints beside where its picture points.
+  assert.deepEqual(CURSOR_HOTSPOT, { dig: [6, 42], shovel: [6, 42], pick: [44, 31], crayon: [8, 41], paint: [17, 12] });
+  assert.match(toolCursor("rock", "/ant-sym/"), /\) 24 24, crosshair$/, "a stamp works at its centre");
+  assert.match(toolCursor("shovel", "/"), /\) 6 42, crosshair$/, "a shovel at its blade");
 });
