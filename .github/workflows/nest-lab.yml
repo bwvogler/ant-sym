@@ -98,13 +98,20 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           path: head
+          # A PR needs history for its merge base.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
           persist-credentials: false
-      - if: github.event_name == 'pull_request'
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          path: base
-          persist-credentials: false
+      # The base is where the PR's branch left the base branch, not the base branch's tip: when main has moved on, the tip
+      # carries changes the head lacks, and the comment's deltas would mix the PR's effect with main's (review of #483, S3).
+      - name: base at the merge base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          mb=$(git -C head merge-base HEAD "origin/$BASE_REF")
+          git -C head worktree add --detach "$GITHUB_WORKSPACE/base" "$mb"
+          echo "base is $mb (the merge base of the head and $BASE_REF)" >> "$GITHUB_STEP_SUMMARY"
       # The colony core has no dependencies: Node 22.18 strips its types, so no npm ci (as delivery-calibration.yml).
       - uses: actions/setup-node@v7
         with:
@@ -120,6 +127,8 @@ jobs:
           out="$GITHUB_WORKSPACE/out"
           mkdir -p "$out/png"
           head_args=""
+          base_pid=""
+          base_failed=0
           # A PR's own variants: experiments/nest-lab/variants.json in the head, if it has one.
           if [ "$PR" = "true" ] && [ -f head/experiments/nest-lab/variants.json ]; then head_args="--variants experiments/nest-lab/variants.json"; fi
           # Checked in plan; word splitting turns them back into arguments. Base and head run side by side, two cores each.
@@ -134,12 +143,14 @@ jobs:
               (cd base && node scripts/nest-lab.mjs run --minutes "$minutes" --arm base --sizes "$SIZE" --seeds "$SEED" --jobs 2 --quiet \
                 --json "$out/base-$SIZE-s$SEED.json" --png "$out/png" > /dev/null) &
               base_pid=$!
-              wait "$base_pid"
             else
               echo "::notice title=nest lab::the base has no scripts/nest-lab.mjs: head only"
             fi
           fi
           wait "$head_pid"
+          # The head's JSON is written by now: a base that failed is a missing arm, not a lost run.
+          if [ -n "$base_pid" ]; then wait "$base_pid" || base_failed=1; fi
+          if [ "$base_failed" = 1 ]; then echo "::warning title=nest lab::the base run failed: head only"; rm -f "$out/base-$SIZE-s$SEED.json"; fi
       - uses: actions/upload-artifact@v7
         with:
           name: nest-lab-${{ matrix.cell.size }}-s${{ matrix.cell.seed }}
@@ -212,7 +223,7 @@ jobs:
         run: |
           set -euo pipefail
           marker='<!-- nest-lab (scripts/nest-lab.mjs) -->'
-          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | sed -n 1p)
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@$RUNNER_TEMP/comment.md" > /dev/null
           else

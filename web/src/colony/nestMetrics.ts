@@ -313,7 +313,6 @@ export function nestProbe(colony = 0): NestProbe {
   let foodHeldMax = 0;
   let stillSum = 0;
   let stillN = 0;
-  let firstFloor = NaN;
   const grow = (n: number): Watch => ({
     gen: new Uint32Array(n),
     soilFrom: new Float64Array(n).fill(NaN),
@@ -376,10 +375,6 @@ export function nestProbe(colony = 0): NestProbe {
         stillSum += still / under;
         stillN++;
       }
-      if (Number.isNaN(firstFloor) && t >= 600) {
-        const fpw = nestArchitecture(game, c).floorPerWorker;
-        if (fpw !== undefined && Number.isFinite(fpw)) firstFloor = fpw;
-      }
     },
     read(game) {
       const c = game.colonies[colony]!;
@@ -397,7 +392,6 @@ export function nestProbe(colony = 0): NestProbe {
         foodHeldMax,
         stillShare: stillN ? stillSum / stillN : NaN,
         ageDepthR: ageDepth(c),
-        floorAt10: firstFloor,
         population: c.population,
         brood: c.brood.size,
         births: c.births,
@@ -445,9 +439,6 @@ export function nestSnapshot(game: Game, probe: NestProbe, colony = 0): NestSnap
     scripted += v;
   }
   metrics.scriptedPerMin = scripted / minutes;
-  const fpw = metrics.floorPerWorker;
-  const at10 = metrics.floorAt10;
-  metrics.floorTrack = fpw !== undefined && at10 !== undefined && at10 > 0 ? fpw / at10 : NaN;
   return { minute: Math.round(game.time / 6) / 10, metrics };
 }
 
@@ -494,7 +485,7 @@ export const NEST_TARGETS: readonly NestTarget[] = [
     nearLo: 0.4,
     nearHi: 1,
     why: "most chamber area in the upper half of the nest",
-    source: "Tschinkel 2004 (PMC528881)",
+    source: 'proxy for "largest near the top" (Tschinkel 2004, PMC528881); the 0.5 is ours, not the paper\'s',
   },
   {
     metric: "stacked",
@@ -503,16 +494,7 @@ export const NEST_TARGETS: readonly NestTarget[] = [
     nearLo: 2,
     nearHi: Infinity,
     why: "chambers stacked down a shaft (shish-kebab)",
-    source: "Tschinkel 2018, Myrmecol. News; ja-stk",
-  },
-  {
-    metric: "floorTrack",
-    lo: 0.67,
-    hi: 1.5,
-    nearLo: 0.5,
-    nearHi: 2,
-    why: "floor per worker holds as the colony grows (end ÷ at 10 minutes)",
-    source: "Odontomachus, J. Insect Sci. 10:64; Rasse & Deneubourg 2001; ja-rw75",
+    source: "proxy for the shaft-and-chambers unit (Tschinkel 2018, Myrmecol. News); the count of 3 is ja-stk's bar, not the paper's",
   },
   {
     metric: "ageDepthR",

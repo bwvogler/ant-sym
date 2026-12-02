@@ -8797,21 +8797,21 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 
 **Measured** (this machine, one core, seed 1, 30 sim-minutes, `node scripts/nest-lab.mjs run --sizes 200,300,600 --seeds 1 --minutes 30`):
 
-| Start | End | ms/tick | Wall | Chambers | Floor/worker | Nest cells | Loops | Soil held > 120 s (most at once) | floorTrack | ageDepthR | areaDepthR | scripted reads / min |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 200 | 591 | 2.8 | 2.5 min | 15 | 0.08 | 1,900 | 56 | 9 | 2.7 | −0.41 | −0.12 | 212,488 |
-| 300 | 896 | 3.9 | 3.5 min | 22 | 0.07 | 2,448 | 82 | 68 | 3.5 | −0.02 | −0.13 | 320,520 |
-| 600 | 1,783 | 7.1 | 6.4 min | 41 | 0.05 | 4,086 | 132 | 27 | 4.2 | −0.20 | −0.30 | 517,460 |
+| Start | End | ms/tick | Wall | Chambers | Floor/worker | Nest cells | Loops | Soil held > 120 s (most at once) | ageDepthR | areaDepthR | scripted reads / min |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 200 | 591 | 2.8 | 2.5 min | 15 | 0.08 | 1,900 | 56 | 9 | −0.41 | −0.12 | 212,488 |
+| 300 | 896 | 3.9 | 3.5 min | 22 | 0.07 | 2,448 | 82 | 68 | −0.02 | −0.13 | 320,520 |
+| 600 | 1,783 | 7.1 | 6.4 min | 41 | 0.05 | 4,086 | 132 | 27 | −0.20 | −0.30 | 517,460 |
 
 Read with care: this is one seed, a baseline to compare against, not a verdict.
 - **What looks like a nest:** the depth profile is mostly there, with stacked gaps growing with depth (`gapDepthR` 0.65–0.95) and the area top-heavy (0.86–0.96). Both are imposed by `chamberRoom` and `WIDEN_DEPTH`, not grown.
 - **What doesn't:**
   - The nest is a maze: dozens to a hundred and more loops, thousands of tunnel cells, and tunnels well past the chambers.
-  - Floor per worker grows 2.7–4.2× from minute 10 instead of holding.
+  - Floor per worker is not scored: the colony reaches its 3× cap by minute 10, so a ratio to minute 10 only measured the nest catching up (floor per worker 0.01–0.03 then, 0.05–0.08 at the end). The source is an absolute level (about 2 cm² per worker) and the sim's cell size isn't known; `ja-rw75` waits on that (review of #483, S1).
   - Soil carriers stall: 9 to 68 held past 120 s at once (`ja-k4k.15.8`).
   - Zoning is weak at 300 (`ja-zamh`).
 - **Scripted reads** run at hundreds of thousands a minute, mostly `crowded` and `chamberGoal`.
-- **The PR default** is 30 sim-minutes, seeds 1–3, base and head side by side on each runner, about 10–15 minutes a run. Dispatch takes longer runs, more seeds and sweeps.
+- **The PR default** is 30 sim-minutes, seeds 1–3, the head and its merge base with the base branch side by side on each runner, about 10 minutes a run (the first took 7.5). Dispatch takes longer runs, more seeds and sweeps.
 
 **Next (beads under `ja-ksqx`).**
 - **M2, digging from the senses:**

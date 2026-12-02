@@ -56,6 +56,7 @@ function combos(sets) {
         const keys = path.split(".");
         if (!["colony", "game", "world", "cap"].includes(keys[0]))
           throw new Error(`--set ${path}: the path starts under colony, game, world or cap`);
+        if (keys.some((k) => k === "__proto__" || k === "constructor" || k === "prototype")) throw new Error(`--set ${path}: no such key`);
         let at = patch;
         for (const key of keys.slice(0, -1)) at = at[key] ??= {};
         at[keys.at(-1)] = v;
@@ -364,7 +365,7 @@ function band(t) {
   if (t.lo === t.hi) return `= ${t.lo}`;
   if (!Number.isFinite(t.hi)) return `≥ ${lo}`;
   if (t.lo <= -1) return `≤ ${hi}`;
-  if (t.hi >= 1 && t.lo > 0 && t.metric !== "floorTrack") return `≥ ${lo}`;
+  if (t.hi >= 1 && t.lo > 0) return `≥ ${lo}`;
   return `${lo}…${hi}`;
 }
 

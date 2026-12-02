@@ -9,7 +9,7 @@ import type { Probe } from "../../harness.ts";
 
 // The nest lab (nestLab.ts, PRD §98): one colony that stays inside its fence, never founds another, and plays the same game
 // from the same seed. Mutations checked when written: a fence of rock removed (Arena built open) lets ants past the fence
-// within the 90 s; loseFlights a no-op leaves the flight held; Date.now() mixed into the piles' stream breaks the replay.
+// within the 3 minutes; loseFlights a no-op leaves the flight held; removing `crowded++` or `roleFor++` (colony.ts, dig.ts) zeroes a scripted.* metric; Date.now() mixed into the piles' stream breaks the replay.
 
 test("the colony's ants on the plane stay inside the fence, and the colony grows", () => {
   let outside = 0;
@@ -29,11 +29,18 @@ test("the colony's ants on the plane stay inside the fence, and the colony grows
     },
     summary: () => ({}),
   };
-  const r = runNestLab({ seed: 3, workers: 150, minutes: 1.5, every: 1 }, [fence]);
+  const r = runNestLab({ seed: 3, workers: 150, minutes: 3, every: 1 }, [fence]);
   assert.equal(outside, 0, `ants past the fence (farthest ${farthest.toFixed(1)})`);
   assert.ok(farthest > NEST_LAB_WORLD.fence / 2, `foragers reach the food inside the fence (farthest ${farthest.toFixed(1)})`);
   assert.ok(r.metrics.population! > 150, `grows: ${r.metrics.population}`);
-  assert.equal(r.snapshots.length, 2, "a snapshot at 1 minute and at the end");
+  assert.equal(r.snapshots.length, 3, "a snapshot at 1 and 2 minutes and at the end");
+  // The scripted-read counters are the number M2 is judged on: each must fire in a game (a dropped increment would improve
+  // the score for free), and the probe must have seen loads and zoning.
+  for (const k of ["crowded", "chamberRoom", "chamberDepth", "widenDepth", "broodPull", "roleFor", "chamberGoal", "moundReach"])
+    assert.ok(r.metrics[`scripted.${k}`]! > 0, `scripted.${k} = ${r.metrics[`scripted.${k}`]}`);
+  assert.ok(r.metrics.scriptedPerMin! > 1000, `scriptedPerMin ${r.metrics.scriptedPerMin}`);
+  assert.ok(r.metrics.soilLoads! > 0 && r.metrics.foodLoads! > 0, "loads were timed");
+  assert.ok(Number.isFinite(r.metrics.ageDepthR!), `ageDepthR ${r.metrics.ageDepthR}`);
 });
 
 test("a queen that flies is lost: the lab keeps one colony", () => {

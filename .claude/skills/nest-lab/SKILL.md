@@ -20,17 +20,16 @@ The lab (`web/src/colony/nestLab.ts`, `nestMetrics.ts`; docs/nest-lab.md; PRD §
 - Speed, measured: about 2.8 ms a tick for 200 ants growing to ~600, 3.9 ms for 300, so a 30-minute run takes 2.5-3.5 minutes on one core. `node scripts/nest-lab.mjs --help` has the rest.
 
 ## On GitHub
-- **On a PR labelled `nest-lab`:** each push plays base against head, sizes 200, 300 and 600, seeds 1-3, 30 sim-minutes, one runner per size and seed, about 10-20 minutes in all. A head with `experiments/nest-lab/variants.json` also plays those variants. The result is one comment, edited on each push (marker `<!-- nest-lab`), read with `gh api repos/bwvogler/ant-sym/issues/<n>/comments`. The PNGs are in the run's `nest-lab` artifact.
+- **On a PR labelled `nest-lab`:** each push plays the head against its merge base with main (where the branch left it), sizes 200, 300 and 600, seeds 1-3, 30 sim-minutes, one runner per size and seed, about 10 minutes in all (the first run took 7.5). A head with `experiments/nest-lab/variants.json` also plays those variants. The result is one comment, edited on each push (marker `<!-- nest-lab`), read with `gh api repos/bwvogler/ant-sym/issues/<n>/comments`. The PNGs are in the run's `nest-lab` artifact.
 - **Dispatch** (`workflow_dispatch` on `nest-lab.yml` with `ref` the branch and inputs `sizes`, `seeds`, `minutes`, `set`, `variants`): longer runs, more seeds, sweeps. Give the owner the run's link from the tool's result.
 
 ## Reading the comment
 - **Scored rows** (✅ pass, 🟡 near, ❌ fail: seeds in each band):
   - `areaDepthR` < 0, `gapDepthR` > 0 and `topHeavy`: Tschinkel's profile;
-  - `stacked` ≥ 3: the shaft's chambers;
-  - `floorTrack`: floor per worker holding as the colony grows;
-  - `ageDepthR` < 0: the young deep;
+  - `stacked` ≥ 3 and `topHeavy` ≥ 0.5 are proxies, not numbers from the papers;
+  - `ageDepthR` < 0: the young deep (one snapshot at the end, so the sign over seeds matters, not one value);
   - soil and food loads past 120 s: `ja-k4k.15.8`, `ja-cwu`.
   - The bands and their sources are in `NEST_TARGETS`.
-- **Reported rows:** chambers, floor, depth, junctions, dead ends, loops, path from the hole, soil dug and refilled, `scriptedPerMin`.
+- **Reported rows:** chambers, floor, floor per worker (not scored: the source is an absolute level and the cell size isn't known), depth, junctions, dead ends, loops, path from the hole, soil dug and refilled, `scriptedPerMin`.
 - Each cell is the median (min–max) over seeds, with its change from the baseline (`base · default` on a PR).
 - The casts: R royal, B brood, S store, E reception, M midden, C a chamber with no role, █▀▄ tunnel, ░ rock, v the hole.

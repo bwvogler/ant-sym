@@ -48,7 +48,7 @@ Until now the only ways to see a nest were a whole game or the slow chambers tes
 - the most loads held past 120 s at once;
 - the share of ants underground standing on one cell for 20 s;
 - `ageDepthR`: age against depth over the ants underground;
-- `floorTrack`: floor per worker at the end ÷ at 10 minutes;
+- floor per worker is reported, not scored (see Targets);
 - births, population, stored food, soil dug, out and refilled.
 
 **Scripted reads** (`Colony.scriptedReads`): per sim-minute, how often the nest code chose from something an ant can't sense. The counted reads are `crowded`, `chamberRoom`, `chamberDepth`, `widenDepth`, `broodPull`, `roleFor`, `chamberGoal` and `moundReach`. Fewer, for the same or a better scorecard, is progress (docs/vision.md).
@@ -63,13 +63,16 @@ Until now the only ways to see a nest were a whole game or the slow chambers tes
 |---|---|---|---|
 | `areaDepthR` | ≤ −0.2 | chambers largest near the top | Tschinkel 2004, *Pogonomyrmex badius* (J. Insect Sci. 4:21, PMC528881) |
 | `gapDepthR` | ≥ 0.2 | the gap between stacked chambers grows with depth | Tschinkel 2004 |
-| `topHeavy` | ≥ 0.5 | most chamber area in the upper half | Tschinkel 2004 |
-| `stacked` | ≥ 3 | chambers stacked down a shaft (the "shish-kebab") | Tschinkel 2018, Myrmecol. News; `ja-stk` |
-| `floorTrack` | 0.67–1.5 | floor per worker holds as the colony grows | *Odontomachus brunneus*, J. Insect Sci. 10:64; Rasse & Deneubourg 2001; `ja-rw75` |
+| `topHeavy` | ≥ 0.5 | most chamber area in the upper half | proxy for "largest near the top" (Tschinkel 2004); the 0.5 is ours, not the paper's |
+| `stacked` | ≥ 3 | chambers stacked down a shaft (the "shish-kebab") | proxy for the shaft-and-chambers unit (Tschinkel 2018, Myrmecol. News); the count of 3 is `ja-stk`'s bar, not the paper's |
 | `ageDepthR` | ≤ −0.1 | the young deep, the old near the top | Tschinkel 2004; `ja-zamh` |
 | `soilHeldMax` | 0 | no soil carrier holds its pellet past 120 s | `ja-k4k.15.8` |
 | `soilLoadsOver120` | ≤ 5 % | soil loads out within 120 s | `ja-cwu` (about 15 % of trips, 2026-11) |
 | `foodLoadsOver120` | ≤ 5 % | food carried underground delivered within 120 s | `ja-cwu`, `ja-3po` |
+
+**Floor per worker is not scored.** The source (*Odontomachus brunneus*, J. Insect Sci. 10:64) is an absolute level, about 2 cm² of floor per worker whatever the nest's size, and turning it into cells needs the sim's real cell size, which is not known. A measure of floor per worker against its value at minute 10 was tried and dropped (review of #483): the colony reaches its 3× cap by minute 10, so it only measured the nest catching up. The growth table in the comment shows floor over time. `ja-rw75` stays open until the cell size is settled and the band can be absolute.
+
+`ageDepthR` is read once, from the ants underground at the last snapshot, so its range over three seeds is wide (−0.02 to −0.41 at 300 ants): read the sign over seeds, not one value.
 
 Near bands are in the code. The literature is summarised in [nest-and-home.md](nest-and-home.md#nest-structure).
 
@@ -82,7 +85,7 @@ Near bands are in the code. The literature is summarised in [nest-and-home.md](n
   - `merge` and `report` join and print JSON from separate runs.
   - `--help` has the rest.
 - **On a PR:** add the label `nest-lab`.
-  - `.github/workflows/nest-lab.yml` plays the PR's base and head side by side on one runner per size and seed: 200, 300 and 600 workers, seeds 1–3, 30 sim-minutes.
+  - `.github/workflows/nest-lab.yml` plays the PR's head and its merge base with the base branch (where the branch left it, so a main that has moved on is not in the deltas) side by side on one runner per size and seed: 200, 300 and 600 workers, seeds 1–3, 30 sim-minutes.
   - It also plays any variants in the head's `experiments/nest-lab/variants.json`.
   - It posts one comment, edited on each push, and puts the PNGs and JSON in the run's `nest-lab` artifact.
   - A base without the lab plays head only.

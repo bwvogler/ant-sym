@@ -1,10 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hexDistance, nx, ny } from "../../hex.ts";
+import { centreX, centreY, hexDistance, nx, ny } from "../../hex.ts";
+import { STUCK_AFTER } from "../../harness.ts";
 import { CRUST } from "../../oneWorld.ts";
 import { isSky, OPEN, openCell, rockAt } from "../../world.ts";
 import { nestLabGame } from "../../nestLab.ts";
-import { castText, correlation, NEST_TARGETS, nestArchitecture, nestCast, nestCells, quantile, verdict } from "../../nestMetrics.ts";
+import {
+  ageDepth,
+  castText,
+  correlation,
+  NEST_TARGETS,
+  nestArchitecture,
+  nestCast,
+  nestCells,
+  nestProbe,
+  quantile,
+  verdict,
+} from "../../nestMetrics.ts";
 import type { Game } from "../../game.ts";
 
 // The nest lab's measures (nestMetrics.ts, PRD §98) on nests dug by hand into the lab's own world (nestLab.ts, its caves
@@ -178,4 +190,47 @@ test("correlation, quantile and the verdict bands", () => {
   assert.equal(verdict(held, 0), "pass");
   assert.equal(verdict(held, 2), "near");
   assert.equal(verdict(held, 3), "fail");
+});
+
+test("a ring of tunnel round a single cell of ground is no loop: an island under LOOP_MIN cells is a wide tunnel's ragged middle", () => {
+  const g = fresh();
+  const r = royal(g);
+  const cx = Math.round((r.x0 + r.x1) / 2);
+  const cy = r.floorRow + 6;
+  for (let y = r.floorRow + 1; y <= cy - 2; y++) open(g, cx, y);
+  for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 4; x <= cx + 4; x++) if (hexDistance(cx, cy, x, y) === 1) open(g, x, y);
+  const cells = nestCells(g.world.curtain, { col: g.colonies[0]!.holeCells[0]!.col, row: g.colonies[0]!.holeCells[0]!.row });
+  assert.ok(cells.has(`${nx(cx, cy, 0)},${ny(cy, 0)}`), "the ring is joined to the nest");
+  assert.equal(nestArchitecture(g).loops, 0);
+});
+
+test("the probe times soil loads, counts those held past 120 s, and sees ants standing still underground", () => {
+  const g = nestLabGame({ seed: 1, workers: 4, minutes: 1 });
+  const c = g.colonies[0]!;
+  const probe = nestProbe();
+  // The game is not ticked: its ants stay where they were put, and time is set by hand, half a second a sample.
+  for (let t = 0; t <= 200; t += 0.5) {
+    g.time = t;
+    c.pellet[0] = t >= 5 && t < 15 ? 1 : 0; // one load, ten seconds
+    c.pellet[1] = t >= 10 ? 1 : 0; // a load carried on and on
+    probe.tick(g, 0.5);
+  }
+  const m = probe.read(g);
+  assert.equal(m.soilLoads, 1);
+  assert.ok(Math.abs(m.soilLoadP50! - 10) <= 0.5, `p50 ${m.soilLoadP50}`);
+  assert.equal(m.soilHeldMax, 1, `a pellet held past ${STUCK_AFTER} s`);
+  assert.ok(m.stillShare! > 0.8, `ants on one cell for 20 s or more: ${m.stillShare}`);
+});
+
+test("zoning reads young ants deeper as a negative correlation of age with depth", () => {
+  const g = nestLabGame({ seed: 1, workers: 4, minutes: 1 });
+  const c = g.colonies[0]!;
+  for (let i = 0; i < 4; i++) {
+    c.age[i] = i * 100;
+    c.y[i] = centreY(CRUST + 40 - 10 * i); // the older, the nearer the ground
+    c.x[i] = centreX(c.holeCells[0]!.col, CRUST);
+  }
+  assert.ok(ageDepth(c) < -0.99, `young deep: ${ageDepth(c)}`);
+  for (let i = 0; i < 4; i++) c.y[i] = centreY(CRUST + 10 * (i + 1));
+  assert.ok(ageDepth(c) > 0.99, `old deep: ${ageDepth(c)}`);
 });
