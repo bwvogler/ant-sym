@@ -406,6 +406,8 @@ test("a capture (?profile=1) times every step and frame until its time is up, th
   assert.equal(r.stepsPerFrame, Math.ceil((0.05 * 4) / MAX_STEP));
   assert.equal(r.tick?.count, 20 * r.stepsPerFrame);
   assert.equal(r.passes.ticks, r.tick!.count + r.stepsPerFrame, "the passes count the first frame's steps too");
+  assert.equal(r.census.colonies, game.colonies.length, "the report carries the ant census");
+  assert.ok(r.census.total.moved > 0, "and the ants moved over the capture");
   assert.equal(game.profile, null, "done: the game times nothing");
   clock.frames(3);
   assert.equal(reports.length, 1, "one report a capture");
