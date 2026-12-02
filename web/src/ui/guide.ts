@@ -647,6 +647,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     title: "Nest and home",
     covers: "Finding home outside and inside, the queen, nest architecture, jobs by place and age.",
   },
+  {
+    note: "sensed-digging",
+    title: "Sensed digging",
+    covers:
+      "What an ant senses when it digs, widens, drops soil and keeps a chamber: local dig thresholds, fresh spoil and brood, soil in relays. No sensed depth cue is established; fungal effects on digging are not shown.",
+  },
   { note: "trails", title: "Trails", covers: "The double bridge, trail amount by food quality, the “no entry” mark." },
   {
     note: "steering",
