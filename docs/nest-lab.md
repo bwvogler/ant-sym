@@ -80,7 +80,7 @@ Near bands are in the code. The literature is summarised in [nest-and-home.md](n
 
 - **Locally:**
   - `node scripts/nest-lab.mjs run --sizes 200 --seeds 1 --minutes 10 --png out/nest`;
-  - `--set colony.<path>=v1,v2` (also `game.`, `world.`, `cap`) runs each value beside `default`;
+  - `--set colony.<path>=v1,v2` (also `game.`, `world.`, `cap`) runs each value beside `default`; the nest's own tuning is `colony.digging.<name>` (`widen`, `chamberGap`, `floorPerAnt`, `roomyDig`, `fork` and the rest of `DIGGING` in `colony/params.ts`, each the constant of `tuning/nest.ts` or `tuning/dig.ts` it is named for), several at once with several `--set`;
   - `--variants experiments/nest-lab/<file>.json` runs named bundles;
   - `merge` and `report` join and print JSON from separate runs.
   - `--help` has the rest.
@@ -105,7 +105,7 @@ The `nest-lab` skill has the procedure for an idea: one PR each, judged by the w
 
 These are on the epic, not built:
 - **Milestone 2: digging from the senses.**
-  - Move the nest and dig constants into `ColonyParams` so `--set` reaches them, goldens bit-exact.
+  - **Built (M2a, `ja-ksqx.2`):** the nest and dig constants are in `ColonyParams.digging` so `--set` reaches them, goldens bit-exact.
   - One seam where an ant's nest choices are made from a record of cues it has at its body:
     - nestmates met within reach;
     - brood odour;

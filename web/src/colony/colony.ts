@@ -34,20 +34,7 @@ import { type Item, localResponses, type Odds, type Responses, type Where, type 
 import { blocked, groundTop, isSky, rockAt, type Nest, type WorldMap } from "./world.ts";
 import type { Transect } from "./transect.ts";
 import { SITUATIONS, decodeSituation } from "./situation.ts";
-import {
-  BROOD_MET_MIN,
-  CORPSE_ROT,
-  CHAMBER_GAP,
-  CHAMBER_GAP_GROWTH,
-  CHAMBER_MIN_DEPTH,
-  CHAMBER_SPREAD,
-  ENTRANCE_R,
-  ENTRANCE_ZONE,
-  FLOOR_PER_ANT,
-  HOLE_SIGHT,
-  RECEPTION_MIN,
-  REVERT_BELOW,
-} from "./tuning.ts";
+import { BROOD_MET_MIN, CORPSE_ROT, ENTRANCE_R, ENTRANCE_ZONE, HOLE_SIGHT, RECEPTION_MIN, REVERT_BELOW } from "./tuning.ts";
 import { NO_CELL, SOIL_DUG, SOIL_FILL, cellKey, climb, planeMoundReach } from "./grid.ts";
 import { DEFAULT_COLONY, channelParams, type ColonyParams } from "./params.ts";
 import { checkOdourWeights, odourVector } from "./recognition.ts";
@@ -680,6 +667,7 @@ export class Colony {
     this.params = { ...DEFAULT_COLONY, ...params };
     // Its own copy: a save loads into it, and a sweep changes it, for this colony alone.
     this.params.backfill = { ...this.params.backfill };
+    this.params.digging = { ...this.params.digging };
     if (params.maxAnts === undefined) this.params.maxAnts = Math.max(this.params.antCount, Math.round(this.params.antCount * 1.5));
     this.nest = map.nests?.[this.params.nest] ?? map.nest;
     if (map.sky && this.nest.entrance) {
@@ -1364,7 +1352,7 @@ export class Colony {
     const ch = this.map.chambers;
     if (!ch || this.onPlane) return true;
     this.scriptedReads.crowded++;
-    return this.inNest * FLOOR_PER_ANT > (ch.floorOf[this.params.nest] ?? 0);
+    return this.inNest * this.params.digging.floorPerAnt > (ch.floorOf[this.params.nest] ?? 0);
   }
 
   /**
@@ -1375,7 +1363,7 @@ export class Colony {
    */
   chamberSpot(c: Chamber | null, x: number, y: number): boolean {
     if (c && (y > c.floorRow || y <= c.floorRow - CHAMBER_HEIGHT)) return false;
-    if (y - this.soilTop(x) < CHAMBER_MIN_DEPTH) return false;
+    if (y - this.soilTop(x) < this.params.digging.chamberMinDepth) return false;
     return !this.joinsChamber(x, y, c ? c.id : -1);
   }
 
@@ -1402,10 +1390,11 @@ export class Colony {
   chamberRoom(cx: number, cy: number, depth: number): boolean {
     const ch = this.map.chambers!;
     this.scriptedReads.chamberRoom++;
-    const gap = CHAMBER_GAP + depth * CHAMBER_GAP_GROWTH;
+    const { chamberGap, chamberGapGrowth, chamberSpread } = this.params.digging;
+    const gap = chamberGap + depth * chamberGapGrowth;
     for (const c of ch.list) {
       if (c.cells === 0) continue; // any colony's: a chamber is not started inside or against another nest's
-      if (Math.abs(c.floorRow - cy) < gap && cx >= c.x0 - CHAMBER_SPREAD && cx <= c.x1 + CHAMBER_SPREAD) return false;
+      if (Math.abs(c.floorRow - cy) < gap && cx >= c.x0 - chamberSpread && cx <= c.x1 + chamberSpread) return false;
     }
     return true;
   }
