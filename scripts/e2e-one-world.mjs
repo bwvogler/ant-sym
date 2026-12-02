@@ -1742,6 +1742,14 @@ try {
         }
         return best;
       });
+    // The game is paused for the pick: a running game (4×) walks the ant off the finger's spot between measuring it and the finger landing, and
+    // the tweezers then lift nothing (ja-bbtf: "x unchanged", "belief carried 0.0" in a run where the ant walked 16 units the other way).
+    const tClock = () => g(() => window.jevAnts.game.time);
+    await bp.keyboard.press("Space");
+    await sleep(300);
+    const tw0 = await tClock();
+    await sleep(300);
+    check((await tClock()) === tw0, "Space pauses the game, so the ant stays where the finger finds it");
     let ant = await antInView();
     for (let k = 0; k < 40 && !ant; k++) {
       await bp.evaluate(() => window.jevAnts.step(30));
@@ -1757,6 +1765,8 @@ try {
       Math.abs(after[0] - ant.x) > 2 && Math.abs(after[1]) > 2,
       `the tweezers carry the ant, and its belief of home with it (colony ${ant.k} ant ${ant.i}: x ${ant.x.toFixed(1)} → ${after[0].toFixed(1)}, belief carried ${after[1].toFixed(1)})`,
     );
+    await bp.keyboard.press("Space");
+    await until(async () => (await tClock()) > tw0, "Space resumes the game after the tweezers", 3000, 50);
     // Its way home is drawn from where it was set down (ja-cwjp): step the game a frame at a time until the trace has a
     // few points (the field records one a frame, once the ant has walked on).
     let trace = null;
