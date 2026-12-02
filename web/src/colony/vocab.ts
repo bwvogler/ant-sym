@@ -129,7 +129,7 @@ export const TOLERANCE = 0.35;
 /**
  * The queen's own colony turns on her (docs/odour-execution.md §2, PRD §97, ja-gb3t.4): the chance a second that a nurse beside her bites her
  * when it takes her for a stranger. DESIGN: no paper gives a rate (a few workers, even one, bite, pull and sting a fire-ant queen: Zeng et al.
- * 2025, informal; the assay scores at 48 h). Set by the assay `q3` so that a queen her colony takes for a stranger dies in game minutes, not at once.
+ * 2025, informal; the assay scores at 48 h). Set by the assay `q3` (seeds 1-10, shifted at 20 s, 2700 s): at 0.004 the median queen dies 18 minutes after the shift (424-2294 s), about one nurse beside her taking her for a stranger on average; 0.006 gave a median of 10 minutes and a first death at 5.
  */
 export const QUEEN_BITE = 0.004;
 

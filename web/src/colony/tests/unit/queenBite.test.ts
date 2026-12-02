@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Game, gameRng, generateOneWorld } from "../../index.ts";
 import { QUEEN_BITE } from "../../vocab.ts";
+import { atQueen, biters } from "../../queenAssays.ts";
 
 // The bite (ja-gb3t.4, docs/odour-execution.md §2, PRD §97): nurses beside a queen whose odour the fungus has shifted bite her, each bite a tenth of her life.
 
@@ -73,4 +74,37 @@ test("a queen saved before the harm field reads as unharmed", () => {
   c.queen!.shift = 1;
   run(g, 5);
   assert.ok((c.queen!.harm ?? 0) >= 0);
+});
+
+test("the biters Q3 counts are the ants beside her that take her for a stranger: none while she smells of her nest, none among weapon hosts, never more than stand beside her", () => {
+  const g = game();
+  const c = g.colonies[0]!;
+  run(g, 20);
+  assert.equal(biters(c), 0, "she smells of her nest");
+  c.queen!.shift = 1;
+  const n = biters(c);
+  assert.ok(n <= atQueen(c), `${n} biters of ${atQueen(c)} beside her`);
+  for (let i = 0; i < c.n; i++) c.estrange[i] = 1;
+  assert.equal(biters(c), 0, "weapon hosts do not judge her");
+});
+
+test("a save keeps the queen's shift and harm, and a save from before them loads with a queen unshifted and unharmed", () => {
+  const a = game();
+  run(a, 5);
+  const q = a.colonies[0]!.queen!;
+  q.shift = 0.5;
+  q.harm = 0.3;
+  const kept = game();
+  kept.load(JSON.parse(JSON.stringify(a.save())));
+  assert.equal(kept.colonies[0]!.queen!.shift, 0.5);
+  assert.equal(kept.colonies[0]!.queen!.harm, 0.3);
+  const old = JSON.parse(JSON.stringify(a.save()));
+  const oq = JSON.stringify(old).includes('"harm"');
+  assert.ok(oq, "the save carries harm");
+  const stripped = JSON.parse(JSON.stringify(old, (k, v) => (k === "harm" || k === "shift" ? undefined : v)));
+  const b = game();
+  b.load(stripped);
+  run(b, 5);
+  assert.equal(b.colonies[0]!.queen!.alive, true);
+  assert.ok((b.colonies[0]!.queen!.harm ?? 0) === 0 && (b.colonies[0]!.queen!.shift ?? 0) === 0);
 });
