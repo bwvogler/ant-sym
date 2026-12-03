@@ -8809,7 +8809,7 @@ Read with care: this is one seed, a baseline to compare against, not a verdict.
 - **What looks like a nest:** the depth profile is mostly there, with stacked gaps growing with depth (`gapDepthR` 0.65–0.95) and the area top-heavy (0.86–0.96). Both are imposed by `chamberRoom` and `WIDEN_DEPTH`, not grown.
 - **What doesn't:**
   - The nest is a maze: dozens to a hundred and more loops, thousands of tunnel cells, and tunnels well past the chambers.
-  - Floor per worker is not scored: the colony reaches its 3× cap by minute 10, so a ratio to minute 10 only measured the nest catching up (floor per worker 0.01–0.03 then, 0.05–0.08 at the end). The source is an absolute level (about 2 cm² per worker) and the sim's cell size isn't known; `ja-rw75` waits on that (review of #483, S1).
+  - Floor per worker is not scored: the colony is near its 3× cap by minute 10 (600 workers: 1,669 of 1,800), so a ratio to minute 10 only measured the nest catching up (floor per worker 0.01–0.03 then, 0.05–0.08 at the end). The source is an absolute level (about 2 cm² per worker) and the sim's cell size isn't known; `ja-rw75` waits on that (review of #483, S1).
   - Soil carriers stall: 9 to 68 held past 120 s at once (`ja-k4k.15.8`).
   - Zoning is weak at 300 (`ja-zamh`).
 - **Scripted reads** run at hundreds of thousands a minute, mostly `crowded` and `chamberGoal`.

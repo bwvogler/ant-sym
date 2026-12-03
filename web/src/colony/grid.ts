@@ -4,7 +4,7 @@ import { CELL, DIR_ANGLE, R, cellOf, centreX, centreY, dirOf, discOffsets, hexDi
 export { cellKey, keyX, keyY } from "./hex.ts";
 import { NO_KEY } from "./ants.ts";
 import { CHUNK, CHUNK_BITS } from "./chunks.ts";
-import { BACKFILL, DIGGING } from "./params.ts";
+import { BACKFILL } from "./params.ts";
 import { DIG_FACE, GLANCE, GROUND_FLIP, MOUND_HEIGHT, MOUND_REACH, NO_FACE, SENSE_STEPS, START_FACE, SWELL } from "./tuning.ts";
 import { FAINT, type CellCounts } from "./vocab.ts";
 import { AIR, OPEN, SOIL, rockAt, topRow, type WorldMap } from "./world.ts";
@@ -358,7 +358,7 @@ export function planeMoundReach(heaped: number): number {
 }
 
 /** The chance an ant at tunnel cell (x, y) digs on, from the nestmates within two cells of it (itself not counted). */
-export function digChance(friends: CellCounts, x: number, y: number, tuning: { digAlone: number; digCrowd: number } = DIGGING): number {
+export function digChance(friends: CellCounts, x: number, y: number, tuning: { digAlone: number; digCrowd: number }): number {
   let n = -1;
   const o = discOffsets(2)[y & 1] as Int16Array;
   for (let k = 0; k < o.length; k += 2) n += friends.get(x + o[k], y + o[k + 1]);

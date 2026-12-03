@@ -70,9 +70,9 @@ Until now the only ways to see a nest were a whole game or the slow chambers tes
 | `soilLoadsOver120` | ≤ 5 % | soil loads out within 120 s | `ja-cwu` (about 15 % of trips, 2026-11) |
 | `foodLoadsOver120` | ≤ 5 % | food carried underground delivered within 120 s | `ja-cwu`, `ja-3po` |
 
-**Floor per worker is not scored.** The source (*Odontomachus brunneus*, J. Insect Sci. 10:64) is an absolute level, about 2 cm² of floor per worker whatever the nest's size, and turning it into cells needs the sim's real cell size, which is not known. A measure of floor per worker against its value at minute 10 was tried and dropped (review of #483): the colony reaches its 3× cap by minute 10, so it only measured the nest catching up. The growth table in the comment shows floor over time. `ja-rw75` stays open until the cell size is settled and the band can be absolute.
+**Floor per worker is not scored.** The source (*Odontomachus brunneus*, J. Insect Sci. 10:64) is an absolute level, about 2 cm² of floor per worker whatever the nest's size, and turning it into cells needs the sim's real cell size, which is not known. A measure of floor per worker against its value at minute 10 was tried and dropped (review of #483): the colony is near its 3× cap by minute 10 (600 workers: 1,669 of 1,800), so it only measured the nest catching up. The growth table in the comment shows floor over time. `ja-rw75` stays open until the cell size is settled and the band can be absolute.
 
-`ageDepthR` is read once, from the ants underground at the last snapshot, so its range over three seeds is wide (−0.02 to −0.41 at 300 ants): read the sign over seeds, not one value.
+`ageDepthR` is read once, from the ants underground at the last snapshot, so its range over three seeds is wide (−0.32, −0.15 and −0.02 at 300 ants, seeds 1–3): read the sign over seeds, not one value.
 
 Near bands are in the code. The literature is summarised in [nest-and-home.md](nest-and-home.md#nest-structure).
 

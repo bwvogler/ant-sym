@@ -54,9 +54,8 @@ function combos(sets) {
       values.map((v) => {
         const patch = structuredClone(c.patch);
         const keys = path.split(".");
-        if (!["colony", "game", "world", "cap"].includes(keys[0]))
-          throw new Error(`--set ${path}: the path starts under colony, game, world or cap`);
-        if (keys.some((k) => k === "__proto__" || k === "constructor" || k === "prototype")) throw new Error(`--set ${path}: no such key`);
+        if (!["colony", "game", "world", "cap"].includes(keys[0])) fail(`--set ${path}: the path starts under colony, game, world or cap`);
+        if (keys.some((k) => k === "__proto__" || k === "constructor" || k === "prototype")) fail(`--set ${path}: no such key`);
         let at = patch;
         for (const key of keys.slice(0, -1)) at = at[key] ??= {};
         at[keys.at(-1)] = v;
@@ -295,6 +294,15 @@ export async function report(runs, opts = {}) {
     `${minutes.join("/")} sim-minutes, seeds ${seeds.join(", ")}, sizes ${sizes.join(", ")}; baseline **${baseKey}**. ` +
       `Each cell: median over seeds (min–max), and its change from the baseline's median. ✅ pass · 🟡 near · ❌ fail: seeds in each band.`,
   );
+  // A cell is one size and seed. When the base arm ran at all, a cell the head has and the base lacks (its runner's base run
+  // failed) reads against nothing: say so, since its deltas are over the cells both arms ran. Green either way (the head is scored).
+  if (arms.includes("base")) {
+    const cell = (r) => `${r.workers}|${r.seed}`;
+    const all = new Set(runs.map(cell));
+    const have = new Set(runs.filter((r) => r.arm === "base" && r.variant === "default").map(cell));
+    if (have.size < all.size)
+      out.push(`⚠️ base missing for ${all.size - have.size} of ${all.size} cells: deltas are over the cells both have.`);
+  }
   const ms = groups.map((g) => `${g} ${fmt(median(runs.filter((r) => groupKey(r) === g).map((r) => r.msPerTick)))} ms/tick`);
   out.push(`Speed: ${ms.join("; ")}.`);
   for (const n of sizes) {
@@ -307,6 +315,13 @@ export async function report(runs, opts = {}) {
     out.push(`| measure | target | ${groups.join(" | ")} |`);
     out.push(`|---|---|${groups.map(() => "---").join("|")}|`);
     const baseRuns = of(baseKey);
+    // A delta compares the medians over the cells (seeds) both arms ran, so a missing base run does not mix seed sets.
+    const paired = (g, m) => {
+      const cells = new Set(of(g).map((r) => r.seed));
+      const both = baseRuns.filter((r) => cells.has(r.seed)).map((r) => r.seed);
+      const pick = (rs) => rs.filter((r) => both.includes(r.seed)).map((r) => r.metrics[m]);
+      return [median(pick(of(g))), median(pick(baseRuns))];
+    };
     for (const t of NEST_TARGETS) {
       const cells = groups.map((g) => {
         const vs = col(g, t.metric);
@@ -315,18 +330,16 @@ export async function report(runs, opts = {}) {
           const v = verdict(t, r.metrics[t.metric] ?? NaN);
           if (v in counts) counts[v]++;
         }
-        const m = median(vs);
-        const b = median(baseRuns.map((r) => r.metrics[t.metric]));
+        const [m, b] = paired(g, t.metric);
         const marks = `${counts.pass ? `✅${counts.pass}` : ""}${counts.near ? `🟡${counts.near}` : ""}${counts.fail ? `❌${counts.fail}` : ""}`;
         return `${spread(vs)}${g === baseKey ? "" : delta(m, b)} ${marks}`.trim();
       });
       out.push(`| ${t.metric} | ${band(t)} | ${cells.join(" | ")} |`);
     }
     for (const m of SHOWN) {
-      const b = median(baseRuns.map((r) => r.metrics[m]));
       const cells = groups.map((g) => {
         const vs = col(g, m);
-        return `${spread(vs)}${g === baseKey ? "" : delta(median(vs), b)}`;
+        return `${spread(vs)}${g === baseKey ? "" : delta(...paired(g, m))}`;
       });
       out.push(`| ${m} | | ${cells.join(" | ")} |`);
     }
