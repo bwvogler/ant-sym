@@ -9236,3 +9236,12 @@ Run [46811874909](https://github.com/bwvogler/ant-sym/actions/runs/46811874909):
 **Assays and targets** (`progression.mjs --mix desert:0.5 --day --night`, workflow `mix: desert:0.5:night`): seeds 1-10 by the worst seed, then 11-20; time to a quarter and the queen must not be worse than the same game without the night rules (P1); also the colonies woken, the hosts by species and the generic ants' fight losses. Results below when read.
 
 **Open (owner):** the numbers (2 and 4) are design; whether night rules should be a start-screen choice or part of the mixed world; D1 (the soothe lever and "a stranger to healthy ants", §100).
+
+### 101.1 Seeds 1-10, 600 s: the night rules against the same mixed game (2026-12-03)
+
+Runs [47112199302](https://github.com/bwvogler/ant-sym/actions/runs/47112199302) (`--mix desert:0.5 --day --night`) against [47112177092](https://github.com/bwvogler/ant-sym/actions/runs/47112177092) (`--mix desert:0.5 --day`), both `--endless --lastwalk far`, code `0bf3c21d`.
+
+- **P1 holds.** The worst seed's time to a quarter is **178 s in both arms**; the worst queen time is 217 s against 218 s. Six of the ten seeds are identical on every column; the four that differ are all a little *slower* with the night rules: seed 3's quarter 115 to 118 s (+2.6 %) and queen 144 to 150 s (+4.2 %); seed 9's quarter 140 to 142 s; seed 6's queen 182 to 184 s; seed 10's queen 217 to 218 s. No seed is more than 10 % slower.
+- **Why it is slower, a little:** the game opens in daylight (a minute after sunrise), and the first 340 s are all day. The new spore fade is `1 + 3 × sunHeight`, which over daylight averages 2.5 and peaks at 4 at noon, against the flat 2: spores on the plane burn faster by day, so the web spreads a few seconds later. The daily mean is 2 (the night is 1), but the early game never sees the night. *This is the reading, not a measured split of the two rules.*
+- **Not an effect to read from this run:** the colonies woken (37 against 36), the generic ants and hosts per seed, and fight losses differ seed by seed with no pattern (the games diverge after the first wake); desert hosts are 0 on every seed in both arms at 600 s, as in §100. One night (340-540 s) is all a 600 s game holds.
+- **Next:** seeds 11-20 for both arms to confirm, and 1500 s on seeds 1-6 (three nights) for the effect on the woken colonies and the desert hosts: results below when read.
