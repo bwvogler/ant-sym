@@ -3,7 +3,7 @@
 // the nest's open bugs (colony/nestMetrics.ts NEST_TARGETS), with a picture of the dug nest.
 //
 // Usage: node scripts/nest-lab.mjs run [--sizes 200,300,600] [--seeds 1-3] [--minutes 60] [--every 10]
-//          [--set colony.backfill.hold=30,60] [--variants experiments/nest-lab/<file>.json] [--arm head]
+//          [--set colony.backfill.hold=30,60] [--set colony.digging.widen=0,0.6] [--variants experiments/nest-lab/<file>.json] [--arm head]
 //          [--json out.json] [--png dir/] [--jobs N] [--quiet]
 //        node scripts/nest-lab.mjs merge <file.json ...> --json out.json
 //        node scripts/nest-lab.mjs report <file.json ...> [--base <arm>] [--md out.md] [--casts | --casts-smallest]
@@ -231,6 +231,15 @@ const SHOWN = [
   "foodLoadP90",
   "stillShare",
   "scriptedPerMin",
+  // One row for each read, so a slice is judged by the read it retires (Colony.scriptedReads; docs/sensed-digging.md).
+  "scripted.crowded",
+  "scripted.chamberRoom",
+  "scripted.chamberDepth",
+  "scripted.widenDepth",
+  "scripted.broodPull",
+  "scripted.roleFor",
+  "scripted.chamberGoal",
+  "scripted.moundReach",
 ];
 
 const median = (xs) => {
@@ -353,7 +362,7 @@ export async function report(runs, opts = {}) {
   out.push(`\n<details><summary>Targets and their sources</summary>\n`);
   for (const t of NEST_TARGETS) out.push(`- **${t.metric}** ${band(t)}: ${t.why}. ${t.source}`);
   out.push(
-    `- **scriptedPerMin** (reported, lower is better): choices per sim-minute the nest code made from something an ant can't sense (Colony.scriptedReads; docs/vision.md).`,
+    "- **scriptedPerMin** (reported, lower is better): choices per sim-minute the nest code made from something an ant can't sense (Colony.scriptedReads; docs/vision.md), and below it each read apart: the digging gate (crowded), chamber spacing (chamberRoom), a new or widened chamber's exact depth (chamberDepth, widenDepth), the table's brood pull (broodPull), a role from its row (roleFor), a carrier's goal at a chamber's centroid (chamberGoal) and a soil carrier's reach from the colony's total (moundReach).",
   );
   out.push(`\n</details>`);
   return out.join("\n");

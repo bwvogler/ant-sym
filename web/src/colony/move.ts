@@ -7,19 +7,7 @@ import { cellKey, crossedDir, gauss, NO_CELL, refilled, soilFace, tunnel, wallSi
 import { CELL, cellOf, centreX, centreY, DIR_ANGLE } from "./hex.ts";
 import { touchProbe } from "./sense.ts";
 import type { AntStep } from "./step.ts";
-import {
-  CELL_SQUEEZE,
-  DIG_FACE,
-  DIG_TIME,
-  GLANCE,
-  HUG_TIME,
-  NO_FACE,
-  ROOMY_DIG,
-  START,
-  START_FACE,
-  WALL_LOST,
-  WALL_PROBE,
-} from "./tuning.ts";
+import { CELL_SQUEEZE, DIG_FACE, DIG_TIME, GLANCE, HUG_TIME, NO_FACE, START_FACE, WALL_LOST, WALL_PROBE } from "./tuning.ts";
 import { EXPLORE, RETURN } from "./vocab.ts";
 import { digCell, rockAt, setTunnelHeading, SOIL, OPEN } from "./world.ts";
 import { pointDown } from "./plane.ts";
@@ -69,12 +57,21 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
     !landOpen && mode === EXPLORE && !carrying && !pellet
       ? soilFace(map, col.x[i], col.y[i], nx, ny, h, col.gx[i], col.gy[i], col.time, col.params.backfill.hold)
       : NO_FACE;
-  if (face === START_FACE) face = digging || (col.digs(i) && rng() < START * (col.crowded() ? 1 : ROOMY_DIG)) ? DIG_FACE : GLANCE;
+  if (face === START_FACE)
+    face =
+      digging || (col.digs(i) && rng() < col.params.digging.start * (col.crowded() ? 1 : col.params.digging.roomyDig)) ? DIG_FACE : GLANCE;
   // Zoned by age (slice 6): only the middle-aged dig; others meeting a face turn along it.
   else if (face === DIG_FACE && !digging && !col.digs(i)) face = GLANCE;
   // A roomy nest (ja-wii): a tunnel's end met head-on is dug only now and then; turned along the wall otherwise, so the
   // next tick doesn't simply try again.
-  else if (face === DIG_FACE && !digging && Number.isNaN(col.digAim[i]) && map.chambers && !col.crowded() && rng() > ROOMY_DIG)
+  else if (
+    face === DIG_FACE &&
+    !digging &&
+    Number.isNaN(col.digAim[i]) &&
+    map.chambers &&
+    !col.crowded() &&
+    rng() > col.params.digging.roomyDig
+  )
     face = GLANCE; // (an aimed face passed ROOMY_DIG when it was chosen)
   // A chamber face it aimed at (widening a chamber, or a new one off a tunnel): dug whatever the tunnel rules say,
   // but not soil put back moments ago (see refilled: #17's hold on refilled cells).

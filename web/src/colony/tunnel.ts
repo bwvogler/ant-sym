@@ -22,22 +22,7 @@ import {
 } from "./grid.ts";
 import { CELL, DIR_ANGLE, centreX, centreY, dirOf, hexDistance, nx as stepX, ny as stepY } from "./hex.ts";
 import { ADULT_BEG_BELOW, NEED_FETCH, THETA_OLD } from "./hunger.ts";
-import {
-  BROOD_PULL,
-  CHAMBER_DEPTH,
-  CHAMBER_MIN_DEPTH,
-  FORK,
-  GROUND_LOOK,
-  MIDDEN_CROWD,
-  MIDDEN_SCALE,
-  NEW_CHAMBER,
-  ROOMY_DIG,
-  SIGN_WEIGHT,
-  START_HUG,
-  TUNNEL_STALL,
-  WIDEN,
-  WIDEN_DEPTH,
-} from "./tuning.ts";
+import { GROUND_LOOK, MIDDEN_CROWD, MIDDEN_SCALE, SIGN_WEIGHT, TUNNEL_STALL } from "./tuning.ts";
 import { crust } from "./dig.ts";
 import { EXPLORE, FAINT, FIGHT, FOLLOW, RETURN } from "./vocab.ts";
 import { AIR, OPEN, SOIL, isSky, markFork, rockAt, takeFork, tunnelHeading, type Nest } from "./world.ts";
@@ -375,7 +360,7 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
     const builds = mode === EXPLORE && !col.onPlane && col.mayDig(cx, cy) && col.digs(i) && !col.forageDigs(i) && col.crowded();
     const chamberHere = builds ? (map.chambers?.at(cx, cy) ?? -1) : -1;
     // In a chamber still narrow enough to walk like a tunnel (a new one, a cell or two): widen it along its floor.
-    const widen = chamberHere >= 0 && col.rng() < WIDEN ? widenWay(col, cx, cy, dir) : -1;
+    const widen = chamberHere >= 0 && col.rng() < col.params.digging.widen ? widenWay(col, cx, cy, dir) : -1;
     const start = widen < 0 && builds ? newChamberWay(col, cx, cy) : -1;
     if (widen >= 0) {
       dir = widen;
@@ -394,7 +379,7 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
       let aim = (Number.isNaN(run) ? DIR_ANGLE[dir] : run) + gauss(col.rng) * col.params.tunnelDrift;
       // A fork is a Y: this arm 60° to one side, the other 60° to the other, dug by the next digger to pass.
       let forkSide = 0;
-      if (col.rng() < FORK) {
+      if (col.rng() < col.params.digging.fork) {
         forkSide = col.rng() < 0.5 ? -1 : 1;
         aim += forkSide * (Math.PI / 3);
       }
@@ -409,9 +394,9 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
       // they have room (Rasse & Deneubourg 2001); a lone ant at a far tunnel's end still digs now and then.
       // A forager on a foraging dig digs on alone and whatever the room (ja-16rp): its tunnels run out to the soil's food.
       const foraging = col.forageDigs(i);
-      if (dug >= 0 && !foraging && col.friends && col.rng() > digChance(col.friends, cx, cy)) dug = -1;
+      if (dug >= 0 && !foraging && col.friends && col.rng() > digChance(col.friends, cx, cy, col.params.digging)) dug = -1;
       // A roomy nest (the side view's chambers have floor enough) barely digs on (ja-wii: digging stops with room).
-      if (dug >= 0 && !foraging && !col.crowded() && col.rng() > ROOMY_DIG) dug = -1;
+      if (dug >= 0 && !foraging && !col.crowded() && col.rng() > col.params.digging.roomyDig) dug = -1;
       // The other arm two ways round from the way actually dug, on the other side: never next to it, so both
       // stay a tunnel's end (taken from the aim, a dithered dig put the two arms side by side about 1 fork in 8).
       // It carries on at the mirrored heading, drift and all, so its run wanders like any tunnel's.
@@ -432,7 +417,8 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
         fork &&
         (!col.digs(i) ||
           (!col.forageDigs(i) &&
-            ((col.friends && col.rng() > digChance(col.friends, cx, cy)) || (!col.crowded() && col.rng() > ROOMY_DIG))))
+            ((col.friends && col.rng() > digChance(col.friends, cx, cy, col.params.digging)) ||
+              (!col.crowded() && col.rng() > col.params.digging.roomyDig))))
       ) {
         markFork(map, cx, cy, fork.dir, fork.aim);
         fd = -1;
@@ -480,7 +466,7 @@ export function hug(col: Colony, i: number, cx: number, cy: number, fresh: boole
     col.mayDig(cx, cy) &&
     col.digs(i) &&
     !col.forageDigs(i) &&
-    col.rng() < WIDEN * (1 + BROOD_PULL * Math.min(brood, 10))
+    col.rng() < col.params.digging.widen * (1 + col.params.digging.broodPull * Math.min(brood, 10))
       ? widenWay(col, cx, cy, wallDir)
       : -1;
   if (widen >= 0) {
@@ -491,8 +477,8 @@ export function hug(col: Colony, i: number, cx: number, cy: number, fresh: boole
   } else if (
     !fresh &&
     rockAt(map, wx, wy) === SOIL &&
-    col.rng() < START_HUG &&
-    (crowded || col.rng() < ROOMY_DIG) &&
+    col.rng() < col.params.digging.startHug &&
+    (crowded || col.rng() < col.params.digging.roomyDig) &&
     col.mayDig(cx, cy) &&
     col.digs(i) &&
     startable(map, wx, wy, wallDir) &&
@@ -529,7 +515,7 @@ export function widenWay(col: Colony, cx: number, cy: number, prefer: number): n
   if (c.colony !== col.params.nest) return -1;
   col.scriptedReads.widenDepth++;
   // Chambers near the top are widened most (traffic: every forager passes them), so the nest is top-heavy (Tschinkel).
-  if (col.rng() > Math.exp(-Math.max(0, c.floorRow - col.soilTop(cx)) / WIDEN_DEPTH)) return -1;
+  if (col.rng() > Math.exp(-Math.max(0, c.floorRow - col.soilTop(cx)) / col.params.digging.widenDepth)) return -1;
   for (let k = 0; k < 6; k++) {
     const d = (prefer + (k & 1 ? (k + 1) >> 1 : -(k >> 1)) + 6) % 6; // the preferred way, then alternately either side of it
     if (chamberFace(col, stepX(cx, cy, d), stepY(cy, d), c)) return d;
@@ -559,7 +545,8 @@ export function newChamberWay(col: Colony, cx: number, cy: number): number {
   if (!ch || isSky(col.map, cx, cy) || ch.at(cx, cy) >= 0) return -1;
   const depth = cy - col.soilTop(cx);
   col.scriptedReads.chamberDepth++;
-  if (depth < CHAMBER_MIN_DEPTH || col.rng() > NEW_CHAMBER * Math.exp(-depth / CHAMBER_DEPTH)) return -1;
+  const dg = col.params.digging;
+  if (depth < dg.chamberMinDepth || col.rng() > dg.newChamber * Math.exp(-depth / dg.chamberDepth)) return -1;
   if (!col.chamberRoom(cx, cy, depth)) return -1;
   const first = col.rng() < 0.5 ? 0 : 3; // east or west, along the row
   for (const d of [first, 3 - first]) if (chamberFace(col, stepX(cx, cy, d), stepY(cy, d), null)) return d;

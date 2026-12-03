@@ -8815,14 +8815,32 @@ Read with care: this is one seed, a baseline to compare against, not a verdict.
 - **Scripted reads** run at hundreds of thousands a minute, mostly `crowded` and `chamberGoal`.
 - **The PR default** is 30 sim-minutes, seeds 1–3, the head and its merge base with the base branch side by side on each runner, about 10 minutes a run (the first took 7.5). Dispatch takes longer runs, more seeds and sweeps.
 
+**The per-counter baseline (`ja-ksqx.6.2`, 2026-12-02; the report only, no behaviour change).** The lab's report now gives each scripted read on its own row (`Colony.scriptedReads`). Median over seeds 1–3, 30 simulated minutes, reads per simulated minute:
+
+| read | 200 workers | 300 | 600 |
+|---|---|---|---|
+| all (`scriptedPerMin`) | 212,488 | 368,546 | 530,465 |
+| `chamberGoal`: a carrier's goal at a chamber's centroid | 119,775 | 205,513 | 315,860 |
+| `crowded`: the digging gate | 84,242 | 158,192 | 180,836 |
+| `chamberDepth`: a new chamber's exact depth | 2,290 | 6,546 | 14,230 |
+| `broodPull`: the table's brood count pulling widening | 4,597 | 5,176 | 7,231 |
+| `widenDepth`: a widened chamber's exact depth | 92 | 121 | 454 |
+| `moundReach`: a soil carrier's reach from the colony's total | 88 | 116 | 142 |
+| `chamberRoom`: the table's spacing | 38 | 103 | 186 |
+| `roleFor`: a role from its row | 0.7 | 1.0 | 1.3 |
+
+Two reads are nearly all of it: **`chamberGoal` is 56 %, 56 % and 60 % and `crowded` 40 %, 43 % and 34 %; the other six together are 3–4 %.** So the sensed-digging slices (PRD §99) can retire `crowded` and the small reads, and leave `chamberGoal`, over half of the total: it is the carriers' navigation to a chamber (`ja-k4k.2`), which those slices do not change. `scriptedPerMin` can fall to about 56–60 % of today's, not to 0, until carriers' routing is sensed too.
+
 **Next (beads under `ja-ksqx`).**
 - **M2, digging from the senses:**
-  - the nest and dig constants into `ColonyParams`, goldens bit-exact;
+  - the nest and dig constants into `ColonyParams`, goldens bit-exact (built, M2a: below);
   - one seam where an ant's nest choices read only a record of cues at its body: nestmates met, brood odour, gravity and depth by gravity, the soil face, floor marks, fresh pellets' building pheromone (after a research note), its load;
   - today's path kept as `legacy`;
   - roles from what a chamber holds.
 - **M3, manipulation:** `--perturb <cue>=<gain>[,<share>]` and a sensitivity table that names candidate fungus levers. Each goes through `adding-mechanics` and the fungus lane.
 - **Follow-ups:** PNGs on the `gh-pages` previews, inline in the comment; checkpointed multi-hour runs (`Game.save`/`load`).
+
+**The nest's tuning is the colony's own (M2a, `ja-ksqx.2`, 2026-12-02; no behaviour change).** The 18 constants that shape the nest (`FLOOR_PER_ANT`, `WIDEN`, `BROOD_PULL`, `WIDEN_DEPTH`, `NEW_CHAMBER`, `CHAMBER_DEPTH`, `CHAMBER_MIN_DEPTH`, `CHAMBER_GAP`, `CHAMBER_GAP_GROWTH`, `CHAMBER_SPREAD`, `ROOMY_DIG`, `DIG_ALONE`, `DIG_CROWD`, `FORK`, `START`, `START_HUG`, `RECEPTION_ABOVE`, `STORE_BELOW`) are now `ColonyParams.digging` (`DIGGING` in `params.ts`, built from the constants, as `backfill` is from `BACKFILL`). Each use site reads `params.digging.<name>`: the arithmetic and the order of random draws are unchanged, so the golden masters are bit-exact (fast tier 4/4, slow golden 1/1). The lab sweeps them: `--set colony.digging.widen=0,0.6 --set colony.digging.chamberGap=4,12`. Seeds 1-2, 200 ants, 12 sim-minutes: the default nest has 15 chambers; `widen` 0 with `chamberGap` 12 gives 8, with both at 0.6 and 12 gives 6, and 0.6 with 4 gives 12 (stacked chambers 2.5, 1.0, 1.5, 2.5): so the constants do shape the nest, and none of the four settings beats the default on the scorecard, which is what the sensed variants of M2b have to do. The `tuning.ts` barrel is not imported from `params.ts` (`tuning/brood.ts` imports `params.ts`, so the barrel would be a cycle); the two leaf files are. A test (`int/diggingReads.test.ts`) pins which function reads each of the 18 keys from the colony's own params, since at the defaults a use site back on its constant is equal to the setting and the goldens cannot see it (review of #484, S1). Jev cost: none.
 
 ## 99. Last walk: a dying host is taken to a place, and the place decides what grows (design, ja-xolq.1, 2026-11-28)
 
