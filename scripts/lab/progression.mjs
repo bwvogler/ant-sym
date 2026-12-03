@@ -44,6 +44,7 @@
 // most fungus) and steers it at that site every tick of its walk, to ask how far a directed host could carry the fungus before deciding whether the player's point is worth building.
 // --mix desert[:share] (with --endless; ja-xolq.14.2, docs/species-mix.md) wakes that share (default 0.5) of the wild sites as a second species, in its own odour region; --day gives
 // the game a world day and night (GameParams.day, DEFAULT_DAY). The seed's line then adds `  species: …`, the woken colonies, their ants, hosts and fight losses by species.
+// --night (with --mix and --day; ja-xolq.14.9, docs/species-mix.md §2.5) adds the generic ant's night rules (GameParams.night, DEFAULT_NIGHT): more trail laid in the dark, spores fading with the sun.
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -88,6 +89,7 @@ if (isMainThread) {
     endless: flag("endless"),
     mix: opt("mix", null),
     day: flag("day"),
+    night: flag("night"),
     known: flag("known"),
     knownRadius: opt("known-radius", null),
     walk: opt("walk", null),
@@ -179,7 +181,7 @@ if (isMainThread) {
   const { generateOneWorld } = await import("../../web/src/colony/oneWorld.ts");
   const { generateEndlessWorld } = await import("../../web/src/colony/endlessWorld.ts");
   const { awakeCapFor } = await import("../../web/src/colony/sleep.ts");
-  const { DEFAULT_DAY } = await import("../../web/src/colony/heat.ts");
+  const { DEFAULT_DAY, DEFAULT_NIGHT } = await import("../../web/src/colony/heat.ts");
   await import("../../web/src/colony/desertAnt.ts"); // registers the desert ant
   const { isEndless, PLANE } = await import("../../web/src/colony/index.ts");
   const { hostSight, bodySight } = await import("../../web/src/ui/fog/observers.ts");
@@ -221,6 +223,7 @@ if (isMainThread) {
       regrow: GAME_REGROW,
       autoFound: false,
       ...(workerData.day ? { day: DEFAULT_DAY } : {}),
+      ...(workerData.night ? { night: DEFAULT_NIGHT } : {}),
       ...(workerData.mix
         ? {
             mix: {

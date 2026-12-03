@@ -22,7 +22,7 @@ import {
   type RecognitionParams,
 } from "./recognition.ts";
 import type { Responses } from "./responses.ts";
-import type { DayParams } from "./heat.ts";
+import type { DayParams, NightRules } from "./heat.ts";
 import { GENERIC_ANT, speciesById, speciesFollows, type Species, type SpeciesOdour } from "./species.ts";
 import { clampCol, clampRow, hash01, hash4, mulberry32, qualityLike, rockAt, type Nest, type Rng, type WorldMap } from "./world.ts";
 import { type Line, lineSalt, lineSeed, nearestValidIn, type Reserved, type WildSite } from "./lines.ts";
@@ -87,6 +87,11 @@ export interface GameParams {
    * the game's. That species' colonies smell inside its odour region and the game's species' wild colonies stay out of it. Absent = every site wakes as the game's species.
    */
   mix?: { species: string; share: number };
+  /**
+   * The generic ant's night rules (docs/species-mix.md §2.5, ja-xolq.14.9; design numbers, heat.ts `NightRules`): a species with no heat of its own lays `lay` times the trail while
+   * the sun is down, and spores on the plane fade with the sun's height (`sunNoon`). They need the world `day`; absent = off, every colony and the fungus as before.
+   */
+  night?: NightRules;
 }
 
 export const DEFAULT_GAME: GameParams = {
@@ -572,7 +577,10 @@ export class Game {
     });
     this.#grids = this.layers.map(() => this.colonies.map(() => new CountGrid()));
     // Spores on both maps (the plane, layer 0, holds the fungus's public `map` and `spores`).
-    this.fungus = new Fungus(this.layers, this.params.fungus);
+    this.fungus = new Fungus(
+      this.layers,
+      this.params.night ? { ...this.params.fungus, sunNoon: this.params.night.sunNoon } : this.params.fungus,
+    );
     // A species whose finders invite starts with rouse on its menu (owner, review of #202 D2).
     if (this.#speciesParams().invitePace ?? 0) this.fungus.menu = menuFor(DEFAULT_MENU, true);
     // A plane tip that comes to a hole crosses down it (ja-2bw.14).
@@ -617,7 +625,9 @@ export class Game {
   #day(sp: Species): Partial<ColonyParams> {
     const day = this.params.day;
     if (!day) return {};
-    return { ...day, ...((sp.params.heatDay ?? 0) > 0 ? {} : { heatBody: false }) };
+    const heat = (sp.params.heatDay ?? 0) > 0;
+    const night = this.params.night;
+    return { ...day, ...(heat ? {} : { heatBody: false, ...(night ? { nightLay: night.lay } : {}) }) };
   }
 
   /** Wire every colony to the game: its grids, burials, enemies, the other nests, its raids. Again whenever a colony is added. */

@@ -9219,3 +9219,60 @@ Run [46811874909](https://github.com/bwvogler/ant-sym/actions/runs/46811874909):
 - **What moved:** the per-seed counts (the fungus's path differs once the desert colonies keep the world's hours: 44 desert colonies woke against 50; seed 1's 1500 s count went from 222 hosts to 0 and seed 2's from 134 to 359). Counts of this kind are noisy; none of the conclusions above rest on one seed.
 - **A new observation, not yet tested:** every first exposure falls in the **third day's daylight** (the sun is up from 1140 to about 1540 s on the 600 s day, with the 60 s start): none in the second day's (540 to 940 s), although desert colonies were awake from about 400 s. So the late entry may be the fungus's reach arriving near 1200 s, together with the desert ant going out only under a high sun, which would make it a daylight effect as much as a distance one. `ja-xolq.14.12` asks for the spore density near a desert hole by time, which would tell them apart.
 - **Quarter and queen:** unaffected (§100.5).
+
+## 101. Night rules for the generic ant in a mixed world (design, ja-xolq.14.9, 2026-12-03)
+
+**Problem.** A mixed world has one sky (§100.6), but only the desert ant answers it. The generic ant, the game's own species, goes on as if it were noon at midnight, and spores on the plane fade at a flat ×2 whatever the hour. The research of [species-mix §2.5](species-mix.md) gives a direction for a temperate ant and no numbers.
+
+**What the research supports.** *Lasius niger* is cathemeral and lays **more** trail in the dark (Jones et al. 2019, abstract only, lab); *Metarhizium* conidia die within hours of strong UV-B (Braga et al. 2001, abstract only). It does **not** give a rate for either, nor any day/night infection rule, nor a measured heat threshold for a temperate ant (the heat gate and "no new food learning by sight at night" are therefore not built).
+
+**Built, behind `GameParams.night` (off by default; design numbers, `heat.ts` `DEFAULT_NIGHT`):**
+- **Trail at night.** A species with no heat of its own (the generic ant) lays `nightLay` = 2 times the trail while the sun is down (`ColonyParams.nightLay`, `nightGain`, applied where the trail is laid in `steer.ts`). 1 = off.
+- **Spores fade with the sun.** On the plane, spores fade `1 + (sunNoon − 1) × sunHeight` times faster than in the dark, with `sunNoon` = 4 in place of the flat `FungusParams.sun` = 2: the sun's mean height over a day is a third, so the daily mean is 2, the flat figure's, and the night is 1. `FungusParams.sunNoon` (0 = off).
+- It needs the world `day`; without one nothing changes. Goldens bit-exact with `night` absent.
+
+**Left alone on purpose:** the other deposits that look like trail (the raid trail, the no-entry mark, the sense marks, the alarm): the research (Jones 2019) is about the foraging trail. The food trail's cross-colony leak is made of the same `laid` amount, so it carries the factor.
+
+**Not built:** a heat gate on the generic ant's activity; no new food learning by sight at night; a dominant-nocturnal / subordinate-diurnal split between the species (the sources disagree); a day/night rule for infection (none supported).
+
+**Assays and targets** (`progression.mjs --mix desert:0.5 --day --night`, workflow `mix: desert:0.5:night`): seeds 1-10 by the worst seed, then 11-20; time to a quarter and the queen must not be worse than the same game without the night rules (P1); also the colonies woken, the hosts by species and the generic ants' fight losses. Results below when read.
+
+**Decided (owner, 2026-12-03):** the numbers (2 and 4) stand; D1 (the stranger-scent lever and "a stranger to a healthy ant", species-mix.md §2.1, §100) is left as it is: the lever is the fungus's own and applies to every stranger, so there is no widening and no recognition change. **Open (owner):** whether the night rules are a start-screen choice or part of the mixed world; until then `GameParams.night` is off in every game and the page does not set it.
+
+### 101.1 Seeds 1-10, 600 s: the night rules against the same mixed game (2026-12-03)
+
+Runs [47112199302](https://github.com/bwvogler/ant-sym/actions/runs/47112199302) (`--mix desert:0.5 --day --night`) against [47112177092](https://github.com/bwvogler/ant-sym/actions/runs/47112177092) (`--mix desert:0.5 --day`), both `--endless --lastwalk far`, code `0bf3c21d`.
+
+- **P1 holds.** The worst seed's time to a quarter is **178 s in both arms**; the worst queen time is 217 s against 218 s. Six of the ten seeds are identical on every column; the four that differ are all a little *slower* with the night rules: seed 3's quarter 115 to 118 s (+2.6 %) and queen 144 to 150 s (+4.2 %); seed 9's quarter 140 to 142 s; seed 6's queen 182 to 184 s; seed 10's queen 217 to 218 s. No seed is more than 10 % slower.
+- **Why it is slower, a little:** the game opens in daylight (a minute after sunrise), and the first 340 s are all day. The new spore fade is `1 + 3 × sunHeight`, which peaks at 4 at noon and averages 2.5 over a full daylight and **2.73 over the first 340 s** (the game opens past the dawn's low sun), against the flat 2: spores on the plane burn faster by day, so the web spreads a few seconds later. The daily mean is 2 (the night is 1), but the early game never sees the night. *This is the reading, not a measured split of the two rules.*
+- **Not an effect to read from this run:** the colonies woken (37 against 36), the generic ants and hosts per seed, and fight losses differ seed by seed with no pattern (the games diverge after the first wake); desert hosts are 0 on every seed in both arms at 600 s, as in §100. One night (340-540 s) is all a 600 s game holds.
+- **Next:** seeds 11-20 for both arms to confirm, and 1500 s on seeds 1-6 (two nights) for the effect on the woken colonies and the desert hosts: results below when read.
+
+### 101.2 Seeds 11-20, 600 s: confirmed (2026-12-03)
+
+Runs [47115075571](https://github.com/bwvogler/ant-sym/actions/runs/47115075571) (`desert:0.5:night`) against [47115054741](https://github.com/bwvogler/ant-sym/actions/runs/47115054741) (`desert:0.5`), `--endless --lastwalk far`, 600 s.
+
+- **P1 confirmed.** Nine of the ten seeds are identical on every column. The worst quarter is 227 s in both arms and the worst queen 264 s in both. The one seed that differs (18) is slightly *faster* with the night rules: quarter 175 to 173 s (-1.1 %), queen 220 to 217 s (-1.4 %).
+- **Across the twenty seeds** the night rules never make a seed more than 2.6 % slower to a quarter (seed 3, §101.1), and the worst seed does not move. The effect is small and not systematic (four of the first ten are a few seconds slower, one of the second ten a few seconds faster), which fits a spore-fade change that only matters early in the game on the seeds where the web is near the edge of what it can do.
+- **1500 s on seeds 1-6** (the later nights, woken colonies and desert hosts): results below when read.
+
+### 101.3 1500 s, seeds 1-6: what the later nights do (2026-12-03)
+
+Runs [47115118977](https://github.com/bwvogler/ant-sym/actions/runs/47115118977) (`desert:0.5:night`) against [47115097734](https://github.com/bwvogler/ant-sym/actions/runs/47115097734) (`desert:0.5`), `--endless --lastwalk far`, 1500 s (two nights: 340-540 s and 940-1140 s; the third begins at 1540 s).
+
+| seeds 1-6, 1500 s | without night rules | with night rules |
+|---|---|---|
+| quarter and queen times identical on | 4 of 6 seeds (the two that differ are §101.1's seeds 3 and 6) | |
+| colonies woken | 95 (19, 21, 24, 18, 7, 6) | 86 (22, 20, 8, 20, 10, 6) |
+| desert colonies | 44 | 48 |
+| desert hosts at 1500 s | 962 (0, 359, 130, 473, 0, 0) | 1,089 (246, 378, 0, 465, 0, 0) |
+| desert colonies exposed by 1500 s | 13 of 44 | 12 of 48 |
+| first fungus on a desert ant | 1266 to 1486 s | 1226 to 1455 s |
+| generic hosts, all seeds | 17,469 | 17,814 |
+| generic ants lost in fights, all seeds | 679 | 676 |
+
+- **No clear effect.** The totals are within a few per cent (generic hosts +2 %, desert hosts +13 %, fight losses -0.4 %), and the per-seed counts swing both ways by more than the totals do: seed 1's desert hosts go from 0 to 246, seed 3's from 130 to 0; colonies woken from 24 to 8 on seed 3 and from 7 to 10 on seed 5. Once the games diverge (a different wake, a different path of the web) a count like this is noise, and six seeds cannot separate a small effect from it.
+- **The first exposure of a desert colony is about 40 s earlier** (1226 against 1266 s as the earliest; 1455 against 1486 as the latest): in the direction the rules predict (spores last through the night, so they are there in the morning), and no more than a hint.
+- **The shape of the earlier finding stands:** a desert colony is reached late, by the ground (§100.3), with or without the night rules.
+- **A check on the harness:** the baseline arm here (44 desert colonies; desert hosts 0, 359, 130, 473, 0, 0) is the same game as §100.7's run on the shared sky, to the host. So the merges of main since then (the nest lab) did not change the game, and the runs are reproducible.
+- **Reading.** The night rules cost the early game a few seconds in some seeds (§101.1) and change little later that six seeds can show. They are a small, safe addition, not a visible change of play; whether that is worth a mechanic is the owner's call, with the two design numbers (2× and ×4).

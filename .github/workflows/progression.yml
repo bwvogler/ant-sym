@@ -103,7 +103,7 @@ on:
         type: boolean
         default: false
       mix:
-        description: "With endless: wake this share of wild sites as a second species, e.g. desert or desert:0.5, and give the game a world day and night (--mix --day, PRD §97); desert:0.5:noday leaves the day off"
+        description: "With endless: wake this share of wild sites as a second species, e.g. desert or desert:0.5, and give the game a world day and night (--mix --day, PRD §97); desert:0.5:noday leaves the day off, desert:0.5:night adds the night rules"
         type: string
         default: ""
 
@@ -179,6 +179,7 @@ jobs:
           case "$MIX" in
             "") ;;
             *:noday) args="$args --mix ${MIX%:noday}" ;;
+            *:night) args="$args --mix ${MIX%:night} --day --night" ;;
             *) args="$args --mix $MIX --day" ;;
           esac
                     [ -n "$KNOWNRADIUS" ] && args="$args --known --known-radius $KNOWNRADIUS"

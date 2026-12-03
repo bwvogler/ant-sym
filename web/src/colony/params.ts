@@ -292,6 +292,8 @@ export interface ColonyParams {
    * (GameParams.day, docs/species-mix.md, ja-xolq.14.8) gives every colony the sky, and sets this false for a species with no heat (the generic ant).
    */
   heatBody: boolean;
+  /** the factor on the trail an ant lays while the sun is down (1 = off; heat.ts `nightGain`; a world's night rules, GameParams.night) */
+  nightLay: number;
   /** the ground's heat at dawn (°C) */
   heatDawn: number;
   /** the ground's heat at noon (°C) */
@@ -618,6 +620,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   aphidPrey: 0.05,
   heatDay: 0,
   heatBody: true,
+  nightLay: 1,
   heatDawn: 25,
   heatNoon: 52,
   heatNest: 30,
