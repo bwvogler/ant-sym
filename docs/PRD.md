@@ -8829,7 +8829,7 @@ Read with care: this is one seed, a baseline to compare against, not a verdict.
 | `chamberRoom`: the table's spacing | 38 | 103 | 186 |
 | `roleFor`: a role from its row | 0.7 | 1.0 | 1.3 |
 
-Two reads are nearly all of it: **`chamberGoal` is 56 %, 56 % and 60 % and `crowded` 40 %, 43 % and 34 %; the other six together are 3–4 %.** So the sensed-digging slices (PRD §99) can retire `crowded` and the small reads, and leave `chamberGoal`, over half of the total: it is the carriers' navigation to a chamber (`ja-k4k.2`), which those slices do not change. `scriptedPerMin` can fall to about 56–60 % of today's, not to 0, until carriers' routing is sensed too.
+Two reads are nearly all of it: **`chamberGoal` is 56 %, 56 % and 60 % and `crowded` 40 %, 43 % and 34 %; the other six together are 3–4 %.** So the sensed-digging slices (a later section) can retire `crowded` and the small reads, and leave `chamberGoal`, over half of the total: it is the carriers' navigation to a chamber (`ja-k4k.2`), which those slices do not change. `scriptedPerMin` can fall to about 56–60 % of today's, not to 0, until carriers' routing is sensed too.
 
 **Next (beads under `ja-ksqx`).**
 - **M2, digging from the senses:**

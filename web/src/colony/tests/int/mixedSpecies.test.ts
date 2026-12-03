@@ -5,7 +5,8 @@ import { generateEndlessWorld } from "../../endlessWorld.ts";
 import { Game, gameRng, wildOdour } from "../../game.ts";
 import { odourDistance, odourSalt } from "../../recognition.ts";
 import { hash01 } from "../../world.ts";
-import { DEFAULT_DAY, sunDown } from "../../heat.ts";
+import { DEFAULT_DAY, groundHeat, heatStep, sunDown, sunSeen } from "../../heat.ts";
+import { PLANE } from "../../vocab.ts";
 import { DT } from "../builders.ts";
 import { GENERIC_ANT } from "../../species.ts";
 
@@ -128,4 +129,45 @@ test("a species whose odour region is on an axis the game lacks is refused, not 
   const g = new Game(generateEndlessWorld(4), { recognition: { odourAxes: 2 } }, gameRng(4), SPECS);
   const s = g.sites[0]!;
   assert.throws(() => g.wakeSite({ x: s.x, y: s.y, rx: s.rx!, ry: s.ry!, heading: s.heading }, { species: "desert" }), /odour axis 3/);
+});
+
+// What reads the day must read it on the sky, not on a colony's own clock (review of 3a074423, S4): each test would fail if its reader went back to `.time`.
+function wokenLate(at = 500) {
+  const g = new Game(generateEndlessWorld(4), { day: DEFAULT_DAY }, gameRng(4), SPECS);
+  for (let i = 0; i < 30 / DT; i++) g.tick(DT);
+  g.time = at; // late in the night: the sun is down at 500 s
+  const s = g.sites[0]!;
+  const k = g.wakeSite({ x: s.x, y: s.y, rx: s.rx!, ry: s.ry!, heading: s.heading }, { species: "desert", ants: 5 });
+  g.tick(DT);
+  const c = g.colonies[k]!;
+  c.layer[0] = PLANE;
+  return { g, k, c };
+}
+
+test("the desert ant of a colony woken late sees the sun as the world has it, not as its own young clock would", () => {
+  void DESERT_ANT;
+  const { g, c } = wokenLate();
+  assert.equal(sunDown(c.params, g.time), true, "the world's night");
+  assert.equal(DESERT_ANT.sense!(c, 0).sun, "down", "its sense says the sun is down");
+  assert.equal(DESERT_ANT.sense!(c, 0).sun, sunSeen(c.params, g.time));
+  assert.notEqual(sunSeen(c.params, c.time), "down", "(on its own clock it would be the morning)");
+});
+
+test("the heat of a colony woken late follows the world's night: the body cools toward the night ground, not warms toward a morning one", () => {
+  void DESERT_ANT;
+  const { g, c } = wokenLate();
+  c.bodyHeat[0] = 0;
+  const ground = groundHeat(c.params, g.time) - c.params.heatNest;
+  assert.ok(ground < 0, "the night ground is cooler than the nest");
+  assert.ok(groundHeat(c.params, c.time) - c.params.heatNest > 0, "(on its own clock it would be warmer than the nest)");
+  heatStep(c, 1);
+  assert.ok(c.bodyHeat[0]! < 0, `an ant out on the plane cools toward the night (${c.bodyHeat[0]})`);
+});
+
+test("a colony asleep keeps the world's sky: the clock sync runs each tick, not only when it is built", () => {
+  const { g, k, c } = wokenLate();
+  g.freeze(k);
+  for (let i = 0; i < 10 / DT; i++) g.tick(DT);
+  assert.ok(c.time < 2, "asleep, its own clock has not moved");
+  assert.ok(Math.abs(c.sky - g.time) <= DT + 1e-9, `its sky is the game's (${c.sky.toFixed(2)} against ${g.time.toFixed(2)})`);
 });
