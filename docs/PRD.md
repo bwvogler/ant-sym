@@ -9245,3 +9245,11 @@ Runs [47112199302](https://github.com/bwvogler/ant-sym/actions/runs/47112199302)
 - **Why it is slower, a little:** the game opens in daylight (a minute after sunrise), and the first 340 s are all day. The new spore fade is `1 + 3 × sunHeight`, which over daylight averages 2.5 and peaks at 4 at noon, against the flat 2: spores on the plane burn faster by day, so the web spreads a few seconds later. The daily mean is 2 (the night is 1), but the early game never sees the night. *This is the reading, not a measured split of the two rules.*
 - **Not an effect to read from this run:** the colonies woken (37 against 36), the generic ants and hosts per seed, and fight losses differ seed by seed with no pattern (the games diverge after the first wake); desert hosts are 0 on every seed in both arms at 600 s, as in §100. One night (340-540 s) is all a 600 s game holds.
 - **Next:** seeds 11-20 for both arms to confirm, and 1500 s on seeds 1-6 (three nights) for the effect on the woken colonies and the desert hosts: results below when read.
+
+### 101.2 Seeds 11-20, 600 s: confirmed (2026-12-03)
+
+Runs [47115075571](https://github.com/bwvogler/ant-sym/actions/runs/47115075571) (`desert:0.5:night`) against [47115054741](https://github.com/bwvogler/ant-sym/actions/runs/47115054741) (`desert:0.5`), `--endless --lastwalk far`, 600 s.
+
+- **P1 confirmed.** Nine of the ten seeds are identical on every column. The worst quarter is 227 s in both arms and the worst queen 264 s in both. The one seed that differs (18) is slightly *faster* with the night rules: quarter 175 to 173 s (-1.1 %), queen 220 to 217 s (-1.4 %).
+- **Across the twenty seeds** the night rules never make a seed more than 2.6 % slower to a quarter (seed 3, §101.1), and the worst seed does not move. The effect is small and not systematic (four of the first ten are a few seconds slower, one of the second ten a few seconds faster), which fits a spore-fade change that only matters early in the game on the seeds where the web is near the edge of what it can do.
+- **1500 s on seeds 1-6** (the later nights, woken colonies and desert hosts): results below when read.
