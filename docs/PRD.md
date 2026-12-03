@@ -9244,7 +9244,7 @@ Runs [47112199302](https://github.com/bwvogler/ant-sym/actions/runs/47112199302)
 - **P1 holds.** The worst seed's time to a quarter is **178 s in both arms**; the worst queen time is 217 s against 218 s. Six of the ten seeds are identical on every column; the four that differ are all a little *slower* with the night rules: seed 3's quarter 115 to 118 s (+2.6 %) and queen 144 to 150 s (+4.2 %); seed 9's quarter 140 to 142 s; seed 6's queen 182 to 184 s; seed 10's queen 217 to 218 s. No seed is more than 10 % slower.
 - **Why it is slower, a little:** the game opens in daylight (a minute after sunrise), and the first 340 s are all day. The new spore fade is `1 + 3 × sunHeight`, which over daylight averages 2.5 and peaks at 4 at noon, against the flat 2: spores on the plane burn faster by day, so the web spreads a few seconds later. The daily mean is 2 (the night is 1), but the early game never sees the night. *This is the reading, not a measured split of the two rules.*
 - **Not an effect to read from this run:** the colonies woken (37 against 36), the generic ants and hosts per seed, and fight losses differ seed by seed with no pattern (the games diverge after the first wake); desert hosts are 0 on every seed in both arms at 600 s, as in §100. One night (340-540 s) is all a 600 s game holds.
-- **Next:** seeds 11-20 for both arms to confirm, and 1500 s on seeds 1-6 (three nights) for the effect on the woken colonies and the desert hosts: results below when read.
+- **Next:** seeds 11-20 for both arms to confirm, and 1500 s on seeds 1-6 (two nights) for the effect on the woken colonies and the desert hosts: results below when read.
 
 ### 101.2 Seeds 11-20, 600 s: confirmed (2026-12-03)
 
