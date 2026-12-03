@@ -9253,3 +9253,24 @@ Runs [47115075571](https://github.com/bwvogler/ant-sym/actions/runs/47115075571)
 - **P1 confirmed.** Nine of the ten seeds are identical on every column. The worst quarter is 227 s in both arms and the worst queen 264 s in both. The one seed that differs (18) is slightly *faster* with the night rules: quarter 175 to 173 s (-1.1 %), queen 220 to 217 s (-1.4 %).
 - **Across the twenty seeds** the night rules never make a seed more than 2.6 % slower to a quarter (seed 3, §101.1), and the worst seed does not move. The effect is small and not systematic (four of the first ten are a few seconds slower, one of the second ten a few seconds faster), which fits a spore-fade change that only matters early in the game on the seeds where the web is near the edge of what it can do.
 - **1500 s on seeds 1-6** (the later nights, woken colonies and desert hosts): results below when read.
+
+### 101.3 1500 s, seeds 1-6: what the later nights do (2026-12-03)
+
+Runs [47115118977](https://github.com/bwvogler/ant-sym/actions/runs/47115118977) (`desert:0.5:night`) against [47115097734](https://github.com/bwvogler/ant-sym/actions/runs/47115097734) (`desert:0.5`), `--endless --lastwalk far`, 1500 s (three nights: 340-540, 940-1140 s and the start of a third).
+
+| seeds 1-6, 1500 s | without night rules | with night rules |
+|---|---|---|
+| quarter and queen times identical on | 4 of 6 seeds (the two that differ are §101.1's seeds 3 and 6) | |
+| colonies woken | 95 (19, 21, 24, 18, 7, 6) | 86 (22, 20, 8, 20, 10, 6) |
+| desert colonies | 44 | 48 |
+| desert hosts at 1500 s | 962 (0, 359, 130, 473, 0, 0) | 1,089 (246, 378, 0, 465, 0, 0) |
+| desert colonies exposed by 1500 s | 13 of 44 | 12 of 48 |
+| first fungus on a desert ant | 1266 to 1486 s | 1226 to 1455 s |
+| generic hosts, all seeds | 17,469 | 17,814 |
+| generic ants lost in fights, all seeds | 679 | 676 |
+
+- **No clear effect.** The totals are within a few per cent (generic hosts +2 %, desert hosts +13 %, fight losses -0.4 %), and the per-seed counts swing both ways by more than the totals do: seed 1's desert hosts go from 0 to 246, seed 3's from 130 to 0; colonies woken from 24 to 8 on seed 3 and from 7 to 10 on seed 5. Once the games diverge (a different wake, a different path of the web) a count like this is noise, and six seeds cannot separate a small effect from it.
+- **The first exposure of a desert colony is about 40 s earlier** (1226 against 1266 s as the earliest; 1455 against 1486 as the latest): in the direction the rules predict (spores last through the night, so they are there in the morning), and no more than a hint.
+- **The shape of the earlier finding stands:** a desert colony is reached late, by the ground (§100.3), with or without the night rules.
+- **A check on the harness:** the baseline arm here (44 desert colonies; desert hosts 0, 359, 130, 473, 0, 0) is the same game as §100.7's run on the shared sky, to the host. So the merges of main since then (the nest lab) did not change the game, and the runs are reproducible.
+- **Reading.** The night rules cost the early game a few seconds in some seeds (§101.1) and change little later that six seeds can show. They are a small, safe addition, not a visible change of play; whether that is worth a mechanic is the owner's call, with the two design numbers (2× and ×4).
