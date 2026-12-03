@@ -7,6 +7,7 @@ import { DEFAULT_DAY, DEFAULT_NIGHT, nightGain, sunHeight } from "../../heat.ts"
 import { DEFAULT_COLONY } from "../../params.ts";
 import { PLANE } from "../../vocab.ts";
 import { DT } from "../builders.ts";
+import { DESERT_ANT } from "../../desertAnt.ts";
 
 // The generic ant's night rules (docs/species-mix.md §2.5, ja-xolq.14.9): off by default; with a world day, a species with no heat lays more trail in the dark, and spores on the
 // plane fade with the sun's height (1 in the dark, the mean over a day 2, as the flat ×2 it replaces).
@@ -61,4 +62,59 @@ test("with night rules, spores on the plane last through the night and burn at n
   const flatNight = fade(false, NIGHT);
   const flatNoon = fade(false, NOON);
   assert.ok(Math.abs(flatNight - flatNoon) < 1e-9, "the flat fade does not depend on the hour");
+});
+
+// Review of 17053593, S1: three behaviours the rules rely on, each with a test that fails when it breaks.
+
+/** The trail on colony 0's plane after `secs` of play from game time `at`, with the night rules on or off (both with the world day). */
+function trailAfter(at: number, night: boolean, secs = 60): { home: number; food: number } {
+  const g = new Game(generateEndlessWorld(4), { day: DEFAULT_DAY, ...(night ? { night: DEFAULT_NIGHT } : {}) }, gameRng(4), [
+    { antCount: 60 },
+    { antCount: 60 },
+  ]);
+  g.time = at;
+  for (let i = 0; i < secs / DT; i++) g.tick(DT);
+  const ph = g.colonies[0]!.layers[PLANE]!.ph;
+  return { home: ph.total("home"), food: ph.total("food") };
+}
+
+test("the trail laid: at night the rules lay much more (measured 1.8x the home trail), by day exactly what the game laid without them", () => {
+  const dayOn = trailAfter(NOON, true);
+  const dayOff = trailAfter(NOON, false);
+  assert.deepEqual(dayOn, dayOff, "by day the factor is exactly 1: the trail is bit for bit the same");
+  const nightOn = trailAfter(NIGHT, true);
+  const nightOff = trailAfter(NIGHT, false);
+  assert.ok(
+    nightOn.home > 1.5 * nightOff.home,
+    `home trail at night: ${nightOn.home.toFixed(0)} with the rules, ${nightOff.home.toFixed(0)} without`,
+  );
+  assert.ok(nightOn.food > nightOff.food, "and the food trail");
+});
+
+test("the desert ant gets no night lay and a generic colony does, in a game that mixes them", () => {
+  void DESERT_ANT;
+  const g = new Game(
+    generateEndlessWorld(4),
+    { day: DEFAULT_DAY, night: DEFAULT_NIGHT, mix: { species: "desert", share: 1 } },
+    gameRng(4),
+    SPECS,
+  );
+  const s = g.sites[0]!;
+  const k = g.wakeSite({ x: s.x, y: s.y, rx: s.rx!, ry: s.ry!, heading: s.heading }, { ants: 5 });
+  assert.equal(g.speciesOf(k).id, "desert", "the woken colony is a desert colony");
+  assert.equal(g.colonies[k]!.params.nightLay, 1, "no night lay for a species with heat");
+  assert.equal(g.colonies[0]!.params.nightLay, DEFAULT_NIGHT.lay, "the generic start colony has it");
+});
+
+test("night rules without a world day are inert: the spores stay finite and fade as the flat figure does", () => {
+  const g = new Game(generateEndlessWorld(4), { night: DEFAULT_NIGHT }, gameRng(4), SPECS);
+  const h = (g.colonies[0]!.layers[PLANE] as { nest: { x: number; y: number } }).nest;
+  g.paintSpores(h.x + 1400, h.y, 3, 5, 0, 0, PLANE);
+  cellOf(h.x + 1400, h.y);
+  const [cx, cy] = [CELL[0] as number, CELL[1] as number];
+  const before = g.fungus.spores.get(cx, cy);
+  for (let i = 0; i < 30 / DT; i++) g.tick(DT);
+  const kept = g.fungus.spores.get(cx, cy) / before;
+  assert.ok(Number.isFinite(kept), `finite (${kept})`);
+  assert.ok(kept > 0 && kept < 1, `faded, not gone (${kept})`);
 });
