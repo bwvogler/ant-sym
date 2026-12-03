@@ -9256,7 +9256,7 @@ Runs [47115075571](https://github.com/bwvogler/ant-sym/actions/runs/47115075571)
 
 ### 101.3 1500 s, seeds 1-6: what the later nights do (2026-12-03)
 
-Runs [47115118977](https://github.com/bwvogler/ant-sym/actions/runs/47115118977) (`desert:0.5:night`) against [47115097734](https://github.com/bwvogler/ant-sym/actions/runs/47115097734) (`desert:0.5`), `--endless --lastwalk far`, 1500 s (three nights: 340-540, 940-1140 s and the start of a third).
+Runs [47115118977](https://github.com/bwvogler/ant-sym/actions/runs/47115118977) (`desert:0.5:night`) against [47115097734](https://github.com/bwvogler/ant-sym/actions/runs/47115097734) (`desert:0.5`), `--endless --lastwalk far`, 1500 s (two nights: 340-540 s and 940-1140 s; the third begins at 1540 s).
 
 | seeds 1-6, 1500 s | without night rules | with night rules |
 |---|---|---|
