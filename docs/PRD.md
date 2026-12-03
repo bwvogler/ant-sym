@@ -8815,6 +8815,22 @@ Read with care: this is one seed, a baseline to compare against, not a verdict.
 - **Scripted reads** run at hundreds of thousands a minute, mostly `crowded` and `chamberGoal`.
 - **The PR default** is 30 sim-minutes, seeds 1–3, the head and its merge base with the base branch side by side on each runner, about 10 minutes a run (the first took 7.5). Dispatch takes longer runs, more seeds and sweeps.
 
+**The per-counter baseline (`ja-ksqx.6.2`, 2026-12-02; the report only, no behaviour change).** The lab's report now gives each scripted read on its own row (`Colony.scriptedReads`). Median over seeds 1–3, 30 simulated minutes, reads per simulated minute:
+
+| read | 200 workers | 300 | 600 |
+|---|---|---|---|
+| all (`scriptedPerMin`) | 212,488 | 368,546 | 530,465 |
+| `chamberGoal`: a carrier's goal at a chamber's centroid | 119,775 | 205,513 | 315,860 |
+| `crowded`: the digging gate | 84,242 | 158,192 | 180,836 |
+| `chamberDepth`: a new chamber's exact depth | 2,290 | 6,546 | 14,230 |
+| `broodPull`: the table's brood count pulling widening | 4,597 | 5,176 | 7,231 |
+| `widenDepth`: a widened chamber's exact depth | 92 | 121 | 454 |
+| `moundReach`: a soil carrier's reach from the colony's total | 88 | 116 | 142 |
+| `chamberRoom`: the table's spacing | 38 | 103 | 186 |
+| `roleFor`: a role from its row | 0.7 | 1.0 | 1.3 |
+
+Two reads are nearly all of it: **`chamberGoal` is 56 %, 56 % and 60 % and `crowded` 40 %, 43 % and 34 %; the other six together are 3–4 %.** So the sensed-digging slices (PRD §99) can retire `crowded` and the small reads, and leave `chamberGoal`, over half of the total: it is the carriers' navigation to a chamber (`ja-k4k.2`), which those slices do not change. `scriptedPerMin` can fall to about 56–60 % of today's, not to 0, until carriers' routing is sensed too.
+
 **Next (beads under `ja-ksqx`).**
 - **M2, digging from the senses:**
   - the nest and dig constants into `ColonyParams`, goldens bit-exact (built, M2a: below);
