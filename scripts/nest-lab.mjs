@@ -295,7 +295,7 @@ export async function report(runs, opts = {}) {
       `Each cell: median over seeds (min–max), and its change from the baseline's median. ✅ pass · 🟡 near · ❌ fail: seeds in each band.`,
   );
   // A cell is one size and seed. When the base arm ran at all, a cell the head has and the base lacks (its runner's base run
-  // failed) reads against nothing: say so, since its deltas are then missing, not zero. Green either way (the head is scored).
+  // failed) reads against nothing: say so, since its deltas are over the cells both arms ran. Green either way (the head is scored).
   if (arms.includes("base")) {
     const cell = (r) => `${r.workers}|${r.seed}`;
     const all = new Set(runs.map(cell));

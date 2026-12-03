@@ -208,9 +208,14 @@ test("nest-lab.mjs report names the cells whose base arm is missing, and --set r
       .split("|")
       .at(-2)
       ?.match(/\([+−=][^)]*\)/)?.[0];
-  const partial = rowOf(await run("report", join(dir, "m.json")), "population");
-  const one = rowOf(await run("report", join(dir, "base.json"), join(dir, "head1.json")), "population");
+  const partial = rowOf(await run("report", join(dir, "m.json")), "stored");
+  const one = rowOf(await run("report", join(dir, "base.json"), join(dir, "head1.json")), "stored");
   assert.equal(delta(partial), delta(one), `a missing base seed is left out of the deltas (${partial} vs ${one})`);
+  const proto = await exec("node", [SCRIPT, "run", ...quick, "--set", "colony.__proto__.x=1"], { cwd: ROOT }).then(
+    () => null,
+    (e: { code: number; stderr: string }) => e,
+  );
+  assert.ok(proto && proto.code === 1 && /no such key/.test(proto.stderr), "a __proto__ path is refused with a message");
   const bad = await exec("node", [SCRIPT, "run", ...quick, "--set", "nope.x=1"], { cwd: ROOT }).then(
     () => null,
     (e: { code: number; stderr: string }) => e,
