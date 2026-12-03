@@ -330,6 +330,7 @@ export class Colony {
       odds: "none",
       returns: "none",
       crowd: "few",
+      sun: "unseen",
       deliveryAttempt: "none",
       deliveryTarget: "none",
       deliveryPlace: "none",

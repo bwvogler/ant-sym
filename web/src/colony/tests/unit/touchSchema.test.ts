@@ -53,6 +53,7 @@ function* touches(): Generator<Touch> {
                       returns: RETURNS[(k >> 2) % 3]!,
                       raid: LEVELS[(k >> 3) % 3]!,
                       crowd: CROWD[(k >> 1) % 2]!,
+                      sun: "unseen",
                       deliveryAttempt: "none",
                       deliveryTarget: "none",
                       deliveryPlace: "none",

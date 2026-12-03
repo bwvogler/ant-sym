@@ -88,8 +88,8 @@ export interface GameParams {
    */
   mix?: { species: string; share: number };
   /**
-   * The generic ant's night rules (docs/species-mix.md §2.5, ja-xolq.14.9; design numbers, heat.ts `NightRules`): a species with no heat of its own lays `lay` times the trail while
-   * the sun is down, and spores on the plane fade with the sun's height (`sunNoon`). They need the world `day`; absent = off, every colony and the fungus as before.
+   * A mixed world's night rule (docs/species-mix.md §2.5, PRD §101; a design number, heat.ts `NightRules`): spores on the plane fade with the sun's height (`sunNoon`), not at the flat rate.
+   * It needs the world `day`; absent = off, the fungus as before.
    */
   night?: NightRules;
 }
@@ -626,8 +626,7 @@ export class Game {
     const day = this.params.day;
     if (!day) return {};
     const heat = (sp.params.heatDay ?? 0) > 0;
-    const night = this.params.night;
-    return { ...day, ...(heat ? {} : { heatBody: false, ...(night ? { nightLay: night.lay } : {}) }) };
+    return { ...day, ...(heat ? {} : { heatBody: false }) };
   }
 
   /** Wire every colony to the game: its grids, burials, enemies, the other nests, its raids. Again whenever a colony is added. */

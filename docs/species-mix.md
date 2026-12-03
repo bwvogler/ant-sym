@@ -62,6 +62,17 @@ All abstract only unless said; **no paper gave an hour-by-hour activity share fo
 
 **In the game:** the day stays the world clock of §3 item 6, and species answer it by **what they sense**, not by a schedule. The first generic-ant rule, all **design** with the direction measured: (1) it is **cathemeral** (it may forage by night; nothing forces it in); (2) **at night it follows trails and lays more, and does not learn a new food place by sight** (Jones 2019), which in the game is a bigger trail deposit and no new food-memory at night; (3) a **heat gate** (activity falls as the ground warms and wetter or cooler boosts it; the thresholds are design: no temperate-ant number exists); (4) the fungus's surface spores **fade faster in the sun and last through the night** (a design setting from the UV-B numbers: built as `FungusParams.sunNoon`, which replaces the flat `FungusParams.sun`, ja-6ip, when the night rules are on: PRD §101). There is **no day/night infection rule** for the fungus: none is supported. A dominant-nocturnal / subordinate-diurnal split between the two species is a **later lever**, since the sources disagree on who takes which hours.
 
+### 2.6 The sun's height as a sense of every ant (owner, 2026-12-03)
+
+The first night rules had the generic ant lay twice the trail while the sun was down, by reading the game's clock: the ant sensed nothing, so it broke the project's rule (a choice comes from what an ant senses). The owner's decision: **remove the multiplier and give every ant the sun-height sense** (the desert ant had it already). The translation:
+
+1. **The cue.** The sun's height as the open sky shows it, from the plane or the top of the ant's own shaft; unseen underground, and in a world with no day. It is the existing sense-table row "Sun's height", widened from the desert ant to every ant (docs/vision.md). Support for a non-desert ant: *L. niger* changes how it lays and follows trail as light falls (Jones 2019); *Camponotus* keeps day and night rhythms entrained by the light-dark cycle (Mildner & Roces 2017; Kay 2018). All abstracts only, none gives a number.
+2. **The response.** None is built yet. `sun` is a field on `Touch`, where the responses (`trailRate`, `get`, `carry`, `leave`...) can read it. A response that uses it, a trail laid more in the dark for instance, is a local rule with design numbers and its own bead: it is not the multiplier again, and it would be asked of Jev only if a lane keys on it.
+3. **The local rule.** None yet.
+4. **Off.** The field is set and unread: every golden bit-exact, every colony and the fungus as before (checked: `test:golden` 4 of 4, the unit tier, the desert and Jev int tests).
+5. **What it retires.** The one scripted global read the first night rules added (the trail factor from the game clock). The spore fade with the sun's height stays: it is a world process (UV on conidia, Braga 2001), like decay, and no ant chooses by it.
+6. **The target and cost.** No literature number is claimed. Cost: none, because no lane's key includes `sun` (the PR-notes check shows no lane's cost moved).
+
 ## 3. The mechanic
 
 1. **A species per colony.** `addColony` and `wakeSite` take a species; `Founding` carries its id; the start colonies keep the game's species; a woken colony takes the species its site's hash picks from the world's mix (`GameParams.mix`, off by default, so every golden stays bit-exact).
