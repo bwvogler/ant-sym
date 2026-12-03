@@ -158,6 +158,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: nest-lab-${{ matrix.cell.size }}-s${{ matrix.cell.seed }}
+          overwrite: true
           path: out
           retention-days: 7
 

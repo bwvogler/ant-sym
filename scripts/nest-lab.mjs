@@ -301,7 +301,7 @@ export async function report(runs, opts = {}) {
     const all = new Set(runs.map(cell));
     const have = new Set(runs.filter((r) => r.arm === "base" && r.variant === "default").map(cell));
     if (have.size < all.size)
-      out.push(`⚠️ base missing for ${all.size - have.size} of ${all.size} cells: their deltas are blank, not zero.`);
+      out.push(`⚠️ base missing for ${all.size - have.size} of ${all.size} cells: deltas are over the cells both have.`);
   }
   const ms = groups.map((g) => `${g} ${fmt(median(runs.filter((r) => groupKey(r) === g).map((r) => r.msPerTick)))} ms/tick`);
   out.push(`Speed: ${ms.join("; ")}.`);
@@ -315,6 +315,13 @@ export async function report(runs, opts = {}) {
     out.push(`| measure | target | ${groups.join(" | ")} |`);
     out.push(`|---|---|${groups.map(() => "---").join("|")}|`);
     const baseRuns = of(baseKey);
+    // A delta compares the medians over the cells (seeds) both arms ran, so a missing base run does not mix seed sets.
+    const paired = (g, m) => {
+      const cells = new Set(of(g).map((r) => r.seed));
+      const both = baseRuns.filter((r) => cells.has(r.seed)).map((r) => r.seed);
+      const pick = (rs) => rs.filter((r) => both.includes(r.seed)).map((r) => r.metrics[m]);
+      return [median(pick(of(g))), median(pick(baseRuns))];
+    };
     for (const t of NEST_TARGETS) {
       const cells = groups.map((g) => {
         const vs = col(g, t.metric);
@@ -323,18 +330,16 @@ export async function report(runs, opts = {}) {
           const v = verdict(t, r.metrics[t.metric] ?? NaN);
           if (v in counts) counts[v]++;
         }
-        const m = median(vs);
-        const b = median(baseRuns.map((r) => r.metrics[t.metric]));
+        const [m, b] = paired(g, t.metric);
         const marks = `${counts.pass ? `✅${counts.pass}` : ""}${counts.near ? `🟡${counts.near}` : ""}${counts.fail ? `❌${counts.fail}` : ""}`;
         return `${spread(vs)}${g === baseKey ? "" : delta(m, b)} ${marks}`.trim();
       });
       out.push(`| ${t.metric} | ${band(t)} | ${cells.join(" | ")} |`);
     }
     for (const m of SHOWN) {
-      const b = median(baseRuns.map((r) => r.metrics[m]));
       const cells = groups.map((g) => {
         const vs = col(g, m);
-        return `${spread(vs)}${g === baseKey ? "" : delta(median(vs), b)}`;
+        return `${spread(vs)}${g === baseKey ? "" : delta(...paired(g, m))}`;
       });
       out.push(`| ${m} | | ${cells.join(" | ")} |`);
     }

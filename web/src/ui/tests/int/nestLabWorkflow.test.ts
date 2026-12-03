@@ -163,6 +163,11 @@ test("nest-lab.yml's base step plays the merge base, not the base branch's tip, 
 });
 
 test("nest-lab.yml's run step keeps the head's run when the base fails, and the checkout depth is a string", () => {
+  assert.equal(
+    (workflow.match(/upload-artifact@v7[\s\S]*?overwrite: true/g) ?? []).length,
+    2,
+    "both artifact uploads overwrite on a re-run",
+  );
   assert.match(
     workflow,
     /fetch-depth: \$\{\{ github\.event_name == 'pull_request' && '0' \|\| '1' \}\}/,
@@ -195,6 +200,17 @@ test("nest-lab.mjs report names the cells whose base arm is missing, and --set r
   await run("run", ...quick, "--arm", "base", "--seeds", "2", "--json", join(dir, "base2.json"));
   await run("merge", join(dir, "base.json"), join(dir, "base2.json"), join(dir, "head.json"), "--json", join(dir, "m3.json"));
   assert.doesNotMatch(await run("report", join(dir, "m3.json")), /base missing/);
+  // A missing base seed is left out of the deltas: head seeds 1-2 against base seed 1 reads as head seed 1 against base seed 1.
+  await run("run", ...quick, "--arm", "head", "--seeds", "1", "--json", join(dir, "head1.json"));
+  const rowOf = (t: string, m: string) => t.split("\n").find((l) => l.startsWith(`| ${m} |`)) ?? "";
+  const delta = (l: string) =>
+    l
+      .split("|")
+      .at(-2)
+      ?.match(/\([+−=][^)]*\)/)?.[0];
+  const partial = rowOf(await run("report", join(dir, "m.json")), "population");
+  const one = rowOf(await run("report", join(dir, "base.json"), join(dir, "head1.json")), "population");
+  assert.equal(delta(partial), delta(one), `a missing base seed is left out of the deltas (${partial} vs ${one})`);
   const bad = await exec("node", [SCRIPT, "run", ...quick, "--set", "nope.x=1"], { cwd: ROOT }).then(
     () => null,
     (e: { code: number; stderr: string }) => e,
