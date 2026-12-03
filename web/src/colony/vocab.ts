@@ -129,9 +129,11 @@ export const TOLERANCE = 0.35;
 /**
  * The queen's own colony turns on her (docs/odour-execution.md §2, PRD §97, ja-gb3t.4): the chance a second that a nurse beside her bites her
  * when it takes her for a stranger. DESIGN: no paper gives a rate (a few workers, even one, bite, pull and sting a fire-ant queen: Zeng et al.
- * 2025, informal; the assay scores at 48 h). Set by the assay `q3` (seeds 1-10, shifted at 20 s, 2700 s): at 0.004 the median queen dies 18 minutes after the shift (424-2294 s), about one nurse beside her taking her for a stranger on average; 0.006 gave a median of 10 minutes and a first death at 5.
+ * 2025, informal; the assay scores at 48 h). Set by the assay `q3` (her odour fully shifted at 20 s, 2700 s, seeds 1-20): at 0.006, 16 of 20
+ * queens die within 45 minutes, a median of 1,011 s counting the four survivors as never (10 die 600-2,400 s after the shift, 6 sooner, from
+ * 320 s); 0.004 killed 10 of 20, 0.008 gave a median of 623 s. The survivors are the worlds with almost no nurse beside her.
  */
-export const QUEEN_BITE = 0.004;
+export const QUEEN_BITE = 0.006;
 
 /** One world's layers (docs/one-world.md §2): the plane, the surface, is layer 0; the curtain, underground, layer 1 (a colony's home there). */
 export const PLANE = 0;
