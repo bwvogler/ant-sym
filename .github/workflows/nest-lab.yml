@@ -213,6 +213,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: nest-lab
+          # A re-run of the workflow replaces the report's files instead of failing on the name.
+          overwrite: true
           path: |
             out/nest-lab.json
             out/png

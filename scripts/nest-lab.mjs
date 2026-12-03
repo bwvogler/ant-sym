@@ -54,9 +54,8 @@ function combos(sets) {
       values.map((v) => {
         const patch = structuredClone(c.patch);
         const keys = path.split(".");
-        if (!["colony", "game", "world", "cap"].includes(keys[0]))
-          throw new Error(`--set ${path}: the path starts under colony, game, world or cap`);
-        if (keys.some((k) => k === "__proto__" || k === "constructor" || k === "prototype")) throw new Error(`--set ${path}: no such key`);
+        if (!["colony", "game", "world", "cap"].includes(keys[0])) fail(`--set ${path}: the path starts under colony, game, world or cap`);
+        if (keys.some((k) => k === "__proto__" || k === "constructor" || k === "prototype")) fail(`--set ${path}: no such key`);
         let at = patch;
         for (const key of keys.slice(0, -1)) at = at[key] ??= {};
         at[keys.at(-1)] = v;
@@ -295,6 +294,15 @@ export async function report(runs, opts = {}) {
     `${minutes.join("/")} sim-minutes, seeds ${seeds.join(", ")}, sizes ${sizes.join(", ")}; baseline **${baseKey}**. ` +
       `Each cell: median over seeds (min–max), and its change from the baseline's median. ✅ pass · 🟡 near · ❌ fail: seeds in each band.`,
   );
+  // A cell is one size and seed. When the base arm ran at all, a cell the head has and the base lacks (its runner's base run
+  // failed) reads against nothing: say so, since its deltas are then missing, not zero. Green either way (the head is scored).
+  if (arms.includes("base")) {
+    const cell = (r) => `${r.workers}|${r.seed}`;
+    const all = new Set(runs.map(cell));
+    const have = new Set(runs.filter((r) => r.arm === "base" && r.variant === "default").map(cell));
+    if (have.size < all.size)
+      out.push(`⚠️ base missing for ${all.size - have.size} of ${all.size} cells: their deltas are blank, not zero.`);
+  }
   const ms = groups.map((g) => `${g} ${fmt(median(runs.filter((r) => groupKey(r) === g).map((r) => r.msPerTick)))} ms/tick`);
   out.push(`Speed: ${ms.join("; ")}.`);
   for (const n of sizes) {

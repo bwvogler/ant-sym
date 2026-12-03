@@ -2,6 +2,7 @@ import { responses } from "../../responses.ts";
 import { test } from "node:test";
 import { CountGrid } from "../../battle.ts";
 import { Game } from "../../game.ts";
+import { DIGGING } from "../../params.ts";
 import assert from "node:assert/strict";
 import {
   avoid,
@@ -718,15 +719,15 @@ test("meander: tunnels from one start wander off in many directions, yet stay on
 test("digChance: a lone ant digs now and then; each nestmate within two cells adds to it, up to always", () => {
   const g = new CountGrid();
   g.add(10, 10); // the ant itself
-  assert.ok(Math.abs(digChance(g, 10, 10) - 0.1) < 1e-9, "alone: 0.1");
+  assert.ok(Math.abs(digChance(g, 10, 10, DIGGING) - 0.1) < 1e-9, "alone: 0.1");
   g.add(11, 10, 3); // three nestmates next to it
-  assert.ok(Math.abs(digChance(g, 10, 10) - 0.6) < 1e-9, "three near: 0.1 + 3/6");
+  assert.ok(Math.abs(digChance(g, 10, 10, DIGGING) - 0.6) < 1e-9, "three near: 0.1 + 3/6");
   g.add(10, 12, 9); // two rows down: still within two steps
-  assert.equal(digChance(g, 10, 10), 1);
+  assert.equal(digChance(g, 10, 10, DIGGING), 1);
   const far = new CountGrid();
   far.add(10, 10);
   far.add(14, 10, 20); // four cells away: not counted
-  assert.ok(Math.abs(digChance(far, 10, 10) - 0.1) < 1e-9);
+  assert.ok(Math.abs(digChance(far, 10, 10, DIGGING) - 0.1) < 1e-9);
 });
 
 test("homing across a dug-out cavern dotted with specks (soil, rock, or both): every carrier gets across, leaving each speck where the way home is open", () => {

@@ -38,10 +38,10 @@ test("crowded() reads the colony's own floorPerAnt", () => {
   assert.equal(tight.crowded(), true, "100 floor cells wanted an ant");
 });
 
-test("digChance reads its tuning, and the defaults when given none", () => {
+test("digChance reads the tuning it is given", () => {
   const g = new CountGrid();
   g.add(10, 10); // the ant itself
-  assert.ok(Math.abs(digChance(g, 10, 10) - DIGGING.digAlone) < 1e-12);
+  assert.ok(Math.abs(digChance(g, 10, 10, DIGGING) - DIGGING.digAlone) < 1e-12);
   assert.ok(Math.abs(digChance(g, 10, 10, { digAlone: 0.5, digCrowd: 2 }) - 0.5) < 1e-12);
 });
 
