@@ -14,16 +14,15 @@ export type DayParams = Pick<ColonyParams, "heatDay" | "heatNight" | "heatStart"
 export const DEFAULT_DAY: DayParams = { heatDay: 600, heatNight: 1 / 3, heatStart: 60, heatDawn: 25, heatNoon: 52, heatSunHigh: 0.2 };
 
 /**
- * The night rules of a mixed world's generic ant (docs/species-mix.md §2.5, ja-xolq.14.9): all **design numbers** with the direction measured (Jones 2019: *Lasius niger* laid
- * more trail in the dark; Braga 2001: *Metarhizium* conidia die in strong UV-B within hours). `lay` multiplies the trail an ant lays while the sun is down (1 = off); `sunNoon`
+ * A mixed world's night rule (docs/species-mix.md §2.5, PRD §101; a **design number**, the direction from Braga 2001: *Metarhizium* conidia die in strong UV-B within hours): `sunNoon`
  * makes spores on the sunlit plane fade `1 + (sunNoon − 1) × sunHeight` times faster than in the dark, in place of the flat `FungusParams.sun`: at 4 the mean over a day is 2, the
- * flat figure's (the sun's mean height is 1/3 of a day), and the night is 1.
+ * flat figure's (the sun's mean height is 1/3 of a day), and the night is 1. A world process, like decay: no ant chooses anything by it. (A first version also laid more trail at
+ * night by reading the clock: removed, owner 2026-12-03, because an ant's choice must come from what it senses: see `sunSeenBy`.)
  */
 export interface NightRules {
-  lay: number;
   sunNoon: number;
 }
-export const DEFAULT_NIGHT: NightRules = { lay: 2, sunNoon: 4 };
+export const DEFAULT_NIGHT: NightRules = { sunNoon: 4 };
 
 /**
  * Where game time t falls in the day, 0 to 1 (a game starts heatStart seconds after sunrise): the sun rises at 0, stands highest at half the daylight
@@ -37,11 +36,6 @@ export function dayPhase(p: ColonyParams, t: number): number {
 /** Whether the sun is down at game time t: the last heatNight of each day (heatDay 0: no day, never). */
 export function sunDown(p: ColonyParams, t: number): boolean {
   return p.heatDay > 0 && dayPhase(p, t) >= 1 - p.heatNight;
-}
-
-/** The factor on the trail an ant lays at game time t: `nightLay` while the sun is down (heatDay 0: never), else 1. */
-export function nightGain(p: ColonyParams, t: number): number {
-  return p.nightLay === 1 || !sunDown(p, t) ? 1 : p.nightLay;
 }
 
 /** The sun's height at game time t: 0 at sunrise and sunset, 1 at noon (sin² over the daylight); 0 all night. */
@@ -103,4 +97,17 @@ export function heatStep(c: Colony, dt: number): void {
       c.diedHot++;
     }
   }
+}
+
+/** What an ant sees of the sun: down (night), high, low, or unseen (underground, or a world with no day). */
+export type SunSeen = "down" | "high" | "low" | "unseen";
+
+/**
+ * The sun as ant i senses it: its height as the open sky shows it, from the plane or from the top of its own shaft (the gate); unseen deeper in, and unseen in a world with no day
+ * (docs/vision.md's sense table, "Sun's height"; docs/desert-heat.md §2). Every ant has it, whatever its species (owner, 2026-12-03); it is read from the game's one sky
+ * (`Colony.sky`). The desert ant's mode lane asks it (`sun`); it is on `Touch` for the responses, where no lane keys on it yet, so it costs Jev nothing.
+ */
+export function sunSeenBy(c: Colony, i: number): SunSeen {
+  if (c.params.heatDay <= 0) return "unseen";
+  return c.layer[i] === PLANE || c.atGate(i) ? sunSeen(c.params, c.sky) : "unseen";
 }

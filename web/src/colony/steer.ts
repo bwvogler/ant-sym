@@ -3,7 +3,6 @@ import { localDelivery } from "./deliveryAction.ts";
 import { NO_KEY } from "./ants.ts";
 import type { Colony, HoleCell } from "./colony.ts";
 import { backfill, enterStale, staleStep } from "./dig.ts";
-import { nightGain } from "./heat.ts";
 import { avoid, choose, climb, handOnWall, inReach, NO_CELL, SOIL_FILL, tunnel, turnToward } from "./grid.ts";
 import { CELL, cellOf, centreX, centreY, hexDistance, SIDE, nx as stepX, ny as stepY } from "./hex.ts";
 import { believe, homeScentNear, routeFail, searchOn } from "./homing.ts";
@@ -575,8 +574,7 @@ export function steer(col: Colony, i: number, s: AntStep): void {
       resp.trailRate(tt) *
       Math.exp(-col.since[i] / p.depositDecay) *
       dt *
-      col.layGain[i] *
-      nightGain(p, col.sky);
+      col.layGain[i];
     col.antCell(i);
     ph.depositCell(trail, CELL[0], CELL[1], laid);
     const leak = col.crossLay[i];

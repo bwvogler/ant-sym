@@ -112,6 +112,7 @@ test("overrides: responses replace the assay's own hook by hook", () => {
     returns: "none",
     raid: "strong",
     crowd: "few",
+    sun: "unseen",
     deliveryAttempt: "none",
     deliveryTarget: "none",
     deliveryPlace: "none",
