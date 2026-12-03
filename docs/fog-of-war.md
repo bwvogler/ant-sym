@@ -89,7 +89,7 @@ One source interface, so later organisms plug in without touching the fog (`ja-1
 
 ### 4.4 Known colonies
 
-A colony is **known** once an observer has sensed a cell of its nest disc or it holds a host. From then on the readouts list it. Its numbers are live while it holds a host, and frozen at the step its last host left, with "as of". An observer that senses its nest again without a host learns that the nest is there (and, if it is gone, that it is gone), not its counts.
+A colony is **known** once an observer has sensed its hole cell, once a **host's** reach has come within the nest ground (16 cells, `DEFAULT_SLEEP.nestGround`) of its hole, or it holds a host (built 2026-11-30, [stranger-ground](stranger-ground.md), `ja-xolq.1.14.7`; a stranger's mark at its door is read by a host's feet, so the fungus's body on its own colony's ground does not count). From then on the readouts list it. Its numbers are live while it holds a host, and frozen at the step its last host left, with "as of". An observer that senses its nest again without a host learns that the nest is there (and, if it is gone, that it is gone), not its counts.
 
 **Scent shows only where sensed now (owner report 2026-11-25):** trails and alarm are drawn, and the lens reads them, only in live cells. §65's 20 s fade after sensing was the first design here, but the pheromone in a cell nobody senses goes on changing, so showing it there for up to 20 s drew a one-ant-wide trail that outlived its ants and leaked change from unseen ground. A remembered cell shows its ground as last seen and no scent.
 

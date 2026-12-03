@@ -294,7 +294,7 @@ export const DORMANT_SHOW = 0.25;
 const ROOT_HEADINGS = [E, SE, SW, W, NW, NE];
 /**
  * A corpse the fungus grows out of (ja-2bw.7, docs/hyphal-growth.md §6): the spores it puts out on its cell, free (paid
- * by the cadaver, not the mycelium: Khun et al. 2021 counted about 1.3 × 10⁸ conidia a cadaver; the amount is design),
+ * by the cadaver, not the mycelium: Khun et al. 2021 counted about 1.3 × 10⁸ conidia a cadaver (a weevil's, not an ant's: no count on an ant cadaver was found, docs/last-walk.md); the amount is design),
  * how fast, the mass it adds to the mycelium, and the tips that set out from it: one in each of the six hex ways, as at the
  * landing, so a corpse's hyphae fan out and not only along one line. `headings` is their order when the body's direction
  * is not known (corpseHeadings says the order when it is).

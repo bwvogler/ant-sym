@@ -177,6 +177,7 @@ test("the nest tab's last-known line says when, and what was last known; and the
         map: { endless: false },
         colonies: [{ ...colonyWith(1, 0), ph: { has: () => true } }, colonyWith(1, 1), colonyWith(0, 2)],
         params: { species: { id: "generic" } },
+        speciesOf: () => ({ id: "generic" }),
       },
       controls: { playing: true, speed: 1, view: "above" },
       speeds: [],

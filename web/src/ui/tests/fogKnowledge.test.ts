@@ -175,6 +175,38 @@ test("known colonies: by a host or by the hole; live while it holds a host, as o
   assert.equal(known.get(0), null, "colony 0's host has gone: forgotten");
 });
 
+test("known colonies: its nest ground counts as its hole, for a host (stranger-ground, ja-xolq.1.14.7): a host's reach on the nest ground, and not one beyond it; the body's does not count", () => {
+  const w = world();
+  const s = new SensedMap();
+  const k = new Knowledge(s, [w.source]);
+  /** A colony asleep in the fog's eyes: no ants, a hole at cell (gx, gy), found by the nest ground only (no hole cell to sense). */
+  const nestAt = (gx: number, gy: number): Colony =>
+    ({ ...none(), params: { nest: 0 }, holeCells: [], layers: [{ nest: { x: centreX(gx, gy), y: centreY(gy) } }] }) as unknown as Colony;
+  const near = nestAt(100, 40);
+  const far = nestAt(300, 40);
+  const known = new KnownColonies<number>(() => 1);
+  const game = { time: 1, colonies: [near, far] } as unknown as Game;
+  s.stamp(game.colonies, game.time);
+  known.update(game, k);
+  assert.deepEqual(known.list(), [], "nothing sensed: neither is known");
+  // A host walks onto colony 0's nest ground, 14 cells from its hole: its sight (a few cells) is inside the ground, not at the hole.
+  // Another stands 30 cells from colony 1's hole: its sight stops short of the nest ground (16).
+  game.colonies.push(hostAt(114, 40), hostAt(330, 40));
+  game.time = 1.2;
+  s.stamp(game.colonies, game.time);
+  known.update(game, k);
+  assert.deepEqual(known.list(), [2, 3], "within the scan's interval nothing new is looked at (the hosts themselves are known as holders)");
+  game.time = 1.8;
+  s.stamp(game.colonies, game.time);
+  known.update(game, k);
+  assert.deepEqual(
+    known.get(0),
+    { readout: null, asOf: 1.8, live: false },
+    "a host on the nest ground: the colony is known, its counts are not",
+  );
+  assert.equal(known.get(1), null, "a host 30 cells off: the nest ground is not sensed");
+});
+
 test("suspended (the builder is on): knowledge, corpses and known read null, the memory goes on, and it all comes back as it was (F6)", () => {
   const w = world();
   const s = new SensedMap();

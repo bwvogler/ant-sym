@@ -4,6 +4,7 @@ import {
   PLANE,
   UPGRADES,
   type Pool,
+  type Site,
   type Upgrade,
   LETHAL_LEVERS,
   canKeep,
@@ -27,6 +28,7 @@ import { SessionContext, useLoop, useLoopStats, useStats } from "./ui/session.ts
 import { chapterNameOf, evolutionOf, hasHost, outcomeOf, simTime, slowPace, wholeStats } from "./ui/statSelect.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import AntCard from "./ui/AntCard.tsx";
+import { lastWalkNotice, lastWalkState, loadSite, saveSite } from "./ui/lastWalk.ts";
 import ColonyField, { type FieldApi } from "./ui/ColonyField.tsx";
 import { BareCards, SavedGames, type LabProps } from "./ui/LabCards.tsx";
 import LabBench from "./ui/LabBench.tsx";
@@ -118,7 +120,7 @@ export default function ColonyApp() {
   const { game, journal } = colony;
   // The Jev session (ui/useColonyJev.ts, jevSession.ts): built here, above the page, and given to it through a context, so each component reads its
   // own slice of it (ui/jevContext.tsx) and nothing here draws again when the lock or the aim changes.
-  const jevSession = useColonyJev(game.colonies, game.fungus, useBackend(), journal, game.params.species);
+  const jevSession = useColonyJev(game.colonies, game.fungus, useBackend(), journal, game.params.species, (k) => game.speciesOf(k));
   // The loop reaches the components below through a context, so each reads its own slice of the stats (ui/session.ts).
   return (
     <SessionContext.Provider value={colony.loop}>
@@ -150,6 +152,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   const noticeLevel = useNoticeLevel();
   // One drawer open at a time, beside the map (PRD §69).
   const [drawer, setDrawer] = useState<DrawerId | null>(null);
+  // Where a host taken for its last walk goes (ui/lastWalk.ts): kept per browser.
+  const [walkSite, setWalkSite] = useState<Site>(loadSite);
   const wideTree = useWideTree();
   const toggle = useCallback((d: DrawerId) => setDrawer((cur) => (cur === d ? null : d)), []);
   const closeDrawer = useCallback(() => setDrawer(null), []);
@@ -252,8 +256,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     return loop.onStep(() => sensed.stampGame(game));
   }, [loop, game, sensed]);
   const onStart = useCallback(
-    (seed: number, withTutorial: boolean, species?: string, ants?: number) => {
-      start(seed, withTutorial, species, ants);
+    (seed: number, withTutorial: boolean, species?: string, ants?: number, mix?: string) => {
+      start(seed, withTutorial, species, ants, mix);
       if (withTutorial) tut.run();
       // The tutorial is the generic ant's: only a generic start without it marks it done (review of #142, S1).
       else if ((species ?? GENERIC_ANT.id) === GENERIC_ANT.id) skipTutorial();
@@ -703,6 +707,18 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                     fields={game.params.species.lanes.mode?.schema?.fields.map((f) => String(f.name))}
                     pinned={specimens.some((s) => sameAnt(s, followed))}
                     onPin={() => togglePin(followed)}
+                    lastWalk={{
+                      state: (k, i) => lastWalkState(game, k, i),
+                      take: (k, i) => {
+                        const n = lastWalkNotice(i, game.takeHost(k, i, { site: walkSite }), walkSite);
+                        pushToast(n.text, n.kind);
+                      },
+                      site: walkSite,
+                      onSite: (s) => {
+                        setWalkSite(s);
+                        saveSite(s);
+                      },
+                    }}
                     full={lab}
                   />
                 )}

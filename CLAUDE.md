@@ -21,18 +21,16 @@ A new mechanic or behaviour (a sense, an action, a lever, a lane) goes through t
 ## Work tracking
 Beads: `bd ready` for unblocked work, `bd show <id>` for context, `bd close <id>` when done. Prefix `ja`. One PR per milestone, agent review before merge (the `reviewing-prs` skill or the `pr-reviewer` agent: one posted review, measured findings, decisions to beads). File new work as beads, not TODO comments.
 
-The `ja` database syncs through the `beads-dolt` branch, not `refs/dolt/data` (the cloud-session git proxy rejects `refs/dolt/*`). Never merge, rebase or delete that branch or `__dolt_remote_info__`; they hold Dolt objects, not code. Change issues with `bd` (the Dolt database is the record; `issues.jsonl` is a local export), and run `scripts/beads-sync.sh push` by hand before ending a session that filed or closed beads. The hooks, bootstrap and the bd install line for cloud sessions are in `docs/beads-sync.md`; `AGENTS.md` carries the workflow block (where it says `refs/dolt/data`, read `beads-dolt`).
+The `ja` database syncs through the `beads-dolt` branch, not `refs/dolt/data` (the cloud-session git proxy rejects `refs/dolt/*`). Never merge, rebase or delete that branch or `__dolt_remote_info__`; they hold Dolt objects, not code. Change issues with `bd` (the Dolt database is the record; `issues.jsonl` is a local export), and run `scripts/beads-sync.sh push` by hand before ending a session that filed or closed beads. Hooks, bootstrap and the bd install line: `docs/beads-sync.md`; in `AGENTS.md`, read `refs/dolt/data` as `beads-dolt`.
 
 ## Build & test
 ```sh
 npm --prefix web install
 npm run dev                    # http://localhost:38500
-npm test                       # every tier, ~4 min on 4 cores; node --test, 120 s per file (60 s in unit, int, golden); files run side by side: split a file before it nears the limit
+npm test                       # every tier: CI runs it (below); 120 s per file (60 s in unit, int, golden): split a file before it nears the limit
 npm run test:unit              # the quick tier (ui, server, worker, colony/tests/unit), ~9 s
 npm run test:watch             # the unit tier on every save (node --test --watch)
-npm run test:int               # every int/ folder: files of 1.5-12 s
-npm run test:soak              # colony/tests/soak: files over 12 s and the long games
-npm run test:golden            # the fast golden masters (colony/tests/golden)
+npm run test:int | test:soak | test:golden   # int/ folders, colony/tests/soak, the fast golden masters: CI runs them
 node --test --test-name-pattern='stranger' web/src/colony/tests/int/colony.test.ts   # one file, or the tests of it whose name matches
 npm run format                 # Prettier over web/src, server, worker, shared and the scripts; CI runs `format:check`; a bulk reformat commit goes in .git-blame-ignore-revs
 npm run test:slow              # whole-game guards (colony/tests/slow): ~16 min; a PR gets them by the `slow-guards` label once approved, not a dispatch (steward skill)
@@ -45,13 +43,15 @@ node scripts/colony-live.mjs all --budget 0.10   # live: Jev against the local r
 node scripts/precache.mjs --import experiments/caches/<live-check>-*.json   # no spend: ship a live check's answers as the presets' precache; do this when precache.test fails
 ```
 
+Run the whole suite on GitHub, never here: a push runs it on CI (read it with `gh api`; `subscribe_pr_activity` wakes you). Locally run only what you touched (`node --test <file>`, `test:unit`, `typecheck`, `lint`): the int and soak tiers check more (e.g. `int/save.test.ts`).
+
 `scripts/*.mjs` are the maintained tools: `npm run typecheck` checks them as JavaScript against the colony's types and `npm run lint` lints them, so a rename in the core fails there. `scripts/lab` holds one-off measurements that fed a PRD section: not checked, run from the repo root.
 
 The page ships Jev's answers (`web/public/precache/`) and plays cached answers whether or not a run is on; a lane whose words changed plays the local rule until new answers arrive; earlier words' answers play, stale, only while Jev can't run (`ColonyJev.canAsk`). A change to a colony legend, question or brain version must re-ship them in the same PR: `--import` the answers its live check got (free), never ask every situation (`scripts/precache.mjs` without `--import`, ~$0.12 for the mode lane: only when the owner asks).
 
 A change that should not alter behaviour must keep the golden masters bit-exact (every `tests/golden/*.test.ts` and `tests/slow/golden.test.ts`); one that should re-records them (`GOLDEN_WRITE=1`) and says so in its PR. Tune behaviour against the assays: compare `npm run exp` with the baseline (PRD §42), choose by the worst seed, confirm on seeds 11–20.
 
-Merges to `main` deploy `web/dist` to `gh-pages` (`BASE_PATH=/ant-sym/`); every PR gets a preview at `/ant-sym/pr-preview/pr-<n>/`. A Pages build calls the hosted proxy `web/worker` only when built with `VITE_JEV_API`; otherwise `ui/backend.ts` finds no backend and Jev is off. New fetches to the API go through `apiUrl()` with `apiHeaders()`, never a bare `/api/...`. `server/replies.ts` (shared with the Worker) stays free of `node:fs` and module-load file paths, and the Worker is the one place that accepts a cross-origin request, only from `ALLOWED_ORIGINS`. Passphrase, allowlist, daily cap, deploy and secrets: `docs/hosting.md`.
+Merges to `main` deploy `web/dist` to `gh-pages` (`BASE_PATH=/ant-sym/`). A Pages build calls the hosted proxy `web/worker` only when built with `VITE_JEV_API`; otherwise `ui/backend.ts` finds no backend and Jev is off. New fetches to the API go through `apiUrl()` with `apiHeaders()`, never a bare `/api/...`. `server/replies.ts` (shared with the Worker) stays free of `node:fs` and module-load file paths, and the Worker is the one place that accepts a cross-origin request, only from `ALLOWED_ORIGINS`. Passphrase, allowlist, daily cap, deploy and secrets: `docs/hosting.md`.
 
 The test script must not use `--test-force-exit`: on Node 22 with `--test-timeout` it sometimes drops a file's remaining tests without a failure (2026-11-01). Schedulers are disposed in `afterEach` so nothing keeps the process alive.
 

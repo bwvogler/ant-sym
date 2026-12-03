@@ -246,12 +246,12 @@ export const heatStage: Stage = ({ fc }) => {
   const { ctx, v, lv, theme, colonies } = fc;
   const hp = colonies[0]?.params;
   if (hp && hp.heatDay > 0 && lv === PLANE) {
-    const k = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.time) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
+    const k = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.sky) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
     ctx.globalAlpha = 0.28 * k;
     ctx.fillStyle = theme.warn;
     ctx.fillRect(0, 0, v.w, v.h);
     // Night (the sun down): a dark wash; the desert ants are in. Black in both themes: the ink is pale in dark mode (review of #155, S1).
-    if (sunDown(hp, colonies[0]!.time)) {
+    if (sunDown(hp, colonies[0]!.sky)) {
       ctx.globalAlpha = 0.3;
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, v.w, v.h);
@@ -340,11 +340,11 @@ export const voxelStage: Stage = (fs) => {
     for (const drawAlates of fs.alateOverlays) drawAlates();
     const hp = colonies[0]?.params;
     if (hp && hp.heatDay > 0 && lv === PLANE) {
-      const heat = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.time) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
+      const heat = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.sky) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
       ctx.globalAlpha = voxel.alpha * 0.28 * heat;
       ctx.fillStyle = theme.warn;
       ctx.fillRect(0, 0, v.w, v.h);
-      if (sunDown(hp, colonies[0]!.time)) {
+      if (sunDown(hp, colonies[0]!.sky)) {
         ctx.globalAlpha = voxel.alpha * 0.3;
         ctx.fillStyle = "#000";
         ctx.fillRect(0, 0, v.w, v.h);

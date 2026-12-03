@@ -7,6 +7,12 @@ import type { Colony } from "./colony.ts";
 import type { ColonyParams } from "./params.ts";
 import { PLANE } from "./vocab.ts";
 
+/** The numbers of a day: the sky every colony of a mixed world shares (GameParams.day). */
+export type DayParams = Pick<ColonyParams, "heatDay" | "heatNight" | "heatStart" | "heatDawn" | "heatNoon" | "heatSunHigh">;
+
+/** The desert ant's day (PRD §60.5): 600 s, the last third night, a game opening a minute after sunrise; the default world day of a mixed game. */
+export const DEFAULT_DAY: DayParams = { heatDay: 600, heatNight: 1 / 3, heatStart: 60, heatDawn: 25, heatNoon: 52, heatSunHigh: 0.2 };
+
 /**
  * Where game time t falls in the day, 0 to 1 (a game starts heatStart seconds after sunrise): the sun rises at 0, stands highest at half the daylight
  * (1 − heatNight) / 2, sets at 1 − heatNight, and is down until the next rise.
@@ -68,7 +74,7 @@ export function pastCritical(p: ColonyParams, body: number): boolean {
  */
 export function heatStep(c: Colony, dt: number): void {
   const p = c.params;
-  const ground = groundHeat(p, c.time) - p.heatNest;
+  const ground = groundHeat(p, c.sky) - p.heatNest;
   const { nest } = c;
   for (let i = 0; i < c.n; i++) {
     if (!c.alive[i]) continue;

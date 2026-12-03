@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Game } from "../colony/index.ts";
 import { axesOf, odourSpan } from "./odourScale.ts";
 import { codexNumbers, cues, GuideNotices, loadAll, loadSeen, newlyOpen, saveAll, saveSeen, UNLOCK } from "./codex.ts";
-import { guideFor } from "./guide.ts";
+import { guideFor, speciesIn } from "./guide.ts";
 import { hasHost } from "./statSelect.ts";
 import { browserStorage } from "./storage.ts";
 import { pushToast } from "./toasts.ts";
@@ -78,12 +78,13 @@ export function useCodexWatch(
   useEffect(() => {
     if (state.held) set({ ...state, held: false }); // a new game: the watch reads again
     let last = -Infinity;
-    const ids = guideFor((c) => game.colonies[0]!.ph.has(c), game.params.species.id).map((e) => e.id);
     // The news (this watch's, and the page's mutation line) waits for the first host and comes one toast at a time (GuideNotices): a start is not a stack of toasts.
     return onFrame(() => {
       const t = performance.now();
       if (t - last < EVERY_MS) return;
       last = t;
+      // Read each tick: a mixed world's second species' entry joins when one of its colonies is on the map.
+      const ids = guideFor((c) => game.colonies[0]!.ph.has(c), speciesIn(game)).map((e) => e.id);
       // A notebook started afresh during this game opens nothing until the next one, but the page's mutation line is still due (ja-77si.13).
       const open = state.held ? [] : newlyOpen(ids, state.seen, cues(game.colonies, codexNumbers(now.current(), odourSpan(axesOf(game)))));
       const told = open.filter((id) => (UNLOCK[id]?.cue ?? "start") !== "start");
@@ -103,6 +104,6 @@ export function useCodexWatch(
 
 /** A game's news queue (ui/codex.ts GuideNotices) naming guide entries by title: the page makes one per game and gives it to the watch and to the mutation notice. */
 export function newNews(game: Game): GuideNotices {
-  const titles = new Map(guideFor((c) => game.colonies[0]!.ph.has(c), game.params.species.id).map((e) => [e.id, e.title]));
+  const titles = new Map(guideFor((c) => game.colonies[0]!.ph.has(c), speciesIn(game)).map((e) => [e.id, e.title]));
   return new GuideNotices((id) => titles.get(id) ?? id);
 }

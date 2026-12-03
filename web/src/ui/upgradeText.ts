@@ -66,6 +66,8 @@ const WHY: Record<string, string> = {
     "Widens how far it can change the queen's royal mark: what she lays, and what nurses perceive of it. Only where there is a nest. It is the route to new queens.",
   weapon:
     "Off until you turn it on. Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. Without both a host runs as is, so no power comes free.",
+  lastwalk:
+    "Some fungi that kill ants send a host off to die where the fungus will do best: Ophiocordyceps makes ants climb and bite a leaf, and Pandora sends them up grass near the nest. Nobody has shown this for Metarhizium, the fungus this game is modelled on, so it is borrowed, a design. Once kept, you can take one host that carries a lot of the fungus and choose where it goes: up a trail, to the nest's mound, to rock, or away from the trails. It wanders off, walks there, holds still and dies, and the fungus grows out of it where it lies. It costs an ant and cannot be used again for a little while.",
   lichen:
     "A free-pool upgrade, after the borer. Scarce alga films lie on rock beside open ground, and a few wild lichens. A hypha that reaches one takes the alga: its rock cell becomes lichen, which then spreads over the rock from its rim. Not built yet: what lichen gives (light, soil from rock) comes in later steps.",
   crown:
@@ -95,6 +97,10 @@ const SPREAD: Record<Trait, (v: number) => string> = {
     v === 0
       ? "a colonised corpse puts its spores out on its own cell"
       : `a colonised corpse outside grows a stalk after ${STALK.delay[v]} s and spreads its spores over the open cells within ${STALK.radius[v]} of it`,
+  lastwalk: (v) =>
+    v === 0
+      ? "a host dies where it dies: in a fight, or of age"
+      : "you can take one host that carries much of the fungus and choose where it goes (a trail, the nest's mound, rock, away from trails): it wanders, walks there, holds still and dies, and the fungus grows out of it",
   lichen: (v) =>
     v === 0
       ? "an alga on rock beside a hypha stays as it is"

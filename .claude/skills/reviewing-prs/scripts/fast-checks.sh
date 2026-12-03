@@ -21,10 +21,11 @@ echo "== $W at $(git -C "$W" rev-parse --short HEAD) (main $(git -C "$W" rev-par
 
 if out=$(run npx tsc -b 2>&1); then echo "typecheck: clean"; else echo "typecheck: FAILED"; echo "$out" | head -20; fi
 
-out=$(run npm test 2>&1)
+# The unit tier only: the whole suite (int, soak, golden, e2e) runs on GitHub, never in a session (CLAUDE.md). Read it from the PR's check runs.
+out=$(run npm run test:unit 2>&1)
 pass=$(echo "$out" | sed -n 's/^[#ℹ] pass \([0-9]*\).*/\1/p' | tail -1)
 fail=$(echo "$out" | sed -n 's/^[#ℹ] fail \([0-9]*\).*/\1/p' | tail -1)
-echo "tests: pass ${pass:-?}, fail ${fail:-?}"
+echo "tests (unit tier; the rest is CI's): pass ${pass:-?}, fail ${fail:-?}"
 if [ "${fail:-1}" != 0 ]; then
   echo "$out" | grep -E '^not ok|✖|timed out|cancelled' | head -20
   echo "  (a file failing at exactly 60 s may be load: re-run it alone before calling it a failure)"

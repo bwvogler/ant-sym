@@ -89,6 +89,23 @@ on:
         description: "Also probe the rock the hyphae lie beside and the late earning rate (--lichen; reads only, docs/lichen.md, ja-vlla.11.2)"
         type: boolean
         default: false
+      lastwalk:
+        description: "Play Last walk as a player might (--lastwalk, docs/last-walk.md, PRD §99.5): none (keep the upgrade, never use it), or a place to send the host: trail, mound, rock, away, ahead. Put `stalks,lastwalk` in `order` where it should be kept. Empty: not played"
+        default: ""
+      walk:
+        description: "Seconds a taken host walks (--walk; the lab's reach test, PRD §99.6). Empty: the game's 8. `lastwalk: toward` is a lab oracle that steers the host at the nearest wild colony"
+        default: ""
+      knownradius:
+        description: "With `lastwalk: known`, or alone to count the wild sites within 2 W of a start nest whose hole the fungus has sensed (--known --known-radius R; Assays A and B', ja-xolq.1.14.1-2): a site is known once a host or the body comes within R cells of its hole. Empty: no known-sites probe; 0: the hole itself"
+        default: ""
+      endless:
+        description: "Play the endless world with wild colonies asleep (--endless, PRD §99.6) and report how many woke"
+        type: boolean
+        default: false
+      mix:
+        description: "With endless: wake this share of wild sites as a second species, e.g. desert or desert:0.5, and give the game a world day and night (--mix --day, PRD §97); desert:0.5:noday leaves the day off"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -114,6 +131,11 @@ jobs:
           FLOW: ${{ inputs.flow }}
           TRAFFIC: ${{ inputs.traffic }}
           LICHEN: ${{ inputs.lichen }}
+          LASTWALK: ${{ inputs.lastwalk }}
+          WALK: ${{ inputs.walk }}
+          ENDLESS: ${{ inputs.endless }}
+          MIX: ${{ inputs.mix }}
+          KNOWNRADIUS: ${{ inputs.knownradius }}
           NOFOCI: ${{ inputs.nofoci }}
           ORDER: ${{ inputs.order }}
           SPLIT: ${{ inputs.split }}
@@ -135,6 +157,9 @@ jobs:
           [[ "$AIM" =~ ^(unite|spread|peace)$ ]] || bad "aim: unite, spread or peace"
           [[ "$BIAS" =~ ^(default|off|count|levels)$ ]] || bad "bias: default, off, count or levels"
           [[ -z "$ORDER" || "$ORDER" =~ ^[a-z]+(,[a-z]+)*$ ]] || bad "order: upgrade ids, comma-separated"
+          [[ "$LASTWALK" =~ ^(|none|trail|mound|rock|away|ahead|toward|near|steer|known|far)$ ]] || bad "lastwalk: empty, none, trail, mound, rock, away, ahead, toward, near, steer, known or far"
+          [[ -z "$KNOWNRADIUS" || "$KNOWNRADIUS" =~ ^[0-9]{1,3}$ ]] || bad "knownradius: empty or whole cells up to 999"
+          [[ -z "$WALK" || "$WALK" =~ ^[0-9]{1,3}$ ]] || bad "walk: empty or whole seconds up to 999"
           [[ -z "$SPORECOST" || "$SPORECOST" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "sporecost: empty or a number"
           [[ -z "$FREEBUDGET" || "$FREEBUDGET" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "freebudget: empty or a number"
           [[ -z "$EARNEDSHARE" || "$EARNEDSHARE" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "earnedshare: empty or a number"
@@ -148,6 +173,15 @@ jobs:
           [ "$FLOW" = "true" ] && args="$args --flow"
           [ "$TRAFFIC" = "true" ] && args="$args --traffic"
           [ "$LICHEN" = "true" ] && args="$args --lichen"
+          [ -n "$LASTWALK" ] && args="$args --lastwalk $LASTWALK"
+          [ -n "$WALK" ] && args="$args --walk $WALK"
+          [ "$ENDLESS" = "true" ] && args="$args --endless"
+          case "$MIX" in
+            "") ;;
+            *:noday) args="$args --mix ${MIX%:noday}" ;;
+            *) args="$args --mix $MIX --day" ;;
+          esac
+                    [ -n "$KNOWNRADIUS" ] && args="$args --known --known-radius $KNOWNRADIUS"
           [ "$NOFOCI" = "true" ] && args="$args --no-foci"
           [ "$BIAS" != "default" ] && args="$args --bias $BIAS"
           [ -n "$ORDER" ] && args="$args --order $ORDER"
@@ -244,6 +278,36 @@ jobs:
         run: |
           if grep -q '^  lichen probe' out/seed-*.txt; then
             { echo; echo '```'; grep -H '^  lichen probe' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      # --lastwalk's lines (per seed): when it was kept, how many hosts were taken, the fights' losses, and where the taken hosts died against the web.
+      - name: last walk
+        run: |
+          if grep -q '^  last walk' out/seed-*.txt; then
+            { echo; echo 'Last walk, per seed:'; echo '```'; grep -H -E '^  (last walk|taken hosts|deaths probe)' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      # --endless: how many wild colonies woke, and when the first did.
+      - name: wild colonies
+        run: |
+          if grep -q '^  wild colonies' out/seed-*.txt; then
+            { echo; echo 'Wild colonies, per seed:'; echo '```'; grep -H '^  wild colonies' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      # --mix: the colonies, ants, hosts and fight losses by species (ja-xolq.14.2).
+      - name: species
+        run: |
+          if grep -q '^  species' out/seed-*.txt; then
+            { echo; echo 'Species, per seed:'; echo '```'; grep -H -E '^  (species|desert contact)' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      # --known: how many sleeping wild colonies the fungus's hosts and body have sensed, over time (Assay A, ja-xolq.1.14.1).
+      - name: known sites
+        run: |
+          if grep -q '^  known @' out/seed-*.txt; then
+            { echo; echo 'Known sleeping colonies, per seed:'; echo '```'; grep -H -E '^  (known @|woken by|woken, known before)' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      # --endless: what the woken colonies cost (ja-xolq.1.12): colonies, ants, ants with the fungus and fight losses at 300 s, 450 s and the end.
+      - name: fights
+        run: |
+          if grep -q '^  fights @' out/seed-*.txt; then
+            { echo; echo 'Fights, per seed:'; echo '```'; grep -H '^  fights @' out/seed-*.txt | sed 's/^out\///' | sort -V; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       # The lichen each seed's fungus made (L1, ja-vlla.11.3): the seed's own line carries it once it holds any.
       - name: lichen made
