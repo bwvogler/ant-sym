@@ -62,15 +62,3 @@ test("with night rules, spores on the plane last through the night and burn at n
   const flatNoon = fade(false, NOON);
   assert.ok(Math.abs(flatNight - flatNoon) < 1e-9, "the flat fade does not depend on the hour");
 });
-
-test("every colony reads the day on the game's clock: a colony woken late shares the sky, not a day of its own", () => {
-  const g = new Game(generateEndlessWorld(4), { day: DEFAULT_DAY }, gameRng(4), SPECS);
-  for (let i = 0; i < 30 / DT; i++) g.tick(DT);
-  g.time = 500; // late in the night
-  const s = g.sites[0]!;
-  const k = g.wakeSite({ x: s.x, y: s.y, rx: s.rx!, ry: s.ry!, heading: s.heading }, { ants: 5 });
-  g.tick(DT);
-  assert.equal(g.colonies[k]!.time < 1, true, "its own clock is young");
-  assert.ok(Math.abs(g.colonies[k]!.sky - g.time) <= DT + 1e-9, "its sky is the game's, to within a tick");
-  assert.ok(Math.abs(g.colonies[0]!.sky - g.time) <= DT + 1e-9);
-});

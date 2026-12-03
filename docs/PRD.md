@@ -9219,3 +9219,20 @@ Run [46811874909](https://github.com/bwvogler/ant-sym/actions/runs/46811874909):
 - **What moved:** the per-seed counts (the fungus's path differs once the desert colonies keep the world's hours: 44 desert colonies woke against 50; seed 1's 1500 s count went from 222 hosts to 0 and seed 2's from 134 to 359). Counts of this kind are noisy; none of the conclusions above rest on one seed.
 - **A new observation, not yet tested:** every first exposure falls in the **third day's daylight** (the sun is up from 1140 to about 1540 s on the 600 s day, with the 60 s start): none in the second day's (540 to 940 s), although desert colonies were awake from about 400 s. So the late entry may be the fungus's reach arriving near 1200 s, together with the desert ant going out only under a high sun, which would make it a daylight effect as much as a distance one. `ja-xolq.14.12` asks for the spore density near a desert hole by time, which would tell them apart.
 - **Quarter and queen:** unaffected (§100.5).
+
+## 101. Night rules for the generic ant in a mixed world (design, ja-xolq.14.9, 2026-12-03)
+
+**Problem.** A mixed world has one sky (§100.6), but only the desert ant answers it. The generic ant, the game's own species, goes on as if it were noon at midnight, and spores on the plane fade at a flat ×2 whatever the hour. The research of [species-mix §2.5](species-mix.md) gives a direction for a temperate ant and no numbers.
+
+**What the research supports.** *Lasius niger* is cathemeral and lays **more** trail in the dark (Jones et al. 2019, abstract only, lab); *Metarhizium* conidia die within hours of strong UV-B (Braga et al. 2001, abstract only). It does **not** give a rate for either, nor any day/night infection rule, nor a measured heat threshold for a temperate ant (the heat gate and "no new food learning by sight at night" are therefore not built).
+
+**Built, behind `GameParams.night` (off by default; design numbers, `heat.ts` `DEFAULT_NIGHT`):**
+- **Trail at night.** A species with no heat of its own (the generic ant) lays `nightLay` = 2 times the trail while the sun is down (`ColonyParams.nightLay`, `nightGain`, applied where the trail is laid in `steer.ts`). 1 = off.
+- **Spores fade with the sun.** On the plane, spores fade `1 + (sunNoon − 1) × sunHeight` times faster than in the dark, with `sunNoon` = 4 in place of the flat `FungusParams.sun` = 2: the sun's mean height over a day is a third, so the daily mean is 2, the flat figure's, and the night is 1. `FungusParams.sunNoon` (0 = off).
+- It needs the world `day`; without one nothing changes. Goldens bit-exact with `night` absent.
+
+**Not built:** a heat gate on the generic ant's activity; no new food learning by sight at night; a dominant-nocturnal / subordinate-diurnal split between the species (the sources disagree); a day/night rule for infection (none supported).
+
+**Assays and targets** (`progression.mjs --mix desert:0.5 --day --night`, workflow `mix: desert:0.5:night`): seeds 1-10 by the worst seed, then 11-20; time to a quarter and the queen must not be worse than the same game without the night rules (P1); also the colonies woken, the hosts by species and the generic ants' fight losses. Results below when read.
+
+**Open (owner):** the numbers (2 and 4) are design; whether night rules should be a start-screen choice or part of the mixed world; D1 (the soothe lever and "a stranger to healthy ants", §100).
