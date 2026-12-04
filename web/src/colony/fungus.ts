@@ -47,6 +47,7 @@ import {
   stepRound,
   TIP_STEP,
 } from "./hyphae.ts";
+import { sunHeight } from "./heat.ts";
 import { Lichen } from "./lichen.ts";
 
 // The fungus, pure: the player. It is spores on the ground and load inside ants
@@ -168,6 +169,11 @@ export interface FungusParams {
    * ×2 and ×4 hold P1 on seeds 1–20 and ×1 does not (seed 9 +12 %); ×2 is the milder of the two (PRD §63.13, ja-19oz)
    */
   sun: number;
+  /**
+   * A world's night rules (heat.ts `NightRules`, docs/species-mix.md §2.5): when above 0 and the game has a day, spores on the sunlit plane fade `1 + (sunNoon − 1) × sunHeight` times
+   * faster than in the dark, in place of the flat `sun`. 0 = off: the flat figure, as ever.
+   */
+  sunNoon: number;
   /** spores a cell holds at most */
   maxSpores: number;
   /** load groomed off per second, per groomer, per unit of a host's visible share */
@@ -235,6 +241,7 @@ export const DEFAULT_FUNGUS: FungusParams = {
   pickup: 0.3,
   sporeDecay: 0.03,
   sun: 2,
+  sunNoon: 0,
   maxSpores: 6,
   grooming: 0.12,
   groomers: 4,
@@ -294,7 +301,7 @@ export const DORMANT_SHOW = 0.25;
 const ROOT_HEADINGS = [E, SE, SW, W, NW, NE];
 /**
  * A corpse the fungus grows out of (ja-2bw.7, docs/hyphal-growth.md §6): the spores it puts out on its cell, free (paid
- * by the cadaver, not the mycelium: Khun et al. 2021 counted about 1.3 × 10⁸ conidia a cadaver; the amount is design),
+ * by the cadaver, not the mycelium: Khun et al. 2021 counted about 1.3 × 10⁸ conidia a cadaver (a weevil's, not an ant's: no count on an ant cadaver was found, docs/last-walk.md); the amount is design),
  * how fast, the mass it adds to the mycelium, and the tips that set out from it: one in each of the six hex ways, as at the
  * landing, so a corpse's hyphae fan out and not only along one line. `headings` is their order when the body's direction
  * is not known (corpseHeadings says the order when it is).
@@ -1024,9 +1031,12 @@ export class Fungus {
     // map (layer −1) and in the curtain the soil shades them all. The length test is defensive: a game of one map steps
     // through step() (layer −1); only stepLayers on a fungus of one map would pass layer 0. The `sun !== 1` term only
     // skips work: at 1, burn equals keep.
-    const sunlit = layer === PLANE && this.#layers.length > 1 && p.sun !== 1;
+    // With a world day and night rules the fade follows the sun's height (1 in the dark); else the flat `sun`.
+    const sky = p.sunNoon > 0 ? colonies[0] : undefined;
+    const sun = sky && sky.params.heatDay > 0 ? 1 + (p.sunNoon - 1) * sunHeight(sky.params, sky.sky) : p.sun;
+    const sunlit = layer === PLANE && this.#layers.length > 1 && sun !== 1;
     const keep = Math.exp(-p.sporeDecay * dt);
-    const burn = sunlit ? Math.exp(-p.sporeDecay * p.sun * dt) : keep;
+    const burn = sunlit ? Math.exp(-p.sporeDecay * sun * dt) : keep;
     const shade = sunlit && L.base.length ? new Set(L.base) : null;
     let shown = 0;
     for (const key of L.sporeCells) {

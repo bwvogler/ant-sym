@@ -5,7 +5,7 @@ import type { KnownColonies } from "./fog/known.ts";
 import { isKnown } from "./fog/knownView.ts";
 import type { SideStats } from "./stats.ts";
 import type { FieldApi } from "./field/api.ts";
-import { guideFor } from "./guide.ts";
+import { guideFor, speciesIn } from "./guide.ts";
 import { openLearn } from "./learn.ts";
 import { clearProbe } from "./lensStore.ts";
 import { colonyName } from "./names.ts";
@@ -171,7 +171,7 @@ export function paletteCommands(ctx: PaletteCtx): PaletteCommand[] {
       off: theme === t ? "in use" : undefined,
       run: () => setTheme(t),
     })),
-    ...guideFor((c) => game.colonies[0]!.ph.has(c), game.params.species.id).map((e) => ({
+    ...guideFor((c) => game.colonies[0]!.ph.has(c), speciesIn(game)).map((e) => ({
       id: `learn-${e.id}`,
       label: `Codex: ${e.title}`,
       group: "Codex",

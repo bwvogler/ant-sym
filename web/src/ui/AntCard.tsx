@@ -13,6 +13,7 @@ import {
   STEER_NEUTRAL,
   STEER_WEIGHTS,
   type SteerWeight,
+  type Site,
 } from "../colony/index.ts";
 import { followedColony, sideIndex, type Followed } from "./follow.ts";
 import LeverName from "./LeverName.tsx";
@@ -27,6 +28,7 @@ import type { JevSession } from "./jevSession.ts";
 import { useSimTick } from "./session.ts";
 import { antOdour, distanceText } from "./odourLens.ts";
 import { OdourBars, OdourSwatch } from "./OdourBars.tsx";
+import { SITE_ORDER, SITE_TEXT, type LastWalkState } from "./lastWalk.ts";
 import { antCardView } from "./antCardView.ts";
 
 // The followed ant, up close: what it is doing, the situation it was in
@@ -48,6 +50,14 @@ interface Props {
   /** whether this ant is one of the specimens (PRD §69.5), and the button that pins or unpins it */
   pinned?: boolean;
   onPin?: () => void;
+  /** the Last walk button (PRD §99): what it shows for an ant now, and what pressing it does; absent, no button */
+  lastWalk?: {
+    state: (k: number, i: number) => LastWalkState;
+    take: (k: number, i: number) => void;
+    /** where the host goes (lastWalk.ts SITE_TEXT) and the player's change of it */
+    site: Site;
+    onSite: (site: Site) => void;
+  };
   /** the Lab is open: the card shows the ant's insides and where its choices came from (PRD §94; antCardView.ts) */
   full?: boolean;
 }
@@ -59,7 +69,7 @@ const BY: Record<DecidedBy, string> = {
   local: "the local rule",
 };
 
-export default function AntCard({ followed, colonies, fungus, onClose, fields, pinned = false, onPin, full = false }: Props) {
+export default function AntCard({ followed, colonies, fungus, onClose, fields, pinned = false, onPin, full = false, lastWalk }: Props) {
   const { explain, explainFungus } = useJevSession();
   useSimTick(250);
   const col = followedColony(colonies, followed);
@@ -94,7 +104,36 @@ export default function AntCard({ followed, colonies, fungus, onClose, fields, p
             </>
           )}
         </span>
-        <span className="ml-auto flex gap-1.5">
+        <span className="flex w-full flex-wrap gap-1.5 sm:ml-auto sm:w-auto">
+          {(() => {
+            const w = lastWalk?.state(k, i);
+            return w?.show ? (
+              <>
+                <select
+                  className="rounded-md border border-line bg-panel px-1 py-0.5 text-xs text-fg-2"
+                  aria-label="Where a host taken for its last walk goes"
+                  title={SITE_TEXT[lastWalk!.site].hint}
+                  value={lastWalk!.site}
+                  onChange={(e) => lastWalk!.onSite(e.target.value as Site)}
+                >
+                  {SITE_ORDER.map((s) => (
+                    <option key={s} value={s}>
+                      {SITE_TEXT[s].label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="rounded-md border border-line px-2 py-0.5 text-xs whitespace-nowrap text-fg-2 hover:bg-raised aria-disabled:opacity-60"
+                  aria-disabled={w.disabled}
+                  onClick={() => lastWalk?.take(k, i)}
+                  title={w.hint}
+                >
+                  {w.label}
+                </button>
+              </>
+            ) : null;
+          })()}
           {onPin && (
             <button
               type="button"
@@ -111,6 +150,17 @@ export default function AntCard({ followed, colonies, fungus, onClose, fields, p
           </button>
         </span>
       </div>
+      {(() => {
+        const home = lastWalk?.state(k, i);
+        return home?.show && home.home ? (
+          <p
+            className="mt-2 text-xs text-fg-3"
+            title="The farther from its nest a host is when the fungus takes it for its last walk, the farther the fungus is carried."
+          >
+            {home.home}
+          </p>
+        ) : null;
+      })()}
       {show.note && <p className="mt-2 text-xs text-fg-3">{show.note}</p>}
       {show.situation && !carrying && col.params.deliveryLane > 0 && col.deliveryState[i] > 0 && (
         <p className="mt-2 text-xs text-fg-3">{deliveryExplanation(col, i)}</p>

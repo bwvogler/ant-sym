@@ -17,6 +17,7 @@ function setup(o: Partial<PaletteCtx> = {}, endless = false) {
     map: { endless },
     colonies: [{ ph: { has: () => true } }, { ph: { has: () => true } }],
     params: { species: { id: "generic" } },
+    speciesOf: () => ({ id: "generic" }),
   } as unknown as Game;
   const ctx: PaletteCtx = {
     game,
@@ -151,6 +152,7 @@ test("the Codex: an entry for each guide page the game has met, for the game's s
     map: { endless: false },
     colonies: [{ ph: { has: () => true } }],
     params: { species: { id: own!.species } },
+    speciesOf: () => ({ id: own!.species }),
   } as unknown as Game;
   const ids = setup({ game }).cmds.map((c) => c.id);
   assert.ok(ids.includes(`learn-${own!.id}`), "its own page is in the palette");

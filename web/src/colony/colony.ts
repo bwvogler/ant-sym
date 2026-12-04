@@ -48,6 +48,7 @@ import { loadColony, saveColony } from "./colonySave.ts";
 export { COLONY_SKIP, COLONY_STATE, LAYER_STATE } from "./colonySave.ts";
 import { stanceStep } from "./stance.ts";
 import { decide } from "./decide.ts";
+import { takenStep } from "./lastWalk.ts";
 import { steer } from "./steer.ts";
 import { moveDig } from "./move.ts";
 import { arrive } from "./arrive.ts";
@@ -329,6 +330,7 @@ export class Colony {
       odds: "none",
       returns: "none",
       crowd: "few",
+      sun: "unseen",
       deliveryAttempt: "none",
       deliveryTarget: "none",
       deliveryPlace: "none",
@@ -541,6 +543,15 @@ export class Colony {
   /** every other colony's nest, however many (set by the game): whose ground a column is, and which way the midden faces */
   others: Nest[] = [];
   time = 0;
+  /**
+   * What the game's clock is ahead of this colony's own by (a world day, GameParams.day): a colony's `time` starts at 0 when it is built and stops while it sleeps, but the sky is the
+   * game's. The game sets it each tick when it has a day; 0 otherwise, so `sky` is `time` exactly.
+   */
+  skyShift = 0;
+  /** The clock the day is read on: the game's, so every colony of a world shares one sky (heat.ts). */
+  get sky(): number {
+    return this.time + this.skyShift;
+  }
   /** food units brought home */
   stored = 0;
   /** stored food not yet turned into ants */
@@ -1568,7 +1579,7 @@ export class Colony {
     // Energy and felt hunger (ja-xu6.1): the curtain, where there is a queen and brood.
     if (this.housed) body(this, dt);
     // Heat (ja-rf5.5): only a species with a day of heat.
-    if (this.params.heatDay > 0) heatStep(this, dt);
+    if (this.params.heatDay > 0 && this.params.heatBody) heatStep(this, dt);
     const s = new AntStep();
     s.heldNow = 0; // the ants held at the gate this tick (stanceStep counts them)
     // What every stage reads and no stage writes: the tick's own values once, and the bound layer's (again at each layer switch).
@@ -1610,6 +1621,11 @@ export class Colony {
         s.sgate = sgate;
         s.threatLeak = threatLeak;
         s.crowdKeep = crowdKeep;
+      }
+      // A host the fungus has taken for its last walk leaves the stages for its own step (lastWalk.ts); nobody is taken until Game.takeHost.
+      if (this.taken[i]) {
+        takenStep(this, i, s);
+        continue;
       }
       if (map.sky) unbury(this, i);
       const pr = prof !== null && prof.samples(i) ? prof : null;

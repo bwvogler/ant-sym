@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { RESPONSE_HOOKS, RESPONSE_LEGEND, responseKey } from "../../colonyBrain.ts";
-import { ITEMS, QUALITY, WHERE, touchKey, touchSchemaOf, type Touch } from "../../responses.ts";
+import { RESPONSE_HOOKS, RESPONSE_LEGEND, packResponseRequest, responseKey } from "../../colonyBrain.ts";
+import { ITEMS, QUALITY, TOUCH_SCHEMA, WHERE, touchKey, touchSchemaOf, type Touch } from "../../responses.ts";
 import { MODES, STANCES } from "../../vocab.ts";
 
 // The response lanes' cache keys and legend (ja-fnd.5.6): Touch on a schema must leave every key and the legend byte for
@@ -53,6 +53,7 @@ function* touches(): Generator<Touch> {
                       returns: RETURNS[(k >> 2) % 3]!,
                       raid: LEVELS[(k >> 3) % 3]!,
                       crowd: CROWD[(k >> 1) % 2]!,
+                      sun: "unseen",
                       deliveryAttempt: "none",
                       deliveryTarget: "none",
                       deliveryPlace: "none",
@@ -97,4 +98,15 @@ test("the response legend is byte for byte the one written whole", () => {
 
 test("a lane's key over a field Touch doesn't have does not build (review of #199, N4)", () => {
   assert.throws(() => touchSchemaOf(["mode", "smell" as keyof Touch]), /no field "smell"/);
+});
+
+test("a request carries only fields the legend describes: no Touch field leaks into what Jev is sent (the sun sense did, once: +0.5 % on the response lanes)", () => {
+  const described = new Set(TOUCH_SCHEMA.fields.map((f) => String(f?.name)));
+  const t = { ...touches().next().value!, sun: "down" } as Touch;
+  for (const hook of RESPONSE_HOOKS) {
+    const req = packResponseRequest(hook, [{ id: "s0", situation: t }], "Gather food.");
+    const sent = Object.keys((req.state as { ants: Record<string, object> }).ants.s0!);
+    for (const name of sent) assert.ok(described.has(name), `${hook}: "${name}" is sent but the legend does not describe it`);
+    assert.ok(!sent.includes("sun"), `${hook}: the sun is not sent`);
+  }
 });

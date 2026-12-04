@@ -1,4 +1,4 @@
-import type { Channel } from "../colony/index.ts";
+import type { Channel, Game } from "../colony/index.ts";
 import { BROOD_RGB, css, HOME_RGB, ROLE_RGB } from "./palette.ts";
 
 // The Learn drawer's field guide: one entry per thing on screen, in three
@@ -429,6 +429,28 @@ export const GUIDE: GuideEntry[] = [
     ],
   },
   {
+    id: "last-walk",
+    title: "Last walk",
+    onScreen:
+      "Once you keep Last walk, the followed ant's card has a button, \u201cTake for its last walk\u201d, and a choice beside it of where the host goes: to a trail, to the nest's mound, to rock, away from trails, or straight on. The ant stops what it was doing and wanders off, walks to that place, holds still and dies, and the fungus grows out of it where it lies. It works on a host outside, carrying a lot of the fungus, one at a time, with a short wait between. The card says how far the host is from its own nest and whether it is the farthest host outside: the farther out it is when it is taken, the farther the fungus is carried, and a colony the fungus comes near wakes.",
+    realAnts:
+      "Some fungi that kill ants send the host somewhere to die. Ants killed by Ophiocordyceps die biting the underside of a leaf vein about 25 cm up, near midday, and a body left in the nest does not make the fungus's spore-bearing stalk. The fungus in this game is modelled on Metarhizium, and nobody has shown Metarhizium doing this: its sick ants leave the nest on their own to die. So Last walk is borrowed from other fungi, a game idea and not a fact about Metarhizium.",
+    inGame:
+      "The host wanders at half pace, then walks, steered by what it senses and nothing more: up the trails it smells (to a trail), towards where its own sense of the way home puts its hole and stopping when it feels its colony's mound underfoot (to the nest's mound), on until it touches rock (to rock), or down the trails and out of the network (away from trails). Then it holds still and dies; the fungus roots where it lies, as for any host that dies outside. Hosts already die in fights and the fungus roots wherever they fall, usually far from its web, so what Last walk adds is where and when. It needs Infectivity (strong).",
+    sources: [
+      {
+        note: "last-walk",
+        anchor: "1-in-the-specialist-fungi-the-host-is-taken-somewhere-and-the-place-matters",
+        label: "In the specialist fungi the host is taken somewhere",
+      },
+      {
+        note: "last-walk",
+        anchor: "2-the-games-fungus-metarhizium-is-not-shown-to-do-this",
+        label: "The game's fungus is not shown to do this",
+      },
+    ],
+  },
+  {
     id: "unity",
     title: "One colony",
     onScreen: "The Unity bar in The fungus drawer. Ants' colours meet in between as their odours mix.",
@@ -762,6 +784,36 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "A plan for a hungry fungus: in soil it mostly waits as spores, and the carbon it grows on comes from living roots, from cadavers (a small, finite resource that ants can bury) and, with a partner, from an alga. Carbon becomes mycelium at a yield below one, and starved hyphae are recycled. The game's free growth is to be replaced by growth that must reach a source. A first slice (a cheap spore and a landing reserve) is built behind a setting that is off; the rest is planned.",
   },
   {
+    note: "last-walk",
+    title: "Last walk: where a dying host goes",
+    covers:
+      "A plan for the fungus to take one dying host and choose where it dies: Ophiocordyceps hosts die on a leaf vein about 25 cm up near solar noon and cadavers in a nest make no spore-bearing stalk, Metarhizium hosts leave the nest by themselves and no paper shows the fungus choosing the place, and a corpse raised on grass is found 15 % of the time against 90 % on the ground; the game's own census of where hosts die.",
+  },
+  {
+    note: "finding-colonies",
+    title: "Finding a colony you have not reached",
+    covers:
+      "What a fungus or an ant can sense of a nest it has not reached: no entomopathogen was measured sensing an insect host or an ant nest from a distance (Metarhizium waits, and grows toward plant roots only), and foreign nests are found by meeting their ants or marks, or by scouts walking whose cue is unidentified. A plan to show a player only what the fog already knows.",
+  },
+  {
+    note: "stranger-ground",
+    title: "Stranger ground: a colony's mark at its door",
+    covers:
+      "What ants leave on the ground round a nest and what a stranger does with it: a colony-specific mark at the entrance read by contact (Pheidole, Tetramorium, Cataglyphis cursor), species-level marks further out that fade in minutes, a foreign mark meaning not mine with no bearing to its nest, and nothing measured that warns an outsider from more than about a metre. A plan to learn of a colony when a host comes onto its nest ground.",
+  },
+  {
+    note: "campaign",
+    title: "The campaign arc",
+    covers:
+      "A plan for a long world that opens in eras: five stages opened by the game's own measured milestones (the first host, a quarter of the colony, the queen, the first wild colony), a field guide that links its entries and carries across games, the tree and the aim's words held back until earned, and direct verbs for the fungus in the era each belongs to. About the game's structure, not real fungi or ants.",
+  },
+  {
+    note: "species-mix",
+    title: "Mixed worlds: a second species",
+    covers:
+      "What happens when colonies of different ant species share a map: species told apart by smell, numbers winning the fight more than single workers, nests of different species aggregating, and what a fungus meets in a host with other defences (twelve species, one fungus, only an order of susceptibility). A plan for woken colonies of a second species.",
+  },
+  {
     note: "builder",
     title: "Builder mode",
     covers:
@@ -895,8 +947,14 @@ export function guideEntry(id: string): GuideEntry | undefined {
 }
 
 /** The guide's entries for a species whose colonies lay the trails `has` says: one about a trail it lacks is left out (owner, ja-rf5.11). */
-export function guideFor(has: (channel: Channel) => boolean, species?: string): GuideEntry[] {
-  return GUIDE.filter((e) => (e.trail === undefined || has(e.trail)) && (e.species === undefined || e.species === species));
+export function guideFor(has: (channel: Channel) => boolean, species?: string | readonly string[]): GuideEntry[] {
+  const own = typeof species === "string" ? [species] : (species ?? []);
+  return GUIDE.filter((e) => (e.trail === undefined || has(e.trail)) && (e.species === undefined || own.includes(e.species)));
+}
+
+/** The species ids in a game now: the game's, and in a mixed world those of the colonies woken (docs/species-mix.md): a species' own entry shows once one of its colonies is on the map. */
+export function speciesIn(game: Game): string[] {
+  return [...new Set([game.params.species.id, ...game.colonies.map((_, k) => game.speciesOf(k).id)])];
 }
 
 /** The line above the guide's entries for a species that lays no trails of some kinds (ja-rf5.11); null when it sees every entry. */
