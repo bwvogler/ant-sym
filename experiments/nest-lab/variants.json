@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "sensed": { "colony": { "senseDig": { "on": 1 } } },
+    "deafRoom": { "colony": { "senseDig": { "on": 1, "deafRoom": 1 } } }
+  }
+}

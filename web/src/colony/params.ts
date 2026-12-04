@@ -81,6 +81,30 @@ export const DIGGING = Object.freeze({
   storeBelow: STORE_BELOW,
 } as const);
 
+/**
+ * S1 of the sensed digging (docs/sensed-digging.md §1, PRD §103, ja-ksqx.6.4): the digging gate from what an ant meets, not from the
+ * colony's head count against its floor (`Colony.crowded`). Off (`on` 0) the colony plays exactly as before, bit for bit. On, each
+ * ant keeps a leaky encounter rate over the cells it walks inside a chamber (nestmates within a cell, and the walls round it), and
+ * reads the nest as needing room when that rate is high: a confined or crowded chamber says dig, a roomy one does not. Every number
+ * is design (no paper measures a per-ant threshold; the cue is after Mallon & Franks 2000's path-crossing area estimate).
+ */
+export const SENSE_DIG = Object.freeze({
+  /** 1: the digging gate reads the ant's own encounter rate (needsRoom); 0: Colony.crowded() as before */
+  on: 0,
+  /** the cells of walking the encounter rate leaks over (a short memory: the last few chambers' worth) */
+  span: 30,
+  /** encounters a cell above which the ant reads the nest as needing room (a nestmate or a wall face counts 1; ants in the lab's chambers meet 3-7, median 5: PRD §103) */
+  roomAbove: 5,
+  /** nestmates within two cells of the face at which it is full and the ant does not dig (saturation); 0: no ceiling */
+  faceFull: 0,
+  /** ablations: 1 = the ant is deaf to that cue (the room cue reads "needs room", the face cue reads "free"), so a run shows the cue does the work */
+  deafRoom: 0,
+  deafFace: 0,
+});
+
+/** The sensed-gate tuning as a type, each number free to vary (ColonyParams.senseDig). */
+export type SenseDigTuning = { readonly [K in keyof typeof SENSE_DIG]: number };
+
 /** The digging tuning as a type, each number free to vary (ColonyParams.digging). */
 export type DiggingTuning = { readonly [K in keyof typeof DIGGING]: number };
 
@@ -559,6 +583,8 @@ export interface ColonyParams {
   backfill: BackfillTuning;
   /** the nest-shaping tuning (DIGGING): chambers, widening, digging; swept by the nest lab (docs/nest-lab.md) */
   digging: DiggingTuning;
+  /** the sensed digging gate (SENSE_DIG): off by default; the nest lab sweeps and ablates it */
+  senseDig: SenseDigTuning;
   /** how much a tunnel's run drifts per cell dug (radians, standard deviation): the meander. 0 = tunnels run straight. */
   tunnelDrift: number;
 }
@@ -683,6 +709,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   arrive: "explore",
   backfill: BACKFILL,
   digging: DIGGING,
+  senseDig: SENSE_DIG,
   tunnelDrift: 0.2,
 };
 

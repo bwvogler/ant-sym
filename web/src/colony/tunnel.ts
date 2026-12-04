@@ -142,6 +142,7 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
   col.antCell(i);
   const hx = CELL[0];
   const hy = CELL[1];
+  col.meet(i, hx, hy, step);
   // A target that isn't this cell or a neighbour is stale (from before a detour, say): decide afresh.
   // So is one that has been filled since (backfill), unless it is an explorer's face to dig: a cell it
   // chose to dig (digAim set), not one it was walking to, and not one put back moments ago (see refilled).
@@ -357,7 +358,7 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
     )
       next = (dir + 3) % 6;
     // A digger in the side view's nest, crowded: it builds chambers.
-    const builds = mode === EXPLORE && !col.onPlane && col.mayDig(cx, cy) && col.digs(i) && !col.forageDigs(i) && col.crowded();
+    const builds = mode === EXPLORE && !col.onPlane && col.mayDig(cx, cy) && col.digs(i) && !col.forageDigs(i) && col.needsRoom(i);
     const chamberHere = builds ? (map.chambers?.at(cx, cy) ?? -1) : -1;
     // In a chamber still narrow enough to walk like a tunnel (a new one, a cell or two): widen it along its floor.
     const widen = chamberHere >= 0 && col.rng() < col.params.digging.widen ? widenWay(col, cx, cy, dir) : -1;
@@ -394,9 +395,10 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
       // they have room (Rasse & Deneubourg 2001); a lone ant at a far tunnel's end still digs now and then.
       // A forager on a foraging dig digs on alone and whatever the room (ja-16rp): its tunnels run out to the soil's food.
       const foraging = col.forageDigs(i);
-      if (dug >= 0 && !foraging && col.friends && col.rng() > digChance(col.friends, cx, cy, col.params.digging)) dug = -1;
+      if (dug >= 0 && !foraging && col.friends && (col.faceFull(cx, cy) || col.rng() > digChance(col.friends, cx, cy, col.params.digging)))
+        dug = -1;
       // A roomy nest (the side view's chambers have floor enough) barely digs on (ja-wii: digging stops with room).
-      if (dug >= 0 && !foraging && !col.crowded() && col.rng() > col.params.digging.roomyDig) dug = -1;
+      if (dug >= 0 && !foraging && !col.needsRoom(i) && col.rng() > col.params.digging.roomyDig) dug = -1;
       // The other arm two ways round from the way actually dug, on the other side: never next to it, so both
       // stay a tunnel's end (taken from the aim, a dithered dig put the two arms side by side about 1 fork in 8).
       // It carries on at the mirrored heading, drift and all, so its run wanders like any tunnel's.
@@ -417,8 +419,8 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
         fork &&
         (!col.digs(i) ||
           (!col.forageDigs(i) &&
-            ((col.friends && col.rng() > digChance(col.friends, cx, cy, col.params.digging)) ||
-              (!col.crowded() && col.rng() > col.params.digging.roomyDig))))
+            ((col.friends && (col.faceFull(cx, cy) || col.rng() > digChance(col.friends, cx, cy, col.params.digging))) ||
+              (!col.needsRoom(i) && col.rng() > col.params.digging.roomyDig))))
       ) {
         markFork(map, cx, cy, fork.dir, fork.aim);
         fd = -1;
@@ -455,7 +457,7 @@ export function hug(col: Colony, i: number, cx: number, cy: number, fresh: boole
   const wallDir = (dir + side + 6) % 6; // the wall cell ahead on the hand side
   const wx = stepX(cx, cy, wallDir);
   const wy = stepY(cy, wallDir);
-  const crowded = col.crowded();
+  const crowded = col.needsRoom(i);
   const here = map.chambers?.at(cx, cy) ?? -1;
   const brood = here >= 0 ? map.chambers!.list[here]!.brood : 0;
   if (here >= 0) col.scriptedReads.broodPull++;

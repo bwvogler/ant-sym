@@ -6,6 +6,7 @@ import { SOIL, rockAt } from "../../world.ts";
 import { CRUST } from "../../oneWorld.ts";
 import { loseFlights, NEST_LAB_WORLD, nestLabGame, runNestLab } from "../../nestLab.ts";
 import type { Probe } from "../../harness.ts";
+import { SENSE_DIG } from "../../params.ts";
 
 // The nest lab (nestLab.ts, PRD §98): one colony that stays inside its fence, never founds another, and plays the same game
 // from the same seed. Mutations checked when written: a fence of rock removed (Arena built open) lets ants past the fence
@@ -68,4 +69,21 @@ test("the same seed plays the same lab game; the ground under the fence is soil 
       if (rockAt(curtain, x, y) === SOIL) soil++;
     }
   assert.ok(soil / n > 0.6, `soil ${((100 * soil) / n).toFixed(0)} % of the ground under the fence`);
+});
+
+// Wiring of the sensed digging gate (PRD §103, ja-ksqx.6.4): the unit tests check `meet`, `needsRoom` and `faceFull` alone;
+// this ticks a colony with the gate on. Mutations to check: `col.meet` deleted from walkTunnel (no ant ever has an encRate),
+// `crowded()` put back at `hug`, `builds` (tunnel.ts) or the move.ts start gate (its scripted read is counted).
+test("senseDig on: ants keep an encounter rate in chambers and no use site reads the head count", () => {
+  const g = nestLabGame({ seed: 1, workers: 60, minutes: 3, colony: { senseDig: { ...SENSE_DIG, on: 1 } } });
+  for (let i = 0; i < 3 * 60 * 30; i++) {
+    g.tick(1 / 30);
+    if (g.flights.length) loseFlights(g);
+  }
+  const c = g.colonies[0]!;
+  assert.ok(
+    c.encRate.some((r) => r > 0),
+    "ants met something in a chamber",
+  );
+  assert.equal(c.scriptedReads.crowded, 0, "no use site reads the head count");
 });
