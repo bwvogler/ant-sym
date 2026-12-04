@@ -1804,7 +1804,8 @@ export class Fungus {
    */
   open(layer: number, x: number, y: number): boolean {
     const k = cellKey(x, y);
-    if (!this.canOpen || this.corpseState(layer, k) !== "ready") return false;
+    // A frozen layer puts nothing out and its corpses' clocks wait, so opening there would spend the cooldown for nothing.
+    if (this.frozenLayers.has(layer) || !this.canOpen || this.corpseState(layer, k) !== "ready") return false;
     (this.#corpseOpen[layer] as Set<number>).add(k);
     this.#openedAt = this.#elapsed;
     return true;
@@ -2133,7 +2134,9 @@ export class Fungus {
       corpses: this.#corpses.map((m) => [...m]),
       corpseAges: this.#corpseAge.map((m) => [...m]),
       // Only once a corpse has been opened under Commit: a game that never kept it saves as it always has (the goldens hash the save).
-      ...(this.#corpseOpen.some((o) => o.size) ? { corpseOpened: this.#corpseOpen.map((o) => [...o]), openedAt: this.#openedAt } : {}),
+      ...(this.#corpseOpen.some((o) => o.size)
+        ? { corpseOpened: this.#corpseOpen.map((o) => [...o]), openedAgo: this.#elapsed - this.#openedAt }
+        : {}),
       links: this.#links.map(({ from, to }) => [from, ...to]),
       // The curtain of each link, only when one is not the first line's: a one-line game saves as it always has (the goldens hash the save).
       ...(this.#links.some((k) => k.layer !== CURTAIN) ? { linkLayers: this.#links.map((k) => k.layer) } : {}),
@@ -2199,7 +2202,8 @@ export class Fungus {
       o.clear();
       for (const k of opened[l] ?? []) o.add(k);
     });
-    this.#openedAt = (r.openedAt as number | undefined) ?? -1e9;
+    // Saved as how long ago, not as a reading: the clock itself is saved only with a lichen and starts at 0 on a load, so the cooldown is rebuilt against the loaded clock.
+    this.#openedAt = this.#elapsed - ((r.openedAgo as number | undefined) ?? 1e9);
     const linkLayers = (r.linkLayers as number[] | undefined) ?? [];
     this.#links = ((r.links as number[][] | undefined) ?? []).map(([from, ...to], i) => ({
       from: from!,

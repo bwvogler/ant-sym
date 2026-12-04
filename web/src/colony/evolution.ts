@@ -108,7 +108,7 @@ export const POOLS = ["ants", "free"] as const;
 export type Pool = (typeof POOLS)[number];
 
 /** The fungus's own upgrades: what its mycelium makes outside a living host. Every other upgrade is the ants'. */
-const FREE_UPGRADES: ReadonlySet<string> = new Set(["mycelium", "knots", "foci", "stalks", "fruiting", "lichen"]);
+const FREE_UPGRADES: ReadonlySet<string> = new Set(["mycelium", "knots", "foci", "stalks", "fruiting", "lichen", "commit"]);
 
 /** The pool that pays for upgrade `id`. */
 export function poolOf(id: string): Pool {

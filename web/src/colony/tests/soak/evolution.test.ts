@@ -456,7 +456,7 @@ test("the fungus's save holds every private field it declares, or the field is d
   const derived = ["reach", "evade", "listed", "menuSeq"];
   const scratch = ["made", "nb", "seen", "sporeSpots"];
   // The lichen (ja-vlla.11.3) is saved as `lichen` (with `elapsed` inside it) only once the fungus has kept the upgrade, so a game without it saves as it always has (the goldens hash the save).
-  // The corpses opened under Commit, and when the player last opened one, are saved (`corpseOpened`, `openedAt`) only once a corpse has been opened (PRD §104), for the same reason.
+  // The corpses opened under Commit, and when the player last opened one, are saved (`corpseOpened`, `openedAgo`) only once a corpse has been opened (PRD §104), for the same reason.
   const conditional = ["lichen", "elapsed", "corpseOpen", "openedAt"];
   // Each map's spores, base and step grids (ja-lp4.3): layer 0's spore cells and base are saved; its grids are per-step scratch.
   const layered = { layers: ["sporeCells", "base"] } as Record<string, string[]>;

@@ -76,6 +76,7 @@ test("without Commit a corpse opens at once, as before: its spores come out from
   const before = left(g, k);
   runFor(g, 2);
   assert.ok(left(g, k) < before, "no spores came out");
+  assert.equal(g.fungus.canOpen, false, "no upgrade, nothing to open");
   assert.equal(g.fungus.open(PLANE, 0, 0), false, "no upgrade, nothing to open");
 });
 
@@ -90,7 +91,7 @@ test("held: nothing comes out for the latency, then it is ripe; it cannot be ope
   assert.equal(left(g, k), CORPSE.spores, "a ripe corpse is still held");
 });
 
-test("opening a ripe corpse lets all its spores out; the cooldown stops a second opening", () => {
+test("opening a ripe corpse lets all its spores out", () => {
   const { g, x, y, k } = withCorpse(true);
   runFor(g, COMMIT.latency + 1);
   assert.ok(g.fungus.canOpen);
@@ -101,33 +102,59 @@ test("opening a ripe corpse lets all its spores out; the cooldown stops a second
   assert.ok(left(g, k) < CORPSE.spores, "an opened corpse puts spores out");
   runFor(g, CORPSE.spores / CORPSE.rate + 5);
   assert.equal(left(g, k), 0, "all of it, in the end");
-  // a second corpse is not openable inside the cooldown
-  const [x2, y2] = outsideCell(g, 1);
-  g.fungus.colonise(PLANE, x2, y2);
-  runFor(g, COMMIT.latency + 1);
-  const since = COMMIT.latency + 1 + 5 + CORPSE.spores / CORPSE.rate + 5;
-  assert.equal(g.fungus.open(PLANE, x2, y2), since >= COMMIT.cooldown, "the cooldown is counted from the opening");
 });
 
-test("left too long it opens by itself, with only the dry share of its spores", () => {
+test("the cooldown is COMMIT.cooldown long: refused a second before it ends, allowed a second after", () => {
+  const { g, x, y } = withCorpse(true);
+  const [x2, y2] = outsideCell(g, 1);
+  g.fungus.colonise(PLANE, x2, y2); // laid together, so both are ripe at the same time
+  runFor(g, COMMIT.latency + 1);
+  assert.equal(g.fungus.open(PLANE, x, y), true);
+  runFor(g, COMMIT.cooldown - 1);
+  assert.equal(g.fungus.open(PLANE, x2, y2), false, "a second before the cooldown ends");
+  runFor(g, 2);
+  assert.equal(g.fungus.open(PLANE, x2, y2), true, "a second after");
+});
+
+test("left too long it opens by itself, with only the dry share of its spores, all of which then come out", () => {
   const { g, k } = withCorpse(true);
   runFor(g, COMMIT.latency + COMMIT.window + 1);
   assert.equal(g.fungus.corpseState(PLANE, k), "open");
-  assert.ok(left(g, k) <= CORPSE.spores * COMMIT.dry + 1e-9, `it kept more than the dry share: ${left(g, k)}`);
-  runFor(g, CORPSE.spores / CORPSE.rate + 5);
+  const dry = CORPSE.spores * COMMIT.dry;
+  assert.ok(left(g, k) <= dry && left(g, k) > dry - 1, `it opened with the dry share, less a second's spending: ${left(g, k)}`);
+  runFor(g, dry / CORPSE.rate / 2);
+  assert.ok(left(g, k) > 0, "the dry share comes out at the corpse's rate, not at once or halved again each step");
+  assert.ok(Math.abs(left(g, k) - (dry - CORPSE.rate * (dry / CORPSE.rate / 2 + 1))) < 0.5, `about half of it is out: ${left(g, k)}`);
+  runFor(g, dry / CORPSE.rate + 5);
   assert.equal(left(g, k), 0);
 });
 
-test("a save keeps which corpses are open and the cooldown; a game that never opened one saves as it did", () => {
+test("a corpse on a frozen layer cannot be opened, and the cooldown is not spent", () => {
+  const { g, x, y } = withCorpse(true);
+  runFor(g, COMMIT.latency + 1);
+  g.fungus.frozenLayers = new Set([PLANE]);
+  assert.equal(g.fungus.open(PLANE, x, y), false);
+  g.fungus.frozenLayers = new Set();
+  assert.equal(g.fungus.canOpen, true, "the refused opening spent nothing");
+});
+
+test("a save keeps which corpses are open and the cooldown running; a game that never opened one saves as it did", () => {
   const plain = withCorpse(true);
   runFor(plain.g, 1);
   assert.equal("corpseOpened" in (plain.g.save().fungus as object), false, "nothing opened: no new key in the save");
   const { g, x, y, k } = withCorpse(true);
   runFor(g, COMMIT.latency + 1);
   assert.ok(g.fungus.open(PLANE, x, y));
+  runFor(g, 3);
   const save = JSON.parse(JSON.stringify(g.save())) as GameSave;
   const h = withCorpse(true).g;
   h.load(save);
   assert.equal(h.fungus.corpseState(PLANE, k), "open");
-  assert.equal(h.fungus.canOpen, false, "the cooldown came back with the save");
+  // the loaded game's cooldown ends when the original's does (it is rebuilt against the loaded clock, not carried as a reading)
+  for (const game of [g, h]) {
+    runFor(game, COMMIT.cooldown - 3 - 1);
+    assert.equal(game.fungus.canOpen, false, "a second before the cooldown ends");
+    runFor(game, 2);
+    assert.equal(game.fungus.canOpen, true, "a second after");
+  }
 });
