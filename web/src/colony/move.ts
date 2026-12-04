@@ -59,7 +59,9 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
       : NO_FACE;
   if (face === START_FACE)
     face =
-      digging || (col.digs(i) && rng() < col.params.digging.start * (col.crowded() ? 1 : col.params.digging.roomyDig)) ? DIG_FACE : GLANCE;
+      digging || (col.digs(i) && rng() < col.params.digging.start * (col.needsRoom(i) ? 1 : col.params.digging.roomyDig))
+        ? DIG_FACE
+        : GLANCE;
   // Zoned by age (slice 6): only the middle-aged dig; others meeting a face turn along it.
   else if (face === DIG_FACE && !digging && !col.digs(i)) face = GLANCE;
   // A roomy nest (ja-wii): a tunnel's end met head-on is dug only now and then; turned along the wall otherwise, so the
@@ -69,7 +71,7 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
     !digging &&
     Number.isNaN(col.digAim[i]) &&
     map.chambers &&
-    !col.crowded() &&
+    !col.needsRoom(i) &&
     rng() > col.params.digging.roomyDig
   )
     face = GLANCE; // (an aimed face passed ROOMY_DIG when it was chosen)
@@ -81,7 +83,7 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
       col.chamberCell[i] === cellKey(CELL[0], CELL[1]) &&
       rockAt(map, CELL[0], CELL[1]) === SOIL &&
       col.digs(i) &&
-      col.crowded() &&
+      col.needsRoom(i) &&
       !refilled(map, CELL[0], CELL[1], col.time, col.params.backfill.hold)
     )
       face = DIG_FACE;

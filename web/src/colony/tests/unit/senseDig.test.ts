@@ -1,0 +1,113 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { SENSE_DIG, DEFAULT_COLONY } from "../../params.ts";
+import { CountGrid } from "../../battle.ts";
+import { nx, ny } from "../../hex.ts";
+import { CRUST } from "../../oneWorld.ts";
+import { OPEN, rockAt, type WorldMap } from "../../world.ts";
+import type { Colony } from "../../colony.ts";
+import { oneColony } from "../builders.ts";
+
+// S1 of the sensed digging (params.ts SENSE_DIG, PRD §103, ja-ksqx.6.4): the digging gate from an ant's own encounter rate inside
+// chambers. Off it is the colony's head count (`crowded`), so the defaults play as before (the golden masters hold that); on, it
+// reads `encRate`, which `meet` keeps. Mutations checked when written: meet counting outside chambers, the walls dropped from
+// the count, `needsRoom` ignoring `deafRoom`, `faceFull` firing with the gate off or with `faceFull` 0.
+
+const on = (over: Partial<Record<keyof typeof SENSE_DIG, number>> = {}) => ({ senseDig: { ...SENSE_DIG, on: 1, ...over } });
+
+/** The first cell of the colony's chambers and the first open cell below the ground that is in none (the shaft or a tunnel). */
+function cells(map: WorldMap): { chamber: [number, number]; tunnel: [number, number] } {
+  const ch = map.chambers!;
+  let chamber: [number, number] | null = null;
+  let tunnel: [number, number] | null = null;
+  for (let y = CRUST + 1; y < map.size.h && !(chamber && tunnel); y++)
+    for (let x = map.x0; x < map.x0 + map.size.w; x++) {
+      if (rockAt(map, x, y) !== OPEN) continue;
+      if (ch.at(x, y) >= 0) chamber ??= [x, y];
+      else tunnel ??= [x, y];
+    }
+  assert.ok(chamber && tunnel, "the founding nest has a chamber and a shaft");
+  return { chamber, tunnel };
+}
+const walls = (map: WorldMap, x: number, y: number) => {
+  let n = 0;
+  for (let d = 0; d < 6; d++) if (rockAt(map, nx(x, y, d), ny(y, d)) !== OPEN) n++;
+  return n;
+};
+
+test("the sensed gate is off by default, and the lab's `--set colony.senseDig.on=1` turns it on", () => {
+  assert.equal(DEFAULT_COLONY.senseDig, SENSE_DIG);
+  assert.equal(SENSE_DIG.on, 0);
+  assert.equal(SENSE_DIG.deafRoom, 0);
+  assert.equal(SENSE_DIG.deafFace, 0);
+  assert.equal(SENSE_DIG.faceFull, 0, "no face ceiling by default: it made soil carriers stall in the lab (PRD §103)");
+});
+
+test("meet: inside a chamber, the walls and nestmates round an ant, leaky over `span` cells; outside one, nothing", () => {
+  const { map, c } = oneColony(3, on({ span: 10 }));
+  const { chamber, tunnel } = cells(map);
+  const [cx, cy] = chamber;
+  // A whole span's step replaces the rate with the sample: the closed faces alone, with nobody near.
+  c.meet(0, cx, cy, 10);
+  assert.equal(c.encRate[0], walls(map, cx, cy));
+  // Nestmates: two others in its cell and one in a neighbour (itself is one of the cell's count).
+  const f = new CountGrid();
+  f.add(cx, cy, 3);
+  f.add(nx(cx, cy, 0), ny(cy, 0), 1);
+  c.friends = f;
+  c.meet(0, cx, cy, 10);
+  assert.equal(c.encRate[0], walls(map, cx, cy) + 3);
+  // Leaky: half a span moves it half way from where it was to the sample.
+  c.encRate[1] = 0;
+  c.meet(1, cx, cy, 5);
+  assert.equal(c.encRate[1], (walls(map, cx, cy) + 3) / 2);
+  // In the shaft or a tunnel it says nothing about the room a chamber offers.
+  c.encRate[2] = 0;
+  c.meet(2, tunnel[0], tunnel[1], 10);
+  assert.equal(c.encRate[2], 0);
+});
+
+test("meet does nothing with the gate off", () => {
+  const { map, c } = oneColony(1);
+  const [cx, cy] = cells(map).chamber;
+  c.meet(0, cx, cy, 100);
+  assert.equal(c.encRate[0], 0);
+});
+
+test("needsRoom: the head count with the gate off; the ant's own rate on; deaf, always", () => {
+  const read = (c: Colony, i: number) => c.needsRoom(i);
+  const off = oneColony(1).c;
+  off.inNest = 10;
+  assert.equal(read(off, 0), off.crowded(), "off: Colony.crowded()");
+  const sensed = oneColony(2, on({ roomAbove: 3 })).c;
+  sensed.encRate[0] = 2.9;
+  sensed.encRate[1] = 3.1;
+  assert.equal(read(sensed, 0), false, "a roomy chamber: its encounters are under the line");
+  assert.equal(read(sensed, 1), true, "a confined or crowded one: over it");
+  const reads = sensed.scriptedReads.crowded;
+  read(sensed, 0);
+  assert.equal(sensed.scriptedReads.crowded, reads, "on, the digging gate is no scripted read");
+  const deaf = oneColony(1, on({ roomAbove: 3, deafRoom: 1 })).c;
+  deaf.encRate[0] = 0;
+  assert.equal(read(deaf, 0), true, "deaf to the room cue: it always digs, as on the plane");
+});
+
+test("faceFull: the nestmates within two cells of the face reach `faceFull`; never off, with no ceiling, or deaf", () => {
+  const { map, c } = oneColony(1, on({ faceFull: 2 }));
+  const [x, y] = cells(map).chamber;
+  const f = new CountGrid();
+  f.add(x, y, 1); // the ant itself
+  c.friends = f;
+  assert.equal(c.faceFull(x, y), false, "alone at the face");
+  f.add(x, y, 2); // two nestmates
+  assert.equal(c.faceFull(x, y), true, "two nestmates fill a face that holds two");
+  const none = oneColony(1, on({ faceFull: 0 })).c;
+  none.friends = f;
+  assert.equal(none.faceFull(x, y), false, "no ceiling");
+  const deaf = oneColony(1, on({ faceFull: 2, deafFace: 1 })).c;
+  deaf.friends = f;
+  assert.equal(deaf.faceFull(x, y), false, "deaf to the face cue");
+  const off = oneColony(1, { senseDig: { ...SENSE_DIG, faceFull: 2 } }).c;
+  off.friends = f;
+  assert.equal(off.faceFull(x, y), false, "the gate off");
+});

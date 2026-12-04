@@ -357,12 +357,17 @@ export function planeMoundReach(heaped: number): number {
   return Math.min(MOUND_REACH, 3 + Math.sqrt((heaped * R) / (Math.PI * MOUND_HEIGHT)));
 }
 
-/** The chance an ant at tunnel cell (x, y) digs on, from the nestmates within two cells of it (itself not counted). */
-export function digChance(friends: CellCounts, x: number, y: number, tuning: { digAlone: number; digCrowd: number }): number {
+/** The nestmates within two cells of cell (x, y), the ant itself (one of the count there) not counted. */
+export function nestmatesNear(friends: CellCounts, x: number, y: number): number {
   let n = -1;
   const o = discOffsets(2)[y & 1] as Int16Array;
   for (let k = 0; k < o.length; k += 2) n += friends.get(x + o[k], y + o[k + 1]);
-  return Math.min(1, tuning.digAlone + Math.max(0, n) / tuning.digCrowd);
+  return Math.max(0, n);
+}
+
+/** The chance an ant at tunnel cell (x, y) digs on, from the nestmates within two cells of it (itself not counted). */
+export function digChance(friends: CellCounts, x: number, y: number, tuning: { digAlone: number; digCrowd: number }): number {
+  return Math.min(1, tuning.digAlone + nestmatesNear(friends, x, y) / tuning.digCrowd);
 }
 
 /**

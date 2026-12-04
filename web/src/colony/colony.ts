@@ -31,11 +31,11 @@ import type { Schema } from "./schema.ts";
 import { DonorGrid, FeltGrid } from "./hunger.ts";
 import { type Alate, scentShare, MeanGrid } from "./royal.ts";
 import { type Item, localResponses, type Odds, type Responses, type Where, type Touch } from "./responses.ts";
-import { blocked, groundTop, isSky, rockAt, type Nest, type WorldMap } from "./world.ts";
+import { blocked, groundTop, isSky, OPEN, rockAt, type Nest, type WorldMap } from "./world.ts";
 import type { Transect } from "./transect.ts";
 import { SITUATIONS, decodeSituation } from "./situation.ts";
 import { BROOD_MET_MIN, CORPSE_ROT, ENTRANCE_R, ENTRANCE_ZONE, HOLE_SIGHT, RECEPTION_MIN, REVERT_BELOW } from "./tuning.ts";
-import { NO_CELL, SOIL_DUG, SOIL_FILL, cellKey, climb, planeMoundReach } from "./grid.ts";
+import { NO_CELL, SOIL_DUG, SOIL_FILL, cellKey, climb, nestmatesNear, planeMoundReach } from "./grid.ts";
 import { DEFAULT_COLONY, channelParams, type ColonyParams } from "./params.ts";
 import { checkOdourWeights, odourVector } from "./recognition.ts";
 import { middenSmell, nestLife } from "./nestWork.ts";
@@ -679,6 +679,7 @@ export class Colony {
     // Its own copy: a save loads into it, and a sweep changes it, for this colony alone.
     this.params.backfill = { ...this.params.backfill };
     this.params.digging = { ...this.params.digging };
+    this.params.senseDig = { ...this.params.senseDig };
     if (params.maxAnts === undefined) this.params.maxAnts = Math.max(this.params.antCount, Math.round(this.params.antCount * 1.5));
     this.nest = map.nests?.[this.params.nest] ?? map.nest;
     if (map.sky && this.nest.entrance) {
@@ -1364,6 +1365,51 @@ export class Colony {
     if (!ch || this.onPlane) return true;
     this.scriptedReads.crowded++;
     return this.inNest * this.params.digging.floorPerAnt > (ch.floorOf[this.params.nest] ?? 0);
+  }
+
+  /**
+   * Whether ant `i` reads the nest as needing room: the digging gate. With SENSE_DIG off it is `crowded()` (the colony's head
+   * count against its floor, a scripted read). On, it is the ant's own encounter rate inside chambers (`encRate`, kept by
+   * `meet`): nestmates within a cell and walls round it per cell walked, high in a confined or crowded chamber and low in a
+   * roomy one, so a founding queen in a tiny chamber reads confined with no head count. The plane has no chambers: always, as
+   * before. `deafRoom` makes the ant deaf to the cue (it always reads "needs room"), for the ablation.
+   */
+  needsRoom(i: number): boolean {
+    const s = this.params.senseDig;
+    if (!s.on) return this.crowded();
+    if (!this.map.chambers || this.onPlane || s.deafRoom) return true;
+    return this.encRate[i] > s.roomAbove;
+  }
+
+  /**
+   * Update ant `i`'s encounter rate after a step of `step` cells at cell (cx, cy): inside a chamber only (a shaft or tunnel
+   * says nothing about the room a chamber offers), the nestmates within one cell (`friends`, itself not counted) plus the
+   * closed faces round it (walls), averaged over the last `span` cells walked. A no-op with the gate off.
+   */
+  meet(i: number, cx: number, cy: number, step: number): void {
+    const s = this.params.senseDig;
+    const ch = this.map.chambers;
+    if (!s.on || !ch || this.onPlane || ch.at(cx, cy) < 0) return;
+    let n = 0;
+    const f = this.friends;
+    if (f) {
+      n = f.get(cx, cy) - 1;
+      for (let d = 0; d < 6; d++) n += f.get(stepX(cx, cy, d), stepY(cy, d));
+      if (n < 0) n = 0;
+    }
+    for (let d = 0; d < 6; d++) if (rockAt(this.map, stepX(cx, cy, d), stepY(cy, d)) !== OPEN) n++;
+    const a = Math.min(1, step / s.span);
+    this.encRate[i] += (n - this.encRate[i]) * a;
+  }
+
+  /**
+   * Whether the dig face at (x, y) is full of diggers: the nestmates within two cells (the ant itself not counted) reach
+   * `faceFull` (saturation: Toffin et al. 2009, 2010; a model assumption per ant). Never with the gate off or `deafFace` set.
+   */
+  faceFull(x: number, y: number): boolean {
+    const s = this.params.senseDig;
+    if (!s.on || !s.faceFull || s.deafFace || !this.friends) return false;
+    return nestmatesNear(this.friends, x, y) >= s.faceFull;
   }
 
   /**

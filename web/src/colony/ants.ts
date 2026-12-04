@@ -56,6 +56,8 @@ export const ANT_FIELDS = {
   carrying: { type: Uint8Array, reset: "spawn" },
   /** carrying a soil pellet it dug, home to the mound */
   pellet: { type: Uint8Array, reset: "spawn" },
+  /** the encounters a cell this ant has met walking inside a chamber, leaky over SENSE_DIG.span cells (the sensed need for room: PRD §103); 0 in a newborn */
+  encRate: { type: Float32Array, reset: "spawn" },
   /** seconds of digging left at the soil face ahead; 0 = not digging */
   digT: { type: Float32Array, reset: "spawn" },
   /** the fungus has taken this host for its last walk (lastWalk.ts, docs/last-walk.md, PRD §99): 0 not taken, else the phase (TAKEN) */

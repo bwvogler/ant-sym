@@ -564,6 +564,9 @@
   ],
   "takenKind": [
    0
+  ],
+  "encRate": [
+   0
   ]
  },
  "asIs": {
@@ -1131,6 +1134,9 @@
   ],
   "takenKind": [
    43
+  ],
+  "encRate": [
+   43.5
   ]
  }
 }
