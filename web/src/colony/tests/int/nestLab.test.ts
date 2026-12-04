@@ -5,8 +5,9 @@ import { PLANE } from "../../vocab.ts";
 import { SOIL, rockAt } from "../../world.ts";
 import { CRUST } from "../../oneWorld.ts";
 import { loseFlights, NEST_LAB_WORLD, nestLabGame, runNestLab } from "../../nestLab.ts";
+import { moundShape } from "../../nestMetrics.ts";
 import type { Probe } from "../../harness.ts";
-import { SENSE_DIG } from "../../params.ts";
+import { SENSE_DIG, SENSE_SPOIL } from "../../params.ts";
 
 // The nest lab (nestLab.ts, PRD §98): one colony that stays inside its fence, never founds another, and plays the same game
 // from the same seed. Mutations checked when written: a fence of rock removed (Arena built open) lets ants past the fence
@@ -86,4 +87,41 @@ test("senseDig on: ants keep an encounter rate in chambers and no use site reads
     "ants met something in a chamber",
   );
   assert.equal(c.scriptedReads.crowded, 0, "no use site reads the head count");
+});
+
+// Wiring of the sensed spoil drop (S4): ticking, the carriers heap spoil with no read of the heap's size; the same run with it
+// off makes those reads (the control), so the test can't pass on a colony that never carried soil out.
+test("senseSpoil on: spoil is heaped on the plane and the heap's size is never read", () => {
+  const run = (on: number) => {
+    const g = nestLabGame({ seed: 1, workers: 60, minutes: 4, colony: { senseSpoil: { ...SENSE_SPOIL, on } } });
+    for (let i = 0; i < 4 * 60 * 30; i++) {
+      g.tick(1 / 30);
+      if (g.flights.length) loseFlights(g);
+    }
+    return g.colonies[0]!;
+  };
+  assert.ok(run(0).scriptedReads.moundReach > 0, "control: the default reads the heap");
+  const c = run(1);
+  assert.ok(c.heaped > 0, "soil was carried out and heaped");
+  assert.equal(c.scriptedReads.moundReach, 0, "no read of the heap");
+});
+
+// The ground read at the drop (arrive.ts `readsSpoil`) and the mound measure: a pellet put down on a cell with spoil slides
+// to a neighbour, so heaps are tall and cells few; read from the ground, carriers drop at the mound's edge and the heap
+// spreads: more cells for the same pellets. Measured (seeds 1-3, 4 minutes, 60 workers): cells per pellet heaped 0.96-0.99
+// with the ground read, 0.83-0.85 deaf. Mutations to check: `readsSpoil` always true, or `corpse` only; `moundShape` zeros.
+test("senseSpoil on: carriers drop on bare ground, so the mound spreads wider than when deaf to it", () => {
+  const spread = (deaf: number) => {
+    const g = nestLabGame({ seed: 1, workers: 60, minutes: 4, colony: { senseSpoil: { ...SENSE_SPOIL, on: 1, deaf } } });
+    for (let i = 0; i < 4 * 60 * 30; i++) {
+      g.tick(1 / 30);
+      if (g.flights.length) loseFlights(g);
+    }
+    const c = g.colonies[0]!;
+    return moundShape(g, c).moundCells / Math.max(1, c.heaped);
+  };
+  const read = spread(0);
+  const deaf = spread(1);
+  assert.ok(read > 0.9, `the ground read spreads the heap: ${read}`);
+  assert.ok(deaf < 0.9, `deaf, the heap piles up: ${deaf}`);
 });

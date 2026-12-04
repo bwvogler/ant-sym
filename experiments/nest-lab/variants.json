@@ -1,6 +1,34 @@
 {
   "variants": {
-    "sensed": { "colony": { "senseDig": { "on": 1 } } },
-    "deafRoom": { "colony": { "senseDig": { "on": 1, "deafRoom": 1 } } }
+    "sensed": {
+      "colony": {
+        "senseDig": {
+          "on": 1
+        }
+      }
+    },
+    "deafRoom": {
+      "colony": {
+        "senseDig": {
+          "on": 1,
+          "deafRoom": 1
+        }
+      }
+    },
+    "spoil": {
+      "colony": {
+        "senseSpoil": {
+          "on": 1
+        }
+      }
+    },
+    "deafSpoil": {
+      "colony": {
+        "senseSpoil": {
+          "on": 1,
+          "deaf": 1
+        }
+      }
+    }
   }
 }

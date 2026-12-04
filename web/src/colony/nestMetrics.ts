@@ -422,6 +422,32 @@ export function ageDepth(c: Colony): number {
   return correlation(ages, depths);
 }
 
+/**
+ * The mound on the plane round the colony's hole (S4, PRD §103): cells with spoil, the farthest one from the hole, its mean
+ * distance and the tallest heap. Read only; 0 where the map has no plane mound.
+ */
+export function moundShape(game: Game, c: Colony): Record<string, number> {
+  const spoil = game.map.spoil;
+  const h = c.holeCells[c.params.nest];
+  if (!spoil || !h) return { moundCells: 0, moundR: 0, moundMean: 0, moundMax: 0 };
+  let cells = 0;
+  let far = 0;
+  let sum = 0;
+  let top = 0;
+  const reach = 70;
+  for (let y = h.py - reach; y <= h.py + reach; y++)
+    for (let x = h.px - reach; x <= h.px + reach; x++) {
+      const v = spoil.get(x, y);
+      if (v <= 0) continue;
+      const d = hexDistance(x, y, h.px, h.py);
+      cells++;
+      sum += d;
+      far = Math.max(far, d);
+      top = Math.max(top, v);
+    }
+  return { moundCells: cells, moundR: far, moundMean: cells ? sum / cells : 0, moundMax: top };
+}
+
 /** One moment of a lab run: its time and every measure. */
 export interface NestSnapshot {
   minute: number;
@@ -431,7 +457,7 @@ export interface NestSnapshot {
 /** Every measure now: the architecture, the probe's behaviour and counters, the scripted reads per sim minute. */
 export function nestSnapshot(game: Game, probe: NestProbe, colony = 0): NestSnapshot {
   const c = game.colonies[colony]!;
-  const metrics: Record<string, number> = { ...nestArchitecture(game, c), ...probe.read(game) };
+  const metrics: Record<string, number> = { ...nestArchitecture(game, c), ...moundShape(game, c), ...probe.read(game) };
   const minutes = Math.max(1e-9, game.time / 60);
   let scripted = 0;
   for (const [k, v] of Object.entries(c.scriptedReads)) {

@@ -1,12 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SENSE_DIG, DEFAULT_COLONY } from "../../params.ts";
+import { SENSE_DIG, SENSE_SPOIL, DEFAULT_COLONY } from "../../params.ts";
 import { CountGrid } from "../../battle.ts";
 import { nx, ny } from "../../hex.ts";
 import { CRUST } from "../../oneWorld.ts";
 import { OPEN, rockAt, type WorldMap } from "../../world.ts";
 import type { Colony } from "../../colony.ts";
 import { oneColony } from "../builders.ts";
+import { carryOut } from "../../crossing.ts";
 
 // S1 of the sensed digging (params.ts SENSE_DIG, PRD §103, ja-ksqx.6.4): the digging gate from an ant's own encounter rate inside
 // chambers. Off it is the colony's head count (`crowded`), so the defaults play as before (the golden masters hold that); on, it
@@ -110,4 +111,27 @@ test("faceFull: the nestmates within two cells of the face reach `faceFull`; nev
   const off = oneColony(1, { senseDig: { ...SENSE_DIG, faceFull: 2 } }).c;
   off.friends = f;
   assert.equal(off.faceFull(x, y), false, "the gate off");
+});
+
+// S4 (SENSE_SPOIL, PRD §103): the carrier's walk out. Off, it is drawn from the heap's size (counted as a scripted read); on, a
+// short leg or, for a share, the long one, with no read of the heap. Mutations checked: the share ignored (always short),
+// the read still counted when on.
+test("carryOut: off draws the reach from the heap and counts the read; on draws a leg and reads nothing", () => {
+  const { c } = oneColony(1, {});
+  c.heaped = 5000;
+  carryOut(c, 0);
+  assert.equal(c.scriptedReads.moundReach, 1, "off: the heap's size is read");
+  const on = oneColony(1, { senseSpoil: { ...SENSE_SPOIL, on: 1 } }).c;
+  on.heaped = 5000;
+  const legs = new Set<number>();
+  for (let k = 0; k < 200; k++) {
+    carryOut(on, 0);
+    legs.add(on.spoilTo[0]);
+  }
+  assert.deepEqual(
+    [...legs].sort((a, b) => a - b),
+    [SENSE_SPOIL.leg, SENSE_SPOIL.legFar],
+    "a short leg, or the long one for a share",
+  );
+  assert.equal(on.scriptedReads.moundReach, 0, "on: the heap is not read");
 });
