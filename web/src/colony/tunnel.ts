@@ -459,7 +459,7 @@ export function hug(col: Colony, i: number, cx: number, cy: number, fresh: boole
   const wy = stepY(cy, wallDir);
   const crowded = col.needsRoom(i);
   const here = map.chambers?.at(cx, cy) ?? -1;
-  const brood = col.broodHere(i, here >= 0 ? map.chambers!.list[here]!.brood : 0, here >= 0);
+  const brood = col.broodHere(i, here);
   const widen =
     !fresh &&
     here >= 0 &&

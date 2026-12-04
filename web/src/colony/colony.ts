@@ -1384,17 +1384,18 @@ export class Colony {
   }
 
   /**
-   * The brood ant `i` counts at its place for the widening pull, 0 to 10 (`hug`): with SENSE_BROOD off the chamber table's count
+   * The brood ant `i` counts at its place for the widening pull, 0 to 10 (`hug`; `chamber` is the id of the chamber it stands in, or −1): with SENSE_BROOD off the chamber table's count
    * (`brood`, a colony-wide read, counted as `broodPull`); on, the brood odour at its own cell, `per` to a brood. Deaf: none.
    */
-  broodHere(i: number, brood: number, inChamber: boolean): number {
+  broodHere(i: number, chamber: number): number {
     const s = this.params.senseBrood;
     if (!s.on) {
-      if (inChamber) this.scriptedReads.broodPull++;
-      return brood;
+      if (chamber < 0) return 0;
+      this.scriptedReads.broodPull++;
+      return this.map.chambers!.list[chamber]!.brood;
     }
-    if (!inChamber || s.deaf || !this.ph.has("broodOdour")) return 0;
-    return Math.min(10, this.ph.read("broodOdour", this.x[i], this.y[i]) / s.per);
+    if (chamber < 0 || s.deaf || !this.ph.has("broodOdour")) return 0;
+    return Math.min(10, Math.max(0, this.ph.read("broodOdour", this.x[i], this.y[i])) / s.per);
   }
 
   /**

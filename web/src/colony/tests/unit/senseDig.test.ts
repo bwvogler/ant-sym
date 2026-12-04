@@ -141,18 +141,22 @@ test("carryOut: off draws the reach from the heap and counts the read; on draws 
 // ignored, deaf ignored, the read still counted when on.
 test("broodHere: off is the table's count and counts the read; on reads the odour at the ant's cell; deaf reads none", () => {
   const { c } = oneColony(1, {});
-  assert.equal(c.broodHere(0, 7, true), 7, "off: the table's count");
+  const id = c.map.chambers!.list.findIndex((k) => k.colony === c.params.nest);
+  assert.ok(id >= 0, "the founding nest has a chamber");
+  c.map.chambers!.list[id]!.brood = 7;
+  assert.equal(c.broodHere(0, id), 7, "off: the table's count");
   assert.equal(c.scriptedReads.broodPull, 1);
-  assert.equal(c.broodHere(0, 7, false), 7);
+  assert.equal(c.broodHere(0, -1), 0);
   assert.equal(c.scriptedReads.broodPull, 1, "not in a chamber: no read");
   const on = oneColony(1, { senseBrood: { ...SENSE_BROOD, on: 1 } }).c;
   on.ph.deposit("broodOdour", on.x[0], on.y[0], 6);
-  assert.equal(on.broodHere(0, 99, true), 3, "6 odour at 2 a brood, whatever the table says");
+  on.map.chambers!.list[id]!.brood = 99;
+  assert.equal(on.broodHere(0, id), 3, "6 odour at 2 a brood, whatever the table says");
   on.ph.deposit("broodOdour", on.x[0], on.y[0], 100);
-  assert.equal(on.broodHere(0, 0, true), 10, "capped at 10 brood");
-  assert.equal(on.broodHere(0, 99, false), 0, "outside a chamber, none");
+  assert.equal(on.broodHere(0, id), 10, "capped at 10 brood");
+  assert.equal(on.broodHere(0, -1), 0, "outside a chamber, none");
   assert.equal(on.scriptedReads.broodPull, 0, "on: the table is not read");
   const deaf = oneColony(1, { senseBrood: { ...SENSE_BROOD, on: 1, deaf: 1 } }).c;
   deaf.ph.deposit("broodOdour", deaf.x[0], deaf.y[0], 20);
-  assert.equal(deaf.broodHere(0, 5, true), 0, "deaf");
+  assert.equal(deaf.broodHere(0, id), 0, "deaf");
 });
