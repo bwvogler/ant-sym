@@ -29,6 +29,7 @@
 // what the player chooses is what takes it in. The lethal levers have upgrades too (ja-lo8.16, PRD §50.16): the player's
 // menu permits one, and the upgrade frees it, so no power comes free.
 
+import { LITTER } from "./litter.ts";
 import { LEVERS, type Reach } from "./levers.ts";
 
 /** A level of another upgrade that must be kept first. */
@@ -503,7 +504,11 @@ export class Evolution {
     if (this.patches === 0) return 0;
     const t = this.traits();
     // The reserve it may spend: EARNED's when hungry (counted in `reserveUsed`, which is saved), else the lab's budget (none by default).
-    const room = this.litter ? 0 : this.hungry ? EARNED.reserve - this.reserveUsed : BODY.freeBudget - this.ledger.free;
+    const room = this.litter
+      ? LITTER.start - this.reserveUsed
+      : this.hungry
+        ? EARNED.reserve - this.reserveUsed
+        : BODY.freeBudget - this.ledger.free;
     const grown = Math.min(Math.max(0, BODY.growth * this.mass * (1 - this.mass / (t.capacity * this.patches)) * dt), Math.max(0, room));
     if (this.hungry) this.reserveUsed += grown;
     this.mass += grown;
