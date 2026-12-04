@@ -9312,6 +9312,23 @@ Built small (see `docs/campaign.md`, slice list): the landing card links to *The
 
 **Owner decision (2026-12-04): the aim's own words open in Era 4, The queen** (not Era 3, not at the start). Built: `ui/profile.ts` (`WORDS_ERA`, `wordsOpen`, `WORDS_CLOSED`), `useWordsOpen` in `ui/useProfile.ts`; `AimBar` and the fungus drawer's words box are disabled below the era with the reason as their title (and a line in the drawer); the presets stay open. The era is the browser's furthest (the profile), so a returning player keeps their words. The Lab lifts the gate while it is open (it sees all, as for the tree and the map; the Lab has no aim box of its own, so otherwise a Lab user in a fresh browser could not type an aim: review of #494, D1 b; the era chip still shows the real era). Not touched: the doctrine boxes in the Lab and the queen's pen (gated to queens already). The tutorial's aim card says the words open later. Cost: none, no Jev text changes (a preset's words are what Jev reads until then). `tests/profile.test.ts` pins the era; e2e section 9a holds that a fresh browser is closed, and the e2e's other contexts seed era 4 to type. Risk to watch: a first play without words is slower to feel Jev's showcase; the presets and the era chip say what comes next.
 
+### 102.6 Slice 6: Era 5's trigger, measured (`ja-xolq.13`)
+
+**Question:** campaign.md named two candidate triggers for Era 5, "first wild colony woken" and "a sleeping site within W of the body", and a circle: the verb that makes a wake a choice (Last walk) is itself Era 5's. Which is reachable without the verb?
+
+**Measure:** `progression.yml`, endless, hyphae, no Last walk, seeds 1–20, on main `a6e5e2d8`. The 1800 s run (47257105216) finished 11 seeds before the 60-minute job limit; the nine that timed out (1, 2, 3, 4, 10, 11, 12, 15, 17) were re-run at 900 s (run 47281647181). Seed 16, 1800 s, never woke one.
+
+| | queen reached | first wild wake |
+|---|---|---|
+| 1800 s run, 11 seeds | all, 110–220 s | 222, 282, 739, 1288, 1341, 1354, 1472, 1505, 1599, 1624 s; seed 16 never |
+| 900 s run, 9 seeds | all, median 197 s, worst 264 s (seed 12) | 209, 322, 347, 577, 647, 669, 870 s; seeds 4 and 12 none by 900 s |
+
+**Reading:** the queen (Era 4) is reached on all 20 seeds, worst 264 s. A wake without the verb is late and unreliable: across the 20 seeds only about 5 woke one before 400 s, the median is in the 600–1300 s range, and at least three seeds had none in the window. A site "within W of the body" is a wake in practice (the body reaches a site only by growing to it), so it adds no reliability.
+
+**Decision (design number, owner may change it):** Era 5 opens on **the first wild colony woken, or the queen's era having lasted 600 s of game time, whichever comes first**. 600 s is 2.3 times the worst queen time, so a player has the aim's words and new queens (Era 4) for ten minutes before the Last walk's era; a wake is rewarded sooner by the same rule. This breaks the circle: the time fallback is reachable by anyone, the wake by luck or by choice.
+
+**Not built here.** Today `eraOfStep` (§102.1) never gives 5; the trigger needs the game's clock at the queen's infection and the wake event on the profile's path, which is code under `ui/` and a test, filed as a bead. This PR is the measure and the decision: docs only, no cost or golden change.
+
 ## 103. Sensed digging: the nest's choices from what an ant senses where it stands (design, ja-ksqx.6, 2026-12-02)
 
 **Research basis:** [sensed-digging.md](sensed-digging.md):
