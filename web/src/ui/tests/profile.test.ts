@@ -2,7 +2,20 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CHAPTERS } from "../../colony/index.ts";
 import { SEEN_KEY, saveSeen } from "../codex.ts";
-import { type Era, ERAS, PROFILE_KEY, WORDS_CLOSED, WORDS_ERA, eraInfo, eraOfStep, loadProfile, raiseEra, wordsOpen } from "../profile.ts";
+import {
+  type Era,
+  ERAS,
+  PROFILE_KEY,
+  WORDS_CLOSED,
+  WORDS_ERA,
+  eraInfo,
+  eraOf,
+  eraOfStep,
+  loadProfile,
+  nextEraLine,
+  raiseEra,
+  wordsOpen,
+} from "../profile.ts";
 import type { KeyStore } from "../storage.ts";
 import { markTutorialDone } from "../tutorial.ts";
 
@@ -49,9 +62,18 @@ test("the chapter step to era map is pinned: an era opens on the milestone that 
   );
   assert.ok(
     steps.every((s) => eraOfStep(s) <= 4),
-    "never 5: its trigger is a later slice (ja-xolq.13)",
+    "never 5: the chapters do not reach it; a wake does (eraOf)",
   );
   assert.equal(eraOfStep(0), 1, "before any reading: the first era");
+});
+
+test("the fifth era opens on the first wild colony woken and on nothing else: no clock, no chapter (PRD §102.6)", () => {
+  for (const step of CHAPTERS.map((_, i) => i + 1)) {
+    assert.equal(eraOf(step, 0), eraOfStep(step), "no wake: the chapter's era, however long the game runs");
+    assert.equal(eraOf(step, 1), 5, "one wake opens it from any chapter, before the queen too");
+  }
+  assert.equal(eraOf(0, 0), 1);
+  assert.equal(eraOf(7, 3), 5);
 });
 
 test("the era only ever goes up: a new game, a fallen colony or a load reading an earlier chapter keeps the furthest", () => {
@@ -119,4 +141,10 @@ test("the aim's own words open in era 4, The queen (ja-xolq.9, owner 2026-12-04)
     [true, true, true, true],
     "the Lab sees all",
   );
+});
+
+test("each era but the last says what opens the next, so the wait for the fifth is a goal", () => {
+  assert.match(nextEraLine(4), /era 5 \(The wild\) opens with the first wild colony woken/);
+  assert.match(nextEraLine(1), /era 2 \(The host\)/);
+  assert.equal(nextEraLine(5), "");
 });

@@ -712,6 +712,11 @@ export class Game {
   /** The wild sites that have woken, by "rx,ry": the colony each became (Game.wakeSite). */
   #wild = new Map<string, number>();
 
+  /** How many wild sites have woken in this game (Game.wakeSite), a save's included: what the page's Era 5 opens on (docs/campaign.md, PRD §102.6). A read, no state. */
+  get wokenCount(): number {
+    return this.#wild.size;
+  }
+
   /**
    * Wake a wild site (docs/endless-world.md §4, E4.3): its colony is generated, once, from the site and the world's seed only (never the game's
    * stream: the same site woken in two games is the same colony), on a line of its own along the site's heading. It starts at the size a start colony
