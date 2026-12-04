@@ -1384,7 +1384,7 @@ export class Colony {
   /**
    * Update ant `i`'s encounter rate after a step of `step` cells at cell (cx, cy): inside a chamber only (a shaft or tunnel
    * says nothing about the room a chamber offers), the nestmates within one cell (`friends`, itself not counted) plus the
-   * closed faces round it (walls), averaged over the last `span` cells walked. A no-op with the gate off.
+   * closed faces round it (walls), averaged over the last `span` cells walked. The rate is held while the ant is in a tunnel, so a tunnel face reads the last chamber's rate, and an ant that has not yet been in a chamber reads 0 ("roomy"). A no-op with the gate off.
    */
   meet(i: number, cx: number, cy: number, step: number): void {
     const s = this.params.senseDig;
