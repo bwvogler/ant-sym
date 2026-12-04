@@ -9286,3 +9286,12 @@ After PR #488 the owner asked whether the night rules were a sense response; the
 - **Measured:** goldens bit-exact (`test:golden` 4 of 4), unit tier green, the desert and Jev int tests green. The assays of §101.1-§101.3 measured the removed trail rule together with the fade; they are history, not a measure of what is left (the fade alone has not been run: it was the part of the rules that cost the early game a few seconds).
 - **A leak, found by the PR-notes cost check and fixed:** the first push put `Touch.sun` into every response-lane request (`packResponseRequest` spreads the Touch fields it does not drop), which cost the response lanes +$0.00131/h (+0.5 %) and sent Jev a field the legend does not describe, though no cache key moved. `packResponseRequest` now drops it, and a unit test (`touchSchema.test.ts`) fails whenever a request carries a field the legend does not describe. (The review, and my own claim that no cost moved, checked the keys and not the payload.)
 - **Not built:** any response that reads the new sense (a trail laid more in the dark, say): the evidence is one lab abstract with no magnitude, and the earlier runs showed the rules as flavour. Bead `ja-xolq.14.13` (open, P4) if the owner wants one.
+
+
+## 102. The campaign's slices (ja-xolq, docs/campaign.md, 2026-12-04)
+
+The owner asked for the rest of the campaign slices after mixed worlds (2026-12-04). One PR each, in the note's order, view-only ones first; the verbs go through `adding-mechanics` separately. The defaults the note proposed stand until the owner says otherwise: the profile belongs to the browser, a fallen colony does not knock the era back, five eras with the note's names.
+
+### 102.1 Slice 1: the profile and the eras (`ja-xolq.10`)
+
+Built (see `docs/campaign.md` "Slice 1 built"): `ui/profile.ts` (the five eras, the chapter-step-to-era map, a furthest-only era record `jev-ants:profile`, `loadProfile` reading it with the Codex's seen set and the tutorial flag), `ui/useProfile.ts` (`useEra`: raised as the chapter passes into a further era; a carried reading of the game before is not read), an era chip in the top bar. Tests: the map is pinned, the era only goes up, the Codex and the tutorial flag are read where they are kept, a record of another version or garbage reads as Era 1, blocked storage keeps the era for the page only. Goldens bit-exact, unit tier green, browser check done (desktop and phone). No colony, save or Jev change.
