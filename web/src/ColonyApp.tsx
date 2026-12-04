@@ -91,7 +91,7 @@ import { openLearn } from "./ui/learn.ts";
 import { openLab, toggleLab, useLab } from "./ui/labStore.ts";
 import { type GuideNotices, MutationNotice } from "./ui/codex.ts";
 import { chapterToast, FurthestChapter, goalWords, readGoal, type SeenStep } from "./ui/goal.ts";
-import { eraInfo, WORDS_CLOSED } from "./ui/profile.ts";
+import { eraInfo, nextEraLine, WORDS_CLOSED } from "./ui/profile.ts";
 import { useEra, useWordsOpen } from "./ui/useProfile.ts";
 import Toasts from "./ui/Toasts.tsx";
 import Notices from "./ui/Notices.tsx";
@@ -837,7 +837,7 @@ function EraChip() {
   return (
     <span
       className="mr-2 shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[11px] text-fg-3"
-      title={`Era ${info.n}: ${info.name}. It opens with ${info.opens}.`}
+      title={`Era ${info.n}: ${info.name}. It opens with ${info.opens}.${nextEraLine(info.n)}`}
       aria-label={`era ${info.n}, ${info.name}`}
     >
       Era {info.n}

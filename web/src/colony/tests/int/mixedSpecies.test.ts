@@ -26,6 +26,19 @@ test("a woken site names its species: its params and mode words are that species
   assert.equal(g.founded.at(-1)!.species, "desert", "the founding keeps the id, so a save builds it again");
 });
 
+test("wokenCount counts the wild sites woken, once each (Era 5 opens on the first: PRD §102.6)", () => {
+  const g = game();
+  assert.equal(g.wokenCount, 0, "a new game has woken none");
+  const [a, b] = g.sites;
+  const wake = (s: NonNullable<typeof a>) => g.wakeSite({ x: s.x, y: s.y, rx: s.rx!, ry: s.ry!, heading: s.heading });
+  wake(a!);
+  assert.equal(g.wokenCount, 1);
+  wake(a!);
+  assert.equal(g.wokenCount, 1, "waking a site twice is the colony already woken");
+  wake(b!);
+  assert.equal(g.wokenCount, 2);
+});
+
 test("naming no species (or the game's own) leaves the founding as it was: no species key, so saves and goldens are unchanged", () => {
   const g = game();
   const [a, b] = g.sites;
