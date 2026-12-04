@@ -7,7 +7,7 @@ import { CRUST } from "../../oneWorld.ts";
 import { loseFlights, NEST_LAB_WORLD, nestLabGame, runNestLab } from "../../nestLab.ts";
 import { moundShape } from "../../nestMetrics.ts";
 import type { Probe } from "../../harness.ts";
-import { SENSE_DIG, SENSE_SPOIL } from "../../params.ts";
+import { SENSE_BROOD, SENSE_DIG, SENSE_SPOIL } from "../../params.ts";
 
 // The nest lab (nestLab.ts, PRD §98): one colony that stays inside its fence, never founds another, and plays the same game
 // from the same seed. Mutations checked when written: a fence of rock removed (Arena built open) lets ants past the fence
@@ -124,4 +124,19 @@ test("senseSpoil on: carriers drop on bare ground, so the mound spreads wider th
   const deaf = spread(1);
   assert.ok(read > 0.9, `the ground read spreads the heap: ${read}`);
   assert.ok(deaf < 0.9, `deaf, the heap piles up: ${deaf}`);
+});
+
+// Wiring of the sensed brood pull (S2a): ticking, `hug` reads the odour and not the chamber table; the default is the control
+// (it reads the table whenever an ant hugs a chamber wall). Mutation to check: `hug` calling the table's count again.
+test("senseBrood on: the widening pull reads no chamber table, and the default does", () => {
+  const run = (on: number) => {
+    const g = nestLabGame({ seed: 1, workers: 60, minutes: 3, colony: { senseBrood: { ...SENSE_BROOD, on } } });
+    for (let i = 0; i < 3 * 60 * 30; i++) {
+      g.tick(1 / 30);
+      if (g.flights.length) loseFlights(g);
+    }
+    return g.colonies[0]!;
+  };
+  assert.ok(run(0).scriptedReads.broodPull > 0, "control: the default reads the table");
+  assert.equal(run(1).scriptedReads.broodPull, 0, "no read of the table");
 });
