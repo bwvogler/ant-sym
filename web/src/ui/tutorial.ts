@@ -170,6 +170,7 @@ export function cardFor(t: Tutorial, landing = 0): Card {
           "The game is paused. It runs at 1× until an ant picks you up.",
         ],
         next: "Let it play",
+        learn: "fungus",
       };
     case "waiting":
       return {
@@ -187,6 +188,7 @@ export function cardFor(t: Tutorial, landing = 0): Card {
         ],
         next: "Follow it",
         highlight: "load",
+        learn: "jobs",
       };
     case "watch":
       return {
