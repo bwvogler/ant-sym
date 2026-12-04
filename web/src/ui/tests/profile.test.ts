@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CHAPTERS } from "../../colony/index.ts";
 import { SEEN_KEY, saveSeen } from "../codex.ts";
-import { ERAS, PROFILE_KEY, eraInfo, eraOfStep, loadProfile, raiseEra } from "../profile.ts";
+import { type Era, ERAS, PROFILE_KEY, eraInfo, eraOfStep, loadProfile, raiseEra } from "../profile.ts";
 import type { KeyStore } from "../storage.ts";
 import { markTutorialDone } from "../tutorial.ts";
 
@@ -94,4 +94,15 @@ test("a record of another version, or garbage, reads as the first era; blocked s
   const blocked = memory(true);
   assert.equal(raiseEra(blocked.at, 3), 3, "the page can say it");
   assert.equal(loadProfile(blocked.at).era, 1, "but nothing remembers it past the page");
+});
+
+test("the chip's update never lowers the shown era, even when storage is blocked", () => {
+  const blocked = () => null;
+  let shown: Era = 1;
+  const seen: Era[] = [];
+  for (const step of [3, 4, 3, 2]) {
+    shown = Math.max(shown, raiseEra(blocked, eraOfStep(step))) as Era;
+    seen.push(shown);
+  }
+  assert.deepEqual(seen, [2, 3, 3, 3]);
 });

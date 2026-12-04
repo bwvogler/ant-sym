@@ -13,7 +13,8 @@ export function useEra(loop: GameLoop): Era {
   const [era, setEra] = useState<Era>(() => loadProfile(browserStorage).era);
   const step = useLoopStats(loop, (s) => (s && !loop.carried() ? s.chapter.step : 0));
   useEffect(() => {
-    if (step > 0) setEra(raiseEra(browserStorage, eraOfStep(step)));
+    // Keep the larger of what is shown and what the record says: blocked or full storage answers 1 for any era, and the chip must not follow it down.
+    if (step > 0) setEra((prev) => Math.max(prev, raiseEra(browserStorage, eraOfStep(step))) as Era);
   }, [step]);
   return era;
 }

@@ -9290,7 +9290,7 @@ After PR #488 the owner asked whether the night rules were a sense response; the
 
 ## 102. The campaign's slices (ja-xolq, docs/campaign.md, 2026-12-04)
 
-The owner asked for the rest of the campaign slices after mixed worlds (2026-12-04). One PR each, in the note's order, view-only ones first; the verbs go through `adding-mechanics` separately. The defaults the note proposed stand until the owner says otherwise: the profile belongs to the browser, a fallen colony does not knock the era back, five eras with the note's names.
+The owner asked for the rest of the campaign slices after mixed worlds (2026-12-04). One PR each, in the note's order, view-only ones first; the verbs go through `adding-mechanics` separately. The defaults the note proposed stand until the owner says otherwise: the profile belongs to the browser and there are five eras with the note's names. Whether a fallen colony knocks the world's era back stays open for the owner: slice 1 has no per-world era, so nothing knocks back.
 
 ### 102.1 Slice 1: the profile and the eras (`ja-xolq.10`)
 
