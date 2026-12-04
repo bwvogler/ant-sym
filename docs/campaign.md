@@ -63,7 +63,7 @@ Each verb goes through `adding-mechanics` first and is gated by an upgrade that 
 ## Slices, in order (cheapest and most reversible first)
 
 1. **Profile and era state, view only** (`ja-xolq.10`, **built**: see above): the `profile` record; the era as the furthest chapter mapped to the table above; the era's name in the top bar. No sim change, goldens untouched.
-2. **Codex links** (`ja-xolq.7`): the renderer, the silhouettes, the test; then sprinkle `[[id]]` through `guide.ts` (a data edit).
+2. **Codex links** (`ja-xolq.7`, **built**): `ui/codexLinks.ts` (parser, `linkTargets`, `linksHere`), the drawer's `Linked` text and "Linked from" line, `tests/codexLinks.test.ts` (every `[[id]]` resolves, none to itself); `[[id]]` and `[[id|words]]` in `guide.ts`. An opened target is a button that scrolls to it; a locked one a dotted silhouette whose tooltip says what it opens with; one the game's species doesn't show is its plain words. No new state, no Jev text.
 3. **The tree reveals by prerequisite** (`ja-xolq.11`): the `?` tile; tests that no hidden node is ever the only way to something needed.
 4. **The tutorial opens one entry at a time** (`ja-xolq.12`).
 5. **The aim's words by era** (`ja-xolq.9`).
