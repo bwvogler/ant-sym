@@ -91,6 +91,8 @@ import { openLearn } from "./ui/learn.ts";
 import { openLab, toggleLab, useLab } from "./ui/labStore.ts";
 import { type GuideNotices, MutationNotice } from "./ui/codex.ts";
 import { chapterToast, FurthestChapter, goalWords, readGoal, type SeenStep } from "./ui/goal.ts";
+import { eraInfo } from "./ui/profile.ts";
+import { useEra } from "./ui/useProfile.ts";
 import Toasts from "./ui/Toasts.tsx";
 import Notices from "./ui/Notices.tsx";
 import { type NoticeLevel, pushToast, setNoticeLevel, toastPlace, useNoticeLevel } from "./ui/toasts.ts";
@@ -576,6 +578,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
               >
                 <SimClock className="mr-2 font-mono text-fg-3 tabular-nums sm:hidden" />
                 <SlowBadge playing={controls.playing} speed={controls.speed} />
+                <EraChip />
                 <GoalLine known={sensed.known} />
               </div>
             )}
@@ -825,6 +828,21 @@ function SlowBadge({ playing, speed, wide = false }: { playing: boolean; speed: 
     </span>
   ) : (
     <span className="mr-2 shrink-0 rounded-md bg-warn-soft px-1.5 py-0.5 text-[11px] text-warn sm:hidden">{pace.toFixed(1)}×</span>
+  );
+}
+
+/** The era this browser has reached (docs/campaign.md): a small chip before the goal; the full name on a wide screen, the number alone on a phone. */
+function EraChip() {
+  const info = eraInfo(useEra(useLoop()));
+  return (
+    <span
+      className="mr-2 shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[11px] text-fg-3"
+      title={`Era ${info.n}: ${info.name}. It opens with ${info.opens}.`}
+      aria-label={`era ${info.n}, ${info.name}`}
+    >
+      Era {info.n}
+      <span className="hidden sm:inline"> · {info.name}</span>
+    </span>
   );
 }
 

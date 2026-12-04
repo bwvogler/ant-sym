@@ -20,10 +20,10 @@ An **era** is a stage of the world the player has earned. It opens what the page
 
 | Era | Opens when | What it teaches (the Codex entries it opens) | What it offers | Existing hook |
 |---|---|---|---|---|
-| **1. Spores** | the start | the fungus, its spores, the colony's first jobs | watching; the first mutation | `chapterOf`: land, host |
-| **2. The host** | the first host | a host, food trails, the nest below, what the fungus senses | the Mutations drawer, tier 1 | chapter 2 |
-| **3. The colony** | a quarter of the colony infected (`SPREAD_SHARE`) | spread, grooming, resistance, the queen | tier 2; the aim's menu | chapter 3 |
-| **4. The queen** | the queen infected | the queen, brood, new queens, daughters | the royal upgrades; the aim's free words | chapters 4–6 |
+| **1. Spores** | the start | the fungus, its spores, the colony's first jobs | watching; the first mutation | `chapterOf`: land, host (chapters 1–2) |
+| **2. The host** | the first host | a host, food trails, the nest below, what the fungus senses | the Mutations drawer, tier 1 | chapter 3 (built map: "Slice 1 built") |
+| **3. The colony** | a quarter of the colony infected (`SPREAD_SHARE`) | spread, grooming, resistance, the queen | tier 2; the aim's menu | chapter 4 |
+| **4. The queen** | the queen infected | the queen, brood, new queens, daughters | the royal upgrades; the aim's free words | chapters 5–7 |
 | **5. The wild** | the first wild colony woken | strangers, the wild, the last walk | **Last walk and its card line**; the next verbs | `Game.wakeSite` (new trigger) |
 
 - **A fallen colony knocks back, gently** (the brief of `ja-xolq.6`): if the world's colony dies, the era falls back to **Spores** for the new world, but **the profile keeps the furthest era reached**, so the Codex and the offers the player earned stay open. *Open for the owner: whether the knock-back should exist at all.*
@@ -51,9 +51,18 @@ Each verb goes through `adding-mechanics` first and is gated by an upgrade that 
 
 *(Owner's question, 2026-11-30: should the woken colonies be another species?)* The project decided **one species per game, mixed worlds later** (PRD §62, 2026-11-12). The campaign fits that: **a later era is a new world with a new species** (the desert ant, the leafcutter, the termite, the vision's "ladder"), carrying the profile (the Codex, the furthest era), not a mix inside one world. Reasons: a second species in one world needs species-level recognition across the colony boundary (a new sense), its own policy and Jev lane with its own cost and shipped answers, and its map (desert heat and the sun, a leafcutter's garden); it also changes every fight and raid. Each of those is a mechanic with its own note. *Not now:* the woken colonies stay the game's species with their own odour.
 
+## Slice 1 built: the profile and the eras (`ja-xolq.10`, 2026-12-04)
+
+`ui/profile.ts`, `ui/useProfile.ts`, an era chip in the top bar. View only: no colony, save or golden change.
+
+- **The profile** reads the Codex's seen set and the tutorial's done flag from the keys they always lived under (no one's notebook moves) and adds the furthest era, a versioned record `jev-ants:profile` (`{ version: 1, era }`). Per browser, as the Codex is (the open question of "per browser or per world" taken the cheap way: a world has no identity across games yet).
+- **The era is the one the last finished chapter opened.** An era opens on a milestone and a chapter is the goal the player is working toward, so the map is: chapters 1 land and 2 host (landed, waiting for a host) are Era 1; 3 spread (a host exists) is Era 2; 4 queen (a quarter infected) is Era 3; 5 newQueen, 6 daughter and 7 open (the queen infected) are Era 4. Era 5 is not reached by chapters: its trigger is slice `ja-xolq.13`. The map is pinned by a test (`ui/tests/profile.test.ts`).
+- **It never goes back.** A new game, a load and a fallen colony keep the furthest era (slice 1 has no per-world era, so nothing knocks back; the open question "does a fallen colony knock the world's era back" stays open for the owner, review D1).
+- **The chip** reads "Era 2 · The host" on a wide screen and "Era 2" on a phone (the goal text beside it is a few characters shorter there), with the era's name and what opens it in its title. Browser check on desktop and phone: Era 1 at a landing, Era 2 once a host exists, the record `{"version":1,"era":2}`, and a fresh game after a reload still says Era 2.
+
 ## Slices, in order (cheapest and most reversible first)
 
-1. **Profile and era state, view only** (`ja-xolq.10`): the `profile` record; the era as the furthest chapter mapped to the table above; the era's name in the top bar. No sim change, goldens untouched.
+1. **Profile and era state, view only** (`ja-xolq.10`, **built**: see above): the `profile` record; the era as the furthest chapter mapped to the table above; the era's name in the top bar. No sim change, goldens untouched.
 2. **Codex links** (`ja-xolq.7`): the renderer, the silhouettes, the test; then sprinkle `[[id]]` through `guide.ts` (a data edit).
 3. **The tree reveals by prerequisite** (`ja-xolq.11`): the `?` tile; tests that no hidden node is ever the only way to something needed.
 4. **The tutorial opens one entry at a time** (`ja-xolq.12`).
