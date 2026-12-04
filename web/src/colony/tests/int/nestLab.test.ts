@@ -6,7 +6,7 @@ import { SOIL, rockAt } from "../../world.ts";
 import { CRUST } from "../../oneWorld.ts";
 import { loseFlights, NEST_LAB_WORLD, nestLabGame, runNestLab } from "../../nestLab.ts";
 import type { Probe } from "../../harness.ts";
-import { SENSE_DIG } from "../../params.ts";
+import { SENSE_DIG, SENSE_SPOIL } from "../../params.ts";
 
 // The nest lab (nestLab.ts, PRD §98): one colony that stays inside its fence, never founds another, and plays the same game
 // from the same seed. Mutations checked when written: a fence of rock removed (Arena built open) lets ants past the fence
@@ -86,4 +86,21 @@ test("senseDig on: ants keep an encounter rate in chambers and no use site reads
     "ants met something in a chamber",
   );
   assert.equal(c.scriptedReads.crowded, 0, "no use site reads the head count");
+});
+
+// Wiring of the sensed spoil drop (S4): ticking, the carriers heap spoil with no read of the heap's size; the same run with it
+// off makes those reads (the control), so the test can't pass on a colony that never carried soil out.
+test("senseSpoil on: spoil is heaped on the plane and the heap's size is never read", () => {
+  const run = (on: number) => {
+    const g = nestLabGame({ seed: 1, workers: 60, minutes: 4, colony: { senseSpoil: { ...SENSE_SPOIL, on } } });
+    for (let i = 0; i < 4 * 60 * 30; i++) {
+      g.tick(1 / 30);
+      if (g.flights.length) loseFlights(g);
+    }
+    return g.colonies[0]!;
+  };
+  assert.ok(run(0).scriptedReads.moundReach > 0, "control: the default reads the heap");
+  const c = run(1);
+  assert.ok(c.heaped > 0, "soil was carried out and heaped");
+  assert.equal(c.scriptedReads.moundReach, 0, "no read of the heap");
 });

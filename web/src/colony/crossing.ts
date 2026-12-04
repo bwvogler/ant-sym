@@ -17,7 +17,11 @@ export function carryOut(c: Colony, i: number): void {
   c.spoilA[i] = c.rng() * 2 * Math.PI;
   c.spoilT[i] = 0;
   if (c.corpse[i]) c.spoilTo[i] = MIDDEN_MIN;
-  else {
+  else if (c.params.senseSpoil.on) {
+    // Sensed (S4): a short leg, a share go the long one; where it ends is read from the ground (arrive.ts), not from the heap.
+    const sp = c.params.senseSpoil;
+    c.spoilTo[i] = c.rng() < sp.share ? sp.legFar : sp.leg;
+  } else {
     // The side view's draw (2 + reach × √u: uniform over a disc), with the disc's reach grown so its area tracks the soil
     // brought out at MOUND_HEIGHT levels deep (Tschinkel 2015), as the side view's length does along the ground: grown as
     // the side view's (linearly), the 2D disc thinned to under a pellet a cell.

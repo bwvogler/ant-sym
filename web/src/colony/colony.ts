@@ -680,6 +680,7 @@ export class Colony {
     this.params.backfill = { ...this.params.backfill };
     this.params.digging = { ...this.params.digging };
     this.params.senseDig = { ...this.params.senseDig };
+    this.params.senseSpoil = { ...this.params.senseSpoil };
     if (params.maxAnts === undefined) this.params.maxAnts = Math.max(this.params.antCount, Math.round(this.params.antCount * 1.5));
     this.nest = map.nests?.[this.params.nest] ?? map.nest;
     if (map.sky && this.nest.entrance) {

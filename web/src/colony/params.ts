@@ -102,6 +102,25 @@ export const SENSE_DIG = Object.freeze({
   deafFace: 0,
 });
 
+/**
+ * The sensed spoil drop (S4 of the sensed digging, PRD §103, docs/sensed-digging.md §5): off, a carrier's walk out is drawn from
+ * the colony's total soil heaped (`planeMoundReach(heaped)`); on, it walks a short leg and puts the pellet down at the first
+ * ground that is not mound top, so the mound's edge follows from what was heaped. A share go a longer leg first (the relay's
+ * "last carriers", Pielstrom & Roces 2013). The leg lengths and the share are design numbers.
+ */
+export const SENSE_SPOIL = Object.freeze({
+  /** 1: the drop point is read from the ground underfoot; 0: spoilTo from the heap's size as before */
+  on: 0,
+  /** the short leg, in world units from home, before an ant looks for bare ground */
+  leg: 4,
+  /** the long leg of the share that carry on */
+  legFar: 14,
+  /** the share of carriers that go the long leg */
+  share: 0.25,
+  /** ablation: 1 = deaf to spoil underfoot, the ant drops at the end of its leg */
+  deaf: 0,
+});
+
 /** The sensed-gate tuning as a type, each number free to vary (ColonyParams.senseDig). */
 export type SenseDigTuning = { readonly [K in keyof typeof SENSE_DIG]: number };
 
@@ -585,6 +604,8 @@ export interface ColonyParams {
   digging: DiggingTuning;
   /** the sensed digging gate (SENSE_DIG): off by default; the nest lab sweeps and ablates it */
   senseDig: SenseDigTuning;
+  /** the sensed spoil drop (SENSE_SPOIL): off by default */
+  senseSpoil: { readonly [K in keyof typeof SENSE_SPOIL]: number };
   /** how much a tunnel's run drifts per cell dug (radians, standard deviation): the meander. 0 = tunnels run straight. */
   tunnelDrift: number;
 }
@@ -710,6 +731,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   backfill: BACKFILL,
   digging: DIGGING,
   senseDig: SENSE_DIG,
+  senseSpoil: SENSE_SPOIL,
   tunnelDrift: 0.2,
 };
 
