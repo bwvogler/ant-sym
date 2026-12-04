@@ -255,6 +255,11 @@ const SHOWN = [
   "scripted.roleFor",
   "scripted.chamberGoal",
   "scripted.moundReach",
+  // The plane mound (S4, PRD §103): cells with spoil, the farthest from the hole, the mean distance, the tallest heap.
+  "moundCells",
+  "moundR",
+  "moundMean",
+  "moundMax",
 ];
 
 const median = (xs) => {
