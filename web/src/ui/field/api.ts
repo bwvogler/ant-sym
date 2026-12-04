@@ -55,6 +55,8 @@ export interface FieldProps {
   onFollow: (f: Followed | null) => void;
   /** with chamber labels on, a click on a chamber (no ant under it): colony k's chamber `id` (the Learn drawer's Nest tab) */
   onChamber?: (k: number, id: number) => void;
+  /** Commit (PRD §104): a tap on a ripe held corpse of the shown layer, at its cell; the page opens it and says what came of it */
+  onCorpse?: (layer: number, x: number, y: number) => void;
   /** one world: the plane and the curtain, drawn one at a time (`view`) */
   world: OneWorld;
   /** which of one world's layers to show: PLANE (above) or CURTAIN (below) */

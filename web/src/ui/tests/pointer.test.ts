@@ -39,6 +39,8 @@ function setup(
     probes: [] as { x: number; y: number; pinned: boolean }[],
     hover: null as [number, number] | null,
     follows: [] as (Followed | null)[],
+    corpse: null as [number, number] | null,
+    corpses: [] as [number, number][],
     chambers: [] as [number, number][],
     links: [] as [number, number][],
     jumps: [] as [number, number][],
@@ -95,6 +97,8 @@ function setup(
     labelsOn: () => st.labels,
     chamberAt: () => st.chamber,
     onChamber: (k, id) => st.chambers.push([k, id]),
+    corpseAt: () => st.corpse,
+    onCorpse: (x, y) => st.corpses.push([x, y]),
     link: (x, y) => st.links.push([x, y]),
   };
   return { st, host, ptr: new PointerController() };
@@ -610,4 +614,28 @@ test("bounded, through the real rig: the press holds nothing and a drag jumps as
   ptr.move(h, ev(1, r.x + r.w / 2, r.y + r.h / 2));
   assert.deepEqual([rig.camera().x, rig.camera().y], fromMinimap(e, VIEW, 1, r.x + r.w / 2, r.y + r.h / 2));
   ptr.up(h, ev(1, r.x + r.w / 2, r.y + r.h / 2));
+});
+
+test("a tap on a ripe corpse opens it and does nothing else; an ant under the tap wins; a drag opens nothing (Commit)", () => {
+  const a = setup();
+  a.st.corpse = [5, 6];
+  a.ptr.down(a.host, ev(1, 300, 200));
+  a.ptr.up(a.host, ev(1, 300, 200));
+  assert.deepEqual(a.st.corpses, [[5, 6]], "opened once");
+  assert.equal(a.st.links.length, 0, "no link");
+  assert.deepEqual(a.st.follows, [null], "following stopped, as a tap on the ground does");
+
+  const b = setup({ ant: ANT });
+  b.st.corpse = [5, 6];
+  b.ptr.down(b.host, ev(1, 300, 200));
+  b.ptr.up(b.host, ev(1, 300, 200));
+  assert.equal(b.st.corpses.length, 0, "the ant is followed instead");
+  assert.deepEqual(b.st.follows, [ANT]);
+
+  const c = setup();
+  c.st.corpse = [5, 6];
+  c.ptr.down(c.host, ev(1, 100, 100));
+  c.ptr.move(c.host, ev(1, 150, 150));
+  c.ptr.up(c.host, ev(1, 150, 150));
+  assert.equal(c.st.corpses.length, 0, "a drag past the slop opens nothing");
 });

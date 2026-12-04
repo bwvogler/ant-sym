@@ -29,6 +29,7 @@ Within one upgrade, levels still go in order. A level not listed below needs onl
 | Foci·new bases | Knots·a few | a new base is worth making once the fungus can sit out starvation (design, docs/foci.md, PRD §92; owner 2026-11-25) |
 | Stalks·a stalk | Fruiting·thick | a stalk spreads spores, worth little before there are many |
 | Stalks·a tall stalk | Fruiting·dense | |
+| Commit·hold and open | Stalks·a stalk | a colonised corpse is held for a latency, then opened by the player, or opens by itself past a window with half its spores (docs/sporulate-here.md, PRD §104; owner 2026-12-04: commit, not burst; no price). A verb on the fungus's own effector, no ant sense read; the free pool pays (like Stalks). Design: no paper shows *Metarhizium* choosing when |
 | Lichen·a partner | Mycelium·a borer | a hypha that takes an alga on rock is a borer's reach, and the partner is a free-pool level (docs/lichen.md, PRD §90) |
 | Senses·the full range | Recognition·one step, Trails·one step | the wide senses lever after a first step on both odour branches |
 | Stealth·hidden | Fruiting·thick | a choice between spreading and hiding comes early, then joins |

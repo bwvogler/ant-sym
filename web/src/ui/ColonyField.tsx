@@ -7,7 +7,7 @@ import { handleKey, type KeyHost } from "./field/keyboard.ts";
 import { PointerController, type PointerHost, type PointerInput } from "./field/pointer.ts";
 import type { FieldApi, FieldBuild, FieldProps } from "./field/api.ts";
 import { isKnown } from "./fog/knownView.ts";
-import { chamberUnder, linkTarget, pickAnt } from "./field/hit.ts";
+import { chamberUnder, linkTarget, pickAnt, ripeCorpseUnder } from "./field/hit.ts";
 import type { OrbitHost } from "./field/orbit.ts";
 import type { FieldPen } from "./field/ctx.ts";
 import FieldGoToMenu from "./FieldGoToMenu.tsx";
@@ -64,6 +64,7 @@ export default function ColonyField({
   world,
   view = CURTAIN,
   onLink,
+  onCorpse,
   onCross,
   onLostSight,
   apiRef,
@@ -263,6 +264,8 @@ export default function ColonyField({
     labelsOn: () => labelsOn.current,
     chamberAt,
     onChamber,
+    corpseAt: (x, y) => ripeCorpseUnder(fungus, camera(), viewport(), dpr(), shown.current, x, y, sensed.knowledge),
+    onCorpse: onCorpse && ((x, y) => onCorpse(shown.current, x, y)),
     link,
   });
   const pointerInput = (e: PointerEvent<HTMLCanvasElement>): PointerInput => {
