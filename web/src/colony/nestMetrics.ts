@@ -544,6 +544,43 @@ export function verdict(t: NestTarget, v: number | undefined): Verdict {
   return "fail";
 }
 
+// ---------------------------------------------------------------- the founding assay
+
+/**
+ * The founding assay (ja-ksqx.6.8, docs/sensed-digging.md §1): a colony that starts as a queen and `FOUNDING_WORKERS` workers
+ * in the founding shaft and royal chamber, on the lab's plane with room to grow (`FOUNDING_CAP` times its start). It asks
+ * whether the nest digs its first chambers and the colony grows from nothing, the case a count of nestmates met underground
+ * cannot see. The pass line is calibrated on today's scripted founding (seeds 1-5, 30 sim-minutes: population 25-80 at minute
+ * 10, chambers beyond the royal one 7-12 at minute 30, none at minute 10), kept where today passes on every seed, so a
+ * sensed rule is held to what the game does now and no more: design numbers, not the literature's.
+ */
+export const FOUNDING_WORKERS = 5;
+export const FOUNDING_CAP = 40;
+/** population at minute `popMinute` at least this many times the start, and `chambersBeyondRoyal` or more chambers by `chamberMinute` */
+export const FOUNDING_LINE = { popMinute: 10, popTimes: 2, chamberMinute: 30, chambersBeyondRoyal: 1 } as const;
+
+export interface FoundingVerdict {
+  /** population at the line's minute, over the start */
+  popTimes: number;
+  /** chambers besides the royal one at the line's minute (chambers counts the royal one) */
+  chambersBeyondRoyal: number;
+  grew: boolean;
+  dug: boolean;
+  pass: boolean;
+}
+
+/** One founding run against `FOUNDING_LINE`: its snapshots at the line's minutes (the run must reach them). */
+export function foundingVerdict(snapshots: NestSnapshot[], workers: number): FoundingVerdict {
+  const at = (m: number) => snapshots.find((s) => Math.abs(s.minute - m) < 0.05)?.metrics;
+  const pop = at(FOUNDING_LINE.popMinute)?.population;
+  const ch = at(FOUNDING_LINE.chamberMinute)?.chambers;
+  const popTimes = pop === undefined ? NaN : pop / Math.max(1, workers);
+  const beyond = ch === undefined ? NaN : ch - 1;
+  const grew = popTimes >= FOUNDING_LINE.popTimes;
+  const dug = beyond >= FOUNDING_LINE.chambersBeyondRoyal;
+  return { popTimes, chambersBeyondRoyal: beyond, grew, dug, pass: grew && dug };
+}
+
 // ---------------------------------------------------------------- the cast
 
 /**

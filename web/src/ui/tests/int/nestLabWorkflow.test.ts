@@ -225,3 +225,30 @@ test("nest-lab.mjs report names the cells whose base arm is missing, and --set r
     "a message, no stack",
   );
 });
+
+test("nest-lab.mjs run --founding plays a queen and 5 workers with room to grow, and the report holds the founding table", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "nest-lab-found-"));
+  const run = async (...args: string[]): Promise<string> => (await exec("node", [SCRIPT, ...args], { cwd: ROOT, timeout: 120_000 })).stdout;
+  const out = await run(
+    "run",
+    "--founding",
+    "--seeds",
+    "1",
+    "--minutes",
+    "0.3",
+    "--every",
+    "1",
+    "--jobs",
+    "1",
+    "--quiet",
+    "--json",
+    join(dir, "f.json"),
+  );
+  assert.match(out, /Founding assay\*\* \(a queen and 5 workers/);
+  assert.match(out, /\| head · default \| 0\/1 \| 0\/1 \| 0\/1 \|/, "a run too short to reach the line's minutes passes nothing");
+  const runs = JSON.parse(readFileSync(join(dir, "f.json"), "utf8")).runs;
+  assert.equal(runs[0].workers, 5);
+  assert.equal(runs[0].founding, true);
+  assert.equal(runs[0].patch.cap, 40, "room to grow: a cap of 3 would hold five workers at fifteen and the assay could not see digging");
+  assert.doesNotMatch(await run("report", join(dir, "f.json")), /NaN/);
+});

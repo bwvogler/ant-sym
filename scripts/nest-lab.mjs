@@ -4,7 +4,7 @@
 //
 // Usage: node scripts/nest-lab.mjs run [--sizes 200,300,600] [--seeds 1-3] [--minutes 60] [--every 10]
 //          [--set colony.backfill.hold=30,60] [--set colony.digging.widen=0,0.6] [--variants experiments/nest-lab/<file>.json] [--arm head]
-//          [--json out.json] [--png dir/] [--jobs N] [--quiet]
+//          [--json out.json] [--png dir/] [--jobs N] [--quiet] [--founding]
 //        node scripts/nest-lab.mjs merge <file.json ...> --json out.json
 //        node scripts/nest-lab.mjs report <file.json ...> [--base <arm>] [--md out.md] [--casts | --casts-smallest]
 //
@@ -12,6 +12,8 @@
 // ("default"), each --set combination (paths under colony., game., world., or cap; several --set flags run their cross
 // product), and each named variant of a --variants file: {"variants": {"<name>": {"colony": {...}, "game": {...}, "world":
 // {...}, "cap": 3}}}. --arm names the code the runs were made on (default "head"); the workflow runs the PR's base as "base".
+// --founding plays the founding assay (PRD §103, ja-ksqx.6.8) instead: a queen and 5 workers, 40× room to grow, 30 minutes, and the
+// report adds whether each seed grew and dug its first chambers (FOUNDING_LINE in nestMetrics.ts).
 // --json writes every run (its snapshots, final metrics and cast); --png writes each run's cast as <arm>-<variant>-<size>-s<seed>.png.
 //
 // merge joins --json files from separate runners (one per size and seed) into one; report prints the scorecard of one or more
@@ -81,13 +83,17 @@ async function main() {
   let png;
   let jobs = availableParallelism();
   let quiet = false;
+  let founding = false;
+  let sized = false;
+  let timed = false;
   const sets = [];
   const files = [];
   for (let k = 1; k < args.length; k++) {
     const a = args[k];
-    if (a === "--sizes") sizes = args[++k].split(",").map(Number);
+    if (a === "--sizes") ((sizes = args[++k].split(",").map(Number)), (sized = true));
     else if (a === "--seeds") seeds = range(args[++k]);
-    else if (a === "--minutes") minutes = Number(args[++k]);
+    else if (a === "--minutes") ((minutes = Number(args[++k])), (timed = true));
+    else if (a === "--founding") founding = true;
     else if (a === "--every") every = Number(args[++k]);
     else if (a === "--arm") arm = args[++k];
     else if (a === "--json") json = args[++k];
@@ -102,7 +108,13 @@ async function main() {
   }
   if (sizes.some((n) => !(n > 0)) || seeds.some((s) => !Number.isInteger(s)) || !(minutes > 0))
     fail("--sizes, --seeds and --minutes must be positive");
+  const { FOUNDING_WORKERS, FOUNDING_CAP } = await import("../web/src/colony/experiment.ts");
+  if (founding) {
+    if (!sized) sizes = [FOUNDING_WORKERS];
+    if (!timed) minutes = 30;
+  }
   const variants = combos(sets);
+  if (founding) for (const v of variants) v.patch.cap ??= FOUNDING_CAP;
   for (const f of files) {
     const v = JSON.parse(readFileSync(f, "utf8")).variants ?? {};
     for (const [name, patch] of Object.entries(v)) variants.push({ name, patch });
@@ -110,7 +122,8 @@ async function main() {
   const tasks = [];
   for (const v of variants)
     for (const workers of sizes)
-      for (const seed of seeds) tasks.push({ arm, variant: v.name, patch: v.patch, spec: { ...v.patch, seed, workers, minutes, every } });
+      for (const seed of seeds)
+        tasks.push({ arm, variant: v.name, patch: v.patch, founding, spec: { ...v.patch, seed, workers, minutes, every } });
   const t0 = Date.now();
   const runs = await pool(tasks, Math.max(1, Math.min(jobs, tasks.length)), quiet);
   if (!quiet) console.error(`${tasks.length} runs in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
@@ -143,7 +156,7 @@ function pool(tasks, jobs, quiet) {
       live++;
       const w = new Worker(new URL(import.meta.url), { workerData: t.spec });
       w.once("message", (r) => {
-        results[k] = { arm: t.arm, variant: t.variant, patch: t.patch, ...r };
+        results[k] = { arm: t.arm, variant: t.variant, patch: t.patch, ...(t.founding ? { founding: true } : {}), ...r };
         if (!quiet)
           console.error(
             `${t.arm} ${t.variant} ${t.spec.workers} ants seed ${t.spec.seed}: ${r.msPerTick.toFixed(2)} ms/tick, ${r.metrics.population} ants, ${r.metrics.chambers} chambers`,
@@ -279,7 +292,7 @@ function delta(v, b) {
  */
 export async function report(runs, opts = {}) {
   const { base, casts = false } = opts;
-  const { NEST_TARGETS, verdict, castText } = await import("../web/src/colony/experiment.ts");
+  const { NEST_TARGETS, verdict, castText, FOUNDING_LINE, foundingVerdict } = await import("../web/src/colony/experiment.ts");
   const groupKey = (r) => `${r.arm} · ${r.variant}`;
   const arms = [...new Set(runs.map((r) => r.arm))];
   const baseArm = base ?? (arms.includes("base") ? "base" : arms[0]);
@@ -342,6 +355,26 @@ export async function report(runs, opts = {}) {
         return `${spread(vs)}${g === baseKey ? "" : delta(...paired(g, m))}`;
       });
       out.push(`| ${m} | | ${cells.join(" | ")} |`);
+    }
+    // The founding assay (run --founding): per group, how many seeds grew and dug their first chambers by FOUNDING_LINE.
+    if (runs.some((r) => r.workers === n && r.founding)) {
+      out.push(
+        `\n**Founding assay** (a queen and ${n} workers; pass: ${FOUNDING_LINE.popTimes}× the start by minute ${FOUNDING_LINE.popMinute} and ${FOUNDING_LINE.chambersBeyondRoyal}+ chamber beyond the royal one by minute ${FOUNDING_LINE.chamberMinute}, PRD §103)`,
+      );
+      out.push(
+        `| group | seeds that grew | seeds that dug | seeds that pass | ants at minute ${FOUNDING_LINE.popMinute}: × start | chambers beyond royal at minute ${FOUNDING_LINE.chamberMinute} |`,
+      );
+      out.push("|---|---|---|---|---|---|");
+      for (const g of groups) {
+        const vs = of(g)
+          .filter((r) => r.founding)
+          .map((r) => foundingVerdict(r.snapshots, r.workers));
+        if (!vs.length) continue;
+        const k = (f) => `${vs.filter(f).length}/${vs.length}`;
+        out.push(
+          `| ${g} | ${k((v) => v.grew)} | ${k((v) => v.dug)} | ${k((v) => v.pass)} | ${spread(vs.map((v) => v.popTimes))} | ${spread(vs.map((v) => v.chambersBeyondRoyal))} |`,
+        );
+      }
     }
     // Growth: the median over seeds at each snapshot.
     out.push(`\n<details><summary>Growth (${n} ants): median over seeds</summary>\n`);
