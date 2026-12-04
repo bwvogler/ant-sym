@@ -791,6 +791,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "A plan for the fungus to take one dying host and choose where it dies: Ophiocordyceps hosts die on a leaf vein about 25 cm up near solar noon and cadavers in a nest make no spore-bearing stalk, Metarhizium hosts leave the nest by themselves and no paper shows the fungus choosing the place, and a corpse raised on grass is found 15 % of the time against 90 % on the ground; the game's own census of where hosts die.",
   },
   {
+    note: "sporulate-here",
+    title: "Sporulate here: when a cadaver opens",
+    covers:
+      "A plan for the fungus to open a colonised cadaver at a moment of its choosing: a Metarhizium cadaver outgrows a day or more after death and needs warm, wet air (about 96 % humidity, 20 to 30 degrees), and a dry spell cuts its yield; no paper shows the fungus choosing when, and Metarhizium does not burst, so the verb is a design licence; ants bit, buried or removed corpses before outgrowth in most queen nests, yet 96 % sporulated anyway.",
+  },
+  {
     note: "finding-colonies",
     title: "Finding a colony you have not reached",
     covers:
