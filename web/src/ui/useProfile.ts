@@ -21,5 +21,5 @@ export function useEra(loop: GameLoop): Era {
 
 /** Whether the aim's own words are open (era 4 on: profile.ts WORDS_ERA), or the Lab is (it sees all, as for the tree and the map). The presets always are. */
 export function useWordsOpen(loop: GameLoop, lab = false): boolean {
-  return wordsOpen(useEra(loop)) || lab;
+  return wordsOpen(useEra(loop), lab);
 }

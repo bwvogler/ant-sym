@@ -114,4 +114,9 @@ test("the aim's own words open in era 4, The queen (ja-xolq.9, owner 2026-12-04)
     [false, false, false, true, true],
   );
   assert.match(WORDS_CLOSED, /era 4, The queen/);
+  assert.deepEqual(
+    [1, 2, 3, 4].map((e) => wordsOpen(e as Era, true)),
+    [true, true, true, true],
+    "the Lab sees all",
+  );
 });

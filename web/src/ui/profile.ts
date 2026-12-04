@@ -33,8 +33,8 @@ export function eraOfStep(step: number): Era {
 /** The era the aim's own words open in (docs/campaign.md, ja-xolq.9; owner, 2026-12-04: Era 4, The queen). The presets are the aim until then. */
 export const WORDS_ERA: Era = 4;
 
-/** Whether the player may type the aim's words at this era. */
-export const wordsOpen = (era: Era): boolean => era >= WORDS_ERA;
+/** Whether the player may type the aim's words at this era, or in the Lab (it sees all, as for the tree and the map). */
+export const wordsOpen = (era: Era, lab = false): boolean => lab || era >= WORDS_ERA;
 
 /** What the aim's box says while its words are closed. */
 export const WORDS_CLOSED = `Your own words open in era ${WORDS_ERA}, ${ERAS[WORDS_ERA - 1]!.name}: until then the aim is a preset.`;

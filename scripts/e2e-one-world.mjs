@@ -1200,6 +1200,11 @@ try {
     check(await box.isDisabled(), "a fresh browser (era 1) cannot type the aim's words");
     check(((await box.getAttribute("title")) ?? "").includes("era 4"), "and the box says when they open");
     check(await ep.getByRole("group", { name: "aim presets" }).first().isVisible(), "the presets are there");
+    // The Lab sees all: with it open the words are open at era 1, and shut again with it closed.
+    await ep.keyboard.press("l");
+    await until(() => box.isEnabled(), "the Lab opens the aim's words at era 1", 5000, 100);
+    await ep.keyboard.press("l");
+    await until(() => box.isDisabled(), "and closing it shuts them again", 5000, 100);
     await ectx.close();
     // The same on a narrow screen, where the aim lives in The fungus drawer: the box is disabled and the drawer says when it opens.
     const nctx = await browser.newContext({ viewport: { width: 800, height: 900 }, deviceScaleFactor: 1 });
