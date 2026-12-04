@@ -335,6 +335,18 @@ export function corpseHeadings(heading?: number): readonly number[] {
  */
 export const STALK = { delay: [0, 20, 10], radius: [0, 2, 4] } as const;
 
+/**
+ * Commit (docs/sporulate-here.md, PRD §104; owner, 2026-12-04: "commit, not burst", no price): with the *Commit* upgrade a colonised corpse is held, not open. For `latency` seconds
+ * it puts out nothing (a *Metarhizium* cadaver outgrows a day or more after death: Pull et al. 2018, cited, unverified; a day is 7-10 game seconds, the STALK reading), then waits to
+ * be opened by the player (`Fungus.open`), and past `window` more seconds it opens by itself with only `dry` of its spores (a dry spell cuts a cadaver's yield: Arthurs & Thomas
+ * 2001, abstract). `cooldown` seconds must pass between two openings by the player. All four numbers are design (no paper gives one for an ant cadaver); the shape is the
+ * biology's, and nothing shows *Metarhizium* choosing when or bursting, so the verb is a design licence like the Last walk's. Without the upgrade a corpse is open at once, as before.
+ */
+export const COMMIT = { latency: 10, window: 30, dry: 0.5, cooldown: 20 } as const;
+
+/** Where a colonised corpse stands: `open` (putting its spores out, or none left), `mycosed` (held, not yet ripe) or `ready` (held, ripe: the player may open it). */
+export type CorpseState = "open" | "mycosed" | "ready";
+
 /** How far down the shaft under a hole rootShaft looks for its walls, in rows. */
 const SHAFT_ROWS = 8;
 
@@ -511,6 +523,10 @@ export class Fungus {
   #lichen: Lichen | null = null;
   /** seconds since each colonised corpse was colonised (stalks, ja-2bw.10), by map and cell */
   #corpseAge: Map<number, number>[];
+  /** the corpses opened under Commit (by map and cell): they put their spores out; the others are held while the upgrade is kept */
+  #corpseOpen: Set<number>[];
+  /** the fungus's clock when the player last opened a corpse (Commit's cooldown); a finite long-ago, as JSON has no -Infinity */
+  #openedAt = -1e9;
   /** where hyphae crossed down a hole (ja-tgw9, flow on): the plane cell, the curtain cells it feeds, and the curtain (the game's layer; one per line) */
   #links: { from: number; to: number[]; layer: number }[] = [];
   /**
@@ -609,6 +625,7 @@ export class Fungus {
     this.#hyphae = maps.map(() => null);
     this.#corpses = maps.map(() => new Map());
     this.#corpseAge = maps.map(() => new Map());
+    this.#corpseOpen = maps.map(() => new Set());
     this.params = { ...DEFAULT_FUNGUS, ...params };
     this.#listed = strains.map((s) => ({ ...s }));
     this.strains = strains.map((s) => ({ ...s }));
@@ -635,6 +652,7 @@ export class Fungus {
     this.#hyphae.push(null);
     this.#corpses.push(new Map());
     this.#corpseAge.push(new Map());
+    this.#corpseOpen.push(new Set());
     return l;
   }
 
@@ -1515,13 +1533,23 @@ export class Fungus {
     // The corpses fruit, free: paid by the cadaver, not the mycelium. A corpse with a stalk (ja-2bw.10) spreads the same
     // spores over the open cells round it.
     const stalks = e.level("stalks");
+    const commit = e.level("commit") > 0;
     this.#corpses.forEach((corpses, l) => {
       if (this.frozenLayers.has(l)) return;
       const L = this.#layers[l] as SporeLayer;
       const ages = this.#corpseAge[l] as Map<number, number>;
-      for (const [k, left] of corpses) {
-        ages.set(k, (ages.get(k) ?? 0) + dt);
+      const opened = this.#corpseOpen[l] as Set<number>;
+      for (const [k, held] of corpses) {
+        const age = (ages.get(k) ?? 0) + dt;
+        ages.set(k, age);
+        let left = held;
         if (left <= 0) continue;
+        if (commit && !opened.has(k)) {
+          // Held: nothing out until the player opens it; past the window it opens by itself, thinner (the dry-out).
+          if (age < COMMIT.latency + COMMIT.window) continue;
+          left = held * COMMIT.dry;
+          opened.add(k);
+        }
         const [x, y] = keyCell(k);
         const spend = Math.min(left, CORPSE.rate * dt);
         corpses.set(k, left - spend);
@@ -1756,6 +1784,30 @@ export class Fungus {
       if (v < least) [best, least] = [[cx, cy], v];
     });
     return best;
+  }
+
+  /** Whether the colonised corpse at `k` on map `layer` is open, held and unripe, or held and ripe (Commit, PRD §104); a cell with no spores left, or with the upgrade not kept, is open. */
+  corpseState(layer: number, k: number): CorpseState {
+    const left = this.#corpses[layer]?.get(k) ?? 0;
+    if (left <= 0 || (this.#evolution?.level("commit") ?? 0) <= 0 || this.#corpseOpen[layer]?.has(k)) return "open";
+    return (this.#corpseAge[layer]?.get(k) ?? 0) >= COMMIT.latency ? "ready" : "mycosed";
+  }
+
+  /** Whether the player may open a corpse now: the cooldown since the last opening has passed (Commit). */
+  get canOpen(): boolean {
+    return (this.#evolution?.level("commit") ?? 0) > 0 && this.#elapsed - this.#openedAt >= COMMIT.cooldown;
+  }
+
+  /**
+   * Open the ripe corpse at cell (x, y) on map `layer`: its spores, all of them, start coming out (PRD §104). False when the upgrade is not kept, the cooldown has not passed, or there is
+   * no ripe held corpse there. The player's lever on the fungus's own effector: it reads no ant sense and costs nothing (the cadaver pays).
+   */
+  open(layer: number, x: number, y: number): boolean {
+    const k = cellKey(x, y);
+    if (!this.canOpen || this.corpseState(layer, k) !== "ready") return false;
+    (this.#corpseOpen[layer] as Set<number>).add(k);
+    this.#openedAt = this.#elapsed;
+    return true;
   }
 
   /** Map `layer`'s corpses that have a stalk now (ja-2bw.10) and spores left to raise, as cells (hex.ts cellKey): the renderer's. */
@@ -2080,6 +2132,8 @@ export class Fungus {
       hyphae: this.#hyphae.map((h) => h?.save() ?? null),
       corpses: this.#corpses.map((m) => [...m]),
       corpseAges: this.#corpseAge.map((m) => [...m]),
+      // Only once a corpse has been opened under Commit: a game that never kept it saves as it always has (the goldens hash the save).
+      ...(this.#corpseOpen.some((o) => o.size) ? { corpseOpened: this.#corpseOpen.map((o) => [...o]), openedAt: this.#openedAt } : {}),
       links: this.#links.map(({ from, to }) => [from, ...to]),
       // The curtain of each link, only when one is not the first line's: a one-line game saves as it always has (the goldens hash the save).
       ...(this.#links.some((k) => k.layer !== CURTAIN) ? { linkLayers: this.#links.map((k) => k.layer) } : {}),
@@ -2140,6 +2194,12 @@ export class Fungus {
       m.clear();
       for (const [k, v] of ages[l] ?? []) m.set(k, v);
     });
+    const opened = (r.corpseOpened as number[][] | undefined) ?? [];
+    this.#corpseOpen.forEach((o, l) => {
+      o.clear();
+      for (const k of opened[l] ?? []) o.add(k);
+    });
+    this.#openedAt = (r.openedAt as number | undefined) ?? -1e9;
     const linkLayers = (r.linkLayers as number[] | undefined) ?? [];
     this.#links = ((r.links as number[][] | undefined) ?? []).map(([from, ...to], i) => ({
       from: from!,
