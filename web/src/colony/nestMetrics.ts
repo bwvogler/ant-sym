@@ -555,7 +555,7 @@ export function verdict(t: NestTarget, v: number | undefined): Verdict {
  * sensed rule is held to what the game does now and no more: design numbers, not the literature's. The line is loose on
  * purpose: a floor against a colony that stalls or never digs, not today's speed (today it is 5-16x at minute 10, so the 2x
  * can't fail on today's code). It does not say WHEN the first chamber is dug nor at how many ants: today the first extra
- * chamber comes at minute 15-21 with 160-200 ants (the cap is 200), so a rule that waits for a crowd passes. The founding
+ * chamber comes at minute 16-22 with 196-200 ants (the cap is 200), so a rule that waits for a crowd passes. The founding
  * table prints `firstChamberMinute` and the ants then, for the owner to hold a sensed rule to.
  */
 export const FOUNDING_WORKERS = 5;
