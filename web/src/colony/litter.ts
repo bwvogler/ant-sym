@@ -14,7 +14,7 @@ import { hash01, ROCK, rockAt, type WorldMap } from "./world.ts";
  * - `landingRadius`, `landing`: the disc round the landing (cells), and what each of its cells holds (the 4a reserve, built);
  * - `rate`: the mass a hypha cell draws from its cell's litter each second.
  */
-export const LITTER = { block: 6, patchOdds: 0.15, rich: 3, poor: 0.05, landingRadius: 5, landing: 0.9, rate: 0.05 };
+export const LITTER = { block: 6, patchOdds: 0.15, rich: 1.5, poor: 0.02, landingRadius: 5, landing: 0.9, rate: 0.05 };
 
 const SALT = 93;
 
