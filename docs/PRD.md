@@ -9316,7 +9316,7 @@ Built small (see `docs/campaign.md`, slice list): the landing card links to *The
 
 **Question:** campaign.md named two candidate triggers for Era 5, "first wild colony woken" and "a sleeping site within W of the body", and a circle: the verb that makes a wake a choice (Last walk) is itself Era 5's. Which is reachable without the verb?
 
-**Measure:** `progression.yml`, endless, hyphae, no Last walk, seeds 1–20, on main `a6e5e2d8`. The 1800 s run (47257105216) finished 11 seeds before the 60-minute job limit; the nine that timed out (1, 2, 3, 4, 10, 11, 12, 15, 17) were re-run at 900 s (run 47281647181). Seed 16, 1800 s, never woke one.
+**Measure:** `progression.yml`, endless, hyphae, no Last walk, seeds 1–20, on main: the 1800 s run on `a6e5e2d8`, the 900 s run on `8af58190` (only the nest-lab slice, #495, differs: same game). The 1800 s run (47257105216) finished 11 seeds before the 60-minute job limit; the nine that timed out (1, 2, 3, 4, 10, 11, 12, 15, 17) were re-run at 900 s (run 47281647181). Seed 16, 1800 s, never woke one.
 
 | | queen reached | first wild wake |
 |---|---|---|
@@ -9325,7 +9325,7 @@ Built small (see `docs/campaign.md`, slice list): the landing card links to *The
 
 **Reading:** the queen (Era 4) is reached on all 20 seeds, worst 264 s. A wake without the verb is late and unreliable: across the 20 seeds only about 5 woke one before 400 s, the median is in the 600–1300 s range, and at least three seeds had none in the window. A site "within W of the body" is a wake in practice (the body reaches a site only by growing to it), so it adds no reliability.
 
-**Decision (design number, owner may change it):** Era 5 opens on **the first wild colony woken, or the queen's era having lasted 600 s of game time, whichever comes first**. 600 s is 2.3 times the worst queen time, so a player has the aim's words and new queens (Era 4) for ten minutes before the Last walk's era; a wake is rewarded sooner by the same rule. This breaks the circle: the time fallback is reachable by anyone, the wake by luck or by choice.
+**Decision (design number, owner may change it):** Era 5 opens on **the first wild colony woken, or the queen's era having lasted 600 s of game time, whichever comes first**. 600 s is 2.3 times the worst queen time, so Era 5 opens by about 864 s of game time (264 + 600) on every seed measured, 20 of 20, and a player has the aim's words and new queens (Era 4) for ten minutes before the Last walk's era; a wake is rewarded sooner by the same rule. This breaks the circle: the time fallback is reachable by anyone, the wake by luck or by choice.
 
 **Not built here.** Today `eraOfStep` (§102.1) never gives 5; the trigger needs the game's clock at the queen's infection and the wake event on the profile's path, which is code under `ui/` and a test, filed as a bead. This PR is the measure and the decision: docs only, no cost or golden change.
 
