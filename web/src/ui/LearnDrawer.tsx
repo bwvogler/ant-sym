@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { type Colony, type Game } from "../colony/index.ts";
 import { UNLOCK } from "./codex.ts";
+import { linksHere, parseLinks } from "./codexLinks.ts";
 import { ESCAPE_LAYER, useEscape } from "./escape.ts";
-import { docUrl, guideFor, guideNote, NOTES, speciesIn, type GuideEntry } from "./guide.ts";
+import { docUrl, GUIDE, guideFor, guideNote, NOTES, speciesIn, type GuideEntry } from "./guide.ts";
 import Help from "./Help.tsx";
 import { closeLearn, openLearn, useLearn, type LearnTab } from "./learn.ts";
 import { colonyName, colonyTone } from "./names.ts";
@@ -118,6 +119,7 @@ function GuideTab({ focus, game }: { focus?: string; game: Props["game"] }) {
   useEffect(() => markViewed(), [codex.fresh.length]);
   const starts = (id: string) => (UNLOCK[id]?.cue ?? "start") === "start";
   const opened = (id: string) => codex.all || codex.seen.has(id) || starts(id) || focus === id || read.has(id);
+  const ctx: LinkCtx = { entries, opened };
   const seenCount = entries.filter((e) => codex.seen.has(e.id) || starts(e.id)).length;
   return (
     <div className="flex flex-col gap-3">
@@ -137,7 +139,7 @@ function GuideTab({ focus, game }: { focus?: string; game: Props["game"] }) {
       </div>
       {entries.map((e, n) =>
         opened(e.id) ? (
-          <Entry key={e.id} e={e} n={n + 1} hot={focus === e.id} fresh={newOnes.has(e.id)} />
+          <Entry key={e.id} e={e} n={n + 1} hot={focus === e.id} fresh={newOnes.has(e.id)} ctx={ctx} from={linksHere(entries, e.id)} />
         ) : (
           <Locked key={e.id} e={e} n={n + 1} hint={UNLOCK[e.id]?.hint ?? ""} onRead={() => setRead((r) => new Set([...r, e.id]))} />
         ),
@@ -191,7 +193,62 @@ function Locked({ e, n, hint, onRead }: { e: GuideEntry; n: number; hint: string
   );
 }
 
-function Entry({ e, n, hot, fresh }: { e: GuideEntry; n: number; hot: boolean; fresh: boolean }) {
+/** What a link needs to know: the entries this game shows and which of them are open. */
+interface LinkCtx {
+  entries: readonly GuideEntry[];
+  opened: (id: string) => boolean;
+}
+
+/** Text with its `[[id]]` marks shown: an opened target a link (it scrolls to it), a locked one a silhouette that says what it opens with, one this game doesn't show as its plain words. */
+function Linked({ text, ctx }: { text: string; ctx: LinkCtx }) {
+  return (
+    <>
+      {parseLinks(text).map((s, k) => {
+        if ("text" in s) return s.text;
+        const t = ctx.entries.find((x) => x.id === s.link);
+        const words = s.label ?? GUIDE.find((x) => x.id === s.link)?.title ?? s.link;
+        if (!t) return words;
+        if (ctx.opened(t.id))
+          return (
+            <button
+              key={k}
+              type="button"
+              className="text-accent underline-offset-2 hover:underline"
+              onClick={() => openLearn({ tab: "guide", id: t.id })}
+            >
+              {words}
+            </button>
+          );
+        return (
+          <span
+            key={k}
+            className="rounded bg-raised px-1 text-fg-3"
+            title={`Not yet seen. It opens with ${UNLOCK[t.id]?.hint ?? "something to find"}.`}
+          >
+            {words} <span aria-hidden>·····</span>
+            <span className="sr-only"> (not yet seen)</span>
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+function Entry({
+  e,
+  n,
+  hot,
+  fresh,
+  ctx,
+  from,
+}: {
+  e: GuideEntry;
+  n: number;
+  hot: boolean;
+  fresh: boolean;
+  ctx: LinkCtx;
+  from: GuideEntry[];
+}) {
   return (
     <section
       id={`learn-${e.id}`}
@@ -210,9 +267,15 @@ function Entry({ e, n, hot, fresh }: { e: GuideEntry; n: number; hot: boolean; f
         {fresh && <span className="ml-auto rounded-full bg-spore px-1.5 text-[10px] leading-4 text-paper">new</span>}
       </div>
       <dl className="mt-2 flex flex-col gap-1.5 text-[13px] leading-snug">
-        <Row k="On screen">{e.onScreen}</Row>
-        <Row k="Real ants">{e.realAnts}</Row>
-        <Row k="In the game">{e.inGame}</Row>
+        <Row k="On screen">
+          <Linked text={e.onScreen} ctx={ctx} />
+        </Row>
+        <Row k="Real ants">
+          <Linked text={e.realAnts} ctx={ctx} />
+        </Row>
+        <Row k="In the game">
+          <Linked text={e.inGame} ctx={ctx} />
+        </Row>
       </dl>
       {e.scripted && (
         <p className="mt-2 rounded-md bg-warn-soft px-2 py-1 text-xs text-warn">
@@ -220,6 +283,27 @@ function Entry({ e, n, hot, fresh }: { e: GuideEntry; n: number; hot: boolean; f
           <a className="underline underline-offset-2" href={docUrl("vision", "where-the-code-is-today")} target="_blank" rel="noreferrer">
             Vision gap {e.scripted.bead}
           </a>
+        </p>
+      )}
+      {from.length > 0 && (
+        <p className="mt-2 text-xs text-fg-3">
+          Linked from:{" "}
+          {from.map((f, k) => (
+            <span key={f.id}>
+              {k > 0 && " · "}
+              {ctx.opened(f.id) ? (
+                <button
+                  type="button"
+                  className="text-accent underline-offset-2 hover:underline"
+                  onClick={() => openLearn({ tab: "guide", id: f.id })}
+                >
+                  {f.title}
+                </button>
+              ) : (
+                <span title={`Not yet seen. It opens with ${UNLOCK[f.id]?.hint ?? "something to find"}.`}>{f.title} ·····</span>
+              )}
+            </span>
+          ))}
         </p>
       )}
       <p className="mt-2 text-xs text-fg-3">

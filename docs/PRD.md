@@ -9296,6 +9296,10 @@ The owner asked for the rest of the campaign slices after mixed worlds (2026-12-
 
 Built (see `docs/campaign.md` "Slice 1 built"): `ui/profile.ts` (the five eras, the chapter-step-to-era map, a furthest-only era record `jev-ants:profile`, `loadProfile` reading it with the Codex's seen set and the tutorial flag), `ui/useProfile.ts` (`useEra`: raised as the chapter passes into a further era; a carried reading of the game before is not read), an era chip in the top bar. Tests: the map is pinned, the era only goes up, the Codex and the tutorial flag are read where they are kept, a record of another version or garbage reads as Era 1, blocked storage keeps the era for the page only. Goldens bit-exact, unit tier green, browser check done (desktop and phone). No colony, save or Jev change.
 
+### 102.2 Slice 2: Codex links (`ja-xolq.7`)
+
+Built (see `docs/campaign.md`, slice list): `[[id]]` and `[[id|words]]` in a guide entry's text render in the Codex drawer as links (`ui/codexLinks.ts`: `parseLinks`, `linkTargets`, `linksHere`). An opened target is a button that scrolls to its entry; a locked one is a dotted silhouette whose tooltip says what it opens with (`UNLOCK` hint); one the game's species does not show is its plain words. Each entry lists the entries that link to it ("Linked from"). `tests/codexLinks.test.ts` makes every mark resolve to an entry and none point to its own. The three plain "see ..." mentions in `guide.ts` became links and nine entries gained a see-also sentence. No new state, no Jev text, nothing under `web/src/colony/`: lane costs and golden masters are unchanged.
+
 ## 103. Sensed digging: the nest's choices from what an ant senses where it stands (design, ja-ksqx.6, 2026-12-02)
 
 **Research basis:** [sensed-digging.md](sensed-digging.md):
