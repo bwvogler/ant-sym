@@ -91,8 +91,8 @@ import { openLearn } from "./ui/learn.ts";
 import { openLab, toggleLab, useLab } from "./ui/labStore.ts";
 import { type GuideNotices, MutationNotice } from "./ui/codex.ts";
 import { chapterToast, FurthestChapter, goalWords, readGoal, type SeenStep } from "./ui/goal.ts";
-import { eraInfo } from "./ui/profile.ts";
-import { useEra } from "./ui/useProfile.ts";
+import { eraInfo, WORDS_CLOSED } from "./ui/profile.ts";
+import { useEra, useWordsOpen } from "./ui/useProfile.ts";
 import Toasts from "./ui/Toasts.tsx";
 import Notices from "./ui/Notices.tsx";
 import { type NoticeLevel, pushToast, setNoticeLevel, toastPlace, useNoticeLevel } from "./ui/toasts.ts";
@@ -644,7 +644,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
         {drawer === "fungus" && (
           <Drawer label="the fungus" title="The fungus" onClose={closeDrawer}>
             <FungusStatus known={sensed.known} />
-            <Aim />
+            <Aim lab={lab} />
             <AimLockNote />
           </Drawer>
         )}
@@ -730,7 +730,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           </div>
         )}
 
-        {!building && <AimBar leftOpen={drawer !== null} />}
+        {!building && <AimBar leftOpen={drawer !== null} lab={lab} />}
 
         {!building && tut.tutorial && tut.card && (
           <TutorialCard
@@ -940,11 +940,12 @@ function FungusStatus({ known }: { known: KnownColonies<SideStats> | null }) {
 }
 
 /** The fungus's aim: the player's words, which Jev reads to decide what the fungus does in each host. */
-function Aim() {
+function Aim({ lab }: { lab: boolean }) {
   const session = useJevSession();
   const lock = useJev((s) => s.lock);
   const aim = useJev((s) => s.aim);
   const locked = lock !== null;
+  const words = useWordsOpen(useLoop(), lab);
   return (
     <div className="mt-5 lg:hidden" aria-label="fungus aim">
       <div className="flex items-center justify-between">
@@ -964,12 +965,15 @@ function Aim() {
         className="mt-2 w-full px-2 py-1.5 text-xs"
         rows={4}
         value={aim.text}
-        disabled={locked}
+        disabled={locked || !words}
+        title={words ? undefined : WORDS_CLOSED}
         onDraft={(text) => session.draftAim({ id: "custom", text })}
         onCommit={(text) => session.setAim({ id: aim.id, text })}
       />
       {locked ? (
         <p className="mt-1 text-xs text-warn">{lock}</p>
+      ) : !words ? (
+        <p className="mt-1 text-xs text-fg-3">{WORDS_CLOSED}</p>
       ) : (
         <p className="mt-1 text-xs text-fg-3">
           What the fungus wants, in your words. Jev reads it and decides what the fungus does inside each ant it lives in: what that ant

@@ -238,7 +238,7 @@ export function cardFor(t: Tutorial, landing = 0): Card {
         title: "Your aim",
         body: [
           "You don't decide what an ant does. You say what the fungus wants, here, in words; Jev reads them and decides, in each ant you are in, what that ant perceives and what it gives off.",
-          "Pick a preset or write your own. The goal line at the top says what to do next.",
+          "Pick a preset: your own words open later, once the queen is infected. The goal line at the top says what to do next.",
         ],
         next: "Play at 4×",
         highlight: "aim",
