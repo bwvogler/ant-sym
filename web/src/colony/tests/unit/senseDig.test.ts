@@ -156,6 +156,8 @@ test("broodHere: off is the table's count and counts the read; on reads the odou
   assert.equal(on.broodHere(0, id), 10, "capped at 10 brood");
   assert.equal(on.broodHere(0, -1), 0, "outside a chamber, none");
   assert.equal(on.scriptedReads.broodPull, 0, "on: the table is not read");
+  on.ph.read = () => -1; // off a bounded map the field reads -1
+  assert.equal(on.broodHere(0, id), 0, "a negative reading (off a bounded map) counts as none");
   const deaf = oneColony(1, { senseBrood: { ...SENSE_BROOD, on: 1, deaf: 1 } }).c;
   deaf.ph.deposit("broodOdour", deaf.x[0], deaf.y[0], 20);
   assert.equal(deaf.broodHere(0, id), 0, "deaf");
