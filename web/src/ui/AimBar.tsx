@@ -4,6 +4,9 @@ import Tip from "./Tip.tsx";
 import { FLOAT } from "./kit.tsx";
 import { PresetPicker, WordsBox } from "./PolicyEditor.tsx";
 import { useJev, useJevSession } from "./jevContext.tsx";
+import { WORDS_CLOSED } from "./profile.ts";
+import { useLoop } from "./session.ts";
+import { useWordsOpen } from "./useProfile.ts";
 
 // The fungus's aim as a bar along the bottom of the map (PRD §69.2, ja-mvo9.2): the presets and the player's words,
 // one line until it has focus, then four. From 1024 px wide; narrower, the aim lives in The fungus drawer.
@@ -20,6 +23,7 @@ export default function AimBar({
   const lock = useJev((s) => s.lock);
   const { setAim, draftAim } = session;
   const locked = lock !== null;
+  const words = useWordsOpen(useLoop());
   return (
     // The free width along the map's bottom: past the rail (and an open drawer), at most 46 rem. The inspector stops
     // above it (owner, review of #189: D1 b).
@@ -45,8 +49,12 @@ export default function AimBar({
           grow
           enterCommits
           value={aim.text}
-          disabled={locked}
-          title={lock ?? "What the fungus wants, in your words. Jev reads it and decides what the fungus does inside each ant it lives in."}
+          disabled={locked || !words}
+          title={
+            lock ??
+            (words ? null : WORDS_CLOSED) ??
+            "What the fungus wants, in your words. Jev reads it and decides what the fungus does inside each ant it lives in."
+          }
           onDraft={(text) => draftAim({ id: "custom", text })}
           onCommit={(text) => setAim({ id: aim.id, text })}
         />

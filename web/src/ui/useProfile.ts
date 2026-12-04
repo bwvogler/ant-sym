@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { GameLoop } from "./gameLoop.ts";
-import { type Era, eraOfStep, loadProfile, raiseEra } from "./profile.ts";
+import { type Era, eraOfStep, loadProfile, raiseEra, wordsOpen } from "./profile.ts";
 import { useLoopStats } from "./session.ts";
 import { browserStorage } from "./storage.ts";
 
@@ -17,4 +17,9 @@ export function useEra(loop: GameLoop): Era {
     if (step > 0) setEra((prev) => Math.max(prev, raiseEra(browserStorage, eraOfStep(step))) as Era);
   }, [step]);
   return era;
+}
+
+/** Whether the aim's own words are open (era 4 on: profile.ts WORDS_ERA). The presets always are. */
+export function useWordsOpen(loop: GameLoop): boolean {
+  return wordsOpen(useEra(loop));
 }

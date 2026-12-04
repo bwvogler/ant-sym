@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CHAPTERS } from "../../colony/index.ts";
 import { SEEN_KEY, saveSeen } from "../codex.ts";
-import { type Era, ERAS, PROFILE_KEY, eraInfo, eraOfStep, loadProfile, raiseEra } from "../profile.ts";
+import { type Era, ERAS, PROFILE_KEY, WORDS_CLOSED, WORDS_ERA, eraInfo, eraOfStep, loadProfile, raiseEra, wordsOpen } from "../profile.ts";
 import type { KeyStore } from "../storage.ts";
 import { markTutorialDone } from "../tutorial.ts";
 
@@ -105,4 +105,13 @@ test("the chip's update never lowers the shown era, even when storage is blocked
     seen.push(shown);
   }
   assert.deepEqual(seen, [2, 3, 3, 3]);
+});
+
+test("the aim's own words open in era 4, The queen (ja-xolq.9, owner 2026-12-04)", () => {
+  assert.equal(WORDS_ERA, 4);
+  assert.deepEqual(
+    [1, 2, 3, 4, 5].map((e) => wordsOpen(e as Era)),
+    [false, false, false, true, true],
+  );
+  assert.match(WORDS_CLOSED, /era 4, The queen/);
 });

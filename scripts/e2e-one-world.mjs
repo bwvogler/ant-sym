@@ -278,6 +278,9 @@ try {
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
   });
+  // The aim's own words open in era 4 (ja-xolq.9): the contexts that type them start with the profile at that era; section 9a checks a fresh browser's is closed.
+  const ERA4 = () => localStorage.setItem("jev-ants:profile", JSON.stringify({ version: 1, era: 4 }));
+  await ctx.addInitScript(ERA4);
   const page = await ctx.newPage();
   await page.addInitScript(`window.__clampCam = ${clampCam.toString()};`);
   await page.addInitScript(`window.__onField = ${onField.toString()};`);
@@ -1187,8 +1190,26 @@ try {
   // The dev server here has no key, so elsewhere the aim is locked and can't take focus. This page is told a key is
   // set, and every other API call is left unanswered: nothing reaches Jev and nothing is spent, and the page's own start
   // stays on the wire, which keeps the aim open (a failed start would lock it, policyLock.ts).
+  section("9a. the aim's own words wait for era 4 (ja-xolq.9)");
+  {
+    const ectx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    await ectx.route("**/api/health", (r) => r.fulfill({ json: { ok: true, hasKey: true } }));
+    await ectx.route(/\/api\/(?!health)/, () => {}); // never answered
+    const ep = await ectx.newPage();
+    ep.on("pageerror", (e) => errors.push(String(e)));
+    await ep.goto(url);
+    await ep.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
+    const box = ep.getByRole("textbox", { name: "aim", exact: true }).locator("visible=true");
+    await box.waitFor({ timeout: 10_000 });
+    check(await box.isDisabled(), "a fresh browser (era 1) cannot type the aim's words");
+    check(((await box.getAttribute("title")) ?? "").includes("era 4"), "and the box says when they open");
+    check(await ep.getByRole("group", { name: "aim presets" }).first().isVisible(), "the presets are there");
+    await ectx.close();
+  }
+
   section("9. the aim bar's keys");
   const kctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+  await kctx.addInitScript(ERA4);
   await kctx.route("**/api/health", (r) => r.fulfill({ json: { ok: true, hasKey: true } }));
   await kctx.route(/\/api\/(?!health)/, () => {}); // never answered
   const kp = await kctx.newPage();
