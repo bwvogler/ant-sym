@@ -78,6 +78,7 @@ async function main() {
   let seeds = range("1-3");
   let minutes = 60;
   let every = 10;
+  let everySet = false;
   let arm = "head";
   let json;
   let png;
@@ -94,7 +95,7 @@ async function main() {
     else if (a === "--seeds") seeds = range(args[++k]);
     else if (a === "--minutes") ((minutes = Number(args[++k])), (timed = true));
     else if (a === "--founding") founding = true;
-    else if (a === "--every") every = Number(args[++k]);
+    else if (a === "--every") ((every = Number(args[++k])), (everySet = true));
     else if (a === "--arm") arm = args[++k];
     else if (a === "--json") json = args[++k];
     else if (a === "--png") png = args[++k];
@@ -112,6 +113,8 @@ async function main() {
   if (founding) {
     if (!sized) sizes = [FOUNDING_WORKERS];
     if (!timed) minutes = 30;
+    // Finer snapshots: the table says when the first chamber was dug (to the nearest two minutes), not only whether.
+    if (!everySet) every = 2;
   }
   const variants = combos(sets);
   if (founding) for (const v of variants) v.patch.cap ??= FOUNDING_CAP;
@@ -362,9 +365,9 @@ export async function report(runs, opts = {}) {
         `\n**Founding assay** (a queen and ${n} workers; pass: ${FOUNDING_LINE.popTimes}× the start by minute ${FOUNDING_LINE.popMinute} and ${FOUNDING_LINE.chambersBeyondRoyal}+ chamber beyond the royal one by minute ${FOUNDING_LINE.chamberMinute}, PRD §103)`,
       );
       out.push(
-        `| group | seeds that grew | seeds that dug | seeds that pass | ants at minute ${FOUNDING_LINE.popMinute}: × start | chambers beyond royal at minute ${FOUNDING_LINE.chamberMinute} |`,
+        `| group | seeds that grew | seeds that dug | seeds that pass | ants at minute ${FOUNDING_LINE.popMinute}: × start | chambers beyond royal at minute ${FOUNDING_LINE.chamberMinute} | minute of the first chamber beyond royal | ants then |`,
       );
-      out.push("|---|---|---|---|---|---|");
+      out.push("|---|---|---|---|---|---|---|---|");
       for (const g of groups) {
         const vs = of(g)
           .filter((r) => r.founding)
@@ -372,7 +375,7 @@ export async function report(runs, opts = {}) {
         if (!vs.length) continue;
         const k = (f) => `${vs.filter(f).length}/${vs.length}`;
         out.push(
-          `| ${g} | ${k((v) => v.grew)} | ${k((v) => v.dug)} | ${k((v) => v.pass)} | ${spread(vs.map((v) => v.popTimes))} | ${spread(vs.map((v) => v.chambersBeyondRoyal))} |`,
+          `| ${g} | ${k((v) => v.grew)} | ${k((v) => v.dug)} | ${k((v) => v.pass)} | ${spread(vs.map((v) => v.popTimes))} | ${spread(vs.map((v) => v.chambersBeyondRoyal))} | ${spread(vs.map((v) => v.firstChamberMinute))} | ${spread(vs.map((v) => v.antsAtFirstChamber))} |`,
         );
       }
     }

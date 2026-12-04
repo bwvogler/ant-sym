@@ -240,7 +240,15 @@ test("zoning reads young ants deeper as a negative correlation of age with depth
 test("foundingVerdict: grown twice over by minute 10 and a chamber beyond the royal one by minute 30, each read at its own minute", () => {
   const snap = (minute: number, population: number, chambers: number) => ({ minute, metrics: { population, chambers } });
   const ok = foundingVerdict([snap(10, 12, 1), snap(20, 40, 2), snap(30, 90, 4)], 5);
-  assert.deepEqual(ok, { popTimes: 2.4, chambersBeyondRoyal: 3, grew: true, dug: true, pass: true });
+  assert.deepEqual(ok, {
+    popTimes: 2.4,
+    chambersBeyondRoyal: 3,
+    firstChamberMinute: 20,
+    antsAtFirstChamber: 40,
+    grew: true,
+    dug: true,
+    pass: true,
+  });
   // Grew but never dug past the royal chamber (chambers counts it): fails on digging, not growth.
   const noDig = foundingVerdict([snap(10, 12, 1), snap(30, 90, 1)], 5);
   assert.equal(noDig.grew, true);
@@ -255,6 +263,7 @@ test("foundingVerdict: grown twice over by minute 10 and a chamber beyond the ro
   const short = foundingVerdict([snap(1, 5, 1)], 5);
   assert.equal(short.pass, false);
   assert.ok(Number.isNaN(short.popTimes));
+  assert.ok(Number.isNaN(short.firstChamberMinute), "no chamber yet: no minute");
   assert.equal(FOUNDING_LINE.popMinute, 10);
   assert.equal(FOUNDING_LINE.chamberMinute, 30);
 });
