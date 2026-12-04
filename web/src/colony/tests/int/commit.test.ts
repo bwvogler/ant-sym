@@ -36,7 +36,25 @@ function keep(f: Fungus, id: string): boolean {
   return pathTo(f.evolution!.save().levels, id).every((x) => f.upgrade(x));
 }
 
-/** The game with Commit kept (or not) and one corpse laid on a cell colony 0's first ant stands in. */
+/** The cell of the nth live ant of colony 0 outside on the plane (the game runs on until there are enough). */
+function outsideCell(g: Game, nth: number): [number, number] {
+  const c = g.colonies[0]!;
+  const find = (): number[] => {
+    const out: number[] = [];
+    for (let i = 0; i < c.n; i++) if (c.alive[i] && c.layer[i] === PLANE) out.push(i);
+    return out;
+  };
+  let ants = find();
+  for (let t = 0; ants.length <= nth && t < 120; t++) {
+    runFor(g, 1);
+    ants = find();
+  }
+  assert.ok(ants.length > nth, "not enough ants outside on the plane");
+  cellOf(c.x[ants[nth]!]!, c.y[ants[nth]!]!);
+  return [CELL[0]!, CELL[1]!];
+}
+
+/** The game with Commit kept (or not) and one corpse laid on a cell an ant outside stands in. */
 function withCorpse(commit: boolean): { g: Game; x: number; y: number; k: number } {
   const g = game();
   if (commit) {
@@ -45,11 +63,7 @@ function withCorpse(commit: boolean): { g: Game; x: number; y: number; k: number
     e.ground = 1e7;
     assert.ok(keep(g.fungus, "commit"));
   }
-  const c = g.colonies[0]!;
-  let i = 0;
-  while (!(c.alive[i] && c.layer[i] === PLANE)) i++;
-  cellOf(c.x[i]!, c.y[i]!);
-  const [x, y] = [CELL[0]!, CELL[1]!];
+  const [x, y] = outsideCell(g, 0);
   g.fungus.colonise(PLANE, x, y);
   return { g, x, y, k: cellKey(x, y) };
 }
@@ -88,11 +102,7 @@ test("opening a ripe corpse lets all its spores out; the cooldown stops a second
   runFor(g, CORPSE.spores / CORPSE.rate + 5);
   assert.equal(left(g, k), 0, "all of it, in the end");
   // a second corpse is not openable inside the cooldown
-  const c = g.colonies[0]!;
-  let j = 1;
-  while (!(c.alive[j] && c.layer[j] === PLANE)) j++;
-  cellOf(c.x[j]!, c.y[j]!);
-  const [x2, y2] = [CELL[0]!, CELL[1]!];
+  const [x2, y2] = outsideCell(g, 1);
   g.fungus.colonise(PLANE, x2, y2);
   runFor(g, COMMIT.latency + 1);
   const since = COMMIT.latency + 1 + 5 + CORPSE.spores / CORPSE.rate + 5;

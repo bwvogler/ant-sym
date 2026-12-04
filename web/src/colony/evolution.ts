@@ -38,7 +38,8 @@ export interface Need {
 }
 
 /** A spread trait an upgrade sets. */
-export type Trait = "transmission" | "decay" | "evasion" | "spores" | "capacity" | "knots" | "stalks" | "lichen" | "foci" | "lastwalk" | "commit";
+export type Trait =
+  "transmission" | "decay" | "evasion" | "spores" | "capacity" | "knots" | "stalks" | "lichen" | "foci" | "lastwalk" | "commit";
 
 export interface Upgrade {
   id: string;
@@ -224,6 +225,17 @@ export const UPGRADES: readonly Upgrade[] = [
     values: [0, 1],
   },
   {
+    // Stalks (ja-2bw.10, PRD §63.12): its value is the level fungus.ts STALK reads (0 none, 1 a stalk, 2 a tall stalk).
+    id: "stalks",
+    kind: "spread",
+    name: "Stalks",
+    blurb: "whether a corpse it has colonised outside grows a stalk that spreads its spores over a ring round it",
+    steps: ["none", "a stalk", "a tall stalk"],
+    needs: [[{ id: "fruiting", level: 1 }], [{ id: "fruiting", level: 2 }]],
+    trait: "stalks",
+    values: [0, 1, 2],
+  },
+  {
     // Commit (ja-xolq.2, PRD §104, docs/sporulate-here.md; owner 2026-12-04: commit, not burst; no price): its value is the level fungus.ts COMMIT reads (0 none, 1 a colonised corpse is
     // held for a latency, opened by the player, or opens by itself past a window with fewer spores). Needs a stalk (a corpse that fruits late). Design: no paper shows *Metarhizium*
     // choosing when to sporulate; the latency and the dry-out are the biology's shape.
@@ -235,17 +247,6 @@ export const UPGRADES: readonly Upgrade[] = [
     needs: [[{ id: "stalks", level: 1 }]],
     trait: "commit",
     values: [0, 1],
-  },
-  {
-    // Stalks (ja-2bw.10, PRD §63.12): its value is the level fungus.ts STALK reads (0 none, 1 a stalk, 2 a tall stalk).
-    id: "stalks",
-    kind: "spread",
-    name: "Stalks",
-    blurb: "whether a corpse it has colonised outside grows a stalk that spreads its spores over a ring round it",
-    steps: ["none", "a stalk", "a tall stalk"],
-    needs: [[{ id: "fruiting", level: 1 }], [{ id: "fruiting", level: 2 }]],
-    trait: "stalks",
-    values: [0, 1, 2],
   },
   {
     // A lichen partner (ja-vlla.11.3, PRD §90): its value is the level fungus.ts reads (0 none, 1 takes algae on rock).
