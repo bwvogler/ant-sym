@@ -264,7 +264,7 @@ export default function ColonyField({
     labelsOn: () => labelsOn.current,
     chamberAt,
     onChamber,
-    corpseAt: (x, y) => ripeCorpseUnder(fungus, camera(), viewport(), dpr(), shown.current, x, y),
+    corpseAt: (x, y) => ripeCorpseUnder(fungus, camera(), viewport(), dpr(), shown.current, x, y, sensed.knowledge),
     onCorpse: onCorpse && ((x, y) => onCorpse(shown.current, x, y)),
     link,
   });

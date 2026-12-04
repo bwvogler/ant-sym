@@ -115,6 +115,7 @@ export function ripeCorpseUnder(
   lv: number,
   x: number,
   y: number,
+  fog: Knowledge | null = null,
 ): [number, number] | null {
   const [wx, wy] = toWorld(c, v, x, y);
   const reach = (PICK_PX * 1.5 * dpr) / c.zoom;
@@ -123,6 +124,7 @@ export function ripeCorpseUnder(
   for (const k of fungus.corpsesOn(lv).keys()) {
     if (fungus.corpseState(lv, k) !== "ready") continue;
     const [sx, sy] = hyphaCell(k);
+    if (fog && fog.state(lv, sx, sy) === UNKNOWN) continue; // a corpse nothing has sensed is not there to open (the drawing skips it too)
     const dd = (centreX(sx, sy) - wx) ** 2 + (centreY(sy) - wy) ** 2;
     if (dd < bestD) {
       bestD = dd;

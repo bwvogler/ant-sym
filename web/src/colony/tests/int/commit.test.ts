@@ -2,12 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PLANE } from "../../colony.ts";
 import { COMMIT, CORPSE, STRAINS, type Fungus } from "../../fungus.ts";
-import { pathTo } from "../../evolution.ts";
+import { pathTo, poolOf } from "../../evolution.ts";
 import { Game, gameRng, type GameSave } from "../../game.ts";
 import { CELL, cellKey, cellOf } from "../../hex.ts";
 import { generateOneWorld } from "../../oneWorld.ts";
 import { centreX, centreY } from "../../hex.ts";
 import { ripeCorpseUnder } from "../../../ui/field/hit.ts";
+import { UNKNOWN } from "../../../ui/fog/knowledge.ts";
 
 // Commit (docs/sporulate-here.md, PRD §104, ja-xolq.2.3): with the upgrade a colonised corpse is held for a latency, opened by the player, or opens by itself past a window with
 // `dry` of its spores. These tests hold the rules and that without the upgrade a corpse opens at once, as it always did.
@@ -176,4 +177,24 @@ test("a held corpse raises no stalk, and a tap finds it only once it is ripe (th
   assert.deepEqual(tap(), [x, y], "ripe: the tap finds it");
   assert.ok(g.fungus.open(PLANE, x, y));
   assert.equal(tap(), null, "open: nothing to tap");
+});
+
+test("the tap's reach, the nearer corpse, and the fog (the page's pick)", () => {
+  const { g, x, y } = withCorpse(true);
+  const [x2, y2] = outsideCell(g, 1);
+  g.fungus.colonise(PLANE, x2, y2);
+  runFor(g, COMMIT.latency + 1);
+  const vp = { w: 800, h: 600 } as never;
+  const at = (wx: number, wy: number, fog = null as never) =>
+    ripeCorpseUnder(g.fungus, { x: wx, y: wy, zoom: 20 }, vp, 1, PLANE, 400, 300, fog);
+  const [cx, cy] = [centreX(x, y), centreY(y)];
+  const reach = 21 / 20; // 1.5 x PICK_PX at 20 px a world unit
+  assert.deepEqual(at(cx + 0.9 * reach, cy), [x, y], "inside the reach");
+  assert.notDeepEqual(at(cx + 1.1 * reach, cy), [x, y], "outside it");
+  assert.equal(at(cx, cy, { state: () => UNKNOWN } as never), null, "a corpse the fog hides cannot be tapped");
+});
+
+test("Commit is paid from the fungus's free pool, like Stalks (a one-word choice in FREE_UPGRADES)", () => {
+  assert.equal(poolOf("commit"), "free");
+  assert.equal(poolOf("stalks"), "free");
 });

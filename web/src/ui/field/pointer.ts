@@ -243,8 +243,10 @@ export class PointerController {
       } else {
         const f = host.pick(p.x, p.y);
         const corpse = !f && host.onCorpse ? host.corpseAt?.(p.x, p.y) : null;
-        if (corpse) host.onCorpse!(corpse[0], corpse[1]);
-        else {
+        if (corpse) {
+          host.follow(null);
+          host.onCorpse!(corpse[0], corpse[1]);
+        } else {
           host.follow(f);
           const hit = !f && host.labelsOn() && host.onChamber ? host.chamberAt(p.x, p.y) : null;
           if (hit) host.onChamber!(hit.k, hit.id);
