@@ -544,6 +544,59 @@ export function verdict(t: NestTarget, v: number | undefined): Verdict {
   return "fail";
 }
 
+// ---------------------------------------------------------------- the founding assay
+
+/**
+ * The founding assay (ja-ksqx.6.8, docs/sensed-digging.md §1): a colony that starts as a queen and `FOUNDING_WORKERS` workers
+ * in the founding shaft and royal chamber, on the lab's plane with room to grow (`FOUNDING_CAP` times its start). It asks
+ * whether the nest digs its first chambers and the colony grows from nothing, the case a count of nestmates met underground
+ * cannot see. The pass line is calibrated on today's scripted founding (seeds 1-5, 30 sim-minutes: population 25-80 at minute
+ * 10, chambers beyond the royal one 6-11 at minute 30, none at minute 10), kept where today passes on every seed, so a
+ * sensed rule is held to what the game does now and no more: design numbers, not the literature's. The line is loose on
+ * purpose: a floor against a colony that stalls or never digs, not today's speed (today it is 5-16x at minute 10, so the 2x
+ * can't fail on today's code). It does not say WHEN the first chamber is dug nor at how many ants: today the first extra
+ * chamber comes at minute 16-22 with 196-200 ants (the cap is 200), so a rule that waits for a crowd passes. The founding
+ * table prints `firstChamberMinute` and the ants then, for the owner to hold a sensed rule to.
+ */
+export const FOUNDING_WORKERS = 5;
+export const FOUNDING_CAP = 40;
+/** population at minute `popMinute` at least this many times the start, and `chambersBeyondRoyal` or more chambers by `chamberMinute` */
+export const FOUNDING_LINE = { popMinute: 10, popTimes: 2, chamberMinute: 30, chambersBeyondRoyal: 1 } as const;
+
+export interface FoundingVerdict {
+  /** population at the line's minute, over the start */
+  popTimes: number;
+  /** chambers besides the royal one at the line's minute (chambers counts the royal one) */
+  chambersBeyondRoyal: number;
+  /** the first snapshot minute with a chamber beyond the royal one, and the ants then (NaN: none yet); as fine as the run's `every` */
+  firstChamberMinute: number;
+  antsAtFirstChamber: number;
+  grew: boolean;
+  dug: boolean;
+  pass: boolean;
+}
+
+/** One founding run against `FOUNDING_LINE`: its snapshots at the line's minutes (the run must reach them). */
+export function foundingVerdict(snapshots: NestSnapshot[], workers: number): FoundingVerdict {
+  const at = (m: number) => snapshots.find((s) => Math.abs(s.minute - m) < 0.05)?.metrics;
+  const pop = at(FOUNDING_LINE.popMinute)?.population;
+  const ch = at(FOUNDING_LINE.chamberMinute)?.chambers;
+  const popTimes = pop === undefined ? NaN : pop / Math.max(1, workers);
+  const beyond = ch === undefined ? NaN : ch - 1;
+  const grew = popTimes >= FOUNDING_LINE.popTimes;
+  const dug = beyond >= FOUNDING_LINE.chambersBeyondRoyal;
+  const first = snapshots.find((s) => (s.metrics.chambers ?? 0) > 1);
+  return {
+    popTimes,
+    chambersBeyondRoyal: beyond,
+    firstChamberMinute: first ? first.minute : NaN,
+    antsAtFirstChamber: first ? (first.metrics.population ?? NaN) : NaN,
+    grew,
+    dug,
+    pass: grew && dug,
+  };
+}
+
 // ---------------------------------------------------------------- the cast
 
 /**

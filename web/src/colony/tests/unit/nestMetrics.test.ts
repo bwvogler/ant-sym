@@ -9,6 +9,8 @@ import {
   ageDepth,
   castText,
   correlation,
+  FOUNDING_LINE,
+  foundingVerdict,
   NEST_TARGETS,
   nestArchitecture,
   nestCast,
@@ -233,4 +235,35 @@ test("zoning reads young ants deeper as a negative correlation of age with depth
   assert.ok(ageDepth(c) < -0.99, `young deep: ${ageDepth(c)}`);
   for (let i = 0; i < 4; i++) c.y[i] = centreY(CRUST + 10 * (i + 1));
   assert.ok(ageDepth(c) > 0.99, `old deep: ${ageDepth(c)}`);
+});
+
+test("foundingVerdict: grown twice over by minute 10 and a chamber beyond the royal one by minute 30, each read at its own minute", () => {
+  const snap = (minute: number, population: number, chambers: number) => ({ minute, metrics: { population, chambers } });
+  const ok = foundingVerdict([snap(10, 12, 1), snap(20, 40, 2), snap(30, 90, 4)], 5);
+  assert.deepEqual(ok, {
+    popTimes: 2.4,
+    chambersBeyondRoyal: 3,
+    firstChamberMinute: 20,
+    antsAtFirstChamber: 40,
+    grew: true,
+    dug: true,
+    pass: true,
+  });
+  // Grew but never dug past the royal chamber (chambers counts it): fails on digging, not growth.
+  const noDig = foundingVerdict([snap(10, 12, 1), snap(30, 90, 1)], 5);
+  assert.equal(noDig.grew, true);
+  assert.equal(noDig.dug, false);
+  assert.equal(noDig.pass, false);
+  // Dug but under 2x at minute 10 (9 of 5 workers): the population line reads minute 10, not minute 30.
+  const slow = foundingVerdict([snap(10, 9, 1), snap(30, 200, 5)], 5);
+  assert.equal(slow.grew, false);
+  assert.equal(slow.dug, true);
+  assert.equal(slow.pass, false);
+  // A run too short to reach the line's minutes passes nothing.
+  const short = foundingVerdict([snap(1, 5, 1)], 5);
+  assert.equal(short.pass, false);
+  assert.ok(Number.isNaN(short.popTimes));
+  assert.ok(Number.isNaN(short.firstChamberMinute), "no chamber yet: no minute");
+  assert.equal(FOUNDING_LINE.popMinute, 10);
+  assert.equal(FOUNDING_LINE.chamberMinute, 30);
 });
