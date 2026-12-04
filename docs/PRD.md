@@ -9303,3 +9303,7 @@ Built (see `docs/campaign.md`, slice list): `[[id]]` and `[[id|words]]` in a gui
 ### 102.3 Slice 3: the tree reveals by prerequisite (`ja-xolq.11`)
 
 Already built by §96 (`ja-77si.14`), so this slice changes no behaviour: in play `UpgradeTree` draws only the levels held and the one to keep now (`ui/upgradeFog.ts`), and `tests/upgradeFog.test.ts` walks a greedy game to the top, so no hidden level is the only way to one that is shown. The campaign note had said the whole tree was drawn; it is corrected. The `?` tile the note proposed for what is hidden was decided against in §96 D1 ("no box, no name, no curve") and stays unbuilt unless the owner wants it back. Also in this PR: the fungus entry's link reads "what the fungus senses" (it said "the next entry", which was not the next).
+
+### 102.4 Slice 4: the tutorial's cards open Codex entries (`ja-xolq.12`)
+
+Built small (see `docs/campaign.md`, slice list): the landing card links to *The fungus* and the host card to *Jobs by age*, through the card's existing `learn` field and its "more in the Codex" button; the outcome cards already did. `tests/tutorial.test.ts` holds each first-play card's link to an entry that exists and whose cue has shown by the time the card does. No new state, nothing under `web/src/colony/`, no Jev text: lane costs and golden masters unchanged. The note's wider idea (the tutorial *forcing* one cue per step) is not built: the cues already show in order because the tutorial follows the first host; whether a forced order is wanted waits on the owner.
