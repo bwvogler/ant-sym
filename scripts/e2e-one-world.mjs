@@ -1186,10 +1186,6 @@ try {
   );
   await dctx.close();
 
-  // ——— 9. The aim bar's keys with Jev readable (review of #189, N7) ———
-  // The dev server here has no key, so elsewhere the aim is locked and can't take focus. This page is told a key is
-  // set, and every other API call is left unanswered: nothing reaches Jev and nothing is spent, and the page's own start
-  // stays on the wire, which keeps the aim open (a failed start would lock it, policyLock.ts).
   section("9a. the aim's own words wait for era 4 (ja-xolq.9)");
   {
     const ectx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
@@ -1205,8 +1201,26 @@ try {
     check(((await box.getAttribute("title")) ?? "").includes("era 4"), "and the box says when they open");
     check(await ep.getByRole("group", { name: "aim presets" }).first().isVisible(), "the presets are there");
     await ectx.close();
+    // The same on a narrow screen, where the aim lives in The fungus drawer: the box is disabled and the drawer says when it opens.
+    const nctx = await browser.newContext({ viewport: { width: 800, height: 900 }, deviceScaleFactor: 1 });
+    await nctx.route("**/api/health", (r) => r.fulfill({ json: { ok: true, hasKey: true } }));
+    await nctx.route(/\/api\/(?!health)/, () => {});
+    const np = await nctx.newPage();
+    np.on("pageerror", (e) => errors.push(String(e)));
+    await np.goto(url);
+    await np.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
+    await np.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "The fungus", exact: true }).click();
+    const nbox = np.getByRole("textbox", { name: "aim", exact: true }).locator("visible=true");
+    await nbox.waitFor({ timeout: 10_000 });
+    check(await nbox.isDisabled(), "on a narrow screen the drawer's aim words are closed at era 1");
+    check(await np.getByText("Your own words open in era 4", { exact: false }).first().isVisible(), "and the drawer says when they open");
+    await nctx.close();
   }
 
+  // ——— 9. The aim bar's keys with Jev readable (review of #189, N7) ———
+  // The dev server here has no key, so elsewhere the aim is locked and can't take focus. This page is told a key is
+  // set, and every other API call is left unanswered: nothing reaches Jev and nothing is spent, and the page's own start
+  // stays on the wire, which keeps the aim open (a failed start would lock it, policyLock.ts).
   section("9. the aim bar's keys");
   const kctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
   await kctx.addInitScript(ERA4);

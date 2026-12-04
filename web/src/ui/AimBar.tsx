@@ -13,7 +13,10 @@ import { useWordsOpen } from "./useProfile.ts";
 
 export default function AimBar({
   leftOpen,
+  lab = false,
 }: {
+  /** the Lab is open: it sees all, so the words are open whatever the era */
+  lab?: boolean;
   /** a drawer is open at the left: the bar keeps clear of it (the inspector stops above the bar instead) */
   leftOpen: boolean;
 }) {
@@ -23,7 +26,7 @@ export default function AimBar({
   const lock = useJev((s) => s.lock);
   const { setAim, draftAim } = session;
   const locked = lock !== null;
-  const words = useWordsOpen(useLoop());
+  const words = useWordsOpen(useLoop(), lab);
   return (
     // The free width along the map's bottom: past the rail (and an open drawer), at most 46 rem. The inspector stops
     // above it (owner, review of #189: D1 b).

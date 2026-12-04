@@ -363,7 +363,7 @@ export const GUIDE: GuideEntry[] = [
     title: "Your aim",
     swatch: ["var(--spore)"],
     onScreen:
-      "The aim bar along the bottom of the map (in The fungus drawer on a narrow screen): presets, and a line of your own words. It says what you want the fungus to do. It is locked, with the reason, while Jev can't read new words.",
+      "The aim bar along the bottom of the map (in The fungus drawer on a narrow screen): presets, and a line of your own words (they open in era 4, The queen; the presets are the aim until then). It says what you want the fungus to do. It is locked, with the reason, while Jev can't read new words.",
     realAnts:
       "No parasite is given a goal. This is the game's way of steering a fungus, a design and not biology: what real parasites do to a host, changing what it perceives and gives off, is what the aim ends up bending (see [[fungus|the fungus]] and [[fungus-senses|what the fungus senses]]).",
     inGame:
@@ -669,6 +669,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     note: "nest-and-home",
     title: "Nest and home",
     covers: "Finding home outside and inside, the queen, nest architecture, jobs by place and age.",
+  },
+  {
+    note: "sensed-digging",
+    title: "Sensed digging",
+    covers:
+      "What an ant senses when it digs, widens, drops soil and keeps a chamber: local dig thresholds, fresh spoil and brood, soil in relays. No sensed depth cue is established; fungal effects on digging are not shown.",
   },
   { note: "trails", title: "Trails", covers: "The double bridge, trail amount by food quality, the “no entry” mark." },
   {

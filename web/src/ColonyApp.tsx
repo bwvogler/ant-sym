@@ -644,7 +644,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
         {drawer === "fungus" && (
           <Drawer label="the fungus" title="The fungus" onClose={closeDrawer}>
             <FungusStatus known={sensed.known} />
-            <Aim />
+            <Aim lab={lab} />
             <AimLockNote />
           </Drawer>
         )}
@@ -730,7 +730,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           </div>
         )}
 
-        {!building && <AimBar leftOpen={drawer !== null} />}
+        {!building && <AimBar leftOpen={drawer !== null} lab={lab} />}
 
         {!building && tut.tutorial && tut.card && (
           <TutorialCard
@@ -940,12 +940,12 @@ function FungusStatus({ known }: { known: KnownColonies<SideStats> | null }) {
 }
 
 /** The fungus's aim: the player's words, which Jev reads to decide what the fungus does in each host. */
-function Aim() {
+function Aim({ lab }: { lab: boolean }) {
   const session = useJevSession();
   const lock = useJev((s) => s.lock);
   const aim = useJev((s) => s.aim);
   const locked = lock !== null;
-  const words = useWordsOpen(useLoop());
+  const words = useWordsOpen(useLoop(), lab);
   return (
     <div className="mt-5 lg:hidden" aria-label="fungus aim">
       <div className="flex items-center justify-between">

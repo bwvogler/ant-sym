@@ -180,3 +180,9 @@ test("a card's Codex link is an entry that exists and is open by the time the ca
   assert.equal(cardFor({ ...begin(), step: "landing" }).learn, "fungus");
   assert.equal(cardFor({ ...begin(), step: "host", host }).learn, "jobs");
 });
+
+test("the aim card says the player's own words open later (ja-xolq.9)", () => {
+  const body = cardFor({ ...begin(), step: "aim", host }).body.join(" ");
+  assert.match(body, /open later/);
+  assert.doesNotMatch(body, /write your own/);
+});
