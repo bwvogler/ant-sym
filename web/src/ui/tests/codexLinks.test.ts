@@ -45,3 +45,9 @@ test("linksHere lists the entries that link to one, in guide order, and the guid
   );
   assert.ok(GUIDE.filter((e) => linkTargets(e).length > 0).length >= 8, "the guide links its entries to each other");
 });
+
+test('a link with no words of its own never follows an article, which would print the title\'s capital and its own "The"', () => {
+  for (const e of GUIDE)
+    for (const part of text(e))
+      assert.ok(!/\b[Tt]he \[\[[a-z0-9-]+\]\]/.test(part), `${e.id}: an unlabelled link after "the": give it words, [[id|words]]`);
+});

@@ -3,7 +3,7 @@ import { type Colony, type Game } from "../colony/index.ts";
 import { UNLOCK } from "./codex.ts";
 import { linksHere, parseLinks } from "./codexLinks.ts";
 import { ESCAPE_LAYER, useEscape } from "./escape.ts";
-import { docUrl, guideFor, guideNote, NOTES, speciesIn, type GuideEntry } from "./guide.ts";
+import { docUrl, GUIDE, guideFor, guideNote, NOTES, speciesIn, type GuideEntry } from "./guide.ts";
 import Help from "./Help.tsx";
 import { closeLearn, openLearn, useLearn, type LearnTab } from "./learn.ts";
 import { colonyName, colonyTone } from "./names.ts";
@@ -206,7 +206,7 @@ function Linked({ text, ctx }: { text: string; ctx: LinkCtx }) {
       {parseLinks(text).map((s, k) => {
         if ("text" in s) return s.text;
         const t = ctx.entries.find((x) => x.id === s.link);
-        const words = s.label ?? t?.title ?? s.link;
+        const words = s.label ?? GUIDE.find((x) => x.id === s.link)?.title ?? s.link;
         if (!t) return words;
         if (ctx.opened(t.id))
           return (
