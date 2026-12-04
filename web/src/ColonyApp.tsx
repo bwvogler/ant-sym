@@ -466,6 +466,10 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             world={oneWorld}
             view={controls.view === "above" ? PLANE : belowLayer}
             onLink={onLink}
+            onCorpse={(layer, x, y) => {
+              const ok = game.fungus.open(layer, x, y);
+              pushToast(ok ? "The corpse opens: its spores come out." : "It can't be opened yet.", ok ? "good" : "info");
+            }}
             onCross={onCross}
             onLostSight={onLostSight}
             apiRef={field}

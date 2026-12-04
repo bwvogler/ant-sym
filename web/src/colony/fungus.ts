@@ -1814,7 +1814,9 @@ export class Fungus {
   /** Map `layer`'s corpses that have a stalk now (ja-2bw.10) and spores left to raise, as cells (hex.ts cellKey): the renderer's. */
   stalksOn(layer: number): number[] {
     const level = this.#evolution?.level("stalks") ?? 0;
-    return [...(this.#corpses[layer] ?? [])].filter(([k, left]) => left > 0 && this.#stalked(layer, k, level)).map(([k]) => k);
+    return [...(this.#corpses[layer] ?? [])]
+      .filter(([k, left]) => left > 0 && this.corpseState(layer, k) === "open" && this.#stalked(layer, k, level))
+      .map(([k]) => k);
   }
 
   /** The lichen cells on the plane (cellKey), for the renderer and the assays; empty without any. */

@@ -1,7 +1,20 @@
 // What is under a point of the canvas (ja-fnd.6.3.12, docs/field-split.md): the nearest ant to pick, the chamber to inspect, and where a click on the line
 // or the strip asks the page to look. Plain TypeScript over the camera and the game's arrays, so a Node test runs it; the shell passes what it reads.
 
-import { CELL, cellOf, type Colony, curtainLayerOf, lineOfLayer, PLANE, type OneWorld, type WorldMap } from "../../colony/index.ts";
+import {
+  CELL,
+  cellOf,
+  centreX,
+  centreY,
+  hyphaCell,
+  type Fungus,
+  type Colony,
+  curtainLayerOf,
+  lineOfLayer,
+  PLANE,
+  type OneWorld,
+  type WorldMap,
+} from "../../colony/index.ts";
 import { LIVE, UNKNOWN, type Knowledge } from "../fog/knowledge.ts";
 import { chamberOwner } from "../lens.ts";
 import { toWorld, type Camera, type Viewport } from "../camera.ts";
@@ -91,4 +104,30 @@ export function linkTarget(
   const s = stripColumn(line, wx, wy);
   const q = s === null ? null : planePoint(line, s);
   return q ? { view: PLANE, x: q.x, y: q.y } : null;
+}
+
+/** The nearest ripe held corpse (Commit, PRD §104) on layer `lv` within a tap's reach of the canvas point, as its cell, or null. */
+export function ripeCorpseUnder(
+  fungus: Fungus,
+  c: Camera,
+  v: Viewport,
+  dpr: number,
+  lv: number,
+  x: number,
+  y: number,
+): [number, number] | null {
+  const [wx, wy] = toWorld(c, v, x, y);
+  const reach = (PICK_PX * 1.5 * dpr) / c.zoom;
+  let best: [number, number] | null = null;
+  let bestD = reach * reach;
+  for (const k of fungus.corpsesOn(lv).keys()) {
+    if (fungus.corpseState(lv, k) !== "ready") continue;
+    const [sx, sy] = hyphaCell(k);
+    const dd = (centreX(sx, sy) - wx) ** 2 + (centreY(sy) - wy) ** 2;
+    if (dd < bestD) {
+      bestD = dd;
+      best = [sx, sy];
+    }
+  }
+  return best;
 }

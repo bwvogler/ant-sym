@@ -285,9 +285,10 @@ export function drawFungusGround(k: FieldCtx, win: CellWindow): FungusFrame {
     if (k.fog && k.fog.state(lv, sx, sy) === UNKNOWN) continue; // a corpse nothing has sensed is not shown
     if (sx < rx0 - 1 || sx > rx1 + 1 || sy < ry0 - 1 || sy > ry1 + 1) continue;
     const [x, y] = toScreen(c, v, centreX(sx, sy), centreY(sy));
+    const state = fungus.corpseState(lv, cell);
     sprites.fungal.draw(
       ctx,
-      { colonised: true, sporulating: left > 0, stalkLevel: stalks.has(cell) ? stalkLevel : 0 },
+      { colonised: true, sporulating: left > 0 && state === "open", stalkLevel: stalks.has(cell) ? stalkLevel : 0 },
       cell,
       x,
       y,
@@ -295,6 +296,16 @@ export function drawFungusGround(k: FieldCtx, win: CellWindow): FungusFrame {
       "ground",
     );
     if (stalks.has(cell) && !corpseCells.has(cell)) sprites.cadaver.draw(ctx, workerLod(c.zoom, d), 1, x, y, c.zoom);
+    // Commit (PRD §104): a held corpse that is ripe wears a ring the player can tap; an unripe one a faint one.
+    if (state !== "open") {
+      ctx.save();
+      ctx.lineWidth = Math.max(1, c.zoom * 0.12);
+      ctx.strokeStyle = state === "ready" ? "rgba(255,244,200,0.95)" : "rgba(255,244,200,0.35)";
+      ctx.beginPath();
+      ctx.arc(x, y, c.zoom * (state === "ready" ? 0.9 : 0.6), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
   return { stalks, stalkLevel };
 }

@@ -138,6 +138,7 @@ function field(o: Setup = {}) {
   const fungus = {
     hyphaeOn: (l: number) => (l === lv ? h : null),
     stalksOn: (l: number) => (l === lv ? (o.stalks ?? []) : []),
+    corpseState: () => "open",
     corpsesOn: (l: number) => (l === lv ? (o.corpses ?? new Map<number, number>()) : new Map<number, number>()),
     evolution: { level: (id: string) => (id === "lichen" ? 0 : (o.level ?? 0)) },
   } as unknown as Fungus;

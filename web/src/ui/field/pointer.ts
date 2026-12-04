@@ -89,6 +89,9 @@ export interface PointerHost {
   labelsOn(): boolean;
   chamberAt(x: number, y: number): { k: number; id: number } | null;
   onChamber?: (k: number, id: number) => void;
+  /** the ripe held corpse under a device point (Commit), as its cell; the page opens it */
+  corpseAt?(x: number, y: number): [number, number] | null;
+  onCorpse?: (x: number, y: number) => void;
   /** a click on nothing: the other view at that place */
   link(x: number, y: number): void;
 }
@@ -239,10 +242,14 @@ export class PointerController {
         pen.onPick({ x: wx, y: wy });
       } else {
         const f = host.pick(p.x, p.y);
-        host.follow(f);
-        const hit = !f && host.labelsOn() && host.onChamber ? host.chamberAt(p.x, p.y) : null;
-        if (hit) host.onChamber!(hit.k, hit.id);
-        else if (!f) host.link(p.x, p.y);
+        const corpse = !f && host.onCorpse ? host.corpseAt?.(p.x, p.y) : null;
+        if (corpse) host.onCorpse!(corpse[0], corpse[1]);
+        else {
+          host.follow(f);
+          const hit = !f && host.labelsOn() && host.onChamber ? host.chamberAt(p.x, p.y) : null;
+          if (hit) host.onChamber!(hit.k, hit.id);
+          else if (!f) host.link(p.x, p.y);
+        }
       }
     }
     if (this.pointers.size === 0) this.gesture = NO_GESTURE;

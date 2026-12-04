@@ -6,6 +6,8 @@ import { pathTo } from "../../evolution.ts";
 import { Game, gameRng, type GameSave } from "../../game.ts";
 import { CELL, cellKey, cellOf } from "../../hex.ts";
 import { generateOneWorld } from "../../oneWorld.ts";
+import { centreX, centreY } from "../../hex.ts";
+import { ripeCorpseUnder } from "../../../ui/field/hit.ts";
 
 // Commit (docs/sporulate-here.md, PRD §104, ja-xolq.2.3): with the upgrade a colonised corpse is held for a latency, opened by the player, or opens by itself past a window with
 // `dry` of its spores. These tests hold the rules and that without the upgrade a corpse opens at once, as it always did.
@@ -157,4 +159,21 @@ test("a save keeps which corpses are open and the cooldown running; a game that 
     runFor(game, 2);
     assert.equal(game.fungus.canOpen, true, "a second after");
   }
+});
+
+test("a held corpse raises no stalk, and a tap finds it only once it is ripe (the page's pick)", () => {
+  const { g, x, y, k } = withCorpse(true);
+  const e = g.fungus.evolution!;
+  e.growth = 2e7;
+  e.ground = 1e7;
+  keep(g.fungus, "stalks");
+  const cam = { x: centreX(x, y), y: centreY(y), zoom: 20 };
+  const vp = { w: 800, h: 600 } as never;
+  const tap = () => ripeCorpseUnder(g.fungus, cam, vp, 1, PLANE, 400, 300);
+  assert.equal(tap(), null, "unripe: no tap");
+  assert.equal(g.fungus.stalksOn(PLANE).includes(k), false, "held: no stalk");
+  runFor(g, COMMIT.latency + 1);
+  assert.deepEqual(tap(), [x, y], "ripe: the tap finds it");
+  assert.ok(g.fungus.open(PLANE, x, y));
+  assert.equal(tap(), null, "open: nothing to tap");
 });
