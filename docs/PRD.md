@@ -9514,3 +9514,25 @@ Built small (see `docs/campaign.md`, slice list): the landing card links to *The
 **Cost.** No new situation field, but the page asks the response lanes (`PAGE_ASKS_RESPONSE_LANES`, §87): the scrape adds a value to `get`'s `offered` (and `carrying` for `carry` and `drop`), so it needs a legend line, a `RESPONSE_BRAIN_VERSION` bump, re-shipped bundles and those lanes' new $/h (`ja-j390.5`). The other milestones are body and ask nothing. Cached games spend nothing.
 
 **Results.** None yet.
+
+## 106. Fever: one host's senses bent for a few seconds (design, ja-xolq.3, 2026-12-05)
+
+**Problem.** The campaign's third direct verb (`docs/campaign.md`): the player has the fungus bend one host's senses for a moment, and the ant still chooses from what it perceives. Today the fungus policy sets every perception lever per fungal situation, lerped by each host's load (`Fungus.expressLevels`), so no lever is aimed at one ant and a lightly infected host is barely bent.
+
+**The note** is [fever.md](fever.md). What the sources show:
+- *Ophiocordyceps* and *Beauveria* hosts lose the trail and forage worse, late (Hughes et al. 2011, RFT; Trinh et al. 2021, ABS); smell genes are dysregulated **both ways** at the biting stage (de Bekker et al. 2015; Will et al. 2020: 6 down, 7 up, one *Orco* up threefold);
+- *Rickia* makes infected *Myrmica* fight strangers less, through n-C23 that pacifies (Csata et al. 2017, 2023, RFT): the one perceiver-side recognition change;
+- **no alarm assay** in any infected ant or bee; *Metarhizium* made *C. aethiops* **more** aggressive to strangers and did not change its odour (Bos et al. 2012, ABS);
+- the fastest changes are hours (LPS in bees: 4 h; *Metarhizium* injected in termites: 15 h); *Metarhizium* effects in ants come on days 2–5; **none is shown to reverse**.
+
+**Mechanic (proposed).** `Game.fever(k, i, kind)`: for `FEVER.length` s (6, design) one host's lever for the kind is set to its strongest level within the fungus's reach, at full strength; the others stay the policy's. Kinds, each one end of an existing lever: **strangers** (tolerance + 0.3; *Rickia*), **lost** (food × 0.2; *Ophiocordyceps*, *Beauveria*), **trail** (food × 2.5; design), **calm** (alarm × 0.25; design, contrary Bos 2012). Paid from the host's load (0.1, a host needs 0.2), one at a time, cooldown 12 s; gated by an upgrade `fever` after Recognition 1 or Senses 1; workers only; not saved. Off (no fever cast) equals main bit for bit.
+
+**Decisions so far.** Taken by the agent under the owner's standing instruction (2026-12-05), each with an owner-review bead: D1 four kinds (`ja-xolq.3.5`); D2 the seconds-long timescale is design (`.3.6`); D3 a priced upgrade after Recognition or Senses (`.3.7`); D4 paid from the host's load (`.3.8`); D5 full strength whatever the load (`.3.9`).
+
+**Assays and targets.** Cue-free first (the Last walk's lesson): (A) `scripts/lab/fever.mjs` fevers the eligible host nearest the rival's hole every cooldown, arms none / each kind / a **price-only control** (load paid, nothing bent); time to the first host in a second colony, cross-colony contacts and fights per minute, P1 time to a quarter; seeds 1-10 by the worst seed, confirmed on 11-20 (`ja-xolq.3.2`). A kind that beats price-only on no measure on any seed is a candidate to drop. (B) Unit tests of the rule and bit-exact goldens (`ja-xolq.3.1`).
+
+**Cost.** No new Jev lane, no situation field, no legend change: a fevered host meets situations its mode lane already asks about, cached as any miss. **$0/h added**; cached games spend nothing.
+
+**Build order.** `ja-xolq.3.1` mechanic → `.3.2` assay A → `.3.3` upgrade, button, ring → `.3.4` Codex entry.
+
+**Results.** None yet.
