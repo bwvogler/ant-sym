@@ -61,15 +61,7 @@ on:
         description: "The upgrades the fungus keeps, in order, comma-separated (--order); empty: the script's default. Lichen: put `lichen` after the first `mycelium` (ja-vlla.11.3)"
         default: ""
       hungry:
-        description: "The fungus is hungry (--hungry, FungusParams.hungry, PRD §93): a cheap spore, a landing reserve and the free pool's higher share"
-        type: boolean
-        default: false
-      litter:
-        description: "With hungry, the ground holds litter that hyphae draw down (--litter, PRD §93, ja-a2no.10)"
-        type: boolean
-        default: false
-      litterset:
-        description: "Lab overrides of the litter's numbers, k=v comma-separated, e.g. rich=3,patchOdds=0.15 (--litter-set; keys block, patchOdds, rich, poor, landingRadius, landing, rate)"
+        description: "The hungry fungus (PRD §93): empty or false: off; true or on: a cheap spore, a landing reserve, the free pool's higher share (--hungry); litter: also the ground's litter (--litter, ja-a2no.10); litter:rich=3,poor=0.05 sets LITTER's numbers too (--litter-set; keys block, patchOdds, rich, poor, landingRadius, landing, rate, start)"
         default: ""
       earnedshare:
         description: "The free pool's share of earned mass when hungry (--earned-share, PRD §93): lab override; only with hungry; empty: EARNED.share"
@@ -149,8 +141,6 @@ jobs:
           LEDGER: ${{ inputs.ledger }}
           SPORECOST: ${{ inputs.sporecost }}
           HUNGRY: ${{ inputs.hungry }}
-          LITTER: ${{ inputs.litter }}
-          LITTERSET: ${{ inputs.litterset }}
           EARNEDSHARE: ${{ inputs.earnedshare }}
           FREEBUDGET: ${{ inputs.freebudget }}
           BIAS: ${{ inputs.bias }}
@@ -172,7 +162,7 @@ jobs:
           [[ -z "$SPORECOST" || "$SPORECOST" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "sporecost: empty or a number"
           [[ -z "$FREEBUDGET" || "$FREEBUDGET" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "freebudget: empty or a number"
           [[ -z "$EARNEDSHARE" || "$EARNEDSHARE" =~ ^[0-9]+(\.[0-9]+)?$ ]] || bad "earnedshare: empty or a number"
-          [[ -z "$LITTERSET" || "$LITTERSET" =~ ^[A-Za-z]+=[0-9.]+(,[A-Za-z]+=[0-9.]+)*$ ]] || bad "litterset: k=v,k=v with numbers"
+          [[ "$HUNGRY" =~ ^(|false|true|on|litter(:[A-Za-z]+=[0-9]+(\.[0-9]+)?(,[A-Za-z]+=[0-9]+(\.[0-9]+)?)*)?)$ ]] || bad "hungry: empty, true, on, litter, or litter:k=v,k=v with numbers"
           [[ -z "$RADIUS" || "$RADIUS" =~ ^[1-6]$ ]] || bad "radius: empty or 1 to 6"
           [[ -z "$TROPISM" || "$TROPISM" =~ ^[0-9]{1,2}$ ]] || bad "tropism: empty or 0 to 99"
           # --map one: the script's default was the side world, since removed (ja-fnd.3.4); a ref from before that needs it, a
@@ -198,9 +188,11 @@ jobs:
           [ -n "$ORDER" ] && args="$args --order $ORDER"
           [ "$SPLIT" = "true" ] && args="$args --split"
           [ "$LEDGER" = "true" ] && args="$args --ledger"
-          [ "$HUNGRY" = "true" ] && args="$args --hungry"
-          [ "$LITTER" = "true" ] && args="$args --litter"
-          [ -n "$LITTERSET" ] && args="$args --litter-set $LITTERSET"
+          case "$HUNGRY" in
+            true | on) args="$args --hungry" ;;
+            litter) args="$args --hungry --litter" ;;
+            litter:*) args="$args --hungry --litter --litter-set ${HUNGRY#litter:}" ;;
+          esac
           [ -n "$EARNEDSHARE" ] && args="$args --earned-share $EARNEDSHARE"
           [ -n "$SPORECOST" ] && args="$args --spore-cost $SPORECOST"
           [ -n "$FREEBUDGET" ] && args="$args --free-budget $FREEBUDGET"

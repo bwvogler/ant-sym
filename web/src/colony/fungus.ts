@@ -49,7 +49,7 @@ import {
 } from "./hyphae.ts";
 import { sunHeight } from "./heat.ts";
 import { Lichen } from "./lichen.ts";
-import { Litter } from "./litter.ts";
+import { LITTER, Litter } from "./litter.ts";
 
 // The fungus, pure: the player. It is spores on the ground and load inside ants
 // (docs/fungus-policy.md), and in the game a mycelium where it landed, which
@@ -220,7 +220,7 @@ export interface FungusParams {
   hungry: boolean;
   /**
    * with hungry, the ground holds litter that hypha lying on it draw down (litter.ts, docs/energy.md §7, PRD §93, ja-a2no.10):
-   * the free term pays nothing, the ground does; off, a hungry fungus lives on its landing reserve as before
+   * the free term pays only LITTER.start, the ground the rest; off, a hungry fungus lives on its landing reserve as before
    */
   litter: boolean;
   /**
@@ -1094,6 +1094,7 @@ export class Fungus {
     const p = this.params;
     e.hungry = p.hungry;
     e.litter = p.hungry && p.litter;
+    e.litterStart = LITTER.start;
     const before = e.growth;
     e.replicate(this.#made);
     if (p.hyphae && this.#hyphae.some((h) => h)) {
@@ -1647,7 +1648,6 @@ export class Fungus {
   evolve(strain: number): Evolution {
     this.#evolution ??= new Evolution(Math.max(0, Math.min(this.strains.length - 1, Math.floor(strain))));
     this.#evolution.hungry = this.params.hungry;
-    this.#evolution.litter = this.params.hungry && this.params.litter;
     this.#evolved();
     return this.#evolution;
   }
@@ -2159,7 +2159,9 @@ export class Fungus {
       ...(this.flowers ? { flowers: this.flowers } : {}),
       ...(this.spread ? { spread: this.spread } : {}),
       ...(this.#lichen ? { lichen: { ...this.#lichen.save(), elapsed: this.#elapsed } } : {}),
-      ...(this.#litter ? { litter: this.#litter.save(), litterClock: this.#litterClock } : {}),
+      ...(this.#litter ? { litter: this.#litter.save() } : {}),
+      // The clock runs from the first growth step, before the first draw makes `#litter`: saved whenever it is running (review of #508, S1).
+      ...(this.#litter || this.#litterClock > 0 ? { litterClock: this.#litterClock } : {}),
       base: [...L.base],
       hyphae: this.#hyphae.map((h) => h?.save() ?? null),
       corpses: this.#corpses.map((m) => [...m]),

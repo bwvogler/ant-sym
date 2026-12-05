@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Evolution } from "../../evolution.ts";
+import { cellKey } from "../../hex.ts";
 import { Fungus, STRAINS } from "../../fungus.ts";
 import { LITTER, Litter, litterAt } from "../../litter.ts";
 import { generateWorld, OPEN, ROCK, rockAt, type WorldMap } from "../../world.ts";
@@ -112,3 +113,78 @@ test("litter state saves and loads, and a game without litter saves no litter ke
   assert.ok(!("litter" in grown({ hungry: true, litter: false }).saveState()));
   assert.ok(!("litter" in grown({ hungry: false, litter: false }).saveState()));
 });
+
+// Review of #508, S2: the paths the first tests did not hold.
+
+const richCell = (map: WorldMap): [number, number] => {
+  for (let y = 10; y < map.size.h; y++)
+    for (let x = map.x0 + 10; x < map.x0 + map.size.w; x++) if (litterAt(map, x, y, null) > LITTER.rate * 4) return [x, y];
+  throw new Error("no rich cell");
+};
+
+test("on a rich cell the rate binds: a second draws LITTER.rate, not the cell", () => {
+  const map = generateWorld(3);
+  const cell = richCell(map);
+  const l = new Litter();
+  assert.ok(Math.abs(l.draw(map, [cell], null, 1) - LITTER.rate) < 1e-12, "one second draws the rate");
+  assert.ok(Math.abs(l.draw(map, [cell], null, 2) - 2 * LITTER.rate) < 1e-12, "two seconds draw twice the rate");
+  assert.ok(Math.abs((l.taken.get(cellKey(cell[0], cell[1])) ?? 0) - 3 * LITTER.rate) < 1e-12);
+});
+
+test("the start reserve caps the free term of a hungry fungus on litter at litterStart, not at the 4a reserve", () => {
+  const e = new Evolution(0);
+  e.hungry = true;
+  e.litter = true;
+  e.litterStart = LITTER.start;
+  e.patches = 10;
+  e.mass = 4;
+  for (let k = 0; k < 4000; k++) e.grow(0.5);
+  assert.ok(Math.abs(e.ledger.free - LITTER.start) < 1e-6, `the free term paid ${e.ledger.free}, the start reserve is ${LITTER.start}`);
+  const lone = new Evolution(0); // litter without hungry is not a mode: it grows as a plain fungus, bounded by its capacity
+  lone.litter = true;
+  lone.litterStart = LITTER.start;
+  lone.patches = 10;
+  lone.mass = 4;
+  for (let k = 0; k < 4000; k++) lone.grow(0.5);
+  assert.equal(lone.reserveUsed, 0);
+});
+
+test("through the Fungus: the landing disc feeds the body, and the draw follows the clock between rounds", () => {
+  // 60 s on the landing: the hyphae lie on the disc, so the litter drawn is tens of mass, far over what poor ground gives
+  // (the same game with no landing passed draws about 8; drawing with one tick's dt about 1.5: review of #508).
+  const e = grown({ hungry: true, litter: true }).evolution!;
+  assert.ok(e.ledger.litter > 25, `drew ${e.ledger.litter} in 60 s on the landing disc`);
+  assert.ok(e.ledger.litter < 121 * LITTER.landing + 5, "no more than the disc and a little poor ground hold"); // Early on no cell is empty yet, so the rate is the bound: in t seconds a hypha cell draws at most LITTER.rate × t
+  // (a clock that is never reset would draw the seconds over again each round).
+  const early = grown({ hungry: true, litter: true }, 6);
+  const n = early.hyphaeOn(0)!.parent.size;
+  assert.ok(early.evolution!.ledger.litter > 0);
+  assert.ok(
+    early.evolution!.ledger.litter <= LITTER.rate * 6 * n + 1e-9,
+    `in 6 s ${n} cells drew ${early.evolution!.ledger.litter}, over the rate's ${LITTER.rate * 6 * n}`,
+  );
+});
+
+const play = (f: Fungus, seconds: number): void => {
+  for (let k = 0; k < seconds * 30; k++) f.stepLayers([], [[]], 1 / 30);
+};
+
+for (const at of [0.5, 1.9, 20])
+  test(`a game saved at ${at} s and loaded plays on exactly as the one that was not (the litter and its clock)`, () => {
+    const map = generateWorld(3);
+    const make = (): Fungus => {
+      const f = new Fungus(map, { hyphae: true, hungry: true, litter: true });
+      f.evolve(BLOOM);
+      return f;
+    };
+    const a = make();
+    const [land] = cells(map, 1) as [[number, number]];
+    a.root(land[0], land[1], 2, 0);
+    a.paint([], land[0], land[1], 0.5, 4, 0, BLOOM, 0);
+    for (let k = 0; k < Math.round(at * 30); k++) a.stepLayers([], [[]], 1 / 30);
+    const b = make();
+    b.loadState(JSON.parse(JSON.stringify(a.saveState())));
+    play(a, 30);
+    play(b, 30);
+    assert.deepEqual(JSON.parse(JSON.stringify(b.saveState())), JSON.parse(JSON.stringify(a.saveState())));
+  });

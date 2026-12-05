@@ -63,6 +63,8 @@ const DEFAULT_ORDER =
   "mycelium,infectivity,persistence,infectivity,fruiting,recognition,trails,stealth,senses,mycelium,persistence,evasion,infectivity,recognition,trails,royal,fruiting,evasion,royal,stealth,knots,foci";
 
 if (isMainThread) {
+  if (flag("litter") && !flag("hungry")) console.error("--litter does nothing without --hungry");
+  if (opt("litter-set", null) !== null && !flag("litter")) console.error("--litter-set does nothing without --litter");
   const [a, b = a] = opt("seeds", "1-3").split("-").map(Number);
   const seeds = Array.from({ length: b - a + 1 }, (_, k) => a + k);
   const job = {
@@ -135,7 +137,7 @@ if (isMainThread) {
     if (r.traffic) for (const [name, t] of Object.entries(r.traffic)) if (t) console.log(trafficLine(name, t));
     if (job.split)
       console.log(
-        `  growth made: ground ${r.split.ground.toFixed(0)} · corpses ${r.split.corpses.toFixed(0)} · hosts ${r.split.hosts.toFixed(0)}`,
+        `  growth made: ground ${r.split.ground.toFixed(0)} · corpses ${r.split.corpses.toFixed(0)} · hosts ${r.split.hosts.toFixed(0)}${r.split.litter ? ` · litter ${r.split.litter.toFixed(0)}` : ""}`,
       );
     if (r.bought.length) console.log(`  bought: ${r.bought.join(" · ")}`);
     if (r.trace?.length) console.log(`  trace: ${r.trace.join(" · ")}`);
@@ -269,8 +271,8 @@ if (isMainThread) {
     { evolve },
   );
   // --split: where the growth that mutations come from was made (evolution.ts): the mycelium on the ground (grow), a corpse's
-  // substance (feed), and load passed on in hosts (replicate). The three methods are wrapped on this game's evolution only.
-  const split = { ground: 0, corpses: 0, hosts: 0 };
+  // substance (feed), load passed on in hosts (replicate) and litter drawn from the ground (forage). The four methods are wrapped on this game's evolution only.
+  const split = { ground: 0, corpses: 0, hosts: 0, litter: 0 };
   if (wantSplit && g.fungus.evolution) {
     const e = g.fungus.evolution;
     const wrap = (name, key) => {
@@ -285,6 +287,7 @@ if (isMainThread) {
     wrap("grow", "ground");
     wrap("feed", "corpses");
     wrap("replicate", "hosts");
+    wrap("forage", "litter");
   }
   // --spore-cost C and --free-budget K: lab overrides of BODY.sporeCost (the mass a spore costs) and BODY.freeBudget (the most
   // mass the free term pays out in a game, a stand-in for a start reserve), to test a cheap spore on a small earned income
@@ -294,7 +297,8 @@ if (isMainThread) {
     const { LITTER } = await import("../../web/src/colony/litter.ts");
     for (const kv of String(workerData.litterSet).split(",")) {
       const [k, v] = kv.split("=");
-      if (!(k in LITTER)) throw new Error(`--litter-set: no LITTER.${k}`);
+      if (!Object.hasOwn(LITTER, k) || !Number.isFinite(Number(v)) || v === "")
+        throw new Error(`--litter-set: ${kv} is not a LITTER number`);
       LITTER[k] = Number(v);
     }
   }

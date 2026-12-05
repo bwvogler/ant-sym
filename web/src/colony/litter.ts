@@ -13,7 +13,7 @@ import { hash01, ROCK, rockAt, type WorldMap } from "./world.ts";
  * - `rich`: the mass a rich cell holds, times a hashed 0.5 to 1.5; `poor`: what a cell between the patches holds;
  * - `landingRadius`, `landing`: the disc round the landing (cells), and what each of its cells holds (the 4a reserve, built);
  * - `rate`: the mass a hypha cell draws from its cell's litter each second;
- * - `start`: mass the free term pays out once at the start when the litter is on, a spore's own reserve for its first growth
+ * - `start`: free mass the logistic term may pay out in all when the litter is on (it pays while it is positive, in most games all of it in the first two minutes), a spore's own reserve for its first growth
  *   (conidia carry reserves to germinate); it keeps a landing on poor ground from stalling with all its mass already hypha.
  */
 export const LITTER = { block: 6, patchOdds: 0.15, rich: 1.5, poor: 0.02, landingRadius: 5, landing: 0.9, rate: 0.05, start: 30 };
