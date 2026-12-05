@@ -180,7 +180,7 @@ export const UPGRADES: readonly Upgrade[] = [
     id: "mycelium",
     kind: "spread",
     name: "Mycelium",
-    blurb: "how much mass its patch by the hole can hold: more mass grows faster and pays for more spores",
+    blurb: "the form its hyphae take: a web thickens into cords and lets dead ends fade",
     steps: ["a thread", "a borer", "a web"],
     needs: [[], []],
     trait: "capacity",
