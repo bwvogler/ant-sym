@@ -15,6 +15,7 @@ import {
   DIG_FACE,
   digChance,
   diggable,
+  tipFace,
   encodeSituation,
   GLANCE,
   FOLLOW_GIVE_UP,
@@ -576,6 +577,47 @@ test("tunnel shape rules on hexes: only a tunnel's end (or a wall with open grou
   // A digger at (2, 2) aiming south-east: the wall there is its face, unless through is off (then nothing to dig from this cell).
   assert.equal(chooseDig(m, 2, 2, Math.PI / 3, 0), 1, "the wall, for the chamber beyond");
   assert.equal(chooseDig(m, 2, 2, Math.PI / 3, 0, Infinity, undefined, false), -1, "through off: no face");
+  // DIGGING.tip (sensed-digging §7): at a tunnel's tip the face ahead is dug whatever lies beyond it; a face beside the
+  // tunnel it came down, or any face met from a passage, is not. A lone open cell at (6, 2) stands for another passage
+  // one wall beyond the tip at (4, 2).
+  const t = hexMap(["ssssssssssss", "ssssssssssss", ".....s.sssss", "ssssssssssss", "ssssssssssss"]);
+  assert.ok(!diggable(t, 5, 2, 0, false), "through off: the wall between the tip and the passage is no tunnel's end");
+  assert.ok(tipFace(t, 4, 2, 0), "from the tip, east is the face ahead");
+  assert.ok(tipFace(t, 4, 2, 1) && tipFace(t, 4, 2, 5), "and so are the two faces 60° either side of it");
+  assert.ok(!tipFace(t, 4, 2, 2) && !tipFace(t, 4, 2, 4), "a face beside the cell behind lies along the tunnel: not ahead");
+  assert.ok(!tipFace(t, 2, 2, 1), "a passage cell is no tip");
+  // The edge of a wide space: a cell with three or more open neighbours and a face whose two flanks are closed. Without
+  // the dead-end test such a face would be dug out of the blob's side.
+  const blob = hexMap(["ssssssss", "ss...sss", "ss...sss", "ss...sss", "ssssssss"]);
+  let edges = 0;
+  for (let y = 1; y <= 3; y++)
+    for (let x = 2; x <= 4; x++)
+      for (let d = 0; d < 6; d++) {
+        const open = (k: number) => rockAt(blob, nx(x, y, (k + 6) % 6), ny(y, (k + 6) % 6)) === OPEN;
+        if (open(d) || open(d + 1) || open(d - 1)) continue;
+        edges++;
+        assert.ok(!tipFace(blob, x, y, d), `no tip face out of a wide space at (${x}, ${y}) going ${d}`);
+      }
+  assert.ok(edges > 0, "the blob has such faces");
+  const tipAt = at(4, 2);
+  const none = [undefined, 0, Infinity, undefined] as const;
+  assert.notEqual(
+    soilFace(t, tipAt.x, tipAt.y, tipAt.x + 0.6, tipAt.y, 0, ...none, false, false),
+    DIG_FACE,
+    "through off, tip off: the wall stands",
+  );
+  assert.equal(
+    soilFace(t, tipAt.x, tipAt.y, tipAt.x + 0.6, tipAt.y, 0, ...none, false, true),
+    DIG_FACE,
+    "tip on: dug, and the tunnel joins",
+  );
+  assert.notEqual(
+    chooseDig(t, 4, 2, 0, 0, Infinity, undefined, false, false),
+    0,
+    "a digger at the tip aiming east, tip off: it turns aside (the wall ahead has two open neighbours)",
+  );
+  assert.equal(chooseDig(t, 4, 2, 0, 0, Infinity, undefined, false, true), 0, "tip on: the face ahead");
+  assert.equal(chooseDig(m, 2, 2, Math.PI / 3, 0, Infinity, undefined, false, true), -1, "tip on, in a passage: still no face");
   const wall = at(2, 2);
   const below = at(2, 3);
   const se = Math.atan2(below.y - wall.y, below.x - wall.x);
