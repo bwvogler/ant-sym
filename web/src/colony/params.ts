@@ -142,9 +142,9 @@ export const SENSE_BROOD = Object.freeze({
  * a sensed cue that is on (senseDig, senseBrood, senseSpoil), never on the scripted rule. `share` 0 is no host.
  */
 export const PERTURB = Object.freeze({
-  /** the share of ants that are hosts (a fixed hash of the ant's slot, so the same ants every run of a seed) */
+  /** the share of ants that are hosts, in steps of 0.001: a fixed hash of the ant's slot, so the same slots in every colony and seed (an ant born into a dead host's slot is a host), and the hosts at a smaller share are among those at a larger one */
   share: 0,
-  /** × the encounter rate the room gate reads (0: always roomy, 3: always crowded) */
+  /** × the encounter rate the room gate reads (0: always roomy; 3: crowded at a third of the rate) */
   room: 1,
   /** × the brood odour the widening pull reads (0: no brood smelt, 4: a dense pile everywhere) */
   brood: 1,

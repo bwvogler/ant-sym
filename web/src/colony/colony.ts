@@ -1384,7 +1384,7 @@ export class Colony {
     return this.encRate[i] * this.gain(i, this.params.perturb.room) > s.roomAbove;
   }
 
-  /** Whether ant `i` is a host of the sense-manipulation probe (PERTURB.share): a fixed hash of its slot, so a seed has the same hosts every run. */
+  /** Whether ant `i` is a host of the sense-manipulation probe (PERTURB.share): a fixed hash of its slot, the same slots in every colony and seed (a host is a slot, not an ant: one born into a dead host's slot is a host). */
   host(i: number): boolean {
     const share = this.params.perturb.share;
     return share > 0 && ((Math.imul(i + 1, 2654435761) >>> 0) % 1000) / 1000 < share;

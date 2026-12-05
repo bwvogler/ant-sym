@@ -178,6 +178,14 @@ test("perturb: hosts are a fixed share of the ants and only they read the cue wi
   half.encRate[o] = 99;
   assert.equal(half.needsRoom(o), true, "a non-host reads its high rate");
   assert.equal(half.needsRoom(h), false, "a host with room gain 0 reads roomy");
+  assert.equal(half.gain(h, 0), 0, "a host reads the gain");
+  assert.equal(half.gain(o, 0), 1, "any other ant reads 1");
+  const some = oneColony(1, { senseBrood: { ...SENSE_BROOD, on: 1 }, perturb: { ...PERTURB, share: 0.3, brood: 0 } }).c;
+  const sid = some.map.chambers!.list.findIndex((k) => k.colony === some.params.nest);
+  some.ph.deposit("broodOdour", some.x[o], some.y[o], 20);
+  some.ph.deposit("broodOdour", some.x[h], some.y[h], 20);
+  assert.ok(some.broodHere(o, sid) > 0, "a non-host smells the brood");
+  assert.equal(some.broodHere(h, sid), 0, "a host with brood gain 0 smells none");
   const all = oneColony(1, { senseBrood: { ...SENSE_BROOD, on: 1 }, perturb: { ...PERTURB, share: 1, brood: 0 } }).c;
   const id = all.map.chambers!.list.findIndex((k) => k.colony === all.params.nest);
   all.ph.deposit("broodOdour", all.x[0], all.y[0], 20);
