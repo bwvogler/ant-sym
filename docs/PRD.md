@@ -9516,7 +9516,12 @@ Cost: none.
 - digAlone 0.03: 1,003–1,359 tunnel, 55–77 loops, p90 62–93.
 - all three together: 580–1,118 tunnel, 32–56 loops, p90 28–111; one seed 0.06 over 120 s.
 
-**Reading:** the amount of tunnel does respond to the gate, and fewer tunnels do thin the loops (32–56 with all three, against 72–112), so the hypothesis holds on three seeds. The price is the carriers: the roomy rule alone sent one seed's soil loads out to 340 s, and the combined arm leaves 0.06 of loads over 120 s, past the band. Tunnel and loops are not the only scored measures, and three seeds is one size. Not turned on; the choice of what counts as acceptable carrying is the owner's (`ja-ksqx.6.20` is a separate question).
+**Reading:** the amount of tunnel does respond to the gate, and fewer tunnels do thin the loops (32–56 with all three, against 72–112), so the hypothesis holds on three seeds. The price is the carriers: the roomy rule alone sent one seed's soil loads out to 340 s, and the combined arm leaves 0.06 of loads over 120 s, past the band. Tunnel and loops are not the only scored measures, and three seeds is one size. Not turned on; what counts as acceptable carrying is the owner's call.
+
+**The same, on more seeds and with the sensed slices (seeds 1–6 and 1–3).**
+- **All three changes, seeds 4–6:** tunnel 613–888 cells (default 1,749–2,001; tip 1,291–1,666), loops 33–43 (68–73; 71–86), loads over 120 s 0.03–0.06, chambers 8–11 (17–19). Over seeds 1–6 the arm roughly halves tunnel and loops; its worst seed is just past the carriers' band (0.06 on seeds 3 and 4); it makes fewer, larger chambers.
+- **Sensed slices on (seeds 1–3):** as built, 1,411–1,704 tunnel, 64–80 loops, 75–97 chambers, over 120 s 0.03–0.04. With `roomyDig` 0.03: 998–1,245, 43–69, 63–79, 0.02–0.07. With all three: 976–1,138, 52–64, 46–62 chambers (460 chamber cells at most), 0.01–0.17 (seed 3 held 56). The gate changes cut less when the sensed slices are on, because `senseDig` already replaces the head count.
+- **Why the carriers pay (a trace, `ja-ksqx.6.21`):** in the roomy arm on seed 3, every held soil carrier sampled is wall-following with `noGain` at `NO_GAIN` (3). After three releases that gain nothing on straight-line distance to the hole, the scent release is off, and a hand on the wall in a tree of dead ends visits every branch until the 120 s give-up. Fewer loops make that walk longer. A thinner net needs a carrier rule that gets out of a tree; until then the carrier band limits how little tunnel a colony can dig.
 
 
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
