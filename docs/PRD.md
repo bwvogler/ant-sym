@@ -9418,6 +9418,38 @@ Built small (see `docs/campaign.md`, slice list): the landing card links to *The
 
 **Still open.** Whether a depth sense is admitted (after S2 runs without one); which ants get roles from contents (after S1, S2, S4); all parameter values (design, by the worst seed); the full texts still not reached (Rasse & Deneubourg 2001, Buhl et al. 2005, Mikheyev & Tschinkel 2004, Pielström & Roces 2012: no abstract or text is reachable) and a measured per-ant stop cue for digging (a second search found none; the collision cue in the fire-ant work is a model assumption).
 
+**Built: measures of a kept nest, and a lab colony that keeps brood (`ja-ksqx.6.10`, 2026-12-05; no behaviour change, the lab only reads the game).** The owner's goal (2026-12-05): a nest that looks grown and is maintained, without wide open spaces, useless routes or islands, with the sensed slices on by default and no scripted reads. The lab now measures that (`nestMetrics.ts`, docs/nest-lab.md):
+- `emptyChambers`, `emptyChamberShare`: chambers with no brood and no food lying in them (the queen's aside);
+- `largestChamber`; `wideCells`: cells open on all six sides (a space more than two rows high), and `wideTunnelCells`, those outside any chamber;
+- `cutOffCells`: open cells within 2 of the nest's box that nothing joins to the hole;
+- `idleTunnelShare`, `idleChambers`: tunnel cells and chambers no ant has stood in for 5 minutes (the probe notes every cell stood in, each tick).
+
+`experiments/nest-lab/steady.json` is the colony that keeps brood: `colony.lifespan` 600 s (3,600 in the game), so workers age out and are replaced through the whole run. Brood at the 5-minute snapshots, 200 workers, seeds 1–3: 13–80 on every one (default: 0 from minute 5 to 20, then 2–9). The short life is the lab's device: the age bands are shares of it, so jobs turn over six times as fast.
+
+First reading (200 workers growing to 600, 30 minutes, seeds 1–3; default / steady / steady with every sensed slice on):
+
+| | default | steady | steady, sensed |
+|---|---|---|---|
+| nest cells | 1,900–3,008 | 1,475–2,015 | 1,201–1,315 |
+| of them in chambers | 164–189 | 165–173 | 129–156 |
+| chambers | 15–23 | 14–19 | 11–26 |
+| empty chambers | 1–5 | 0–2 | 0–2 |
+| wide cells outside chambers | 439–527 | 224–336 | 255–276 |
+| loops (islands of ground ringed by the nest) | 56–115 | 53–78 | 31–35 |
+| dead ends | 35–70 | 24–56 | 24–37 |
+| cut-off cells | 0 | 0 | 0 |
+| idle tunnel share | 0.01–0.05 | 0 | 0 |
+
+What it says, on three seeds:
+- **The open space is tunnel, not chamber.** Over nine cells in ten of the nest are outside any chamber, and a sixth to a quarter of those are open on all six sides: the wide spaces the owner sees are tunnels dug into blobs. Chambers are a small part and few stand empty.
+- **The islands are measured:** 31–115 loops a nest.
+- **Nothing is cut off and almost nothing is idle,** so these two do not tell kept from unkept here: with 550–600 ants in 1,200–3,000 cells every cell is walked within 5 minutes. They are kept for larger nests and smaller colonies.
+- The sensed arm's nest is smaller with fewer loops; whether that is the slices or chance needs more seeds, and nothing here is tuned against these measures yet.
+- No target bands are set: Tschinkel's casts are shafts one ant wide joining flat chambers, but a band for `wideTunnelCells` or loops needs the source read for it first.
+
+Cost: none (no situation field, legend or question changed).
+
+
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
 **Problem.** Today a colonised corpse puts out its spores the moment it is rooted (`CORPSE.spores` at `CORPSE.rate`, no wait, no choice of moment). The campaign's first direct verb after the Last walk (`docs/campaign.md`) was "Sporulate here: burst a patch's or cadaver's spores now, by the player's choice".
