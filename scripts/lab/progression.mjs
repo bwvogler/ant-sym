@@ -12,7 +12,7 @@
 //
 // Usage: node scripts/lab/progression.mjs [--seeds 1-3] [--seconds 900] [--aim unite|spread|peace] [--evolve]
 //          [--order stealth,infectivity,...] [--strain garden] [--no-buy] [--hyphae] [--growth]
-//          [--grant knots,...] [--sun 4] [--flow] [--price 3,1.38] [--split] [--traffic] [--hungry]
+//          [--grant knots,...] [--sun 4] [--flow] [--price 3,1.38] [--split] [--traffic] [--hungry] [--litter]
 //          [--bias count|levels] [--radius 3] [--tropism N] [--no-foci]
 // The flower patches are behind the Foci upgrade (fungus.ts fociGate, on by default since 2026-11-25, PRD §92, docs/foci.md): until
 // it is kept no flower becomes a patch. The default --order ends knots,foci (arm C, the late order); an --order without them forms no flower (arm E). --no-foci runs the ungated game (flowers as before). --bias, --radius and --tropism set the tips' traffic lean (fungus.ts trafficBias, trafficRadius, trafficTropism, PRD §88, ja-ogph.3): bias count (more ants within --radius cells of a side), levels (the higher level of occupied cells) or off; tropism N (a growing tip leans toward ants on every N-th cell, 0 never). Unset, the fungus's own defaults (count, 3, 4 since 2026-11-23).
@@ -24,6 +24,7 @@
 // worst-case "bought at once" that the order can't force, since a cheaper upgrade is bought while one waits).
 // --landing R sets the landing's radius for the first spores and the patch alike (game.ts LANDING.radius, 1 by default: a hex and its six neighbours, 7 cells, PRD §85; 2 is the old landing, 19 cells); --root-radius R only the patch's (the base cells and the first tips), the spores still painted at 2.
 // --price base,ratio sets the one price every level costs, round(base · ratio^kept) (evolution.ts PRICE, ja-52ui).
+// --litter (with --hungry): the ground holds litter hyphae draw down (litter.ts, PRD §93, ja-a2no.10); --litter-set rich=3,patchOdds=0.15 sets its numbers (LITTER).
 // --hungry: the fungus is hungry (FungusParams.hungry, PRD §93): a cheap spore, a landing reserve, the free pool's higher share.
 // --lichen only reads (the game is the same bit for bit; ja-vlla.11.2, docs/lichen.md, PRD §90): every 5 s it counts the plane's rock cells
 // beside a hypha cell (the cells an alga film or a wild lichen would sit on, so the chance a hypha meets one), the first time
@@ -62,6 +63,8 @@ const DEFAULT_ORDER =
   "mycelium,infectivity,persistence,infectivity,fruiting,recognition,trails,stealth,senses,mycelium,persistence,evasion,infectivity,recognition,trails,royal,fruiting,evasion,royal,stealth,knots,foci";
 
 if (isMainThread) {
+  if (flag("litter") && !flag("hungry")) console.error("--litter does nothing without --hungry");
+  if (opt("litter-set", null) !== null && !flag("litter")) console.error("--litter-set does nothing without --litter");
   const [a, b = a] = opt("seeds", "1-3").split("-").map(Number);
   const seeds = Array.from({ length: b - a + 1 }, (_, k) => a + k);
   const job = {
@@ -77,6 +80,8 @@ if (isMainThread) {
     sun: opt("sun", null) === null ? null : Number(opt("sun", null)),
     flow: flag("flow"),
     hungry: flag("hungry"),
+    litter: flag("litter"),
+    litterSet: opt("litter-set", null),
     price: opt("price", null),
     landing: opt("landing", null) === null ? null : Number(opt("landing", null)),
     rootRadius: opt("root-radius", null) === null ? null : Number(opt("root-radius", null)),
@@ -132,7 +137,7 @@ if (isMainThread) {
     if (r.traffic) for (const [name, t] of Object.entries(r.traffic)) if (t) console.log(trafficLine(name, t));
     if (job.split)
       console.log(
-        `  growth made: ground ${r.split.ground.toFixed(0)} · corpses ${r.split.corpses.toFixed(0)} · hosts ${r.split.hosts.toFixed(0)}`,
+        `  growth made: ground ${r.split.ground.toFixed(0)} · corpses ${r.split.corpses.toFixed(0)} · hosts ${r.split.hosts.toFixed(0)}${r.split.litter ? ` · litter ${r.split.litter.toFixed(0)}` : ""}`,
       );
     if (r.bought.length) console.log(`  bought: ${r.bought.join(" · ")}`);
     if (r.trace?.length) console.log(`  trace: ${r.trace.join(" · ")}`);
@@ -199,6 +204,7 @@ if (isMainThread) {
     sun,
     flow,
     hungry,
+    litter,
     price,
     landing,
     rootRadius,
@@ -236,6 +242,7 @@ if (isMainThread) {
         hyphae,
         flow,
         ...(hungry ? { hungry } : {}),
+        ...(hungry && litter ? { litter } : {}),
         ...(sun === null ? {} : { sun }),
         ...(bias === null ? {} : { trafficBias: bias }),
         ...(radius === null ? {} : { trafficRadius: radius }),
@@ -264,8 +271,8 @@ if (isMainThread) {
     { evolve },
   );
   // --split: where the growth that mutations come from was made (evolution.ts): the mycelium on the ground (grow), a corpse's
-  // substance (feed), and load passed on in hosts (replicate). The three methods are wrapped on this game's evolution only.
-  const split = { ground: 0, corpses: 0, hosts: 0 };
+  // substance (feed), load passed on in hosts (replicate) and litter drawn from the ground (forage). The four methods are wrapped on this game's evolution only.
+  const split = { ground: 0, corpses: 0, hosts: 0, litter: 0 };
   if (wantSplit && g.fungus.evolution) {
     const e = g.fungus.evolution;
     const wrap = (name, key) => {
@@ -280,10 +287,21 @@ if (isMainThread) {
     wrap("grow", "ground");
     wrap("feed", "corpses");
     wrap("replicate", "hosts");
+    wrap("forage", "litter");
   }
   // --spore-cost C and --free-budget K: lab overrides of BODY.sporeCost (the mass a spore costs) and BODY.freeBudget (the most
   // mass the free term pays out in a game, a stand-in for a start reserve), to test a cheap spore on a small earned income
   // (ja-a2no, docs/energy.md §7). Absent: the game as it is.
+  if (workerData.litterSet !== null) {
+    // --litter-set k=v,k=v: lab overrides of LITTER's numbers.
+    const { LITTER } = await import("../../web/src/colony/litter.ts");
+    for (const kv of String(workerData.litterSet).split(",")) {
+      const [k, v] = kv.split("=");
+      if (!Object.hasOwn(LITTER, k) || !Number.isFinite(Number(v)) || v === "")
+        throw new Error(`--litter-set: ${kv} is not a LITTER number`);
+      LITTER[k] = Number(v);
+    }
+  }
   if (workerData.earnedShare !== null) {
     // --earned-share S: the free pool's share of earned mass when hungry (EARNED.share), a lab override (PRD §93).
     const { EARNED } = await import("../../web/src/colony/evolution.ts");
@@ -651,12 +669,13 @@ function ledgerLine(g, at) {
   const l = e?.ledger ?? {
     free: 0,
     corpse: 0,
+    litter: 0,
     spores: 0,
     cut: 0,
     knot: 0,
   };
   const n = (x) => Math.round(x);
-  return `  ledger @${at} s: made free ${n(l.free)} corpse ${n(l.corpse)} · spent spores ${n(l.spores)} cuts ${n(l.cut)} knots ${n(l.knot)} · mass ${n(e?.mass ?? 0)} · hyphae ${h?.length ?? 0} cells, ${h?.tips.length ?? 0} tips`;
+  return `  ledger @${at} s: made free ${n(l.free)} corpse ${n(l.corpse)} litter ${n(l.litter)} · spent spores ${n(l.spores)} cuts ${n(l.cut)} knots ${n(l.knot)} · mass ${n(e?.mass ?? 0)} · hyphae ${h?.length ?? 0} cells, ${h?.tips.length ?? 0} tips`;
 }
 
 function fmt(t) {
