@@ -541,6 +541,8 @@ export function chamberFace(col: Colony, x: number, y: number, c: Chamber | null
  * An explorer in a tunnel of the side view's nest, crowded: start a new chamber sideways off it, here? Likelier near
  * the top (exp(−depth / CHAMBER_DEPTH)), and only CHAMBER_GAP + depth × CHAMBER_GAP_GROWTH rows from the colony's
  * nearest chamber round it, so they come out top-heavy with the gaps growing with depth (Tschinkel). The way, or −1.
+ * With SENSE_START on (S2b, PRD §103) neither is read: a quiet wall (few nestmates within two cells; any wall if the
+ * colony has no friends grid) starts one, likelier where brood is smelt.
  */
 export function newChamberWay(col: Colony, cx: number, cy: number): number {
   const ch = col.map.chambers;

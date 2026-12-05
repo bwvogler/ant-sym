@@ -59,6 +59,14 @@
           "deafQuiet": 1
         }
       }
+    },
+    "deafStartBrood": {
+      "colony": {
+        "senseStart": {
+          "on": 1,
+          "deafBrood": 1
+        }
+      }
     }
   }
 }

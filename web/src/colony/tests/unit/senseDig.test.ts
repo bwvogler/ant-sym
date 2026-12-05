@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PERTURB, SENSE_BROOD, SENSE_DIG, SENSE_SPOIL, SENSE_START, DEFAULT_COLONY } from "../../params.ts";
 import { CountGrid } from "../../battle.ts";
-import { nx, ny } from "../../hex.ts";
+import { centreX, centreY, nx, ny } from "../../hex.ts";
 import { CRUST } from "../../oneWorld.ts";
 import { OPEN, rockAt, type WorldMap } from "../../world.ts";
 import type { Colony } from "../../colony.ts";
@@ -197,7 +197,8 @@ test("perturb: hosts are a fixed share of the ants and only they read the cue wi
 });
 
 // S2b (SENSE_START, PRD §103): a chamber starts at a quiet tunnel wall, with no read of the depth or of the chamber table.
-// Mutations checked: the quiet gate dropped, `deafQuiet` ignored, the depth read still counted when on.
+// Mutations checked: the quiet gate dropped, `deafQuiet` ignored, the depth read still counted when on, the brood term
+// zeroed, `deafBrood` ignored, the quiet line off by one.
 test("newChamberWay: on, a quiet tunnel wall starts a chamber and a busy one does not; no depth or table read", () => {
   const { map, c } = oneColony(1, { senseStart: { ...SENSE_START, on: 1, chance: 1 } });
   const quiet = new CountGrid();
@@ -214,6 +215,21 @@ test("newChamberWay: on, a quiet tunnel wall starts a chamber and a busy one doe
   busy.add(at[0], at[1], 1 + SENSE_START.quiet + 1); // itself and one more nestmate than a quiet wall has
   c.friends = busy;
   assert.equal(newChamberWay(c, at[0], at[1]), -1, "a busy wall starts none");
+  const edge = new CountGrid();
+  edge.add(at[0], at[1], 1 + SENSE_START.quiet); // itself and exactly as many nestmates as a quiet wall may have
+  c.friends = edge;
+  assert.ok(newChamberWay(c, at[0], at[1]) >= 0, "at the line the wall is still quiet");
+  // The brood term: a draw just over the bare chance starts a chamber only where brood is smelt (and not when deaf to it).
+  const smell = (deafBrood: number, odour: number) => {
+    const k = oneColony(1, { senseStart: { ...SENSE_START, on: 1, deafBrood } }).c;
+    k.friends = quiet;
+    if (odour > 0) k.ph.deposit("broodOdour", centreX(at![0], at![1]), centreY(at![1]), odour);
+    k.rng = () => SENSE_START.chance * 1.5; // over the bare chance, under it × (1 + 0.5 × 2 brood)
+    return newChamberWay(k, at![0], at![1]);
+  };
+  assert.equal(smell(0, 0), -1, "no brood smelt: the draw is over the bare chance");
+  assert.ok(smell(0, 4) >= 0, "brood smelt raises the chance");
+  assert.equal(smell(1, 4), -1, "deaf to brood odour");
   const deaf = oneColony(1, { senseStart: { ...SENSE_START, on: 1, chance: 1, deafQuiet: 1 } }).c;
   deaf.friends = busy;
   assert.ok(newChamberWay(deaf, at[0], at[1]) >= 0, "deaf to the quiet wall, it starts one anyway");
