@@ -133,6 +133,7 @@ The owner asked (PRD §85, 2026-11-22) for a partner, "a special lichen: use roc
 - **Drop:** where it drops it on rock, or beside its mound, a new lichen starts. The colonies become the lichen's dispersers.
 - **Rates:** they are **design**.
 - **Gated:** behind reading Heinken in full.
+- **Moved:** L5 now lives in `ja-j390` ([lichen-ants.md](lichen-ants.md), PRD §105), pending the owner's D4: the scrape is `ja-j390.5`, the seed `ja-vlla.11.8`, and the Heinken reading is `ja-j390.2`.
 
 ## 7. What the game does today
 
@@ -203,7 +204,7 @@ Each milestone is its own PR behind a setting whose off is main bit for bit. **B
 | L3a rock to hyphae | lichen age on a rock cell | rock becomes ground the hyphae enter | age threshold | never | `ja-vlla.11.5` |
 | L3b rock to ants | weathered rock | rock becomes soil the ants dig | age threshold | never | `ja-vlla.11.6` |
 | L4 bitter crust | a host on a cell beside a lichen cell | its resistance falls | a factor per second beside lichen; free-pool upgrade | factor 1 | `ja-vlla.11.7` |
-| L5 ant carriers | an ant on a cell beside a lichen cell | it may scrape and carry a fragment; dropped on rock or by its mound, a lichen starts | a pickup chance, a drop rule | chance 0 | `ja-vlla.11.8` |
+| L5 ant carriers (moved to `ja-j390`, PRD §105, pending D4: there the scrape is `ja-j390.5` and L5 is the seed only) | an ant on a cell beside a lichen cell | it may scrape and carry a fragment; dropped on rock or by its mound, a lichen starts | a pickup chance, a drop rule | chance 0 | `ja-vlla.11.8` |
 
 Learn entries, upgrade text and drawings follow each built milestone (`ja-vlla.11.9`). Nothing reads state an ant or the fungus could not sense, so the vision gap table gains no row.
 
@@ -221,7 +222,7 @@ Learn entries, upgrade text and drawings follow each built milestone (`ja-vlla.1
 - **Counterplay and progression:**
   - It is a late unlock behind the mycelium levels, so the start is untouched (P1 by the worst seed, plus a new time to first lichen).
   - The crust can't be cut by digging, but it is slow, and light income is capped by its area.
-  - With L5 the colonies carry the lichen themselves, a mutualism the fungus did not choose.
+  - With L5 the colonies carry the lichen themselves, a mutualism the fungus did not choose. (moved to `ja-j390`, PRD §105, pending D4: there the scrape is `ja-j390.5` and L5 is the seed only).
 - **Cost:** none in Jev. Contact, spread, light and weathering are body. The optional growth-lane value (`ja-5ush`) would cost a re-ask of the growth lane (96 → 144 situations; tokens to measure). Cached games still spend nothing.
 - **Risks:**
   - **A host-free income runs away**, making infection pointless. Measure mutations per minute in minutes 8–10 against L1, and the share of growth from light.

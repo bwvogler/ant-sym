@@ -782,7 +782,7 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     note: "lichen-ants",
     title: "Lichen and ants",
     covers:
-      "A plan for the lichen and the ants together: a lichen grows on living insects only outside them (weevils carry lichen gardens on their backs; a harmless fungus lives on Myrmica cuticle); no insect is shown to live on light, so energy from light would be a design; ants are not known to eat lichen, though termites and snails graze it; red wood ants carry lichen fragments metres to their mounds. Not built.",
+      "A plan for the lichen and the ants together: a lichen grows on living insects only outside them (weevils carry lichen gardens on their backs; a non-lethal fungus lives on Myrmica cuticle); no insect is shown to live on light, so energy from light would be a design; ants are not known to eat lichen, though termites and snails graze it; red wood ants gather lichen fragments from the ground round their mounds. Not built.",
   },
   {
     note: "energy",
