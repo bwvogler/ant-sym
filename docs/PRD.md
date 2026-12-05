@@ -9483,6 +9483,27 @@ Cost: none.
 - **Open.** Whether a tip rule alone gives too few or too many joins (no per-ant number exists); dead ends that never meet anything (the sensed refill, S2/S3's neighbour); `senseStart.chance` against a net of tunnels (`ja-ksqx.6.17`). Cost: none.
 
 
+**Built: S5, `digging.tip` (`ja-ksqx.6.15`, 2026-12-05; default 0, the golden masters bit-exact).** `tipFace` (grid.ts): an ant whose own cell has one open neighbour (the way it came) digs a face whose two flanking cells, its own neighbours, are closed, whatever lies beyond the face; in `soilFace` when met head-on and in `chooseDig`. It reads the ant's own cell only. A first version took `stub`'s one or two open neighbours as a tip, which makes the corner of a wide space a tip; the unit test caught it. Lab (200 workers, 30 minutes, seeds 1–3; `experiments/nest-lab/tip.json`; default and `through` 0 as above):
+
+| | default | through 0 | through 0, tip 1 | and the sensed slices |
+|---|---|---|---|---|
+| wide cells outside chambers | 439–527 | 0–1 | 0–3 | 8–11 |
+| loops | 56–115 | 4–10 | 72–112 | 64–80 |
+| dead ends | 35–70 | 107–119 | 29–61 | 47–60 |
+| nest cells / of them in chambers | 1,900–3,008 / 164–189 | 1,147–1,456 | 1,553–1,914 / 155–165 | 1,714–2,087 / 303–383 |
+| chambers | 15–23 | 12–18 | 19–23 | 75–97 |
+| soil load, p90 seconds | 30–46 | 94–193 | 48–67 | 66–72 |
+| share of soil loads over 120 s (band ≤ 0.05) | 0.01–0.02 | 0.07–0.17 | 0.01–0.03 | 0.03–0.04 |
+| most soil loads held past 120 s | 6–11 | 13–117 | 4–9 | 6–18 |
+| ants at the end | 591–597 | 595 | 591–595 | 595–597 |
+
+- **Against the plan's targets:** wide cells met (0–3); dead ends and held loads back in the default's range; soil load p90 is 48–67 s against the default's 30–46 s (not back, but in the scored band); **loops are not met** (72–112, the default's level).
+- **What the loops now are:** meshes of a net of one-cell tunnels, not pillars in a dug-out blob. That is what Gautrais et al. 2014 measured in sand discs (meshed networks from collisions alone), and not Tschinkel's deep field nests (trees). The lab's curtain is a 2D arena, where collisions are likely.
+- **The fault that remains is the amount of tunnel:** 1,400–1,750 tunnel cells for about 600 ants against 155–165 chamber cells. A colony that dug less tunnel would collide less. That is the digging gate's work (S1) and the next thing to measure, not this slice's.
+- With the sensed slices on, chambers are 75–97 (`ja-ksqx.6.17`: `senseStart.chance` against a net of tunnels).
+- Three seeds, one size; seeds 4–8 and sizes 300 and 600 not run. Not turned on (`ja-ksqx.6.16`). Cost: none.
+
+
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
 **Problem.** Today a colonised corpse puts out its spores the moment it is rooted (`CORPSE.spores` at `CORPSE.rate`, no wait, no choice of moment). The campaign's first direct verb after the Last walk (`docs/campaign.md`) was "Sporulate here: burst a patch's or cadaver's spores now, by the player's choice".

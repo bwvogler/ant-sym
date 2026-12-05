@@ -77,6 +77,8 @@ Today `diggable` (grid.ts) lets an ant dig any wall whose far side is open. That
 
 **In the game:** the cue is **touch at the ant's own cell** (the sense table's antennation row: what an ant's antennae and legs reach round where it stands). An ant standing at a **tunnel's tip** (its own cell is a dead end: one open neighbour, the way it came, and the two cells either side of the face closed) digs the face straight ahead whatever lies beyond it; if that opens into another passage, that is a join, by collision, as in Gautrais's fronts. An ant anywhere else (in a passage, a wide space, at a pillar) digs a wall only by the rules that exist: a tunnel's end, a lateral start (`startable`, already per touch of wall), a chamber face. It reads its own cell's neighbours and the face, never the cell beyond. What it removes: `diggable`'s "open ground straight beyond" read. **Design:** that the tip rule alone gives a realistic share of loops (the papers give meshedness for 2D discs, not a per-ant rule), and every number.
 
+**As built (S5, PRD §103):** `digging.tip` with `digging.through` 0, both off by default. In the lab the wide spaces go (0–3 wide tunnel cells against 439–527) and carriers and dead ends return to about the default's, but loops stay at the default's level (72–112): a net of one-cell tunnels, as in the sand-disc papers. Less tunnel dug, not a joining rule, is what would thin it.
+
 ## What was not found
 
 - **A sensed depth cue for any ant** (CO₂ failed; no gravity or depth paper turned up).
