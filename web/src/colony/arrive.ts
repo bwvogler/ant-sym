@@ -104,7 +104,7 @@ export function arrive(colony: Colony, i: number, s: AntStep): boolean {
     const corpse = colony.corpse[i] === 1;
     // Sensed spoil drop (S4): spoil goes down at the first ground that is not mound top once the leg is walked.
     const sp = colony.params.senseSpoil;
-    const readsSpoil = corpse || (sp.on !== 0 && sp.deaf === 0);
+    const readsSpoil = corpse || (sp.on !== 0 && sp.deaf === 0 && colony.gain(i, colony.params.perturb.spoil) !== 0);
     const far = fromHomePlane(colony, i) >= colony.spoilTo[i] && (!readsSpoil || (map.spoil?.get(CELL[0], CELL[1]) ?? 0) === 0);
     if (
       (far || colony.spoilT[i] > (corpse ? CORPSE_GIVE_UP : SPOIL_GIVE_UP)) &&

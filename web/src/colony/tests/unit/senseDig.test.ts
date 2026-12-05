@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SENSE_BROOD, SENSE_DIG, SENSE_SPOIL, DEFAULT_COLONY } from "../../params.ts";
+import { PERTURB, SENSE_BROOD, SENSE_DIG, SENSE_SPOIL, DEFAULT_COLONY } from "../../params.ts";
 import { CountGrid } from "../../battle.ts";
 import { nx, ny } from "../../hex.ts";
 import { CRUST } from "../../oneWorld.ts";
@@ -161,4 +161,28 @@ test("broodHere: off is the table's count and counts the read; on reads the odou
   const deaf = oneColony(1, { senseBrood: { ...SENSE_BROOD, on: 1, deaf: 1 } }).c;
   deaf.ph.deposit("broodOdour", deaf.x[0], deaf.y[0], 20);
   assert.equal(deaf.broodHere(0, id), 0, "deaf");
+});
+
+// M3 (PERTURB, PRD §103): a share of ants read a cue wrongly. Mutations checked: every ant a host, no ant a host, the gain
+// ignored in `needsRoom` or in `broodHere`, `spoil` 0 not read in arrive.ts (that one by the lab run, not here).
+test("perturb: hosts are a fixed share of the ants and only they read the cue with a gain", () => {
+  const none = oneColony(1, { senseDig: { ...SENSE_DIG, on: 1 } }).c;
+  assert.equal(none.host(3), false, "share 0: nobody is a host");
+  const half = oneColony(1, { senseDig: { ...SENSE_DIG, on: 1 }, perturb: { ...PERTURB, share: 0.3, room: 0 } }).c;
+  let hosts = 0;
+  for (let i = 0; i < 1000; i++) if (half.host(i)) hosts++;
+  assert.ok(hosts > 250 && hosts < 350, `about 30 % are hosts: ${hosts}`);
+  const h = [...Array(50).keys()].find((i) => half.host(i))!;
+  const o = [...Array(50).keys()].find((i) => !half.host(i))!;
+  half.encRate[h] = 99;
+  half.encRate[o] = 99;
+  assert.equal(half.needsRoom(o), true, "a non-host reads its high rate");
+  assert.equal(half.needsRoom(h), false, "a host with room gain 0 reads roomy");
+  const all = oneColony(1, { senseBrood: { ...SENSE_BROOD, on: 1 }, perturb: { ...PERTURB, share: 1, brood: 0 } }).c;
+  const id = all.map.chambers!.list.findIndex((k) => k.colony === all.params.nest);
+  all.ph.deposit("broodOdour", all.x[0], all.y[0], 20);
+  assert.equal(all.broodHere(0, id), 0, "a host with brood gain 0 smells none");
+  const loud = oneColony(1, { senseBrood: { ...SENSE_BROOD, on: 1 }, perturb: { ...PERTURB, share: 1, brood: 4 } }).c;
+  loud.ph.deposit("broodOdour", loud.x[0], loud.y[0], 4);
+  assert.equal(loud.broodHere(0, id), 8, "gain 4: 4 odour at 2 a brood × 4");
 });

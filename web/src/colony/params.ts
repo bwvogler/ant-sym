@@ -136,6 +136,22 @@ export const SENSE_BROOD = Object.freeze({
   deaf: 0,
 });
 
+/**
+ * The sense-manipulation probe (M3, ja-ksqx.3, PRD §103): a share of the colony's ants (the "hosts") read one nest cue wrongly,
+ * as an infected host might if a fungus pulled that signal; no fungus is run. A gain of 1 reads the cue as it is. It acts only on
+ * a sensed cue that is on (senseDig, senseBrood, senseSpoil), never on the scripted rule. `share` 0 is no host.
+ */
+export const PERTURB = Object.freeze({
+  /** the share of ants that are hosts (a fixed hash of the ant's slot, so the same ants every run of a seed) */
+  share: 0,
+  /** × the encounter rate the room gate reads (0: always roomy, 3: always crowded) */
+  room: 1,
+  /** × the brood odour the widening pull reads (0: no brood smelt, 4: a dense pile everywhere) */
+  brood: 1,
+  /** 0: deaf to spoil underfoot (drops at the end of the leg); anything else reads the ground as it is */
+  spoil: 1,
+});
+
 /** The sensed-gate tuning as a type, each number free to vary (ColonyParams.senseDig). */
 export type SenseDigTuning = { readonly [K in keyof typeof SENSE_DIG]: number };
 
@@ -623,6 +639,8 @@ export interface ColonyParams {
   senseSpoil: { readonly [K in keyof typeof SENSE_SPOIL]: number };
   /** the sensed brood pull (SENSE_BROOD): off by default */
   senseBrood: { readonly [K in keyof typeof SENSE_BROOD]: number };
+  /** the sense-manipulation probe (PERTURB): no host by default */
+  perturb: { readonly [K in keyof typeof PERTURB]: number };
   /** how much a tunnel's run drifts per cell dug (radians, standard deviation): the meander. 0 = tunnels run straight. */
   tunnelDrift: number;
 }
@@ -750,6 +768,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   senseDig: SENSE_DIG,
   senseSpoil: SENSE_SPOIL,
   senseBrood: SENSE_BROOD,
+  perturb: PERTURB,
   tunnelDrift: 0.2,
 };
 
