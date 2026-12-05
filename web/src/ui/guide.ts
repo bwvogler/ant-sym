@@ -835,7 +835,7 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     note: "fever",
     title: "Fever: bending one host's senses",
     covers:
-      "A plan for the fungus to bend one host's senses for a few seconds: hosts of the zombie-ant fungus and of Beauveria lose the trail and forage worse late in infection, their smell genes shift both ways at the end, and a non-lethal fungus, Rickia, makes Myrmica fight strangers less; no study tested an infected ant's response to alarm, Metarhizium made one carpenter ant more aggressive, and no change is shown within minutes or to wear off, so the seconds are a design licence.",
+      "A plan for the fungus to bend one host's senses for a few seconds: zombie-ant fungus hosts forage worse early in infection and wander off the trail late, Beauveria hosts forage worse too, their smell genes shift both ways at the end, and a non-lethal fungus, Rickia, makes Myrmica fight strangers less; no study tested an infected ant's response to alarm, Metarhizium made one carpenter ant more aggressive, and no change is shown within minutes or to wear off, so the seconds are a design licence.",
   },
   {
     note: "finding-colonies",
