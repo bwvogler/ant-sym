@@ -265,11 +265,14 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
   // Kept or not: open cells with every neighbour open (a space wider than a chamber is high), open cells near the nest
   // that no way joins to the hole (a tunnel filled behind them), chambers with nothing lying in them (the queen's aside).
   let wideCells = 0;
+  let wideTunnelCells = 0;
   for (const k of dist.keys()) {
     const [x, y] = k.split(",").map(Number) as [number, number];
     let n = 0;
     for (let d = 0; d < 6; d++) if (inNest(nx(x, y, d), ny(y, d))) n++;
-    if (n === 6) wideCells++;
+    if (n < 6) continue;
+    wideCells++;
+    if (ch.at(x, y) < 0) wideTunnelCells++;
   }
   let cutOffCells = 0;
   for (let y = CRUST; y <= CRUST + maxDepth + CUT_OFF_REACH; y++)
@@ -294,6 +297,7 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
     emptyChambers: empty.length,
     emptyChamberShare: chamberCells > 0 ? emptyCells / chamberCells : NaN,
     wideCells,
+    wideTunnelCells,
     cutOffCells,
     floor,
     floorPerWorker: workers > 0 ? floor / workers : NaN,

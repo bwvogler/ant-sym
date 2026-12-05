@@ -313,6 +313,12 @@ test("a cell open on all six sides is wide; a tunnel, even two cells wide, has n
   assert.equal(nestArchitecture(g).wideCells, before, "two rows: every cell has ground above or below");
   for (const x of xs) open(g, x, row + 2);
   assert.equal(nestArchitecture(g).wideCells, before + 4, "three rows of six: the middle row's cells but its two ends are open all round");
+  assert.equal(nestArchitecture(g).wideTunnelCells, 4, "and none of them is in a chamber");
+  const ch = g.world.curtain.chambers!;
+  const c = ch.add(0, row + 1, "store");
+  ch.claim(c.id, xs[2]!, row + 1, openCell(g.world.curtain));
+  assert.equal(nestArchitecture(g).wideTunnelCells, 3, "one of them claimed by a chamber");
+  assert.equal(nestArchitecture(g).wideCells, before + 4);
 });
 
 test("an open cell beside the nest that nothing joins to the hole is cut off; one far from the nest is not the nest's", () => {

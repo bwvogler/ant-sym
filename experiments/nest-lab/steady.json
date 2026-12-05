@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "steady": { "colony": { "lifespan": 600 } },
+    "steadySensed": {
+      "colony": { "lifespan": 600, "senseDig": { "on": 1 }, "senseSpoil": { "on": 1 }, "senseBrood": { "on": 1 }, "senseStart": { "on": 1 } }
+    }
+  }
+}

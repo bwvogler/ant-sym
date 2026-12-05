@@ -42,7 +42,7 @@ Until now the only ways to see a nest were a whole game or the slow chambers tes
 - junctions (where three or more ways cross the ring two cells out, counting only cells joined to it close by; a branch point's touching cells are one junction), dead ends, loops (an island of 6+ cells of ground ringed by the nest);
 - the mean path from the hole to each chamber and its tortuosity;
 - brood's distance from royal, and stores below reception.
-- a kept nest (the owner's goal, PRD §103): `emptyChambers` and `emptyChamberShare` (chambers with no brood and no food lying in them, the queen's aside, and their share of chamber cells), `largestChamber`, `wideCells` (cells open on all six sides: a space more than two rows high), `cutOffCells` (open cells within 2 of the nest's box that no way joins to the hole).
+- a kept nest (the owner's goal, PRD §103): `emptyChambers` and `emptyChamberShare` (chambers with no brood and no food lying in them, the queen's aside, and their share of chamber cells), `largestChamber`, `wideCells` (cells open on all six sides: a space more than two rows high; `wideTunnelCells` are those outside any chamber), `cutOffCells` (open cells within 2 of the nest's box that no way joins to the hole).
 
 **Behaviour**, sampled twice a second:
 - each soil load's time from dig to drop, and each food load's time carried underground: p50, p90 and the share over 120 s;
@@ -92,6 +92,7 @@ Near bands are in the code. The literature is summarised in [nest-and-home.md](n
   - It posts one comment, edited on each push, and puts the PNGs and JSON in the run's `nest-lab` artifact.
   - A base without the lab plays head only.
 - **The founding assay** (`ja-ksqx.6.8`): `node scripts/nest-lab.mjs run --founding --seeds 1-5` starts each colony as a queen and 5 workers in the founding shaft and royal chamber, with room to grow to 40× that (a cap of 3 holds them at 15, and nothing ever crowds the nest), for 30 minutes. The report adds a table of the seeds that grew (2× the start by minute 10) and dug (a chamber beyond the royal one by minute 30), with the minute and the ants of the first chamber beyond the royal one (today: minute 16–22 at 196–200 ants, the cap). It is the founding half of S1's gate ([sensed-digging](sensed-digging.md)); today's scripted founding passes 5/5. It runs locally (five seeds take about a minute on four cores); the workflow does not pass `--founding` yet.
+- **A colony that keeps brood** (`ja-ksqx.6.10`): the lab colony fills its cap (3× the start) in about 5 minutes, stops laying, and has no brood until workers start to die of age near minute 25. `--variants experiments/nest-lab/steady.json` plays `steady` (`colony.lifespan` 600 s against 3,600: workers age out and are replaced all through the run, so there is brood at every 5-minute snapshot) and `steadySensed` (the same with every sensed slice on). Judge anything that reads brood (S2's cues, a chamber's contents) on these arms. The short life is the lab's device, not a claim about ants: the age bands are shares of it, so a worker also changes job six times as fast.
 - **Dispatch:** `nest-lab.yml` from the Actions tab for longer runs, more seeds and sweeps.
 
 The `nest-lab` skill has the procedure for an idea: one PR each, judged by the worst seed and confirmed on fresh seeds.
