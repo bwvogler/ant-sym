@@ -9468,3 +9468,27 @@ Built small (see `docs/campaign.md`, slice list): the landing card links to *The
 
 **Assays.** Off equals main bit for bit; no spores before `latency`; the dry-out; progression P1 by the worst seed, seeds 1-20; contact load per corpse for an opening called on traffic against one called at random (the number that shows the skill is real). **Still to read:** Hughes 2002 and 2004 counts, Kalsbeek 2001, a latency-by-temperature series on an ant cadaver.
 
+
+## 105. Lichen and ants: a crust that rides on ants, light, grazing and seeding (design, ja-j390, 2026-12-05)
+
+**Problem.** The owner asked (2026-12-05) for an epic on four things the lichen and the ants could do together: the lichen getting into ants, ants getting energy from light through it, ants eating lichen off rocks, and ants seeding lichen on new rocks. Today nothing an ant senses or does involves lichen (L1 built, PRD §90); L5 (ants carry fragments, `ja-vlla.11.8`) was planned under the lichen epic.
+
+**The note** is [lichen-ants.md](lichen-ants.md). What the sources show:
+- a lichen grows on a living insect only **outside** it: flightless *Gymnopholus* weevils carry lichen gardens on their backs (Gressitt 1965), and the non-lethal fungus *Rickia wasmannii* lives on *Myrmica* cuticle and makes hosts less aggressive (Csata et al. 2017; 2023);
+- the black yeasts ants grow for carton and traps (Chaetothyriales) are the sister order of the rock lichens (Gueidan et al. 2008);
+- **no insect is shown to live on light**: photosymbiosis is known in corals, acoel flatworms, sea slugs (contested) and salamander embryos, not insects; insects use sun as heat. Energy from light is **design**;
+- ants are not known to eat lichen; termites and snails graze it, and lichen is poor, chemically defended food;
+- red wood ants carry lichen fragments to their mounds over metres, farther than wind (Heinken 1999, ABS); establishment from a fragment is slow and usually fails.
+
+**Mechanic (proposed, not decided).** In build order: a read-only probe (`ja-j390.3`); a touch sense, a lichen cell beside the ant (`ja-j390.4`, no situation field); scraping a fragment through the `get` hook (`ja-j390.5`); seeding rock from a dropped fragment, rare and delayed (`ja-vlla.11.8`, moved here); a crust that rides on ants once the fungus keeps a free-pool upgrade after Lichen, seeding rock where a crusted ant rests or dies (`ja-j390.6`); light saving a share of a crusted ant's outside drain while it stands lit, never a refill (`ja-j390.7`); Learn entries (`ja-j390.8`). Each has an off setting that equals main bit for bit.
+
+**Decisions so far.**
+- Owner, 2026-11-24 (§90): ants meet lichen from the next cell (beside); the crust stays on rock.
+- Owner, 2026-12-05: the four topics are one epic and each needs research first.
+- **Open (`ja-j390.1`):** D1 light as design or as heat; D2 a fragment is food, material or both; D3 the crust as the player's upgrade, and its side effect; D4 L5 moved into this epic (done in the plan, undo by re-parenting); D5 the bitter crust also lowers scraping.
+
+**Assays and targets.** Off equals main bit for bit; P1 by the worst seed within 10 % with Lichen kept (seeds 1-10, confirmed on 11-20); lichen lost to scraping below lichen made; lichen made by ants kept rare (a runaway is the risk); energy saved by light against energy eaten, and worker deaths of hunger, with and without it; no ant lives on light alone.
+
+**Cost.** No new situation field: the scrape uses the `get` response hook, which the response lanes do not ask yet. Cached games spend nothing.
+
+**Results.** None yet.
