@@ -49,7 +49,7 @@ import {
 } from "./hyphae.ts";
 import { sunHeight } from "./heat.ts";
 import { Lichen } from "./lichen.ts";
-import { LITTER, Litter, litterAt } from "./litter.ts";
+import { digestAt, LITTER, Litter, litterAt } from "./litter.ts";
 
 // The fungus, pure: the player. It is spores on the ground and load inside ants
 // (docs/fungus-policy.md), and in the game a mycelium where it landed, which
@@ -1489,7 +1489,7 @@ export class Fungus {
         const cells = (function* () {
           for (const k of plane.parent.keys()) yield keyCell(k);
         })();
-        const got = lit.draw(this.map, cells, base === undefined ? null : keyCell(base), this.#litterClock);
+        const got = lit.draw(this.map, cells, base === undefined ? null : keyCell(base), this.#litterClock, digestAt(e.level("mycelium")));
         this.#litterClock = 0;
         if (got > 0) e.forage(got);
       }
@@ -1856,11 +1856,17 @@ export class Fungus {
    * The litter still on plane cell (x, y) for this fungus (litter.ts, PRD §93), for the renderer: what the ground holds there less
    * what its hyphae have drawn; 0 when the litter is off, on rock, or drawn down.
    */
+  /** The least litter any non-rock cell gives this fungus's hyphae now (litter.ts DIGEST, by its Mycelium level); 0 when the litter is off. */
+  litterFloor(): number {
+    const p = this.params;
+    return p.hungry && p.litter && this.#evolution ? digestAt(this.#evolution.level("mycelium")) : 0;
+  }
+
   litterLeft(x: number, y: number): number {
     const p = this.params;
     if (!p.hungry || !p.litter) return 0;
     const base = (this.#layers[0] as SporeLayer).base[0];
-    const held = litterAt(this.map, x, y, base === undefined ? null : keyCell(base));
+    const held = litterAt(this.map, x, y, base === undefined ? null : keyCell(base), this.litterFloor());
     return held <= 0 ? 0 : Math.max(0, held - (this.#litter?.taken.get(cellKey(x, y)) ?? 0));
   }
 
