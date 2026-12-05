@@ -157,7 +157,8 @@ export const PERTURB = Object.freeze({
  * a chamber by its exact depth (likelier near the top) and only a table-read gap from the colony's other chambers
  * (`newChamberWay`, `chamberRoom`). On, it starts one where the wall is quiet (few nestmates within two cells: Toffin's buds
  * form where digging activity has fallen) and likelier where it smells brood (Römer & Roces 2014: the cavity grows round
- * brought brood); nothing gives it a depth. All numbers are design.
+ * brought brood). It reads no depth chance and no gap; the minimum depth under the ground and not joining another chamber
+ * (`chamberSpot`) still hold. All numbers are design.
  */
 export const SENSE_START = Object.freeze({
   /** 1: a chamber starts from a quiet wall and brood odour; 0: by depth and the chamber table as before */
