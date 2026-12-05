@@ -204,7 +204,11 @@ test("a ring of tunnel round a single cell of ground is no loop: an island under
   for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 4; x <= cx + 4; x++) if (hexDistance(cx, cy, x, y) === 1) open(g, x, y);
   const cells = nestCells(g.world.curtain, { col: g.colonies[0]!.holeCells[0]!.col, row: g.colonies[0]!.holeCells[0]!.row });
   assert.ok(cells.has(`${nx(cx, cy, 0)},${ny(cy, 0)}`), "the ring is joined to the nest");
-  assert.equal(nestArchitecture(g).loops, 0);
+  const a = nestArchitecture(g);
+  assert.equal(a.loops, 0);
+  assert.equal(a.loopsPer100, 0);
+  assert.equal(a.islands, 1, "but it is an island of ground, of one cell");
+  assert.equal(a.islandMedian, 1);
 });
 
 test("the probe times soil loads, counts those held past 120 s, and sees ants standing still underground", () => {
@@ -312,9 +316,15 @@ test("a cell open on all six sides is wide; a tunnel, even two cells wide, has n
   const g = fresh();
   const before = nestArchitecture(g).wideCells!;
   const { xs: all, row } = tunnelEast(g, 9);
+  const thin = nestArchitecture(g);
+  assert.equal(thin.thickTunnelShare, 0, "a one-cell tunnel has no thick cell");
+  assert.equal(thin.islands, 0);
+  assert.ok(Number.isNaN(thin.islandMedian));
   const xs = all.slice(3); // clear of the royal chamber's own open rows
   for (const x of xs) open(g, x, row + 1);
   assert.equal(nestArchitecture(g).wideCells, before, "two rows: every cell has ground above or below");
+  const two = nestArchitecture(g);
+  assert.ok(two.thickTunnelShare! > thin.thickTunnelShare!, "but a tunnel two cells wide is thick: its cells have four open neighbours");
   for (const x of xs) open(g, x, row + 2);
   assert.equal(nestArchitecture(g).wideCells, before + 4, "three rows of six: the middle row's cells but its two ends are open all round");
   assert.equal(nestArchitecture(g).wideTunnelCells, 4, "and none of them is in a chamber");
@@ -323,6 +333,13 @@ test("a cell open on all six sides is wide; a tunnel, even two cells wide, has n
   ch.claim(c.id, xs[2]!, row + 1, openCell(g.world.curtain));
   assert.equal(nestArchitecture(g).wideTunnelCells, 3, "one of them claimed by a chamber");
   assert.equal(nestArchitecture(g).wideCells, before + 4);
+});
+
+test("a fork is not thick: a tunnel cell with three open neighbours is a branch, four is width", () => {
+  const g = fresh();
+  const { xs, row } = tunnelEast(g, 9);
+  open(g, xs[6]!, row + 1);
+  assert.equal(nestArchitecture(g).thickTunnelShare, 0);
 });
 
 test("an open cell beside the nest that nothing joins to the hole is cut off; one far from the nest is not the nest's", () => {
