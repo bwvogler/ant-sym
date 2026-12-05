@@ -106,6 +106,7 @@ export {
   crossedDir,
   digChance,
   diggable,
+  tipFace,
   floorGround,
   handOnWall,
   inReach,

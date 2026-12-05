@@ -67,6 +67,7 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
           col.time,
           col.params.backfill.hold,
           col.params.digging.through !== 0,
+          col.params.digging.tip !== 0,
         )
       : NO_FACE;
   if (face === START_FACE)
