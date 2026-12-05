@@ -51,7 +51,7 @@
 // the game a world day and night (GameParams.day, DEFAULT_DAY). The seed's line then adds `  species: …`, the woken colonies, their ants, hosts and fight losses by species.
 // --night (with --mix and --day; ja-xolq.14.9, docs/species-mix.md §2.5) adds the night rule (GameParams.night, DEFAULT_NIGHT): spores on the plane fading with the sun's height (the trail rule it first had was removed, PRD §101.4).
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
-// --fever <none|price|strangers|lost|trail|calm> plays the Fever verb by a cue-free rule (assay A, ja-xolq.3.2, docs/fever.md, PRD §106): from the start
+// --fever <none|price|strangers|lost|trail|hush> plays the Fever verb by a cue-free rule (assay A, ja-xolq.3.2, docs/fever.md, PRD §106): from the start
 // (no upgrade bought: Game.fever with force, the cooldown kept by the script), every FEVER.cooldown seconds the eligible host on the plane nearest colony 1's
 // hole is fevered with that kind (a kind the fungus's reach leaves inert is refused, as on the page, and tried again a second later). `price` picks the same host
 // and takes FEVER.cost of its load with nothing bent: the price-matched control. `none` never casts (the plain game). The seed's line then adds the casts and the losses.

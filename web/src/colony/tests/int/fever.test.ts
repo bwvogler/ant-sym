@@ -122,7 +122,7 @@ test("a fever ends with its host", () => {
   const g = game();
   const c = g.colonies[0]!;
   const [i] = hosts(g);
-  assert.equal(g.fever(0, i, "calm", { force: true }), null);
+  assert.equal(g.fever(0, i, "hush", { force: true }), null);
   c.alive[i] = 0;
   g.tick(DT);
   assert.equal(g.fevered, null);

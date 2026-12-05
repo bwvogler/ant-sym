@@ -31,8 +31,8 @@ export const FEVER_KIND = {
   lost: { lever: "food", level: 0 },
   /** it piles onto routes (design) */
   trail: { lever: "food", level: 4 },
-  /** calm under alarm (design; contrary Bos 2012) */
-  calm: { lever: "alarm", level: 0 },
+  /** calm under alarm (design; contrary Bos 2012). Named hush, not calm: `calm` is the emission lever (Rickia's n-C23). */
+  hush: { lever: "alarm", level: 0 },
 } as const satisfies Record<string, { lever: string; level: number }>;
 
 export type FeverKind = keyof typeof FEVER_KIND;
