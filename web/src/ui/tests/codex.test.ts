@@ -53,6 +53,8 @@ test("the game's numbers: a death, the odours drawing together, a mutation to ke
   assert.ok(cues(g.colonies, { ...calm, unityGap: UNITY_SEEN }).has("unity"));
   assert.ok(!cues(g.colonies, { ...calm, unityGap: UNITY_SEEN + 0.01 }).has("unity"));
   assert.ok(cues(g.colonies, { ...calm, mutations: 1 }).has("mutation"));
+  assert.ok(!cues(g.colonies, calm).has("commit"), "Commit not kept: its entry stays shut");
+  assert.ok(cues(g.colonies, { ...calm, commit: true }).has("commit"), "Commit kept opens its entry");
 });
 
 test("a host's cues: where it is, what it carries, what it does, the alarm where it stands", () => {
