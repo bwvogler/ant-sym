@@ -34,7 +34,8 @@ export function chamberDug(self: Colony, i: number, x: number, y: number): void 
   const ch = self.map.chambers!;
   let id = self.chamberFor[i] - 1;
   if (id < 0) {
-    if (!self.chamberRoom(x, y, y - self.soilTop(x)) || !self.chamberSpot(null, x, y)) return; // another was started near it meanwhile: a tunnel stub
+    // Sensed start (S2b): no gap read from the chamber table; only the physical check (not joining another chamber) holds.
+    if ((!self.params.senseStart.on && !self.chamberRoom(x, y, y - self.soilTop(x))) || !self.chamberSpot(null, x, y)) return; // another was started near it meanwhile: a tunnel stub
     id = ch.add(self.params.nest, y, roleFor(self, y)).id;
   } else {
     const c = ch.list[id];
