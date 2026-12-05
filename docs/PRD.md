@@ -8217,7 +8217,7 @@ No single lane stands out. Each lane's shipped answers alone store a median 0.93
 - **L3a:** rock under an old lichen becomes ground the hyphae enter.
 - **L3b:** that rock becomes soil the ants dig.
 - **L4:** a bitter crust; an ant beside a lichen cell loses resistance.
-- **L5:** an ant beside a lichen cell may scrape a fragment, carry it, and start a lichen where it drops it. (moved to `ja-j390`, PRD §105, pending D4: there the scrape is `ja-j390.5` and L5 is the seed only).
+- **L5:** an ant beside a lichen cell may scrape a fragment, carry it, and start a lichen where it drops it (moved to `ja-j390`, PRD §105, pending D4: there the scrape is `ja-j390.5` and L5 is the seed only).
 
 A table of cue, response, rule and off is in the note. No rule reads state the fungus or an ant could not sense: there is a new fungus contact row in `vision.md`'s sense table, and no gap row.
 

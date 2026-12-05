@@ -222,7 +222,7 @@ Learn entries, upgrade text and drawings follow each built milestone (`ja-vlla.1
 - **Counterplay and progression:**
   - It is a late unlock behind the mycelium levels, so the start is untouched (P1 by the worst seed, plus a new time to first lichen).
   - The crust can't be cut by digging, but it is slow, and light income is capped by its area.
-  - With L5 the colonies carry the lichen themselves, a mutualism the fungus did not choose. (moved to `ja-j390`, PRD §105, pending D4: there the scrape is `ja-j390.5` and L5 is the seed only).
+  - With L5 the colonies carry the lichen themselves, a mutualism the fungus did not choose.
 - **Cost:** none in Jev. Contact, spread, light and weathering are body. The optional growth-lane value (`ja-5ush`) would cost a re-ask of the growth lane (96 → 144 situations; tokens to measure). Cached games still spend nothing.
 - **Risks:**
   - **A host-free income runs away**, making infection pointless. Measure mutations per minute in minutes 8–10 against L1, and the share of growth from light.
