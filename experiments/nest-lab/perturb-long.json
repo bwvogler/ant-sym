@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "allSensed": { "colony": { "senseDig": { "on": 1 }, "senseBrood": { "on": 1 }, "senseSpoil": { "on": 1 } } },
+    "roomDeaf30": {
+      "colony": { "senseDig": { "on": 1 }, "senseBrood": { "on": 1 }, "senseSpoil": { "on": 1 }, "perturb": { "share": 0.3, "room": 0 } }
+    },
+    "roomDeaf100": {
+      "colony": { "senseDig": { "on": 1 }, "senseBrood": { "on": 1 }, "senseSpoil": { "on": 1 }, "perturb": { "share": 1, "room": 0 } }
+    }
+  }
+}

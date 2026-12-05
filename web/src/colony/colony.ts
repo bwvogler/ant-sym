@@ -682,6 +682,7 @@ export class Colony {
     this.params.senseDig = { ...this.params.senseDig };
     this.params.senseSpoil = { ...this.params.senseSpoil };
     this.params.senseBrood = { ...this.params.senseBrood };
+    this.params.perturb = { ...this.params.perturb };
     if (params.maxAnts === undefined) this.params.maxAnts = Math.max(this.params.antCount, Math.round(this.params.antCount * 1.5));
     this.nest = map.nests?.[this.params.nest] ?? map.nest;
     if (map.sky && this.nest.entrance) {
@@ -1380,7 +1381,18 @@ export class Colony {
     const s = this.params.senseDig;
     if (!s.on) return this.crowded();
     if (!this.map.chambers || this.onPlane || s.deafRoom) return true;
-    return this.encRate[i] > s.roomAbove;
+    return this.encRate[i] * this.gain(i, this.params.perturb.room) > s.roomAbove;
+  }
+
+  /** Whether ant `i` is a host of the sense-manipulation probe (PERTURB.share): a fixed hash of its slot, the same slots in every colony and seed (a host is a slot, not an ant: one born into a dead host's slot is a host). */
+  host(i: number): boolean {
+    const share = this.params.perturb.share;
+    return share > 0 && ((Math.imul(i + 1, 2654435761) >>> 0) % 1000) / 1000 < share;
+  }
+
+  /** `g` for a host, 1 for any other ant: the gain a probe puts on the cue an ant reads. */
+  gain(i: number, g: number): number {
+    return g !== 1 && this.host(i) ? g : 1;
   }
 
   /**
@@ -1395,7 +1407,7 @@ export class Colony {
       return this.map.chambers!.list[chamber]!.brood;
     }
     if (chamber < 0 || s.deaf || !this.ph.has("broodOdour")) return 0;
-    return Math.min(10, Math.max(0, this.ph.read("broodOdour", this.x[i], this.y[i])) / s.per);
+    return Math.min(10, (Math.max(0, this.ph.read("broodOdour", this.x[i], this.y[i])) * this.gain(i, this.params.perturb.brood)) / s.per);
   }
 
   /**

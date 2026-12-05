@@ -119,8 +119,8 @@ These are on the epic, not built:
   - Roles come from what a chamber holds, not its row.
   - Each new cue goes through `adding-mechanics` before it reaches the game.
 - **Milestone 3: what manipulating a sense would do.**
-  - `--perturb <cue>=<gain>[,<share>]` scales one cue for a share of ants, as infected hosts would sense it.
-  - A sensitivity table shows which cues move the nest and colony legibly without wrecking it: candidate fungus levers, for the fungus lane through `adding-mechanics`.
+  - Built (PRD §103, `ja-ksqx.3`): `--set colony.perturb.share=0.3 --set colony.perturb.room=0` (with the sensed cues on), or `--variants experiments/nest-lab/perturb.json`, makes a share of ants read one cue with a gain, as infected hosts might. There is no `--perturb` flag.
+  - The sensitivity table is in PRD §103: silencing the room cue stops chamber work (the one candidate lever); what it costs the colony the lab cannot show yet.
 - **Follow-ups:**
   - PNGs hosted on the `gh-pages` previews so the comment shows them inline;
   - multi-hour runs checkpointed with `Game.save`/`load`.
