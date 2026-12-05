@@ -779,6 +779,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "A plan for the fungus to take an alga on rock: lichens capture their alga by contact (free algae are scarce; some take another lichen's), spread over rock from the edge, fix carbon only while wet and lit, and turn rock into soil; in two studies read only as abstracts, usnic acid made insect larvae die faster of Metarhizium and Beauveria; red wood ants carry lichen fragments. Not built.",
   },
   {
+    note: "lichen-ants",
+    title: "Lichen and ants",
+    covers:
+      "A plan for the lichen and the ants together: a lichen grows on living insects only outside them (weevils carry lichen gardens on their backs; a harmless fungus lives on Myrmica cuticle); no insect is shown to live on light, so energy from light would be a design; ants are not known to eat lichen, though termites and snails graze it; red wood ants carry lichen fragments metres to their mounds. Not built.",
+  },
+  {
     note: "energy",
     title: "Where the fungus gets its energy",
     covers:
