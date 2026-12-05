@@ -21,7 +21,7 @@
 // how often the two cells a tip could turn into differ in the ants round them, and the share of hyphae near ant traffic.
 // --corpses only reads (the game is the same bit for bit; PRD §104, ja-xolq.2.2): it notes when the fungus colonises each corpse and reports how many would be held and ripe at
 // once under Commit's numbers (ripe from +11 s, opening itself at +40 s), whether or not the upgrade is kept: how often the player has more ripe corpses than openings.
-// --nohold (with --grant commit): Commit's level is kept but a corpse opens at once with all its spores, the price-matched control for the hold.
+// --nohold (with Commit kept: --grant commit, or commit in --order): Commit's level is kept but a corpse opens at once with all its spores, the price-matched control for the hold.
 // --split reports where the growth that mutations come from was made: the mycelium on the ground, corpses, and hosts (PRD §85 M3).
 // --grant gives the named upgrades' first levels at landing, paid with mutations granted for them (ja-2bw.9: a
 // worst-case "bought at once" that the order can't force, since a cheaper upgrade is bought while one waits).
@@ -70,7 +70,8 @@ if (isMainThread) {
   if (flag("litter") && !flag("hungry"))
     console.error("--litter does nothing without --hungry (no flag at all is the game's default: hungry, with litter)");
   if (flag("no-hungry") && (flag("hungry") || flag("litter"))) console.error("--no-hungry wins over --hungry and --litter");
-  if (flag("nohold") && !opt("grant", "").split(",").includes("commit")) console.error("--nohold does nothing without --grant commit");
+  if (flag("nohold") && !`${opt("grant", "")},${opt("order", "")}`.split(",").includes("commit"))
+    console.error("--nohold does nothing unless commit is kept (--grant commit, or commit in --order)");
   const [a, b = a] = opt("seeds", "1-3").split("-").map(Number);
   const seeds = Array.from({ length: b - a + 1 }, (_, k) => a + k);
   const job = {
