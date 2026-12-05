@@ -24,7 +24,7 @@ export const LITTER = { block: 6, patchOdds: 0.15, rich: 1.5, poor: 0.02, landin
  * so a thread pays to cross poor ground, a borer breaks even on it and a web profits: growth past the patches is bought (owner
  * 2026-12-05: a runaway only when it is bought). Level 0 is the ground as it was.
  */
-export const DIGEST: readonly number[] = [0, 0.25, 0.5];
+export const DIGEST: readonly number[] = [0, 0.15, 0.3];
 
 /** The digest floor for Mycelium level `level` (past the table's end, its last). */
 export const digestAt = (level: number): number => DIGEST[Math.min(DIGEST.length - 1, Math.max(0, level))] ?? 0;
