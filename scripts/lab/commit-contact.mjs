@@ -13,8 +13,9 @@
 //   oracle   opened at the second with the most ants within RADIUS (knowing the future: the upper bound on timing)
 // The games are deterministic and the same until the corpse opens (nothing a held corpse does reaches an ant), so the traffic read in
 // the `auto` pass is the traffic every arm would see. Outcome: the ants that carry load in the 60 s after the opening and did not in the
-// control over the same seconds ("attributable ants"), and the load they carry at the end. Approximate: colonising may shift the random
-// stream a little, so a control's ants differ slightly from an arm's before the opening.
+// control over the same seconds ("attributable ants"). A held corpse moves no ant before it opens: every arm's per-second counts match the
+// `auto` pass's up to its opening (review of #504: seeds 1, 2, 7, 8). The corpse is first ripe at second 11, not 10 (300 ticks of 1/30 add
+// up to just under the latency), so an opening asked for at second 10 happens at 11; every by-hand arm must open, or the script stops.
 //
 // Run from the repo root:  node scripts/lab/commit-contact.mjs [seeds=1-5] [ants per colony=150]
 import { pathTo } from "../../web/src/colony/evolution.ts";
@@ -159,25 +160,29 @@ for (const seed of seeds) {
   const r = rng(seed);
   const randoms = [];
   for (let d = 0; d < RANDOM_DRAWS; d++) randoms.push(lo + Math.floor(r() * (hi - lo + 1)));
-  const run = (open) => attributable(arm(seed, cell, open), control);
-  let causalAt = hi;
-  for (let t = hi; t >= lo; t--) if (auto.counts[t] >= CAUSAL_AT) causalAt = t;
+  let causalAt = null;
+  const run = (open, name) => {
+    const a = arm(seed, cell, open);
+    // a refused opening would be scored as `auto` without a word (review of #504, S1): stop instead
+    if (a.opened === null) throw new Error(`seed ${seed}: the ${name} arm never opened by hand`);
+    if (name === "causal") causalAt = a.opened;
+    return attributable(a, control);
+  };
   const result = {
     seed,
     traffic: auto.counts.slice(lo, hi + 1).reduce((a, b) => a + b, 0) / (hi - lo + 1),
     peakCount: auto.counts[peak],
-    causalAt,
     auto: attributable(auto, control),
-    ripe: run((t) => t >= lo),
-    last: run((t) => t >= hi),
-    random: randoms.map((at) => run((t) => t >= at)),
-    causal: run((t, n) => n >= CAUSAL_AT || t >= hi),
-    oracle: run((t) => t >= peak),
+    ripe: run((t) => t >= lo, "ripe"),
+    last: run((t) => t >= hi, "last"),
+    random: randoms.map((at) => run((t) => t >= at, "random")),
+    causal: run((t, n) => n >= CAUSAL_AT || t >= hi, "causal"),
+    oracle: run((t) => t >= peak, "oracle"),
   };
   rows.push(result);
   const m = result.random.reduce((a, b) => a + b, 0) / result.random.length;
   console.log(
-    `seed ${seed}: traffic ${result.traffic.toFixed(1)} ants (peak ${result.peakCount} at +${peak}s)  attributable ants: auto ${result.auto}, ripe ${result.ripe}, last ${result.last}, random ${m.toFixed(1)} (${Math.min(...result.random)}-${Math.max(...result.random)}), causal ${result.causal} (opened at +${result.causalAt}s), oracle ${result.oracle}`,
+    `seed ${seed}: traffic ${result.traffic.toFixed(1)} ants (peak ${result.peakCount} at +${peak}s)  attributable ants: auto ${result.auto}, ripe ${result.ripe}, last ${result.last}, random ${m.toFixed(1)} (${Math.min(...result.random)}-${Math.max(...result.random)}), causal ${result.causal} (opened at +${causalAt}s), oracle ${result.oracle}`,
   );
 }
 
