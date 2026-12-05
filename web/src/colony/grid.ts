@@ -471,11 +471,12 @@ export function diggable(map: WorldMap, x: number, y: number, d: number, through
 
 /**
  * Whether the face in direction `d` from open cell (cx, cy) is the face ahead of a tunnel's tip (DIGGING.tip, sensed-digging
- * §7): the cell is a dead end with one open neighbour, the way it came (a corner of a wide space has two, and is no tip:
+ * §7): the cell is a dead end with at most one open neighbour, the way it came (a corner of a wide space has two, and is no tip:
  * with `stub`'s two, blobs were dug outward from their corners), and the two cells flanking the
  * face, its own neighbours either side of `d`, are both closed, so the face does not lie beside the tunnel it came down.
  * All of it is touch at the ant's own cell; what lies beyond the face is not read. Such a face is dug whatever is beyond:
- * a tunnel that runs into another passage joins it (Gautrais et al. 2014), and one that does not stays one cell wide.
+ * a tunnel that runs into another passage joins it (Gautrais et al. 2014), and one that does not is not widened at its tip.
+ * (The arm still asks `diggable` first, whose `tunnelEnd` counts the wall cell's far-side neighbours: that read remains.)
  */
 export function tipFace(map: WorldMap, cx: number, cy: number, d: number): boolean {
   return tunnelEnd(map, cx, cy) && !openAt(map, cx, cy, (d + 1) % 6) && !openAt(map, cx, cy, (d + 5) % 6);

@@ -612,6 +612,11 @@ test("tunnel shape rules on hexes: only a tunnel's end (or a wall with open grou
     "tip on: dug, and the tunnel joins",
   );
   assert.notEqual(
+    soilFace(t, tipAt.x, tipAt.y, tipAt.x + 0.6, tipAt.y, Math.PI / 3, ...none, false, true),
+    DIG_FACE,
+    "tip on, the face ahead met at a slant: not dug",
+  );
+  assert.notEqual(
     chooseDig(t, 4, 2, 0, 0, Infinity, undefined, false, false),
     0,
     "a digger at the tip aiming east, tip off: it turns aside (the wall ahead has two open neighbours)",

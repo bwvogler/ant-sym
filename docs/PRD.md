@@ -9483,7 +9483,7 @@ Cost: none.
 - **Open.** Whether a tip rule alone gives too few or too many joins (no per-ant number exists); dead ends that never meet anything (the sensed refill, S2/S3's neighbour); `senseStart.chance` against a net of tunnels (`ja-ksqx.6.17`). Cost: none.
 
 
-**Built: S5, `digging.tip` (`ja-ksqx.6.15`, 2026-12-05; default 0, the golden masters bit-exact).** `tipFace` (grid.ts): an ant whose own cell has one open neighbour (the way it came) digs a face whose two flanking cells, its own neighbours, are closed, whatever lies beyond the face; in `soilFace` when met head-on and in `chooseDig`. It reads the ant's own cell only. A first version took `stub`'s one or two open neighbours as a tip, which makes the corner of a wide space a tip; the unit test caught it. Lab (200 workers, 30 minutes, seeds 1–3; `experiments/nest-lab/tip.json`; default and `through` 0 as above):
+**Built: S5, `digging.tip` (`ja-ksqx.6.15`, 2026-12-05; default 0, the golden masters bit-exact).** `tipFace` (grid.ts): an ant whose own cell has at most one open neighbour (the way it came) digs a face whose two flanking cells, its own neighbours, are closed, whatever lies beyond the face; in `soilFace` when met head-on and in `chooseDig`. `tipFace` reads the ant's own cell only. **The arm as built still reads beyond the wall elsewhere** (review of #515, S3): both call sites ask `diggable` first, which with `through` 0 is `tunnelEnd` on the wall cell (all six of its neighbours, three of them on the far side), and `startable` reads two steps out. So this slice replaces one of the two far-side reads the `through` block names, not both; the vision row and `ja-ksqx.6.15` stay open for the other. A first version took `stub`'s one or two open neighbours as a tip, which makes the corner of a wide space a tip; the unit test caught it. Lab (200 workers, 30 minutes, seeds 1–3; `experiments/nest-lab/tip.json`; default and `through` 0 as above):
 
 | | default | through 0 | through 0, tip 1 | and the sensed slices |
 |---|---|---|---|---|
@@ -9492,15 +9492,19 @@ Cost: none.
 | dead ends | 35–70 | 107–119 | 29–61 | 47–60 |
 | nest cells / of them in chambers | 1,900–3,008 / 164–189 | 1,147–1,456 | 1,553–1,914 / 155–165 | 1,714–2,087 / 303–383 |
 | chambers | 15–23 | 12–18 | 19–23 | 75–97 |
+| loops per 100 tunnel cells | 3.2–4.1 | 0.4–0.8 | 5.2–6.7 | 4.3–4.9 |
+| tunnel cells with 4+ open neighbours | 52–62 % | 6–10 % | 13–16 % | not counted |
+| soil islands, all sizes / of 1–2 cells / median cells | 101–191 / 19–45 / 7 | 10–16 / 3–5 / 5–10 | 124–177 / 20–33 / 7–8 | not counted |
 | soil load, p90 seconds | 30–46 | 94–193 | 48–67 | 66–72 |
+| food load underground, p90 seconds | 7–29 | 31–39 | 8–31 | 19–31 |
 | share of soil loads over 120 s (band ≤ 0.05) | 0.01–0.02 | 0.07–0.17 | 0.01–0.03 | 0.03–0.04 |
 | most soil loads held past 120 s | 6–11 | 13–117 | 4–9 | 6–18 |
 | ants at the end | 591–597 | 595 | 591–595 | 595–597 |
 
 - **Against the plan's targets:** wide cells met (0–3); dead ends and held loads back in the default's range; soil load p90 is 48–67 s against the default's 30–46 s (not back, but in the scored band); **loops are not met** (72–112, the default's level).
-- **What the loops now are:** meshes of a net of one-cell tunnels, not pillars in a dug-out blob. That is what Gautrais et al. 2014 measured in sand discs (meshed networks from collisions alone), and not Tschinkel's deep field nests (trees). The lab's curtain is a 2D arena, where collisions are likely.
-- **The fault that remains is the amount of tunnel:** 1,400–1,750 tunnel cells for about 600 ants against 155–165 chamber cells. A colony that dug less tunnel would collide less. That is the digging gate's work (S1) and the next thing to measure, not this slice's.
-- With the sensed slices on, chambers are 75–97 (`ja-ksqx.6.17`: `senseStart.chance` against a net of tunnels).
+- **What the loops now are (counted from the casts by the review of #515; the two rows above):** `wideTunnelCells` counts only cells with all six neighbours open, so 0–3 says "no seven-cell blobs", not "one cell wide". Tunnels are thin (84–87 % of tunnel cells have three open neighbours or fewer), but about twice as many are thick as with `through` 0 alone, and the soil islands are the default's size: a median of 7–8 cells (one cell and its ring), with as many one- and two-cell pillars (20–33 against 19–45). What changed is the open space round the islands, not the islands. A rough meshedness (loops ÷ (2 × (junctions + dead ends) − 5)) is 0.19–0.31 against the 0.194 of Gautrais et al. 2014's densest example network in sand discs: a likeness of kind, at or above their densest, and not Tschinkel's deep field nests (trees). The lab's curtain is a 2D arena, where collisions are likely.
+- **Why so many loops is not known.** The tip arm has more loops per cell of tunnel than the default (5.2–6.7 per 100 against 3.2–4.1) with 20–44 % less tunnel; at that density half the tunnel would still give about 36–56 loops. So how often a tip joins sets the count at least as much as the amount of tunnel does (1,400–1,750 tunnel cells for about 600 ants against 155–165 chamber cells). Fewer tunnels may thin the net: untested, no run here varied the amount. Both are `ja-ksqx.6.18`. A trial by the reviewer in which a tip digs only straight ahead (not ±60°) gave, on seed 1, loops 94 (72 as built), thick cells 15.5 % (13 %) and soil load p90 118 s (48 s): the side faces are not where the loops come from (one seed).
+- With the sensed slices on (`tipSensed` in `tip.json`), chambers are 75–97 (`ja-ksqx.6.17`: `senseStart.chance` against a net of tunnels).
 - Three seeds, one size; seeds 4–8 and sizes 300 and 600 not run. Not turned on (`ja-ksqx.6.16`). Cost: none.
 
 
