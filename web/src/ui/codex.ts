@@ -60,6 +60,7 @@ export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
   evolution: { cue: "mutation", hint: "your first mutation to keep" },
   unity: { cue: "unity", hint: "the colonies' odours drawing together" },
   "last-walk": { cue: "lastWalk", hint: "your first host taken for its last walk" },
+  commit: { cue: "death", hint: "the first ant to die" },
 };
 
 /**

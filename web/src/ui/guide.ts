@@ -452,6 +452,30 @@ export const GUIDE: GuideEntry[] = [
     ],
   },
   {
+    id: "commit",
+    title: "Commit: holding a corpse",
+    onScreen:
+      "Once you keep Commit, a corpse the fungus has grown into is held shut and puts out no spores. A faint ring marks it while the fungus grows inside, and the ring turns bright when it is ripe, a little over ten seconds later. Tap a ripe corpse to open it: all its spores come out there, over the next minute. You can open one corpse, then must wait about twenty seconds before the next. A ripe corpse you leave dries, and after thirty seconds it opens by itself with half its spores. Without Commit a corpse opens the moment the fungus takes it.",
+    realAnts:
+      "A real Metarhizium does not choose. The fungus grows inside the dead ant for a day or more and then grows out through the body and covers it in spores, as long as the air is warm and wet; a body that dries out between wet spells makes fewer. Nobody has shown the fungus holding its spores back for a better moment, and its spores are not shot out: they sit on the body until an ant, wind or water moves them. Ants work against that clock: Lasius niger queens bit and buried a dead nestmate within a day or two, before it could sporulate. The fungi that do launch their spores, like Entomophthora on flies, time it by when and where the host dies, not by waiting for a passer-by.",
+    inGame:
+      "The wait before a corpse is ripe and the loss when it dries are taken from the real fungus, with days shrunk to seconds. Choosing the moment is the game's idea, borrowed as Last walk is. Measured in the game: opening a corpse as soon as it is ripe put spores on about a third more ants than letting it dry; waiting for a busy moment was not shown to do better than opening at once; and when several corpses are ripe together, which one you open first matters, because the others dry while you wait. Nothing in the game moves or buries a held corpse. Commit needs Stalks.",
+    sources: [
+      { note: "sporulate-here", anchor: "1-outgrowth-waits-for-death-and-takes-days", label: "Outgrowth waits for death and takes days" },
+      {
+        note: "sporulate-here",
+        anchor:
+          "3-heat-and-water-decide-whether-and-when-drying-interrupts-no-trigger-by-light-or-food-was-found-and-the-fungus-is-not-shown-to-choose",
+        label: "Heat and water decide; the fungus is not shown to choose",
+      },
+      {
+        note: "sporulate-here",
+        anchor: "5-metarhizium-does-not-burst-the-fungi-that-do-are-other-fungi-and-their-timing-is-the-hosts",
+        label: "Metarhizium does not burst",
+      },
+    ],
+  },
+  {
     id: "unity",
     title: "One colony",
     onScreen: "The Unity bar in The fungus drawer. Ants' colours meet in between as their odours mix.",
