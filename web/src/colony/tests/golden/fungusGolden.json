@@ -38,18 +38,18 @@
    ],
    "fungus": {
     "state": {
-     "spores": "b5bcf442",
+     "spores": "b2eba77e",
      "sporeStrain": "3f88afb8",
      "sporeCells": "10de22b",
      "hosts": "8ff29ca5",
      "rule": "335c169b",
      "menu": "aa6cc2a7",
      "clock": "350ca8af",
-     "evolution": "58c7a41",
-     "litter": "3c817615",
+     "evolution": "94e6bc37",
+     "litter": "56688db6",
      "litterClock": "618faa02",
      "base": "d2dabcb3",
-     "hyphae": "92c1fe0c",
+     "hyphae": "8454a620",
      "corpses": "d08749ad",
      "corpseAges": "d08749ad",
      "links": "26717f43",
@@ -99,25 +99,25 @@
    ],
    "fungus": {
     "state": {
-     "spores": "a0390d82",
+     "spores": "53aef777",
      "sporeStrain": "3f88afb8",
      "sporeCells": "10de22b",
-     "hosts": "6533d176",
+     "hosts": "67361333",
      "rule": "335c169b",
      "menu": "aa6cc2a7",
      "clock": "350ca8af",
-     "evolution": "6b5b1861",
-     "litter": "291f162f",
+     "evolution": "33aa601",
+     "litter": "9703802e",
      "litterClock": "618faa02",
      "base": "d2dabcb3",
-     "hyphae": "7db811a1",
+     "hyphae": "c8b89e9d",
      "corpses": "d08749ad",
      "corpseAges": "d08749ad",
      "links": "26717f43",
      "layers": "7eb63dca"
     },
     "infected": [
-     51,
+     53,
      0
     ]
    }
@@ -160,25 +160,25 @@
    ],
    "fungus": {
     "state": {
-     "spores": "fd09cf39",
+     "spores": "16b7cdd4",
      "sporeStrain": "3ba20b64",
      "sporeCells": "c5f821cd",
-     "hosts": "f81f9e27",
+     "hosts": "c0e752a4",
      "rule": "335c169b",
      "menu": "aa6cc2a7",
      "clock": "350ca8af",
-     "evolution": "8f735749",
-     "litter": "93912d0b",
+     "evolution": "bb1b3711",
+     "litter": "a2eeba01",
      "litterClock": "618faa02",
      "base": "d2dabcb3",
-     "hyphae": "ba05f42d",
+     "hyphae": "16c11cd8",
      "corpses": "1f804623",
      "corpseAges": "7f3f6c4e",
      "links": "26717f43",
      "layers": "7eb63dca"
     },
     "infected": [
-     65,
+     66,
      0
     ]
    }
@@ -221,25 +221,25 @@
    ],
    "fungus": {
     "state": {
-     "spores": "b3af305",
+     "spores": "c05e4d9",
      "sporeStrain": "d6467904",
      "sporeCells": "4a14eb0b",
-     "hosts": "b8e2c8de",
+     "hosts": "4d4ffdca",
      "rule": "335c169b",
      "menu": "aa6cc2a7",
      "clock": "350ca8af",
-     "evolution": "f5282077",
-     "litter": "d562c8fc",
+     "evolution": "777d6590",
+     "litter": "ea51ebfd",
      "litterClock": "618faa02",
      "base": "d2dabcb3",
-     "hyphae": "4b547a7a",
+     "hyphae": "281424e8",
      "corpses": "872fb56c",
      "corpseAges": "88d15b69",
      "links": "26717f43",
      "layers": "7eb63dca"
     },
     "infected": [
-     85,
+     152,
      0
     ]
    }

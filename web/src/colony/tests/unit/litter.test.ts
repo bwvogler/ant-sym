@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Evolution, MUTATION } from "../../evolution.ts";
 import { cellKey, keyCell } from "../../hex.ts";
 import { Fungus, STRAINS } from "../../fungus.ts";
-import { LITTER, Litter, litterAt } from "../../litter.ts";
+import { DIGEST, digestAt, LITTER, Litter, litterAt } from "../../litter.ts";
 import { generateWorld, OPEN, ROCK, rockAt, type WorldMap } from "../../world.ts";
 
 // Litter (docs/energy.md §7, PRD §93, ja-a2no.10): the mass a cell's litter can give a hypha lying on it, drawn down once.
@@ -260,5 +260,72 @@ test("the panel's mutation rate counts what the pools earn: a hungry fungus's gr
     );
     // The share is not MUTATION, so the growth alone (what the rate read before) is a different number.
     if (params.hungry) assert.ok(Math.abs(paced - (e.growth - growth)) > 0.1 * paced, `paced ${paced}, grew ${e.growth - growth}`);
+  }
+});
+
+test("DIGEST: a Mycelium level raises the least litter a non-rock cell gives, never on rock, never over a richer cell; level 0 is the ground as it was (ja-a2no.13)", () => {
+  const map = generateWorld(3);
+  assert.equal(digestAt(0), 0);
+  assert.deepEqual([1, 2].map(digestAt), [...DIGEST.slice(1)]);
+  assert.equal(digestAt(9), DIGEST[DIGEST.length - 1]);
+  for (let y = 0; y < map.size.h; y += 2)
+    for (let x = map.x0; x < map.x0 + map.size.w; x += 2) {
+      const bare = litterAt(map, x, y, null);
+      assert.equal(litterAt(map, x, y, null, 0), bare);
+      const web = litterAt(map, x, y, null, digestAt(2));
+      if (rockAt(map, x, y) === ROCK) assert.equal(web, 0);
+      else assert.equal(web, Math.max(bare, digestAt(2)));
+    }
+  // A hypha on poor ground draws up to the floor, and no more.
+  let poor: [number, number] | null = null;
+  for (let y = 10; y < map.size.h && !poor; y++)
+    for (let x = map.x0 + 10; x < map.x0 + map.size.w && !poor; x++) if (litterAt(map, x, y, null) === LITTER.poor) poor = [x, y];
+  const l = new Litter();
+  let got = 0;
+  for (let k = 0; k < 100; k++) got += l.draw(map, [poor!], null, 1, digestAt(1));
+  assert.ok(Math.abs(got - digestAt(1)) < 1e-9, `drew ${got}`);
+});
+
+test("litterFloor follows the Mycelium level, and only for a hungry fungus on litter", () => {
+  const map = generateWorld(3);
+  const f = new Fungus(map, { hyphae: true, hungry: true, litter: true });
+  f.evolve(BLOOM);
+  const e = f.evolution!;
+  e.growth = 2e7;
+  e.ground = 1e7;
+  assert.equal(f.litterFloor(), 0);
+  for (const level of [1, 2]) {
+    assert.ok(e.buy("mycelium"));
+    assert.equal(f.litterFloor(), digestAt(level));
+  }
+  for (const off of [
+    { hungry: false, litter: false },
+    { hungry: true, litter: false },
+  ]) {
+    const plain = new Fungus(map, { hyphae: true, ...off });
+    plain.evolve(BLOOM);
+    plain.evolution!.growth = 2e7;
+    plain.evolution!.ground = 1e7;
+    assert.ok(plain.evolution!.buy("mycelium"));
+    assert.equal(plain.litterFloor(), 0, JSON.stringify(off));
+  }
+});
+
+test("a fungus's litterLeft on poor ground is the floor of its Mycelium level (review of #518, N3)", () => {
+  const map = generateWorld(3);
+  const f = new Fungus(map, { hyphae: true, hungry: true, litter: true });
+  f.evolve(BLOOM);
+  const e = f.evolution!;
+  e.growth = 2e7;
+  e.ground = 1e7;
+  // a poor cell far from any landing, untouched by hyphae
+  let poor: [number, number] | null = null;
+  for (let y = 10; y < map.size.h && !poor; y++)
+    for (let x = map.x0 + 10; x < map.x0 + map.size.w && !poor; x++)
+      if (litterAt(map, x, y, null) === LITTER.poor && f.litterLeft(x, y) === LITTER.poor) poor = [x, y];
+  assert.ok(poor);
+  for (const level of [1, 2]) {
+    assert.ok(e.buy("mycelium"));
+    assert.equal(f.litterLeft(...poor), digestAt(level));
   }
 });
