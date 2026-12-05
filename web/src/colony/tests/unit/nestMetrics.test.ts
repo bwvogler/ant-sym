@@ -413,14 +413,18 @@ test("a cell an ant stood in for a long while is in use until five minutes after
       probe.tick(g, 0.5);
     }
   };
+  const home = () => {
+    c.x[0] = centreX(Math.round(r.sumX / r.cells), r.floorRow);
+    c.y[0] = centreY(r.floorRow);
+  };
+  home();
+  const none = probe.read(g).idleTunnelCells!; // no tunnel cell walked yet (no read while the ant stands in one: a read notes it)
   c.x[0] = centreX(xs[0]!, row);
   c.y[0] = centreY(row);
   run(0, 290);
-  const standing = probe.read(g).idleTunnelCells!;
-  c.x[0] = centreX(Math.round(r.sumX / r.cells), r.floorRow);
-  c.y[0] = centreY(r.floorRow);
+  home();
   run(290.5, 310);
-  assert.equal(probe.read(g).idleTunnelCells, standing, "left 20 s ago: in use");
+  assert.equal(probe.read(g).idleTunnelCells, none - 1, "left 20 s ago: in use");
   run(310.5, 600);
-  assert.equal(probe.read(g).idleTunnelCells, standing + 1, "left over five minutes ago: idle");
+  assert.equal(probe.read(g).idleTunnelCells, none, "left over five minutes ago: idle");
 });
