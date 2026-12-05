@@ -13,6 +13,7 @@ import {
   ny as neighbourY,
   PLANE,
   algaAt,
+  LITTER,
   type Hyphae,
 } from "../../colony/index.ts";
 import { visibleCadavers } from "../cadaverVisual.ts";
@@ -231,6 +232,33 @@ export function drawHyphae(k: FieldCtx, h: Hyphae, under: boolean, win: CellWind
   ctx.restore();
 }
 
+/** Litter richer than this is drawn (the poor ground between patches is not: it would tint the whole map). */
+const LITTER_SHOWN = LITTER.poor * 4;
+
+/**
+ * The litter a hungry fungus can still eat (litter.ts, PRD §93), on the plane: each cell that holds more than the poor ground does as a
+ * soft brown fleck, fainter as its hyphae draw it down and gone when it is spent, so the player can see where the food is and where it
+ * has run out. Only cells the fog has let the fungus know, and only when zoomed in enough for a cell to be a few pixels.
+ */
+function drawLitter(k: FieldCtx, win: CellWindow): void {
+  const { ctx, c, v, fungus } = k;
+  const { rx0, rx1, ry0, ry1 } = win;
+  if (!fungus.litterLeft || c.zoom < 3) return;
+  const known = (x: number, y: number) => !k.fog || k.fog.state(PLANE, x, y) !== UNKNOWN;
+  ctx.save();
+  for (let sy = Math.floor(ry0) - 1; sy <= ry1 + 1; sy++)
+    for (let sx = Math.floor(rx0) - 1; sx <= rx1 + 1; sx++) {
+      const left = fungus.litterLeft(sx, sy);
+      if (left <= LITTER_SHOWN || !known(sx, sy)) continue;
+      const [x, y] = toScreen(c, v, centreX(sx, sy), centreY(sy));
+      ctx.fillStyle = `rgba(150, 110, 60, ${Math.min(0.5, 0.12 + (0.38 * left) / (LITTER.rich * 1.5)).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(1, c.zoom * 0.42), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  ctx.restore();
+}
+
 /**
  * Lichen on the plane's rock (ja-vlla.11.3, PRD §90): each lichen cell a pale green-grey blot; once the Lichen upgrade is kept, the alga films
  * and wild lichens the world holds on the rock in view as small yellow flecks, so the player can find what a hypha could take. Only cells
@@ -274,6 +302,7 @@ function drawLichen(k: FieldCtx, win: CellWindow): void {
 export function drawFungusGround(k: FieldCtx, win: CellWindow): FungusFrame {
   const { ctx, c, v, d, lv, colonies, fungus, sprites } = k;
   const { rx0, rx1, ry0, ry1 } = win;
+  if (lv === PLANE) drawLitter(k, win);
   if (lv === PLANE) drawLichen(k, win);
   const hy = fungus.hyphaeOn(lv);
   if (hy) drawHyphae(k, hy, lv === PLANE, win);

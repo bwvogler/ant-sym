@@ -16,7 +16,7 @@ import {
   type FungalPlace,
   type FungalTouch,
 } from "./fungalPolicy.ts";
-import { BODY, Evolution, type EvolutionSave } from "./evolution.ts";
+import { BODY, Evolution, MUTATION, type EvolutionSave } from "./evolution.ts";
 import {
   compose,
   decodeLevels,
@@ -49,7 +49,7 @@ import {
 } from "./hyphae.ts";
 import { sunHeight } from "./heat.ts";
 import { Lichen } from "./lichen.ts";
-import { LITTER, Litter } from "./litter.ts";
+import { LITTER, Litter, litterAt } from "./litter.ts";
 
 // The fungus, pure: the player. It is spores on the ground and load inside ants
 // (docs/fungus-policy.md), and in the game a mycelium where it landed, which
@@ -261,8 +261,10 @@ export const DEFAULT_FUNGUS: FungusParams = {
   hyphae: false,
   // On since 2026-11-14 (owner: turn it on and record the P1 miss, PRD §72.1).
   flow: true,
-  hungry: false,
-  litter: false,
+  // On since 2026-12-05 (PRD §93; review beads ja-a2no.11, ja-a2no.12): the fungus earns its growth from litter and corpses.
+  // Without fungus-own tech it stays bounded over 45 minutes, where the free term ran away on the seeds that flower.
+  hungry: true,
+  litter: true,
   // On since 2026-11-23 (owner: turn it on with N = 4, PRD §88): a growing tip leans toward ants on every 4th cell. It shortens
   // the slowest progression seeds (seed 6: 350 s to 219 s) and leaves the median alone; the side-choice lean it rides on is inert.
   trafficBias: "count",
@@ -1096,10 +1098,13 @@ export class Fungus {
     e.litter = p.hungry && p.litter;
     e.litterStart = LITTER.start;
     const before = e.growth;
+    const earned = e.earned;
+    // The panel's rate counts what the pools earn: a hungry fungus's ground growth counts at EARNED.share, not MUTATION (review of #438, N2).
+    const made = (): number => (e.hungry ? (e.earned - earned) / MUTATION : e.growth - before);
     e.replicate(this.#made);
     if (p.hyphae && this.#hyphae.some((h) => h)) {
       this.#growHyphae(dt, e);
-      e.pace(e.growth - before, dt);
+      e.pace(made(), dt);
       return;
     }
     let cells = 0;
@@ -1125,7 +1130,7 @@ export class Fungus {
       // Spores a full cell can't hold stay mycelium (PR #43 review, N3: they were paid for, then clipped away).
       if (unplaced > 0) e.refund(unplaced);
     }
-    e.pace(e.growth - before, dt);
+    e.pace(made(), dt);
   }
 
   /**
@@ -1845,6 +1850,18 @@ export class Fungus {
     return [...(this.#corpses[layer] ?? [])]
       .filter(([k, left]) => left > 0 && this.corpseState(layer, k) === "open" && this.#stalked(layer, k, level))
       .map(([k]) => k);
+  }
+
+  /**
+   * The litter still on plane cell (x, y) for this fungus (litter.ts, PRD §93), for the renderer: what the ground holds there less
+   * what its hyphae have drawn; 0 when the litter is off, on rock, or drawn down.
+   */
+  litterLeft(x: number, y: number): number {
+    const p = this.params;
+    if (!p.hungry || !p.litter) return 0;
+    const base = (this.#layers[0] as SporeLayer).base[0];
+    const held = litterAt(this.map, x, y, base === undefined ? null : keyCell(base));
+    return held <= 0 ? 0 : Math.max(0, held - (this.#litter?.taken.get(cellKey(x, y)) ?? 0));
   }
 
   /** The lichen cells on the plane (cellKey), for the renderer and the assays; empty without any. */

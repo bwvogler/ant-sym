@@ -445,11 +445,21 @@ test("with Knots bought, starved tips harden into knots in the game, paid from t
   const [kx, ky] = keyCell(k);
   const knot = h()!.knots.get(k)!;
   const before = knot.store;
+  const stores = (): number => [...h()!.knots.values()].reduce((a, n) => a + n.store, 0);
+  const all = stores();
   g.world!.curtain.rock.set(kx, ky, OPEN);
+  e.grow = () => 0; // the body puts no spores out, so the cell's spores are the knots' alone
   runFor(g, 3);
   assert.ok(h()!.has(kx, ky), "the knot was cut");
   assert.ok(knot.store < before, "the store put out nothing");
   assert.ok(g.fungus.sporesOn(CURTAIN)!.spores.get(kx, ky) > 0, "no spores on the knot's dug cell");
+  // A knot's store buys spores at the evolution's spore cost (0.1 of mass for a hungry fungus, PRD §93): the spores on the cell are
+  // the mass it gave divided by that cost, less a little fading in 3 s, and no more than every knot's store paid for (review of #438: this path was under no test).
+  const gave = before - knot.store;
+  const there = g.fungus.sporesOn(CURTAIN)!.spores.get(kx, ky);
+  assert.ok(e.hungry && e.sporeCost < 1, "the game's fungus is hungry, its spores cheap");
+  assert.ok(there > (0.5 * gave) / e.sporeCost, `the store gave ${gave} mass, the cell holds ${there} spores at a cost of ${e.sporeCost}`);
+  assert.ok(there <= (all - stores()) / e.sporeCost + 1e-9, `more spores than the knots paid for: ${there} from ${all - stores()}`);
   g.fungus.sporesOn(CURTAIN)!.spores.forEach((cx, cy) => assert.ok(cy >= 0, `a spore chunk off the map, at chunk (${cx}, ${cy})`));
 });
 

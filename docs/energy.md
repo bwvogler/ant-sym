@@ -1,6 +1,6 @@
 # Where the fungus's energy to grow comes from
 
-*Research + design (slice 4a built behind `FungusParams.hungry`, off by default; the rest not built, `ja-a2no`, PRD §93). The question: the game's mycelium makes mass from no source, a logistic curve that settles at a capacity. What does a fungus like this actually grow on, and what should the game's fungus grow on? Searched 2026-11-25 through Europe PMC, PubMed, Crossref and Semantic Scholar; every DOI below was checked against Crossref. **FT** is full text read; **ABS** is abstract only, so its numbers are **unverified**; **NR** is not read (cited from another paper or from memory). Europe PMC returned 502 for part of the session, so some papers could only be read as abstracts.*
+*Research + design (slices 4a and 4b built, `FungusParams.hungry` and `.litter`, on by default since 2026-12-05; the rest not built, `ja-a2no`, PRD §93). The question: the game's mycelium makes mass from no source, a logistic curve that settles at a capacity. What does a fungus like this actually grow on, and what should the game's fungus grow on? Searched 2026-11-25 through Europe PMC, PubMed, Crossref and Semantic Scholar; every DOI below was checked against Crossref. **FT** is full text read; **ABS** is abstract only, so its numbers are **unverified**; **NR** is not read (cited from another paper or from memory). Europe PMC returned 502 for part of the session, so some papers could only be read as abstracts.*
 
 ## TL;DR
 
@@ -9,7 +9,8 @@
 - **Nutrient releases germination, and then competitors matter.** Conidia germinated 8, 28, 85 and 100 % at 0, 0.01, 0.1 and 1 mg/mL of root exudate (§3).
 - **Growth from carbon is a yield below one, and starvation recycles.** About 0.3 to 0.7 of the carbon taken up becomes mycelium; outgrowth depends on the share of a resource used; a large resource holds the mycelium; old hyphae are recycled under starvation (§4).
 - **Not found:** a measured hyphal growth rate or mycelial mass for *Metarhizium* or *Beauveria* in soil or litter; the conidia or biomass one ant cadaver yields; any ant-specific evidence that growth in a host is nutrient-limited. Any growth number in the game is **design**.
-- **The game today** gives mass from no source (`Evolution.grow`), and a corpse adds one lump (§6). Owner, 2026-11-25: the fungus should be hungry, with growth that must come from a source (§7).
+- **The game before this** gave mass from no source (`Evolution.grow`), and a corpse adds one lump (§6). Owner, 2026-11-25: the fungus should be hungry, with growth that must come from a source (§7).
+- **Built, and the default since 2026-12-05:** a cheap spore, a start reserve and patchy litter that hyphae draw down (§7; PRD §93 has the numbers and the 45-minute games). Not hungry, the free term still runs (`hungry: false`).
 
 ## 1. Outside a host it mostly waits as spores
 
