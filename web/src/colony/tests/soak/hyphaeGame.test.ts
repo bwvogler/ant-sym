@@ -20,7 +20,7 @@ const GARDEN = STRAINS.findIndex((s) => s.id === "garden");
 const OLD_LAW = { piErrorLaw: 0, searchScale: 0 };
 
 /** The flower rule tests run ungated (fociGate off) unless they say otherwise: the gate has its own tests below. */
-function game(hyphae: boolean, flow = false, fungus: { fociGate?: boolean } = {}): Game {
+function game(hyphae: boolean, flow = false, fungus: { fociGate?: boolean; hungry?: boolean; litter?: boolean } = {}): Game {
   const g = new Game(
     generateOneWorld(7, { plane: { size: { w: 160, h: 100 } } }),
     { autoFound: false, fungus: { hyphae, flow, fociGate: false, ...fungus } },
@@ -512,6 +512,7 @@ function buried(level: number): Game {
   e.growth = 2e7;
   e.ground = 1e7;
   for (let k = 0; k < level; k++) assert.ok(keep(g.fungus, "stalks"));
+  e.grow = () => 0; // the body puts no spores out (a hungry body's are cheap and many, PRD §93), so the ground's spores are the cadaver's
   g.colonies[0]!.onBury!({ x: 60, y: 40, held: -1, died: g.time, load: 0.5, strain: e.strain }, PLANE);
   return g;
 }
@@ -613,6 +614,9 @@ test("a corpse colonised in the nest (a layer that is not topsoil) never grows a
   assert.deepEqual(g.fungus.stalksOn(CURTAIN), []);
 });
 
+/** The most mass a round of litter income put into the body in the F2 game below (measured 5.6 at 140 s). */
+const ROUND = 6;
+
 test("F2 (ja-tgw9): with flow on, the hyphae and their loads hold the body's mass; mass reaches the curtain down the hole, and its tips grow on it", () => {
   const g = game(true, true);
   const e = g.fungus.evolution!;
@@ -626,7 +630,8 @@ test("F2 (ja-tgw9): with flow on, the hyphae and their loads hold the body's mas
       if (h) held += h.length * HYPHA_MASS + h.loaded;
     }
     // From the first rounds on (the body's mass is placed at each round, TIP_STEP apart; at 8–9 s the seven-cell landing's body is 4.7 and one hypha is a tenth of it).
-    if (t >= 10) worst = Math.max(worst, Math.abs(held - e.mass) / e.mass);
+    // A hungry body's income (litter, PRD §93) joins the mass at a round and is placed at the next, so the hyphae run one round's income behind: ROUND of mass, measured 2.4 to 5.6 here.
+    if (t >= 10) worst = Math.max(worst, Math.max(0, Math.abs(held - e.mass) - ROUND) / e.mass);
     const down = g.fungus.hyphaeOn(CURTAIN);
     if (down && down.loaded > 0) curtainFed = true;
   }
@@ -909,7 +914,8 @@ test("with the Foci gate off, a closed flower is a patch as before, whatever is 
 });
 
 test("tips thickening in the curtain leave no list growing: every map's thickened cells are taken each round", () => {
-  const g = game(true);
+  // Not hungry: a hungry body's plane web is big enough by then to close a flower of its own (PRD §93), which is not this test's subject.
+  const g = game(true, false, { hungry: false, litter: false });
   g.fungus.bindPolicy("growth", () => "thicken");
   crossDown(g);
   const map = g.world!.curtain;
