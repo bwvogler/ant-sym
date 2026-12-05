@@ -832,6 +832,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "A plan for the fungus to open a colonised cadaver at a moment of its choosing: a Metarhizium cadaver outgrows a day or more after death and needs warm, wet air (about 96 % humidity, 20 to 30 degrees), and a dry spell cuts its yield; no paper shows the fungus choosing when, and Metarhizium does not burst, so the verb is a design licence; ants bit, buried or removed corpses before outgrowth in most queen nests, yet 96 % sporulated anyway.",
   },
   {
+    note: "fever",
+    title: "Fever: bending one host's senses",
+    covers:
+      "A plan for the fungus to bend one host's senses for a few seconds: hosts of the zombie-ant fungus and of Beauveria lose the trail and forage worse late in infection, their smell genes shift both ways at the end, and a non-lethal fungus, Rickia, makes Myrmica fight strangers less; no study tested an infected ant's response to alarm, Metarhizium made one carpenter ant more aggressive, and no change is shown within minutes or to wear off, so the seconds are a design licence.",
+  },
+  {
     note: "finding-colonies",
     title: "Finding a colony you have not reached",
     covers:
