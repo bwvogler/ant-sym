@@ -48,6 +48,7 @@ import {
   TIP_STEP,
 } from "./hyphae.ts";
 import { sunHeight } from "./heat.ts";
+import { applyFever, type Fever } from "./fever.ts";
 import { Lichen } from "./lichen.ts";
 import { LITTER, Litter, litterAt } from "./litter.ts";
 
@@ -501,6 +502,8 @@ export class Fungus {
   readonly strains: Strain[];
   /** the game's fungus evolving (evolution.ts, ja-lo8.12); null in the lab and the tests, where every strain is as listed */
   #evolution: Evolution | null = null;
+  /** The one fever in force (fever.ts, Game.fever), laid over its host's senses after the policy's levels; null: none, the game as it was. */
+  fever: Fever | null = null;
   /** the strains as listed, for putting them back when there is no evolution */
   readonly #listed: readonly Strain[];
   /** how far each lever may go (levers.hold), from the evolution; null: every lever's full range */
@@ -2138,6 +2141,8 @@ export class Fungus {
     c.regicide[i] = v.regicide * l;
     // Hiding is not lerped: a dormant host shows a quarter at any load, as before (DORMANT_SHOW).
     c.show[i] = v.show;
+    const f = this.fever;
+    if (f && f.colony === c && f.i === i) applyFever(c, i, f);
   }
 
   /** How far the fungus is into colony c, and how far c has answered it. */
