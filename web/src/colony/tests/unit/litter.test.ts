@@ -298,10 +298,34 @@ test("litterFloor follows the Mycelium level, and only for a hungry fungus on li
     assert.ok(e.buy("mycelium"));
     assert.equal(f.litterFloor(), digestAt(level));
   }
-  const plain = new Fungus(map, { hyphae: true, hungry: false, litter: false });
-  plain.evolve(BLOOM);
-  plain.evolution!.growth = 2e7;
-  plain.evolution!.ground = 1e7;
-  assert.ok(plain.evolution!.buy("mycelium"));
-  assert.equal(plain.litterFloor(), 0);
+  for (const off of [
+    { hungry: false, litter: false },
+    { hungry: true, litter: false },
+  ]) {
+    const plain = new Fungus(map, { hyphae: true, ...off });
+    plain.evolve(BLOOM);
+    plain.evolution!.growth = 2e7;
+    plain.evolution!.ground = 1e7;
+    assert.ok(plain.evolution!.buy("mycelium"));
+    assert.equal(plain.litterFloor(), 0, JSON.stringify(off));
+  }
+});
+
+test("a fungus's litterLeft on poor ground is the floor of its Mycelium level (review of #518, N3)", () => {
+  const map = generateWorld(3);
+  const f = new Fungus(map, { hyphae: true, hungry: true, litter: true });
+  f.evolve(BLOOM);
+  const e = f.evolution!;
+  e.growth = 2e7;
+  e.ground = 1e7;
+  // a poor cell far from any landing, untouched by hyphae
+  let poor: [number, number] | null = null;
+  for (let y = 10; y < map.size.h && !poor; y++)
+    for (let x = map.x0 + 10; x < map.x0 + map.size.w && !poor; x++)
+      if (litterAt(map, x, y, null) === LITTER.poor && f.litterLeft(x, y) === LITTER.poor) poor = [x, y];
+  assert.ok(poor);
+  for (const level of [1, 2]) {
+    assert.ok(e.buy("mycelium"));
+    assert.equal(f.litterLeft(...poor), digestAt(level));
+  }
 });

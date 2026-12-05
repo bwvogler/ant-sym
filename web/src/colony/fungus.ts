@@ -1852,16 +1852,16 @@ export class Fungus {
       .map(([k]) => k);
   }
 
-  /**
-   * The litter still on plane cell (x, y) for this fungus (litter.ts, PRD §93), for the renderer: what the ground holds there less
-   * what its hyphae have drawn; 0 when the litter is off, on rock, or drawn down.
-   */
   /** The least litter any non-rock cell gives this fungus's hyphae now (litter.ts DIGEST, by its Mycelium level); 0 when the litter is off. */
   litterFloor(): number {
     const p = this.params;
     return p.hungry && p.litter && this.#evolution ? digestAt(this.#evolution.level("mycelium")) : 0;
   }
 
+  /**
+   * The litter still on plane cell (x, y) for this fungus (litter.ts, PRD §93), for the renderer: what the ground holds there less
+   * what its hyphae have drawn; 0 when the litter is off, on rock, or drawn down.
+   */
   litterLeft(x: number, y: number): number {
     const p = this.params;
     if (!p.hungry || !p.litter) return 0;

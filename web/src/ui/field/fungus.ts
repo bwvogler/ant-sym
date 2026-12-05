@@ -249,7 +249,8 @@ function drawLitter(k: FieldCtx, win: CellWindow): void {
   // A test's stub fungus may have no litter; under LITTER_ZOOM a screen holds too many cells to ask each one every frame (review of #512, S2).
   if (!fungus.litterLeft || c.zoom < LITTER_ZOOM) return;
   const known = (x: number, y: number) => !k.fog || k.fog.state(PLANE, x, y) !== UNKNOWN;
-  // Ground no richer than what any cell gives at the fungus's Mycelium level (DIGEST) is not marked: the flecks show where to go.
+  // Ground no richer than what any cell gives at the fungus's Mycelium level (DIGEST) is not marked, nor ground within half again
+  // of it (1.5x): the flecks show where it is worth going, not every cell a little above the floor.
   const shown = Math.max(LITTER_SHOWN, (fungus.litterFloor?.() ?? 0) * 1.5);
   // One path for each shade, not one for each fleck: the richer the cell, the higher its bucket.
   const flecks: [number, number][][] = LITTER_SHADES.map(() => []);

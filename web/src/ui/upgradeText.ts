@@ -89,9 +89,9 @@ const SPREAD: Record<Trait, (v: number) => string> = {
   // A hungry body on litter is not bounded by the capacity (PRD §93): the levels name the form and what its hyphae digest (litter.ts DIGEST, ja-a2no.13).
   capacity: (v) =>
     v >= 120
-      ? `its hyphae thicken into cords, dead ends fade, and they digest at least ${DIGEST[2]} of mass from any ground: growth pays everywhere`
+      ? `its hyphae thicken into cords, dead ends fade, and they digest at least ${DIGEST[2]} of mass from any ground off rock where it lives on litter: growth pays everywhere`
       : v >= 60
-        ? `its hyphae bore on, digest at least ${DIGEST[1]} of mass from any ground (what a hypha costs: poor ground breaks even), and Knots can follow`
+        ? `its hyphae bore on, digest at least ${DIGEST[1]} of mass from any ground off rock where it lives on litter (what a hypha costs: poor ground breaks even), and Knots can follow`
         : "thin hyphae that spread from its landing and live on the richer litter",
   spores: (v) => `${pct(v)} of the mycelium's mass becomes spores on the ground each second`,
   knots: (v) =>
