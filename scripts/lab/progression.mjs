@@ -12,7 +12,7 @@
 //
 // Usage: node scripts/lab/progression.mjs [--seeds 1-3] [--seconds 900] [--aim unite|spread|peace] [--evolve]
 //          [--order stealth,infectivity,...] [--strain garden] [--no-buy] [--hyphae] [--growth]
-//          [--grant knots,...] [--sun 4] [--flow] [--price 3,1.38] [--split] [--traffic] [--hungry] [--litter]
+//          [--grant knots,...] [--nohold] [--sun 4] [--flow] [--price 3,1.38] [--split] [--traffic] [--hungry] [--litter]
 //          [--bias count|levels] [--radius 3] [--tropism N] [--no-foci]
 // The flower patches are behind the Foci upgrade (fungus.ts fociGate, on by default since 2026-11-25, PRD §92, docs/foci.md): until
 // it is kept no flower becomes a patch. The default --order ends knots,foci (arm C, the late order); an --order without them forms no flower (arm E). --no-foci runs the ungated game (flowers as before). --bias, --radius and --tropism set the tips' traffic lean (fungus.ts trafficBias, trafficRadius, trafficTropism, PRD §88, ja-ogph.3): bias count (more ants within --radius cells of a side), levels (the higher level of occupied cells) or off; tropism N (a growing tip leans toward ants on every N-th cell, 0 never). Unset, the fungus's own defaults (count, 3, 4 since 2026-11-23).
@@ -67,6 +67,7 @@ const DEFAULT_ORDER =
 
 if (isMainThread) {
   if (flag("litter") && !flag("hungry")) console.error("--litter does nothing without --hungry");
+  if (flag("nohold") && !opt("grant", "").split(",").includes("commit")) console.error("--nohold does nothing without --grant commit");
   if (opt("litter-set", null) !== null && !flag("litter")) console.error("--litter-set does nothing without --litter");
   const [a, b = a] = opt("seeds", "1-3").split("-").map(Number);
   const seeds = Array.from({ length: b - a + 1 }, (_, k) => a + k);
