@@ -79,6 +79,8 @@ export const DIGGING = Object.freeze({
   /** a new chamber more than this many rows above the royal one is reception; more than storeBelow under it, a store */
   receptionAbove: RECEPTION_ABOVE,
   storeBelow: STORE_BELOW,
+  /** 1: a wall with open ground straight beyond it is dug through (as before); 0: only a tunnel's end is dug (grid.ts diggable) */
+  through: 1,
 } as const);
 
 /**
