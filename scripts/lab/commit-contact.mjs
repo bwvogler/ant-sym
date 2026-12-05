@@ -6,6 +6,7 @@
 // the traffic is), colonise it, and play the same game several times from the start with the corpse opened at a different moment:
 //   control  no corpse at all (the ants that load anyway, from the landed fungus)
 //   ripe     opened the first second it is ripe (latency)           the verb with no timing skill
+//   last     opened by hand in the last second it is still held: all its spores, as late as auto (splits the dry-out from the waiting)
 //   auto     never opened by hand: it opens itself at latency+window, with `dry` of its spores
 //   random   opened at a random second of the window (RANDOM_DRAWS draws)
 //   causal   opened the first second the foragers within RADIUS reach CAUSAL_AT, else at the end of the window (what a player can do)
@@ -57,9 +58,9 @@ function makeGame(seed) {
   if (!pathTo(e.save().levels, "commit").every((x) => g.fungus.upgrade(x))) throw new Error("could not keep commit");
   return g;
 }
+// A second is exactly 30 ticks (a `while (g.time < end)` loop runs 31: thirty additions of 1/30 fall just short of 1; review of #504, S1).
 const step = (g, seconds) => {
-  const end = g.time + seconds;
-  while (g.time < end) g.tick(DT);
+  for (let k = 0; k < Math.round(seconds / DT); k++) g.tick(DT);
 };
 
 /** The busiest cell outside every nest by ant-seconds over a warm-up, on a game of its own. */
@@ -73,8 +74,12 @@ function busiestCell(seed) {
         if (!c.alive[i] || c.layer[i] !== PLANE) continue;
         cellOf(c.x[i], c.y[i]);
         const k = cellKey(CELL[0], CELL[1]);
-        const nest = c.layers?.[PLANE]?.nest;
-        if (nest && Math.hypot(c.x[i] - nest.x, c.y[i] - nest.y) < 8) continue;
+        if (
+          g.colonies.some(
+            (o) => o.layers?.[PLANE]?.nest && Math.hypot(c.x[i] - o.layers[PLANE].nest.x, c.y[i] - o.layers[PLANE].nest.y) < 8,
+          )
+        )
+          continue;
         const e = seen.get(k) ?? { n: 0, x: CELL[0], y: CELL[1] };
         e.n++;
         seen.set(k, e);
@@ -155,12 +160,16 @@ for (const seed of seeds) {
   const randoms = [];
   for (let d = 0; d < RANDOM_DRAWS; d++) randoms.push(lo + Math.floor(r() * (hi - lo + 1)));
   const run = (open) => attributable(arm(seed, cell, open), control);
+  let causalAt = hi;
+  for (let t = hi; t >= lo; t--) if (auto.counts[t] >= CAUSAL_AT) causalAt = t;
   const result = {
     seed,
     traffic: auto.counts.slice(lo, hi + 1).reduce((a, b) => a + b, 0) / (hi - lo + 1),
     peakCount: auto.counts[peak],
+    causalAt,
     auto: attributable(auto, control),
     ripe: run((t) => t >= lo),
+    last: run((t) => t >= hi),
     random: randoms.map((at) => run((t) => t >= at)),
     causal: run((t, n) => n >= CAUSAL_AT || t >= hi),
     oracle: run((t) => t >= peak),
@@ -168,15 +177,25 @@ for (const seed of seeds) {
   rows.push(result);
   const m = result.random.reduce((a, b) => a + b, 0) / result.random.length;
   console.log(
-    `seed ${seed}: traffic ${result.traffic.toFixed(1)} ants (peak ${result.peakCount} at +${peak}s)  attributable ants: auto ${result.auto}, ripe ${result.ripe}, random ${m.toFixed(1)} (${Math.min(...result.random)}-${Math.max(...result.random)}), causal ${result.causal}, oracle ${result.oracle}`,
+    `seed ${seed}: traffic ${result.traffic.toFixed(1)} ants (peak ${result.peakCount} at +${peak}s)  attributable ants: auto ${result.auto}, ripe ${result.ripe}, last ${result.last}, random ${m.toFixed(1)} (${Math.min(...result.random)}-${Math.max(...result.random)}), causal ${result.causal} (opened at +${result.causalAt}s), oracle ${result.oracle}`,
   );
 }
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const rm = rows.map((r) => mean(r.random));
+const line = (name, f) => {
+  const d = rows.map(f);
+  console.log(
+    `${name}: mean ${mean(d).toFixed(1)}, per seed [${d.map((x) => x.toFixed(1)).join(", ")}], wins ${d.filter((x) => x > 0).length}, ties ${d.filter((x) => x === 0).length}, losses ${d.filter((x) => x < 0).length} of ${d.length}, worst ${Math.min(...d).toFixed(1)}`,
+  );
+};
 console.log(
-  `\nmean over ${rows.length} seeds: auto ${mean(rows.map((r) => r.auto)).toFixed(1)}, ripe ${mean(rows.map((r) => r.ripe)).toFixed(1)}, random ${mean(rm).toFixed(1)}, causal ${mean(rows.map((r) => r.causal)).toFixed(1)}, oracle ${mean(rows.map((r) => r.oracle)).toFixed(1)}`,
+  `\nmean over ${rows.length} seeds: auto ${mean(rows.map((r) => r.auto)).toFixed(1)}, ripe ${mean(rows.map((r) => r.ripe)).toFixed(1)}, last ${mean(rows.map((r) => r.last)).toFixed(1)}, random ${mean(rm).toFixed(1)}, causal ${mean(rows.map((r) => r.causal)).toFixed(1)}, oracle ${mean(rows.map((r) => r.oracle)).toFixed(1)}`,
 );
-console.log(
-  `seeds where oracle > random: ${rows.filter((r, i) => r.oracle > rm[i]).length}/${rows.length}; causal >= random: ${rows.filter((r, i) => r.causal >= rm[i]).length}/${rows.length}; worst seed (oracle - random): ${Math.min(...rows.map((r, i) => r.oracle - rm[i])).toFixed(1)}`,
-);
+line("ripe - auto", (r) => r.ripe - r.auto);
+line("last - auto (the dry-out alone)", (r) => r.last - r.auto);
+line("ripe - last (the waiting alone)", (r) => r.ripe - r.last);
+line("oracle - ripe", (r) => r.oracle - r.ripe);
+line("oracle - random", (r, i) => r.oracle - rm[i]);
+line("causal - random", (r, i) => r.causal - rm[i]);
+line("causal - ripe", (r) => r.causal - r.ripe);
