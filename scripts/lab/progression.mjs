@@ -67,7 +67,8 @@ const DEFAULT_ORDER =
 
 if (isMainThread) {
   if (flag("litter") && !flag("hungry")) console.error("--litter does nothing without --hungry");
-  if (flag("nohold") && !opt("grant", "").split(",").includes("commit")) console.error("--nohold does nothing without --grant commit");
+  if (flag("nohold") && !`${opt("grant", "")},${opt("order", "")}`.split(",").includes("commit"))
+    console.error("--nohold does nothing unless commit is kept (--grant commit, or commit in --order)");
   if (opt("litter-set", null) !== null && !flag("litter")) console.error("--litter-set does nothing without --litter");
   const [a, b = a] = opt("seeds", "1-3").split("-").map(Number);
   const seeds = Array.from({ length: b - a + 1 }, (_, k) => a + k);
