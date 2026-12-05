@@ -51,6 +51,10 @@
 // the game a world day and night (GameParams.day, DEFAULT_DAY). The seed's line then adds `  species: …`, the woken colonies, their ants, hosts and fight losses by species.
 // --night (with --mix and --day; ja-xolq.14.9, docs/species-mix.md §2.5) adds the night rule (GameParams.night, DEFAULT_NIGHT): spores on the plane fading with the sun's height (the trail rule it first had was removed, PRD §101.4).
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
+// --fever <none|price|strangers|lost|trail|hush> plays the Fever verb by a cue-free rule (assay A, ja-xolq.3.2, docs/fever.md, PRD §106): from the start
+// (no upgrade bought: Game.fever with force, the cooldown kept by the script), every FEVER.cooldown seconds the eligible host on the plane nearest colony 1's
+// hole is fevered with that kind (a kind the fungus's reach leaves inert is refused, as on the page, and tried again a second later). `price` picks the same host
+// and takes FEVER.cost of its load with nothing bent: the price-matched control. `none` never casts (the plain game). The seed's line then adds the casts and the losses.
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -99,6 +103,7 @@ if (isMainThread) {
     corpses: flag("corpses"),
     nohold: flag("nohold"),
     lastwalk: opt("lastwalk", null),
+    fever: opt("fever", null),
     endless: flag("endless"),
     mix: opt("mix", null),
     day: flag("day"),
@@ -177,6 +182,10 @@ if (isMainThread) {
         console.log(
           `  fights @${f.t}s: ${f.colonies} colonies (${f.awake} awake), ${f.living} ants, ${f.infected} with the fungus, ${f.losses} lost in fights`,
         );
+    if (r.fever)
+      console.log(
+        `  fever (${r.fever.kind}): ${r.fever.casts} casts${r.fever.first >= 0 ? ` (first at ${r.fever.first} s)` : ""}; losses in fights: colony 0 ${r.fever.losses[0] ?? 0}, colony 1 ${r.fever.losses[1] ?? 0}`,
+      );
     if (r.walk)
       console.log(
         `  last walk (${r.walk.site}): ${r.walkKept ? `kept at ${r.walkKept.split(" ")[0]}` : "not kept"}, ${r.walk.takes} hosts taken${r.walk.first >= 0 ? ` (first at ${r.walk.first} s)` : ""}; losses in fights: colony 0 ${r.walk.losses[0] ?? 0}, colony 1 ${r.walk.losses[1] ?? 0}`,
@@ -191,6 +200,7 @@ if (isMainThread) {
   const { INFECTED, STRAINS, askedLevers } = await import("../../web/src/colony/fungus.ts");
   const { fungalKey } = await import("../../web/src/colony/fungusBrain.ts");
   const { LAST_WALK } = await import("../../web/src/colony/lastWalk.ts");
+  const { FEVER } = await import("../../web/src/colony/fever.ts");
   const { STRAIN_DEFAULT } = await import("../../web/src/colony/fungalPolicy.ts");
   const { generateOneWorld } = await import("../../web/src/colony/oneWorld.ts");
   const { generateEndlessWorld } = await import("../../web/src/colony/endlessWorld.ts");
@@ -530,6 +540,8 @@ if (isMainThread) {
   const marks = [120, 300, 600, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
   r.ledger = [];
   const queue = [...order];
+  const feverKind = workerData.fever;
+  const fever = { last: -1e9, casts: 0, first: -1 };
   // --lastwalk with the upgrade nowhere in the order: after everything else.
   if (workerData.lastwalk && !queue.includes("lastwalk")) queue.push("lastwalk");
   for (let k = 0; g.time < seconds; k++) {
@@ -610,6 +622,30 @@ if (isMainThread) {
         if (steerOn) directed.push({ q: best.q, i: best.i });
       }
     }
+    if (feverKind && feverKind !== "none" && k % 30 === 0 && g.time - fever.last >= FEVER.cooldown && g.colonies[1]) {
+      // The eligible host on the plane nearest colony 1's hole, in any awake colony but colony 1.
+      const hole = g.colonies[1].layers[PLANE].nest;
+      let best = null;
+      for (let q = 0; q < g.colonies.length; q++) {
+        if (q === 1 || g.isFrozen(q)) continue;
+        const c = g.colonies[q];
+        for (let i = 0; i < c.n; i++) {
+          if (c.layer[i] !== PLANE || g.whyNotFever(q, i, feverKind === "price" ? "lost" : feverKind, true) !== null) continue;
+          const d = Math.hypot(c.x[i] - hole.x, c.y[i] - hole.y);
+          if (!best || d < best.d) best = { q, i, d };
+        }
+      }
+      let cast = false;
+      if (best && feverKind === "price") {
+        g.colonies[best.q].load[best.i] -= FEVER.cost;
+        cast = true;
+      } else if (best) cast = g.fever(best.q, best.i, feverKind, { force: true }) === null;
+      if (cast) {
+        fever.last = g.time;
+        fever.casts++;
+        if (fever.first < 0) fever.first = Math.round(g.time);
+      }
+    }
     if (workerData.ledger && marks.length && g.time >= marks[0]) r.ledger.push(ledgerLine(g, marks.shift()));
     const e = g.fungus.evolution;
     if (e && buy) {
@@ -677,6 +713,7 @@ if (isMainThread) {
       r.known = knownLines;
     }
   }
+  if (feverKind) r.fever = { kind: feverKind, ...fever, losses: g.colonies.map((c) => c.losses) };
   if (workerData.lastwalk) {
     r.walk = {
       site: workerData.lastwalk,
