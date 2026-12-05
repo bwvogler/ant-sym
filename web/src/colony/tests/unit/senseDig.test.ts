@@ -194,6 +194,7 @@ test("perturb: hosts are a fixed share of the ants and only they read the cue wi
   const loud = oneColony(1, { senseBrood: { ...SENSE_BROOD, on: 1 }, perturb: { ...PERTURB, share: 1, brood: 4 } }).c;
   loud.ph.deposit("broodOdour", loud.x[0], loud.y[0], 4);
   assert.equal(loud.broodHere(0, id), 8, "gain 4: 4 odour at 2 a brood × 4");
+});
 
 // S2b (SENSE_START, PRD §103): a chamber starts at a quiet tunnel wall, with no read of the depth or of the chamber table.
 // Mutations checked: the quiet gate dropped, `deafQuiet` ignored, the depth read still counted when on.
