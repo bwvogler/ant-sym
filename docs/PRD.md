@@ -9475,6 +9475,14 @@ Lab (200 workers, 30 minutes, seeds 1–3; `experiments/nest-lab/through.json`):
 Cost: none.
 
 
+**Plan: S5, joining by collision (`ja-ksqx.6.15`, 2026-12-05; research [sensed-digging §7](sensed-digging.md)).**
+- **Problem.** With `digging.through` 0 the wide spaces and islands go, but tunnels stop one wall short of each other, dead ends triple and carriers slow (the block above).
+- **What the papers say.** Tunnels are dug at their end, straight ahead, about one body wide; they join when a front runs into another tunnel, with no sensing of the neighbour (Gautrais et al. 2014; Gravish et al. 2012, 2013). Nothing shows an ant sensing a cavity behind soil. Deep field nests are trees; loops are near the surface (Tschinkel 2004).
+- **Decision (Claude's, for the owner's review, `ja-ksqx.6.16`).** `digging.tip` 1: an ant standing at a tunnel's tip (its own cell a dead end, by touch) digs the face ahead whatever is beyond. With `through` 0 this is the only way a wall with open ground behind it comes down. Both off by default; the golden masters bit-exact.
+- **Assay and targets.** The nest lab, 200 workers, 30 minutes, seeds 1–3 then 4–8, `through` 0 + `tip` 1 against `through` 0 and the default: `wideTunnelCells` and `loops` near the `through` 0 arm's (0–1, 4–10); `deadEnds`, `soilLoadP90`, `soilHeldMax` back toward the default's (35–70, 30–46 s, 6–11). Judged by the worst seed.
+- **Open.** Whether a tip rule alone gives too few or too many joins (no per-ant number exists); dead ends that never meet anything (the sensed refill, S2/S3's neighbour); `senseStart.chance` against a net of tunnels (`ja-ksqx.6.17`). Cost: none.
+
+
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
 **Problem.** Today a colonised corpse puts out its spores the moment it is rooted (`CORPSE.spores` at `CORPSE.rate`, no wait, no choice of moment). The campaign's first direct verb after the Last walk (`docs/campaign.md`) was "Sporulate here: burst a patch's or cadaver's spores now, by the player's choice".
