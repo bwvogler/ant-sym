@@ -85,7 +85,9 @@ const SPREAD: Record<Trait, (v: number) => string> = {
     v === 0
       ? "a host never clears it on its own: only grooming takes it off"
       : `a host clears ${pct(v)} of its load a second on its own (half of it in about ${Math.round(Math.LN2 / v)} s), on top of grooming`,
-  capacity: (v) => `its patch holds up to ${v} units of mycelium`,
+  // A hungry body on litter is not bounded by it (PRD §93; what the levels should do there is ja-a2no.13), so the line names the form, not a limit.
+  capacity: (v) =>
+    v >= 120 ? "its hyphae thicken into cords, and dead ends fade" : v >= 60 ? "its hyphae bore on, and Knots can follow" : "thin hyphae",
   spores: (v) => `${pct(v)} of the mycelium's mass becomes spores on the ground each second`,
   knots: (v) =>
     v === 0

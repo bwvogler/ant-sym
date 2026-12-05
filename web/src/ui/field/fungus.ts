@@ -234,6 +234,9 @@ export function drawHyphae(k: FieldCtx, h: Hyphae, under: boolean, win: CellWind
 
 /** Litter richer than this is drawn (the poor ground between patches is not: it would tint the whole map). */
 const LITTER_SHOWN = LITTER.poor * 4;
+/** The least zoom the litter is drawn at, and the alpha of each shade of fleck, poorest first. */
+const LITTER_ZOOM = 6;
+const LITTER_SHADES = [0.14, 0.26, 0.38, 0.5];
 
 /**
  * The litter a hungry fungus can still eat (litter.ts, PRD §93), on the plane: each cell that holds more than the poor ground does as a
@@ -243,19 +246,27 @@ const LITTER_SHOWN = LITTER.poor * 4;
 function drawLitter(k: FieldCtx, win: CellWindow): void {
   const { ctx, c, v, fungus } = k;
   const { rx0, rx1, ry0, ry1 } = win;
-  if (!fungus.litterLeft || c.zoom < 3) return;
+  // A test's stub fungus may have no litter; under LITTER_ZOOM a screen holds too many cells to ask each one every frame (review of #512, S2).
+  if (!fungus.litterLeft || c.zoom < LITTER_ZOOM) return;
   const known = (x: number, y: number) => !k.fog || k.fog.state(PLANE, x, y) !== UNKNOWN;
-  ctx.save();
+  // One path for each shade, not one for each fleck: the richer the cell, the higher its bucket.
+  const flecks: [number, number][][] = LITTER_SHADES.map(() => []);
   for (let sy = Math.floor(ry0) - 1; sy <= ry1 + 1; sy++)
     for (let sx = Math.floor(rx0) - 1; sx <= rx1 + 1; sx++) {
       const left = fungus.litterLeft(sx, sy);
       if (left <= LITTER_SHOWN || !known(sx, sy)) continue;
-      const [x, y] = toScreen(c, v, centreX(sx, sy), centreY(sy));
-      ctx.fillStyle = `rgba(150, 110, 60, ${Math.min(0.5, 0.12 + (0.38 * left) / (LITTER.rich * 1.5)).toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(x, y, Math.max(1, c.zoom * 0.25), 0, Math.PI * 2);
-      ctx.fill();
+      const b = Math.min(LITTER_SHADES.length - 1, Math.floor((left / (LITTER.rich * 1.5)) * LITTER_SHADES.length));
+      (flecks[b] as [number, number][]).push(toScreen(c, v, centreX(sx, sy), centreY(sy)));
     }
+  const side = Math.max(1, c.zoom * 0.45);
+  ctx.save();
+  flecks.forEach((cells, b) => {
+    if (cells.length === 0) return;
+    ctx.fillStyle = `rgba(150, 110, 60, ${LITTER_SHADES[b]})`;
+    ctx.beginPath();
+    for (const [x, y] of cells) ctx.rect(x - side / 2, y - side / 2, side, side);
+    ctx.fill();
+  });
   ctx.restore();
 }
 

@@ -70,6 +70,7 @@ if (isMainThread) {
   if (flag("litter") && !flag("hungry"))
     console.error("--litter does nothing without --hungry (no flag at all is the game's default: hungry, with litter)");
   if (flag("no-hungry") && (flag("hungry") || flag("litter"))) console.error("--no-hungry wins over --hungry and --litter");
+  if (flag("nohold") && !opt("grant", "").split(",").includes("commit")) console.error("--nohold does nothing without --grant commit");
   const [a, b = a] = opt("seeds", "1-3").split("-").map(Number);
   const seeds = Array.from({ length: b - a + 1 }, (_, k) => a + k);
   const job = {
