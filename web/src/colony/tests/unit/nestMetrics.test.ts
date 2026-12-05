@@ -141,7 +141,12 @@ test("a ring of tunnel round an island of ground is a loop", () => {
   assert.ok(
     [0, 1, 2, 3, 4, 5].some((d) => nestCells(g.world.curtain, { col: cx, row: cy - 2 }).has(`${nx(cx, cy - 2, d)},${ny(cy - 2, d)}`)),
   );
-  assert.equal(nestArchitecture(g).loops, 1);
+  const a = nestArchitecture(g);
+  assert.equal(a.loops, 1);
+  assert.equal(a.islands, 1, "one island of ground inside the ring");
+  assert.equal(a.islandMedian, 7, "a cell and its six neighbours");
+  assert.ok(a.tunnelCells < a.nestCells, "the royal chamber's cells are not tunnel");
+  assert.equal(a.loopsPer100, 100 / a.tunnelCells, "loops per 100 tunnel cells, not per nest cell");
 });
 
 test("the island median is the middle value; an even count takes the mean of the middle two", () => {
