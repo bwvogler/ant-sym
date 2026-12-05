@@ -7,29 +7,29 @@
     "strokes": 14
   },
   "above-nest0": {
-    "hash": "2b623e9b5f70e4c0",
-    "calls": 446,
+    "hash": "21a123eb8251606d",
+    "calls": 1088,
     "pixels": "7a605fb4eb37feb7",
     "drawImages": 17,
     "strokes": 10
   },
   "above-nest0-near": {
-    "hash": "7cdb25b478baf3f8",
-    "calls": 431,
+    "hash": "53b8e0f7151ac5c6",
+    "calls": 689,
     "pixels": "f10c9e18d8adc5d3",
     "drawImages": 2,
     "strokes": 10
   },
   "above-ants": {
-    "hash": "9afa34bc23faffc7",
-    "calls": 591,
+    "hash": "a4895213e2424af7",
+    "calls": 1577,
     "pixels": "a516f7df429ccb43",
     "drawImages": 7,
     "strokes": 11
   },
   "above-followed": {
-    "hash": "5567cf775b6e9f33",
-    "calls": 612,
+    "hash": "365676502d158143",
+    "calls": 1598,
     "pixels": "a516f7df429ccb43",
     "drawImages": 7,
     "strokes": 13
@@ -42,120 +42,120 @@
     "strokes": 14
   },
   "above-dark": {
-    "hash": "8387ecb78b336a30",
-    "calls": 591,
+    "hash": "45c8e9af462c708b",
+    "calls": 1577,
     "pixels": "f1f29e52e2ff716e",
     "drawImages": 7,
     "strokes": 11
   },
   "above-retina": {
-    "hash": "d1542e0712fdd5e6",
-    "calls": 462,
+    "hash": "70ddb7613873af2b",
+    "calls": 1640,
     "pixels": "7b821cd0f18c0d36",
     "drawImages": 27,
     "strokes": 12
   },
   "above-smell": {
-    "hash": "255d5cde301d6b06",
-    "calls": 446,
+    "hash": "3830decee935d20a",
+    "calls": 1088,
     "pixels": "0c0752ec13f57295",
     "drawImages": 17,
     "strokes": 10
   },
   "above-specimens": {
-    "hash": "e8858de8c0a8a080",
-    "calls": 501,
+    "hash": "83278be2086a53f5",
+    "calls": 1487,
     "pixels": "a516f7df429ccb43",
     "drawImages": 2,
     "strokes": 15
   },
   "far-aphids": {
-    "hash": "ae695dab21e25100",
-    "calls": 447,
+    "hash": "b4d89d2fd5419e76",
+    "calls": 2589,
     "pixels": "2aec6badc6998e5a",
     "drawImages": 2,
     "strokes": 12
   },
   "far-ants": {
-    "hash": "26f185dba0356764",
-    "calls": 689,
+    "hash": "c0c30d61543ecd9e",
+    "calls": 3619,
     "pixels": "cf2cc9946fa76423",
     "drawImages": 150,
     "strokes": 15
   },
   "far-nest": {
-    "hash": "f91e7da6f390f55c",
-    "calls": 495,
+    "hash": "07ffb5440b2809a1",
+    "calls": 2637,
     "pixels": "2aec6badc6998e5a",
     "drawImages": 76,
     "strokes": 12
   },
   "far-hyphae": {
-    "hash": "adaa771a6df8bead",
-    "calls": 453,
+    "hash": "53a7852104f78f33",
+    "calls": 2595,
     "pixels": "2aec6badc6998e5a",
     "drawImages": 2,
     "strokes": 12
   },
   "above-trace": {
-    "hash": "a53c577dd9c23f79",
-    "calls": 475,
+    "hash": "283029ad1eec2bc8",
+    "calls": 1117,
     "pixels": "7a605fb4eb37feb7",
     "drawImages": 17,
     "strokes": 13
   },
   "far-followed-low": {
-    "hash": "e786a82a3d9b9242",
-    "calls": 1272,
+    "hash": "ad941edadc11fe24",
+    "calls": 17794,
     "pixels": "6e073533fc4d6c08",
     "drawImages": 714,
     "strokes": 15
   },
   "above-pen": {
-    "hash": "0a2b9ffa31f04093",
-    "calls": 653,
+    "hash": "119c5a952c4f124e",
+    "calls": 1295,
     "pixels": "7a605fb4eb37feb7",
     "drawImages": 17,
     "strokes": 14
   },
   "above-pen-refused": {
-    "hash": "a9c8098eb2e383a9",
-    "calls": 480,
+    "hash": "2c2bfa030185e338",
+    "calls": 1122,
     "pixels": "7a605fb4eb37feb7",
     "drawImages": 17,
     "strokes": 13
   },
   "above-aphids": {
-    "hash": "141024618a654dc6",
-    "calls": 457,
+    "hash": "06d628b36f1c16f8",
+    "calls": 1099,
     "pixels": "7a605fb4eb37feb7",
     "drawImages": 19,
     "strokes": 12
   },
   "above-hyphae": {
-    "hash": "c0398d072c08bbba",
-    "calls": 472,
+    "hash": "020ada3dffcf7f40",
+    "calls": 1114,
     "pixels": "7a605fb4eb37feb7",
     "drawImages": 17,
     "strokes": 12
   },
   "desert-noon": {
-    "hash": "2c71a52ec2c97d73",
-    "calls": 479,
+    "hash": "9d4e1efff3ce4c8f",
+    "calls": 1249,
     "pixels": "4b03c11485f8290e",
     "drawImages": 33,
     "strokes": 10
   },
   "desert-night": {
-    "hash": "ac7a81fd588c7a1c",
-    "calls": 518,
+    "hash": "2e34e3725178f8b5",
+    "calls": 1288,
     "pixels": "4b03c11485f8290e",
     "drawImages": 18,
     "strokes": 12
   },
   "desert-hyphae": {
-    "hash": "de354b0b7d68eaa5",
-    "calls": 473,
+    "hash": "df7241d624d83f47",
+    "calls": 1115,
     "pixels": "bc0feb223aabe7e5",
     "drawImages": 17,
     "strokes": 10
@@ -175,8 +175,8 @@
     "strokes": 14
   },
   "above-corpse": {
-    "hash": "eb750be297f1db0d",
-    "calls": 592,
+    "hash": "7a4fead9e6703600",
+    "calls": 1578,
     "pixels": "a516f7df429ccb43",
     "drawImages": 8,
     "strokes": 11

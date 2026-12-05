@@ -253,7 +253,7 @@ function drawLitter(k: FieldCtx, win: CellWindow): void {
       const [x, y] = toScreen(c, v, centreX(sx, sy), centreY(sy));
       ctx.fillStyle = `rgba(150, 110, 60, ${Math.min(0.5, 0.12 + (0.38 * left) / (LITTER.rich * 1.5)).toFixed(2)})`;
       ctx.beginPath();
-      ctx.arc(x, y, Math.max(1, c.zoom * 0.42), 0, Math.PI * 2);
+      ctx.arc(x, y, Math.max(1, c.zoom * 0.25), 0, Math.PI * 2);
       ctx.fill();
     }
   ctx.restore();
