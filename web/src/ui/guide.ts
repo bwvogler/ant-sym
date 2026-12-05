@@ -452,6 +452,35 @@ export const GUIDE: GuideEntry[] = [
     ],
   },
   {
+    id: "commit",
+    title: "Commit: holding a corpse",
+    onScreen:
+      "Once you keep Commit, a corpse the [[fungus|fungus]] has grown into is held shut and puts out no spores. A faint ring marks it while the fungus grows inside, and the ring turns bright when it is ripe, a little over ten seconds later. Tap a ripe corpse to open it: all its spores come out over the next minute, at the corpse and, once its stalk stands, on the ground round it. You can open one corpse, then must wait about twenty seconds before the next. A ripe corpse you leave dries, and after thirty seconds it opens by itself with half its spores. Without Commit a corpse opens the moment the fungus takes it.",
+    realAnts:
+      "Metarhizium is not shown to choose when. The fungus grows inside the dead ant for a day or more and then grows out through the body and covers it in spores, when the air is warm and wet; on locust cadavers, a body that dried out between wet spells made fewer (from a paper's summary only). No study found shows the fungus holding its spores back for a better moment, and none describes it shooting them out: ants pick them up by touching the body. Ants work against that clock: Lasius niger queens bit and buried a dead nestmate within a day or two, mostly before it sporulated, yet nearly every such corpse sporulated anyway. The fungi that do launch their spores, like Entomophthora on flies, time it by when and where the host dies, not by waiting for a passer-by.",
+    inGame:
+      "The wait before a corpse is ripe and the loss when it dries are taken from the real fungus, with days shrunk to seconds. Choosing the moment is the game's idea, borrowed as the [[last-walk|Last walk]] is. Measured in the game: opening a corpse as soon as it is ripe put spores on about a third more ants than letting it dry; waiting for a busy moment was not shown to do better than opening at once; and when more corpses are ripe than you can open, which ones you leave to dry matters (leave the quiet ones, open the ones ants pass), while the order you open the rest in was not shown to. In a real game more corpses ripen than you can open, so most dry anyway. Nothing in the game moves or buries a held corpse. Commit needs Stalks.",
+    sources: [
+      { note: "sporulate-here", anchor: "1-outgrowth-waits-for-death-and-takes-days", label: "Outgrowth waits for death and takes days" },
+      {
+        note: "sporulate-here",
+        anchor:
+          "3-heat-and-water-decide-whether-and-when-drying-interrupts-no-trigger-by-light-or-food-was-found-and-the-fungus-is-not-shown-to-choose",
+        label: "Heat and water decide; the fungus is not shown to choose",
+      },
+      {
+        note: "sporulate-here",
+        anchor: "5-metarhizium-does-not-burst-the-fungi-that-do-are-other-fungi-and-their-timing-is-the-hosts",
+        label: "Metarhizium does not burst",
+      },
+      {
+        note: "sporulate-here",
+        anchor: "4-the-nest-races-the-clock-corpses-are-bitten-buried-or-removed-before-outgrowth",
+        label: "The nest races the clock",
+      },
+    ],
+  },
+  {
     id: "unity",
     title: "One colony",
     onScreen: "The Unity bar in The fungus drawer. Ants' colours meet in between as their odours mix.",

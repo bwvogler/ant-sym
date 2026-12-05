@@ -19,7 +19,8 @@ export type Cue =
   | "death"
   | "unity"
   | "mutation"
-  | "lastWalk";
+  | "lastWalk"
+  | "commit";
 
 /** Each guide entry's cue, and what to look for, said on its locked card. codex.test holds every guide entry here. */
 export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
@@ -60,6 +61,7 @@ export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
   evolution: { cue: "mutation", hint: "your first mutation to keep" },
   unity: { cue: "unity", hint: "the colonies' odours drawing together" },
   "last-walk": { cue: "lastWalk", hint: "your first host taken for its last walk" },
+  commit: { cue: "commit", hint: "Commit kept" },
 };
 
 /**
@@ -73,6 +75,8 @@ export interface CodexNumbers {
   deaths: number;
   unityGap: number;
   mutations: number;
+  /** whether the fungus keeps Commit (its entry opens then, as Last walk's opens on its first use); absent: not kept */
+  commit?: boolean;
   /** the widest two odours can be apart (odourScale.ts odourSpan: sqrt of the axes); 1 when not given, the one-axis game's */
   span?: number;
 }
@@ -102,6 +106,7 @@ export function cues(colonies: readonly Colony[], g: CodexNumbers): Set<Cue> {
   if (g.deaths > 0) out.add("death");
   if (g.unityGap <= UNITY_SEEN * (g.span ?? 1)) out.add("unity");
   if (g.mutations > 0) out.add("mutation");
+  if (g.commit) out.add("commit");
   for (const c of colonies) {
     for (let i = 0; i < c.n; i++) {
       if (!c.alive[i] || c.load[i]! < INFECTED) continue;
