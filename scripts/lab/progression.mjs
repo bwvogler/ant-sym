@@ -12,7 +12,7 @@
 //
 // Usage: node scripts/lab/progression.mjs [--seeds 1-3] [--seconds 900] [--aim unite|spread|peace] [--evolve]
 //          [--order stealth,infectivity,...] [--strain garden] [--no-buy] [--hyphae] [--growth]
-//          [--grant knots,...] [--sun 4] [--flow] [--price 3,1.38] [--split] [--traffic] [--hungry] [--litter]
+//          [--grant knots,...] [--nohold] [--sun 4] [--flow] [--price 3,1.38] [--split] [--traffic] [--hungry] [--litter]
 //          [--bias count|levels] [--radius 3] [--tropism N] [--no-foci]
 // The flower patches are behind the Foci upgrade (fungus.ts fociGate, on by default since 2026-11-25, PRD §92, docs/foci.md): until
 // it is kept no flower becomes a patch. The default --order ends knots,foci (arm C, the late order); an --order without them forms no flower (arm E). --no-foci runs the ungated game (flowers as before). --bias, --radius and --tropism set the tips' traffic lean (fungus.ts trafficBias, trafficRadius, trafficTropism, PRD §88, ja-ogph.3): bias count (more ants within --radius cells of a side), levels (the higher level of occupied cells) or off; tropism N (a growing tip leans toward ants on every N-th cell, 0 never). Unset, the fungus's own defaults (count, 3, 4 since 2026-11-23).
@@ -21,6 +21,7 @@
 // how often the two cells a tip could turn into differ in the ants round them, and the share of hyphae near ant traffic.
 // --corpses only reads (the game is the same bit for bit; PRD §104, ja-xolq.2.2): it notes when the fungus colonises each corpse and reports how many would be held and ripe at
 // once under Commit's numbers (ripe from +11 s, opening itself at +40 s), whether or not the upgrade is kept: how often the player has more ripe corpses than openings.
+// --nohold (with --grant commit): Commit's level is kept but a corpse opens at once with all its spores, the price-matched control for the hold.
 // --split reports where the growth that mutations come from was made: the mycelium on the ground, corpses, and hosts (PRD §85 M3).
 // --grant gives the named upgrades' first levels at landing, paid with mutations granted for them (ja-2bw.9: a
 // worst-case "bought at once" that the order can't force, since a cheaper upgrade is bought while one waits).
@@ -66,6 +67,7 @@ const DEFAULT_ORDER =
 
 if (isMainThread) {
   if (flag("litter") && !flag("hungry")) console.error("--litter does nothing without --hungry");
+  if (flag("nohold") && !opt("grant", "").split(",").includes("commit")) console.error("--nohold does nothing without --grant commit");
   if (opt("litter-set", null) !== null && !flag("litter")) console.error("--litter-set does nothing without --litter");
   const [a, b = a] = opt("seeds", "1-3").split("-").map(Number);
   const seeds = Array.from({ length: b - a + 1 }, (_, k) => a + k);
@@ -93,6 +95,7 @@ if (isMainThread) {
     lichen: flag("lichen"),
     deaths: flag("deaths"),
     corpses: flag("corpses"),
+    nohold: flag("nohold"),
     lastwalk: opt("lastwalk", null),
     endless: flag("endless"),
     mix: opt("mix", null),
@@ -319,6 +322,12 @@ if (isMainThread) {
     // --earned-share S: the free pool's share of earned mass when hungry (EARNED.share), a lab override (PRD §93).
     const { EARNED } = await import("../../web/src/colony/evolution.ts");
     EARNED.share = Number(workerData.earnedShare);
+  }
+  if (workerData.nohold) {
+    // --nohold: Commit kept but holding nothing (a corpse opens at once with all its spores): the control that has Commit's kept level,
+    // and so its rise in the free pool's price, without the hold (PRD §104, ja-xolq.2.2).
+    const { COMMIT } = await import("../../web/src/colony/fungus.ts");
+    Object.assign(COMMIT, { latency: 0, window: 0, dry: 1 });
   }
   if (workerData.sporeCost !== null || workerData.freeBudget !== null) {
     const { BODY } = await import("../../web/src/colony/evolution.ts");
