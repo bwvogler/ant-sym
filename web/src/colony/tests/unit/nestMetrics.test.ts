@@ -267,3 +267,104 @@ test("foundingVerdict: grown twice over by minute 10 and a chamber beyond the ro
   assert.equal(FOUNDING_LINE.popMinute, 10);
   assert.equal(FOUNDING_LINE.chamberMinute, 30);
 });
+
+// A kept nest (PRD §103). Mutations checked when written: the royal chamber counted as empty; a chamber with food counted
+// empty; a wide cell at five open neighbours; cut-off cells counted with no reach limit; an idle cell judged by the first
+// time an ant stood in it, not the last; the ant standing in a cell now not counted as using it.
+
+/** A tunnel east out of the royal chamber's middle row, `n` cells: their columns and the row. */
+function tunnelEast(g: Game, n: number): { xs: number[]; row: number } {
+  const r = royal(g);
+  const row = Math.round(r.sumY / r.cells);
+  let east = r.x0;
+  for (let x = r.x0; x <= r.x1; x++) if (g.world.curtain.chambers!.at(x, row) === r.id) east = x;
+  const xs: number[] = [];
+  for (let x = east + 1; x <= east + n; x++) {
+    open(g, x, row);
+    xs.push(x);
+  }
+  return { xs, row };
+}
+
+test("a chamber with nothing lying in it is empty, the queen's is not; food or brood in it makes it kept", () => {
+  const g = fresh();
+  const a0 = nestArchitecture(g);
+  assert.equal(a0.emptyChambers, 0, "the royal chamber alone");
+  assert.equal(a0.largestChamber, royal(g).cells);
+  const { xs, row } = tunnelEast(g, 4);
+  chamber(g, row, xs.at(-1)! + 1, 6);
+  const a = nestArchitecture(g);
+  assert.equal(a.emptyChambers, 1);
+  assert.ok(Math.abs(a.emptyChamberShare! - 6 / (6 + royal(g).cells)) < 1e-9, `share ${a.emptyChamberShare}`);
+  const store = g.world.curtain.chambers!.list.find((c) => c.role === "store")!;
+  store.food = 2;
+  assert.equal(nestArchitecture(g).emptyChambers, 0, "food lies in it");
+  store.food = 0;
+  store.brood = 1;
+  assert.equal(nestArchitecture(g).emptyChambers, 0, "brood lies in it");
+});
+
+test("a cell open on all six sides is wide; a tunnel, even two cells wide, has none", () => {
+  const g = fresh();
+  const before = nestArchitecture(g).wideCells!;
+  const { xs: all, row } = tunnelEast(g, 9);
+  const xs = all.slice(3); // clear of the royal chamber's own open rows
+  for (const x of xs) open(g, x, row + 1);
+  assert.equal(nestArchitecture(g).wideCells, before, "two rows: every cell has ground above or below");
+  for (const x of xs) open(g, x, row + 2);
+  assert.equal(nestArchitecture(g).wideCells, before + 4, "three rows of six: the middle row's cells but its two ends are open all round");
+});
+
+test("an open cell beside the nest that nothing joins to the hole is cut off; one far from the nest is not the nest's", () => {
+  const g = fresh();
+  assert.equal(nestArchitecture(g).cutOffCells, 0);
+  const { xs, row } = tunnelEast(g, 3);
+  open(g, xs.at(-1)! + 2, row); // one cell of ground between it and the tunnel's end
+  assert.equal(nestArchitecture(g).cutOffCells, 1);
+  open(g, xs.at(-1)! + 12, row);
+  assert.equal(nestArchitecture(g).cutOffCells, 1, "beyond the reach: a cave, not the nest");
+});
+
+test("the probe reads a tunnel no ant has stood in for five minutes as idle, and one an ant stands in as used", () => {
+  const g = nestLabGame({ seed: 1, workers: 1, minutes: 1 });
+  const c = g.colonies[0]!;
+  const { xs, row } = tunnelEast(g, 3);
+  const r = royal(g);
+  const probe = nestProbe();
+  const at = (x: number, y: number) => {
+    c.x[0] = centreX(x, y);
+    c.y[0] = centreY(y);
+  };
+  const home = () => at(Math.round(r.sumX / r.cells), r.floorRow);
+  const run = (from: number, to: number) => {
+    for (let t = from; t <= to; t += 0.5) {
+      g.time = t;
+      probe.tick(g, 0.5);
+    }
+  };
+  home();
+  run(0, 10);
+  const shaft = probe.read(g).idleTunnelCells!; // the shaft's cells and the new tunnel's: none walked yet
+  assert.ok(shaft >= 3, `idle at the start ${shaft}`);
+  at(xs[0]!, row);
+  run(10.5, 20);
+  home();
+  run(20.5, 200);
+  assert.equal(probe.read(g).idleTunnelCells, shaft - 1, "walked three minutes ago: still in use");
+  at(xs[1]!, row);
+  run(200.5, 210);
+  home();
+  run(210.5, 400);
+  assert.equal(probe.read(g).idleTunnelCells, shaft - 1, "the first cell has gone idle, the second is in use");
+  assert.equal(probe.read(g).idleChambers, 0, "the ant is in the royal chamber");
+  at(xs[0]!, row);
+  run(400.5, 410);
+  home();
+  run(410.5, 420);
+  assert.equal(probe.read(g).idleTunnelCells, shaft - 2, "walked again: the first cell is in use by its last visit, not its first");
+  at(xs[2]!, row);
+  g.time = 750;
+  const m = probe.read(g);
+  assert.equal(m.idleTunnelCells, shaft - 1, "the ant stands in the third cell now, unsampled: it is used");
+  assert.equal(m.idleChambers, 1, "nobody in the royal chamber for five minutes");
+});

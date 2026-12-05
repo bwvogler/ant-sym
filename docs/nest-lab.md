@@ -42,12 +42,14 @@ Until now the only ways to see a nest were a whole game or the slow chambers tes
 - junctions (where three or more ways cross the ring two cells out, counting only cells joined to it close by; a branch point's touching cells are one junction), dead ends, loops (an island of 6+ cells of ground ringed by the nest);
 - the mean path from the hole to each chamber and its tortuosity;
 - brood's distance from royal, and stores below reception.
+- a kept nest (the owner's goal, PRD §103): `emptyChambers` and `emptyChamberShare` (chambers with no brood and no food lying in them, the queen's aside, and their share of chamber cells), `largestChamber`, `wideCells` (cells open on all six sides: a space more than two rows high), `cutOffCells` (open cells within 2 of the nest's box that no way joins to the hole).
 
 **Behaviour**, sampled twice a second:
 - each soil load's time from dig to drop, and each food load's time carried underground: p50, p90 and the share over 120 s;
 - the most loads held past 120 s at once;
 - the share of ants underground standing on one cell for 20 s;
 - `ageDepthR`: age against depth over the ants underground;
+- `idleTunnelShare` (and `idleTunnelCells`): tunnel cells no ant has stood in for 5 minutes, noted every tick; `idleChambers`: chambers no ant has stood in for as long;
 - floor per worker is reported, not scored (see Targets);
 - births, population, stored food, soil dug, out and refilled.
 
