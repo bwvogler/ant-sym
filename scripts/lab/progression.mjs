@@ -19,6 +19,8 @@
 // --traffic only reads (the game is the same bit for bit): every 5 s it samples the ants' occupancy round each hypha tip on
 // the plane, for docs/hyphal-traffic.md (ja-ogph.2, PRD §88): the share of cells occupied in three distance bands (1, 2-3, 4-6),
 // how often the two cells a tip could turn into differ in the ants round them, and the share of hyphae near ant traffic.
+// --corpses only reads (the game is the same bit for bit; PRD §104, ja-xolq.2.2): it notes when the fungus colonises each corpse and reports how many would be held and ripe at
+// once under Commit's numbers (ripe from +11 s, opening itself at +40 s), whether or not the upgrade is kept: how often the player has more ripe corpses than openings.
 // --split reports where the growth that mutations come from was made: the mycelium on the ground, corpses, and hosts (PRD §85 M3).
 // --grant gives the named upgrades' first levels at landing, paid with mutations granted for them (ja-2bw.9: a
 // worst-case "bought at once" that the order can't force, since a cheaper upgrade is bought while one waits).
@@ -90,6 +92,7 @@ if (isMainThread) {
     traffic: flag("traffic"),
     lichen: flag("lichen"),
     deaths: flag("deaths"),
+    corpses: flag("corpses"),
     lastwalk: opt("lastwalk", null),
     endless: flag("endless"),
     mix: opt("mix", null),
@@ -134,6 +137,7 @@ if (isMainThread) {
     console.log(
       `seed ${r.seed}: first host ${fmt(r.first)}, quarter ${fmt(r.quarter)}, half ${fmt(r.half)}, queen ${fmt(r.queen)}, rival's first ${fmt(r.rivalFirst)} · mutations earned ${r.earned} (growth ${r.growth}), kept ${r.spent}, mycelium ${r.mass}, patches ${r.patches} (flowers ${r.flowers}, spread ${r.spread}, mat cells ${r.mat}), first flower ${fmt(r.flowerFirst)} · hyphae ${r.cells} cells, spores on ${r.spores} cells · traffic leans ${r.leans}${r.lichenCells ? ` · lichen ${r.lichenCells} cells, first ${fmt(r.lichenFirst)}` : ""}`,
     );
+    if (r.corpses) console.log(`  corpses ${r.corpses}`);
     if (r.traffic) for (const [name, t] of Object.entries(r.traffic)) if (t) console.log(trafficLine(name, t));
     if (job.split)
       console.log(
@@ -270,6 +274,15 @@ if (isMainThread) {
     STRAINS.findIndex((s) => s.id === strain),
     { evolve },
   );
+  // --corpses: when each corpse is colonised (the game's own calls and the tips' reach the instance's method, so wrapping it reads them all).
+  const corpseLog = [];
+  if (workerData.corpses) {
+    const colonise = g.fungus.colonise.bind(g.fungus);
+    g.fungus.colonise = (layer, x, y, ...rest) => {
+      corpseLog.push({ t: g.time, layer, x, y });
+      return colonise(layer, x, y, ...rest);
+    };
+  }
   // --split: where the growth that mutations come from was made (evolution.ts): the mycelium on the ground (grow), a corpse's
   // substance (feed), load passed on in hosts (replicate) and litter drawn from the ground (forage). The four methods are wrapped on this game's evolution only.
   const split = { ground: 0, corpses: 0, hosts: 0, litter: 0 };
@@ -632,6 +645,7 @@ if (isMainThread) {
   r.lichenFirst = g.fungus.lichenFirst === null ? -1 : Math.round(g.fungus.lichenFirst);
   if (probe) r.traffic = probe.result();
   if (lichen) r.lichen = lichen.result();
+  if (workerData.corpses) r.corpses = corpseCrowd(corpseLog, seconds);
   if (deaths) r.deaths = deaths.result();
   if (workerData.endless) {
     r.wild = wild;
@@ -967,4 +981,44 @@ async function deathsProbe(g, takenIds = new Set()) {
       };
     },
   };
+}
+
+/**
+ * --corpses: from the times corpses were colonised, how many would be held at once under Commit (PRD §104). A hold is one cell's corpse from its colonising to +40 s
+ * (a body that lands on a held cell joins it); it is ripe from +11 s. The player can open one each 20 s, so two in a hold's ripe time: three ripe at once is one too many.
+ */
+function corpseCrowd(log, seconds) {
+  const RIPE = 11;
+  const END = 40;
+  const holds = [];
+  const last = new Map();
+  for (const e of log) {
+    const k = `${e.layer}:${e.x},${e.y}`;
+    const prev = last.get(k);
+    if (prev !== undefined && e.t - prev < END) continue;
+    last.set(k, e.t);
+    holds.push(e.t);
+  }
+  let max = 0;
+  let one = 0;
+  let two = 0;
+  let three = 0;
+  let episodes = 0;
+  let was = false;
+  for (let t = 0; t <= seconds; t++) {
+    let ripe = 0;
+    for (const h of holds) if (t >= h + RIPE && t < h + END) ripe++;
+    max = Math.max(max, ripe);
+    if (ripe >= 1) one++;
+    if (ripe >= 2) two++;
+    if (ripe >= 3) three++;
+    if (ripe >= 3 && !was) episodes++;
+    was = ripe >= 3;
+  }
+  const inCrowd = holds.filter((h) => {
+    for (let t = Math.ceil(h + RIPE); t < h + END; t++) if (holds.filter((o) => t >= o + RIPE && t < o + END).length >= 3) return true;
+    return false;
+  }).length;
+  const first = holds.length ? Math.round(Math.min(...holds)) : -1;
+  return `colonised ${log.length} times, ${holds.length} holds (first at ${first} s), most ripe at once ${max}, seconds with 1+ ripe ${one} (a by-hand opening needs one: at most one each 20 s of these), with 2+ ripe ${two}, with 3+ ripe ${three} in ${episodes} episodes, holds ever in a crowd of 3+ ${inCrowd}`;
 }
