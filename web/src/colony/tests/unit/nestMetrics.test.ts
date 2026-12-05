@@ -19,6 +19,7 @@ import {
   nestProbe,
   quantile,
   verdict,
+  median,
 } from "../../nestMetrics.ts";
 import type { Game } from "../../game.ts";
 
@@ -141,6 +142,13 @@ test("a ring of tunnel round an island of ground is a loop", () => {
     [0, 1, 2, 3, 4, 5].some((d) => nestCells(g.world.curtain, { col: cx, row: cy - 2 }).has(`${nx(cx, cy - 2, d)},${ny(cy - 2, d)}`)),
   );
   assert.equal(nestArchitecture(g).loops, 1);
+});
+
+test("the island median is the middle value; an even count takes the mean of the middle two", () => {
+  assert.equal(median([7]), 7);
+  assert.equal(median([7, 1, 1]), 1);
+  assert.equal(median([4, 1, 9, 2]), 3);
+  assert.ok(Number.isNaN(median([])));
 });
 
 test("chambers smaller with depth and stacked wider apart read as Tschinkel's profile; reversed, the signs flip", () => {
@@ -324,7 +332,7 @@ test("a cell open on all six sides is wide; a tunnel, even two cells wide, has n
   for (const x of xs) open(g, x, row + 1);
   assert.equal(nestArchitecture(g).wideCells, before, "two rows: every cell has ground above or below");
   const two = nestArchitecture(g);
-  assert.ok(two.thickTunnelShare! > thin.thickTunnelShare!, "but a tunnel two cells wide is thick: its cells have four open neighbours");
+  assert.equal(two.thickTunnelShare, 9 / 24, "but a tunnel two cells wide is thick: its cells have four open neighbours");
   for (const x of xs) open(g, x, row + 2);
   assert.equal(nestArchitecture(g).wideCells, before + 4, "three rows of six: the middle row's cells but its two ends are open all round");
   assert.equal(nestArchitecture(g).wideTunnelCells, 4, "and none of them is in a chamber");

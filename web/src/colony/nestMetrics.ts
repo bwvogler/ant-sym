@@ -27,15 +27,16 @@ const SAMPLE = 0.5;
 const STILL_AFTER = 20;
 /** An island of ground this many cells or more, ringed by the nest, is a loop; a smaller one is a wide tunnel's ragged middle. */
 const LOOP_MIN = 6;
-/** The middle value of a list (the mean of the middle two), NaN of none. */
-function median(v: number[]): number {
+/** The middle value of a list (the mean of the middle two when even: unlike `quantile`, which takes the upper), NaN of none. */
+export function median(v: number[]): number {
   if (!v.length) return NaN;
   const s = [...v].sort((a, b) => a - b);
   const m = s.length >> 1;
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
-/** A tunnel cell with this many open neighbours or more is thick: a one-cell passage has two, a fork three. */
+/** A tunnel cell with this many open neighbours or more is thick: a one-cell passage has two, a fork three. Open neighbours of any
+ * kind count, chamber cells too, so a tunnel at a chamber's wall is thick (PRD §103, D1 on #516). */
 const THICK = 4;
 /** A tunnel cell or a chamber no ant has stood in for this many seconds is idle: dug and kept open, and not used. */
 const IDLE_AFTER = 300;
