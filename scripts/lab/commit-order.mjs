@@ -10,6 +10,7 @@
 //   busy-late   middle at +11 s, busy at +32 s; the quiet one dries (the same two as `best`, the other order)
 // Outcome: the ants that carry load at some second from +11 s to +100 s and did not in the control over the same seconds. Every arm is
 // scored over the same clock window (review of #504). A by-hand opening that is refused stops the script.
+// The count ends 8 s after the second by-hand corpse runs out (12 spores at 0.2 a second: +32 to +92 s), the same in every by-hand arm.
 //
 // Run from the repo root:  node scripts/lab/commit-order.mjs [seeds=1-5] [ants per colony=120]
 import { pathTo } from "../../web/src/colony/evolution.ts";
