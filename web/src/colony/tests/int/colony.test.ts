@@ -570,6 +570,22 @@ test("tunnel shape rules on hexes: only a tunnel's end (or a wall with open grou
   assert.ok(!tunnelEnd(m, 2, 1), "a tunnel's side wall: two open neighbours (row 1 is odd: (2, 2) and (3, 2))");
   assert.ok(!tunnelEnd(m, 8, 3), "a chamber's flat wall");
   assert.ok(diggable(m, 2, 3, 1), "the wall between tunnel and chamber, entered south-east, open beyond: breaks through");
+  // DIGGING.through 0: only a tunnel's end, never a wall for what lies beyond it.
+  assert.ok(!diggable(m, 2, 3, 1, false), "through off: the wall stands");
+  assert.ok(diggable(m, 5, 2, 0, false), "through off: a tunnel's end is still dug");
+  // A digger at (2, 2) aiming south-east: the wall there is its face, unless through is off (then nothing to dig from this cell).
+  assert.equal(chooseDig(m, 2, 2, Math.PI / 3, 0), 1, "the wall, for the chamber beyond");
+  assert.equal(chooseDig(m, 2, 2, Math.PI / 3, 0, Infinity, undefined, false), -1, "through off: no face");
+  const wall = at(2, 2);
+  const below = at(2, 3);
+  const se = Math.atan2(below.y - wall.y, below.x - wall.x);
+  const step = (k: number) => [wall.x + (below.x - wall.x) * k, wall.y + (below.y - wall.y) * k] as const;
+  assert.equal(soilFace(m, ...step(0.4), ...step(0.6), se), DIG_FACE, "met head-on, the wall is a dig face");
+  assert.notEqual(
+    soilFace(m, ...step(0.4), ...step(0.6), se, undefined, 0, Infinity, undefined, false),
+    DIG_FACE,
+    "through off: it is not",
+  );
   assert.ok(startable(m, 9, 3, 5), "a new tunnel north-east out of the chamber, well away from the old one");
   assert.ok(!startable(m, 5, 3, 5), "too close beside the old tunnel's end");
   assert.ok(narrow(m, 2, 2) && narrow(m, 4, 2), "tunnel cells (the end too)");
