@@ -8510,7 +8510,7 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 | **1.5 / 0.02** | 235 s | 692 | 16 | 254 |
 
 - **Held out, seeds 21–40, at 1.5 / 0.02 with no start reserve** (runs 47281900112 baseline, 47281910972): 19 seeds pass but **seed 23 takes 591 s against 318 s**: its hyphae sit on poor ground, the litter gives 27 mass and stops, and the body's mass is all hypha already, so no tip can extend until corpses arrive.
-- **A start reserve** (`LITTER.start`: free mass paid once, a spore's own reserve; seeds 1–40; runs 47424666282, 47424678213, 47395738586, 47395754303):
+- **A start reserve** (`LITTER.start`: free mass the logistic term pays while it is positive, a spore's own reserve; seeds 1–40; runs 47424666282, 47424678213, 47395738586, 47395754303):
 
 | start | quarter worst | seed 23 | hyphae median, seeds 1–20 / 21–40 (× baseline) | earned mass with the start reserve, median | mass under 10 at 900 s |
 |---|---|---|---|---|---|

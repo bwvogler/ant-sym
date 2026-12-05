@@ -91,6 +91,7 @@ test("a hungry fungus on litter lives on the ground: the free term pays only the
   assert.equal(e.litter, true);
   assert.ok(e.ledger.litter > 0, `it drew ${e.ledger.litter} from the ground`);
   assert.ok(e.ledger.free <= LITTER.start + 1e-9, `the free term pays no more than the start reserve: ${e.ledger.free}`);
+  assert.ok(e.ledger.free > 0, "the Fungus hands the start reserve to its evolution (litterStart)");
   assert.equal((on.saveState().evolution as { litter?: boolean }).litter, true);
   const reserve = grown({ hungry: true, litter: false }).evolution!;
   assert.equal(reserve.litter, false);
@@ -147,6 +148,7 @@ test("the start reserve caps the free term of a hungry fungus on litter at litte
   lone.mass = 4;
   for (let k = 0; k < 4000; k++) lone.grow(0.5);
   assert.equal(lone.reserveUsed, 0);
+  assert.ok(lone.ledger.free > LITTER.start * 2, `litter without hungry is no cap: the free term paid ${lone.ledger.free}`);
 });
 
 test("through the Fungus: the landing disc feeds the body, and the draw follows the clock between rounds", () => {
@@ -169,7 +171,7 @@ const play = (f: Fungus, seconds: number): void => {
   for (let k = 0; k < seconds * 30; k++) f.stepLayers([], [[]], 1 / 30);
 };
 
-for (const at of [0.5, 1.9, 20])
+for (const at of [0.5, 1.9, 21])
   test(`a game saved at ${at} s and loaded plays on exactly as the one that was not (the litter and its clock)`, () => {
     const map = generateWorld(3);
     const make = (): Fungus => {
