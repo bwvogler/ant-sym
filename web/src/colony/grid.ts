@@ -262,6 +262,7 @@ export function chooseDig(
   now = Infinity,
   hold: number = BACKFILL.hold,
   through = true,
+  tip = false,
 ): number {
   const a = (((aim / (Math.PI / 3)) % 6) + 6) % 6;
   const lo = Math.floor(a) % 6;
@@ -272,7 +273,8 @@ export function chooseDig(
   for (const d of [first, first === lo ? hi : lo, 0, 1, 2, 3, 4, 5]) {
     const tx = stepX(x, y, d);
     const ty = stepY(y, d);
-    if (rockAt(map, tx, ty) !== SOIL || !diggable(map, tx, ty, d, through) || refilled(map, tx, ty, now, hold)) continue;
+    if (rockAt(map, tx, ty) !== SOIL || refilled(map, tx, ty, now, hold)) continue;
+    if (!diggable(map, tx, ty, d, through) && !(tip && tipFace(map, x, y, d))) continue;
     if (d === hi || d === lo) return d;
     const o = Math.abs(angleDiff(DIR_ANGLE[d], aim));
     if (o < off) {
@@ -392,6 +394,7 @@ export function soilFace(
   now = Infinity,
   hold: number = BACKFILL.hold,
   through = true,
+  tip = false,
 ): number {
   cellOf(px, py);
   const tx = CELL[0];
@@ -407,6 +410,7 @@ export function soilFace(
   const headOn = dirOf(h) === d;
   const aimed = aimX === tx && aimY === ty;
   if ((headOn || aimed) && diggable(map, tx, ty, d, through)) return DIG_FACE;
+  if (tip && headOn && tipFace(map, cx, cy, d)) return DIG_FACE;
   if (aimed && startable(map, tx, ty, d)) return DIG_FACE;
   if (headOn && startable(map, tx, ty, d)) return START_FACE;
   return GLANCE;
@@ -463,6 +467,17 @@ export function builtFloor(map: WorldMap, x: number, y: number): boolean {
  */
 export function diggable(map: WorldMap, x: number, y: number, d: number, through = true): boolean {
   return tunnelEnd(map, x, y) || (through && openAt(map, x, y, d));
+}
+
+/**
+ * Whether the face in direction `d` from open cell (cx, cy) is the face ahead of a tunnel's tip (DIGGING.tip, sensed-digging
+ * §7): the cell is a dead end (`stub`: its one or two open neighbours lie together, behind) and the two cells flanking the
+ * face, its own neighbours either side of `d`, are both closed, so the face does not lie beside the tunnel it came down.
+ * All of it is touch at the ant's own cell; what lies beyond the face is not read. Such a face is dug whatever is beyond:
+ * a tunnel that runs into another passage joins it (Gautrais et al. 2014), and one that does not stays one cell wide.
+ */
+export function tipFace(map: WorldMap, cx: number, cy: number, d: number): boolean {
+  return stub(map, cx, cy) && !openAt(map, cx, cy, (d + 1) % 6) && !openAt(map, cx, cy, (d + 5) % 6);
 }
 
 /**

@@ -81,6 +81,8 @@ export const DIGGING = Object.freeze({
   storeBelow: STORE_BELOW,
   /** 1: a wall with open ground straight beyond it is dug through (as before); 0: only a tunnel's end is dug (grid.ts diggable) */
   through: 1,
+  /** 1: an ant at a tunnel's tip digs the face ahead whatever lies beyond it (grid.ts tipFace: joining by collision); 0: as before */
+  tip: 0,
 } as const);
 
 /**
