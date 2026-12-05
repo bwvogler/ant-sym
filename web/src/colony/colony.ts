@@ -681,6 +681,7 @@ export class Colony {
     this.params.digging = { ...this.params.digging };
     this.params.senseDig = { ...this.params.senseDig };
     this.params.senseSpoil = { ...this.params.senseSpoil };
+    this.params.senseBrood = { ...this.params.senseBrood };
     if (params.maxAnts === undefined) this.params.maxAnts = Math.max(this.params.antCount, Math.round(this.params.antCount * 1.5));
     this.nest = map.nests?.[this.params.nest] ?? map.nest;
     if (map.sky && this.nest.entrance) {
@@ -1380,6 +1381,21 @@ export class Colony {
     if (!s.on) return this.crowded();
     if (!this.map.chambers || this.onPlane || s.deafRoom) return true;
     return this.encRate[i] > s.roomAbove;
+  }
+
+  /**
+   * The brood ant `i` counts at its place for the widening pull, 0 to 10 (`hug`; `chamber` is the id of the chamber it stands in, or −1): with SENSE_BROOD off the chamber table's count
+   * (`brood`, a colony-wide read, counted as `broodPull`); on, the brood odour at its own cell, `per` to a brood. Deaf: none.
+   */
+  broodHere(i: number, chamber: number): number {
+    const s = this.params.senseBrood;
+    if (!s.on) {
+      if (chamber < 0) return 0;
+      this.scriptedReads.broodPull++;
+      return this.map.chambers!.list[chamber]!.brood;
+    }
+    if (chamber < 0 || s.deaf || !this.ph.has("broodOdour")) return 0;
+    return Math.min(10, Math.max(0, this.ph.read("broodOdour", this.x[i], this.y[i])) / s.per);
   }
 
   /**

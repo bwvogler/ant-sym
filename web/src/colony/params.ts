@@ -121,6 +121,21 @@ export const SENSE_SPOIL = Object.freeze({
   deaf: 0,
 });
 
+/**
+ * The sensed brood pull (S2a of the sensed digging, PRD §103, docs/sensed-digging.md §2-3): `hug`'s widening chance is raised by
+ * the brood in the chamber. Off, that is the chamber table's brood count (`Chamber.brood`, a read of a colony-wide table); on,
+ * the ant reads the brood odour field (steer.ts, brood-odour.md) at its own cell, `per` odour to a brood, up to 10 as before.
+ * The odour saturates at 20 on a dense pile (measured, 200 workers, minute 3), so `per` 2 reads the pile's 10 brood. Design.
+ */
+export const SENSE_BROOD = Object.freeze({
+  /** 1: the widening pull reads the brood odour at the ant's cell; 0: the chamber table's brood count as before */
+  on: 0,
+  /** brood odour that counts as one brood in the pull */
+  per: 2,
+  /** ablation: 1 = deaf to brood odour (the pull reads no brood) */
+  deaf: 0,
+});
+
 /** The sensed-gate tuning as a type, each number free to vary (ColonyParams.senseDig). */
 export type SenseDigTuning = { readonly [K in keyof typeof SENSE_DIG]: number };
 
@@ -606,6 +621,8 @@ export interface ColonyParams {
   senseDig: SenseDigTuning;
   /** the sensed spoil drop (SENSE_SPOIL): off by default */
   senseSpoil: { readonly [K in keyof typeof SENSE_SPOIL]: number };
+  /** the sensed brood pull (SENSE_BROOD): off by default */
+  senseBrood: { readonly [K in keyof typeof SENSE_BROOD]: number };
   /** how much a tunnel's run drifts per cell dug (radians, standard deviation): the meander. 0 = tunnels run straight. */
   tunnelDrift: number;
 }
@@ -732,6 +749,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   digging: DIGGING,
   senseDig: SENSE_DIG,
   senseSpoil: SENSE_SPOIL,
+  senseBrood: SENSE_BROOD,
   tunnelDrift: 0.2,
 };
 

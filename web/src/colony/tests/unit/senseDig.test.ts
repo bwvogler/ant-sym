@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SENSE_DIG, SENSE_SPOIL, DEFAULT_COLONY } from "../../params.ts";
+import { SENSE_BROOD, SENSE_DIG, SENSE_SPOIL, DEFAULT_COLONY } from "../../params.ts";
 import { CountGrid } from "../../battle.ts";
 import { nx, ny } from "../../hex.ts";
 import { CRUST } from "../../oneWorld.ts";
@@ -134,4 +134,31 @@ test("carryOut: off draws the reach from the heap and counts the read; on draws 
     "a short leg, or the long one for a share",
   );
   assert.equal(on.scriptedReads.moundReach, 0, "on: the heap is not read");
+});
+
+// S2a (SENSE_BROOD, PRD §103): the widening pull's brood. Off, the chamber table's count (and the scripted read); on, the odour at
+// the ant's own cell, `per` odour to a brood up to 10; deaf, none. Mutations checked: the table's count used when on, `per`
+// ignored, deaf ignored, the read still counted when on.
+test("broodHere: off is the table's count and counts the read; on reads the odour at the ant's cell; deaf reads none", () => {
+  const { c } = oneColony(1, {});
+  const id = c.map.chambers!.list.findIndex((k) => k.colony === c.params.nest);
+  assert.ok(id >= 0, "the founding nest has a chamber");
+  c.map.chambers!.list[id]!.brood = 7;
+  assert.equal(c.broodHere(0, id), 7, "off: the table's count");
+  assert.equal(c.scriptedReads.broodPull, 1);
+  assert.equal(c.broodHere(0, -1), 0);
+  assert.equal(c.scriptedReads.broodPull, 1, "not in a chamber: no read");
+  const on = oneColony(1, { senseBrood: { ...SENSE_BROOD, on: 1 } }).c;
+  on.ph.deposit("broodOdour", on.x[0], on.y[0], 6);
+  on.map.chambers!.list[id]!.brood = 99;
+  assert.equal(on.broodHere(0, id), 3, "6 odour at 2 a brood, whatever the table says");
+  on.ph.deposit("broodOdour", on.x[0], on.y[0], 100);
+  assert.equal(on.broodHere(0, id), 10, "capped at 10 brood");
+  assert.equal(on.broodHere(0, -1), 0, "outside a chamber, none");
+  assert.equal(on.scriptedReads.broodPull, 0, "on: the table is not read");
+  on.ph.read = () => -1; // off a bounded map the field reads -1
+  assert.equal(on.broodHere(0, id), 0, "a negative reading (off a bounded map) counts as none");
+  const deaf = oneColony(1, { senseBrood: { ...SENSE_BROOD, on: 1, deaf: 1 } }).c;
+  deaf.ph.deposit("broodOdour", deaf.x[0], deaf.y[0], 20);
+  assert.equal(deaf.broodHere(0, id), 0, "deaf");
 });

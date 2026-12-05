@@ -29,6 +29,21 @@
           "deaf": 1
         }
       }
+    },
+    "brood": {
+      "colony": {
+        "senseBrood": {
+          "on": 1
+        }
+      }
+    },
+    "deafBrood": {
+      "colony": {
+        "senseBrood": {
+          "on": 1,
+          "deaf": 1
+        }
+      }
     }
   }
 }
