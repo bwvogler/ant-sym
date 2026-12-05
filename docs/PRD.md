@@ -9441,7 +9441,7 @@ First reading (200 workers growing to 600, 30 minutes, seeds 1–3; default / st
 | idle tunnel share | 0.01–0.05 | 0 | 0 |
 
 What it says, on three seeds:
-- **The open space is tunnel, not chamber.** Over nine cells in ten of the nest are outside any chamber, and a sixth to a quarter of those are open on all six sides: the wide spaces the owner sees are tunnels dug into blobs. Chambers are a small part and few stand empty.
+- **The open space is tunnel, not chamber.** 88–94 % of the nest's cells are outside any chamber, and 17–28 % of those are open on all six sides: the wide spaces the owner sees are tunnels dug into blobs. Chambers are a small part and few stand empty.
 - **The islands are measured:** 31–115 loops a nest.
 - **Nothing is cut off and almost nothing is idle,** so these two do not tell kept from unkept here: with 550–600 ants in 1,200–3,000 cells every cell is walked within 5 minutes. They are kept for larger nests and smaller colonies.
 - The sensed arm's nest is smaller with fewer loops; whether that is the slices or chance needs more seeds, and nothing here is tuned against these measures yet.
