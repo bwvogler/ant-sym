@@ -9507,6 +9507,22 @@ Cost: none.
 - With the sensed slices on (`tipSensed` in `tip.json`), chambers are 75–97 (`ja-ksqx.6.17`: `senseStart.chance` against a net of tunnels).
 - Three seeds, one size; seeds 4–8 and sizes 300 and 600 not run. Not turned on (`ja-ksqx.6.16`). Cost: none.
 
+**Built: the lab measures tunnel width, islands and loop density (`ja-ksqx.6.18`, 2026-12-05; measures only, they read the map).** `thickTunnelShare`, `islands`, `islandMedian` and `loopsPer100` in `nestMetrics.ts`, shown by the lab. On the runs above they give the figures the review of #515 counted by hand from the casts: thick cells 52–62 % / 6–10 % / 13–16 %, islands 101–191 / 10–16 / 124–177 with medians 7 / 4–8.5 / 7–8, loops per 100 tunnel cells 3.2–4.1 / 0.4–0.8 / 5.2–6.7. The sensed arm, not counted before: thick cells 25–26 %, islands 153–200 with a median of 4–5 cells, 4.3–4.9 loops per 100. **Caveat (review of #516, S1):** "thick" counts open neighbours of any kind, chamber cells too, so a tunnel at a chamber's wall is thick. Counting tunnel neighbours only, the thick shares are 49–60 % (default), 3–5 % (through 0), 8–12 % (tip) and 8–9 % (sensed): the sensed arm's tunnels are no wider than the tip arm's, and most of its thick cells touch a chamber (68–76 %). Which definition the lab keeps is open: `ja-ksqx.6.20`.
+
+**Assay: does the digging gate set the amount of tunnel? (`ja-ksqx.6.18`, seeds 1–3, 200 workers, 30 minutes, `tip.json`-style arms; saved in the author's scratchpad, not committed).** Chamber floor stays at 46–70 cells against the 60 that 600 ants need at `floorPerAnt` 0.1, so the nest reads crowded and digs; the hypothesis is that widening chambers faster and digging less when roomy cuts the tunnel. Tunnel cells, loops and soil load p90 (seconds) per arm, over seeds 1–3:
+- through 0, tip 1 (as built): 1,395–1,749 tunnel cells, 72–112 loops, p90 48–67.
+- widen 1, newChamber 0.12: 972–1,608 tunnel, 50–90 loops, p90 37–180; one seed 0.18 of loads over 120 s.
+- roomyDig 0.03: 1,063–1,381 tunnel, 52–85 loops, p90 60–340; one seed 0.39 over 120 s, held 142.
+- digAlone 0.03: 1,003–1,359 tunnel, 55–77 loops, p90 62–93.
+- all three together: 580–1,118 tunnel, 32–56 loops, p90 28–111; one seed 0.06 over 120 s.
+
+**Reading:** the amount of tunnel does respond to the gate, and fewer tunnels do thin the loops (32–56 with all three, against 72–112), so the hypothesis holds on three seeds. The price is the carriers: the roomy rule alone sent one seed's soil loads out to 340 s, and the combined arm leaves 0.06 of loads over 120 s, past the band. Tunnel and loops are not the only scored measures, and three seeds is one size. Not turned on; what counts as acceptable carrying is the owner's call.
+
+**The same, on more seeds and with the sensed slices (seeds 1–6 and 1–3).**
+- **All three changes, seeds 4–6:** tunnel 613–888 cells (default 1,749–2,001; tip 1,291–1,666), loops 33–43 (68–73; 71–86), loads over 120 s 0.03–0.06, chambers 8–11 (17–19). Over seeds 1–6 the arm roughly halves tunnel and loops; its worst seed is just past the carriers' band (0.06 on seeds 3 and 4); it makes fewer, larger chambers.
+- **Sensed slices on (seeds 1–3):** as built, 1,411–1,704 tunnel, 64–80 loops, 75–97 chambers, over 120 s 0.03–0.04. With `roomyDig` 0.03: 998–1,245, 43–69, 63–79, 0.02–0.07. With all three: 976–1,138, 52–64, 46–62 chambers (460 chamber cells at most), 0.01–0.17 (seed 3 held 56). The gate changes cut less when the sensed slices are on, because `senseDig` already replaces the head count.
+- **Why the carriers pay (a trace, `ja-ksqx.6.21`):** in the roomy arm on seed 3, every held soil carrier sampled is wall-following with `noGain` at `NO_GAIN` (3). After three releases that gain nothing on straight-line distance to the hole, the scent release is off, and a hand on the wall in a tree of dead ends visits every branch until the 120 s give-up. Fewer loops make that walk longer. A thinner net needs a carrier rule that gets out of a tree; until then the carrier band limits how little tunnel a colony can dig.
+
 
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
