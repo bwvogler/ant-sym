@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "noThrough": { "colony": { "digging": { "through": 0 } } },
+    "tip": { "colony": { "digging": { "through": 0, "tip": 1 } } }
+  }
+}
