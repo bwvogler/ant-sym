@@ -29,7 +29,10 @@ test("every level of every upgrade is explained, in words that carry its number 
   assert.match(fruiting[0]!.line, /^0\.6 % of the mycelium's mass becomes spores/);
   assert.match(fruiting[2]!.line, /^2 % of the mycelium's mass/);
   const mycelium = levelTexts(UPGRADES.find((u) => u.id === "mycelium")!);
-  assert.match(mycelium[1]!.line, /60 units of mycelium/);
+  // A hungry body on litter is not bounded by the capacity (PRD §93), so the lines name the form, not a limit (review of #512, S3).
+  assert.match(mycelium[1]!.line, /Knots can follow/);
+  assert.match(mycelium[2]!.line, /cords/);
+  for (const l of mycelium) assert.doesNotMatch(l.line, /holds up to/);
   const evasion = levelTexts(UPGRADES.find((u) => u.id === "evasion")!);
   assert.match(evasion[1]!.line, /35 %/);
 });
