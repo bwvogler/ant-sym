@@ -9507,6 +9507,8 @@ Cost: none.
 - With the sensed slices on (`tipSensed` in `tip.json`), chambers are 75–97 (`ja-ksqx.6.17`: `senseStart.chance` against a net of tunnels).
 - Three seeds, one size; seeds 4–8 and sizes 300 and 600 not run. Not turned on (`ja-ksqx.6.16`). Cost: none.
 
+**Built: the lab measures tunnel width, islands and loop density (`ja-ksqx.6.18`, 2026-12-05; measures only, they read the map).** `thickTunnelShare`, `islands`, `islandMedian` and `loopsPer100` in `nestMetrics.ts`, shown by the lab. On the runs above they give the figures the review of #515 counted by hand from the casts: thick cells 52–62 % / 6–10 % / 13–16 %, islands 101–191 / 10–16 / 124–177 with medians 7 / 4–8.5 / 7–8, loops per 100 tunnel cells 3.2–4.1 / 0.4–0.8 / 5.2–6.7. The sensed arm, not counted before: thick cells 25–26 %, islands 153–200 with a median of 4–5 cells, 4.3–4.9 loops per 100.
+
 
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
