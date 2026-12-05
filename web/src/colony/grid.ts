@@ -5,19 +5,7 @@ export { cellKey, keyX, keyY } from "./hex.ts";
 import { NO_KEY } from "./ants.ts";
 import { CHUNK, CHUNK_BITS } from "./chunks.ts";
 import { BACKFILL } from "./params.ts";
-import {
-  DIG_ALONE,
-  DIG_CROWD,
-  DIG_FACE,
-  GLANCE,
-  GROUND_FLIP,
-  MOUND_HEIGHT,
-  MOUND_REACH,
-  NO_FACE,
-  SENSE_STEPS,
-  START_FACE,
-  SWELL,
-} from "./tuning.ts";
+import { DIG_FACE, GLANCE, GROUND_FLIP, MOUND_HEIGHT, MOUND_REACH, NO_FACE, SENSE_STEPS, START_FACE, SWELL } from "./tuning.ts";
 import { FAINT, type CellCounts } from "./vocab.ts";
 import { AIR, OPEN, SOIL, rockAt, topRow, type WorldMap } from "./world.ts";
 
@@ -369,12 +357,17 @@ export function planeMoundReach(heaped: number): number {
   return Math.min(MOUND_REACH, 3 + Math.sqrt((heaped * R) / (Math.PI * MOUND_HEIGHT)));
 }
 
-/** The chance an ant at tunnel cell (x, y) digs on, from the nestmates within two cells of it (itself not counted). */
-export function digChance(friends: CellCounts, x: number, y: number): number {
+/** The nestmates within two cells of cell (x, y), the ant itself (one of the count there) not counted. */
+export function nestmatesNear(friends: CellCounts, x: number, y: number): number {
   let n = -1;
   const o = discOffsets(2)[y & 1] as Int16Array;
   for (let k = 0; k < o.length; k += 2) n += friends.get(x + o[k], y + o[k + 1]);
-  return Math.min(1, DIG_ALONE + Math.max(0, n) / DIG_CROWD);
+  return Math.max(0, n);
+}
+
+/** The chance an ant at tunnel cell (x, y) digs on, from the nestmates within two cells of it (itself not counted). */
+export function digChance(friends: CellCounts, x: number, y: number, tuning: { digAlone: number; digCrowd: number }): number {
+  return Math.min(1, tuning.digAlone + nestmatesNear(friends, x, y) / tuning.digCrowd);
 }
 
 /**

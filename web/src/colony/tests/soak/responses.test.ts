@@ -45,6 +45,7 @@ const touch = (t: Partial<Touch>): Touch =>
     returns: "none",
     raid: "strong",
     crowd: "few",
+    sun: "unseen",
     deliveryAttempt: "none",
     deliveryTarget: "none",
     deliveryPlace: "none",

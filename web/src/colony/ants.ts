@@ -56,8 +56,16 @@ export const ANT_FIELDS = {
   carrying: { type: Uint8Array, reset: "spawn" },
   /** carrying a soil pellet it dug, home to the mound */
   pellet: { type: Uint8Array, reset: "spawn" },
+  /** the encounters a cell this ant has met walking inside a chamber, leaky over SENSE_DIG.span cells (the sensed need for room: PRD §103); 0 in a newborn */
+  encRate: { type: Float32Array, reset: "spawn" },
   /** seconds of digging left at the soil face ahead; 0 = not digging */
   digT: { type: Float32Array, reset: "spawn" },
+  /** the fungus has taken this host for its last walk (lastWalk.ts, docs/last-walk.md, PRD §99): 0 not taken, else the phase (TAKEN) */
+  taken: { type: Uint8Array, reset: "spawn" },
+  /** seconds left in the taken phase */
+  takenT: { type: Float32Array, reset: "spawn" },
+  /** where the taken host goes (lastWalk.ts SITE): the way its walk is steered */
+  takenKind: { type: Uint8Array, reset: "spawn" },
   /** the heading the cell it is digging should carry on the tunnel at (NaN: none chosen; the face's own direction) */
   digAim: { type: Float32Array, fill: NaN, reset: "spawn" },
   // Path integration in the side view (nest slice 1, docs/nest-and-home.md §3.1). An ant knows where home is only

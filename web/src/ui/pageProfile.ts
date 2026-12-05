@@ -1,4 +1,5 @@
 import { TickProfile, type Game, type TickReport } from "../colony/index.ts";
+import { censusOf, snapshotOf, type AntSnapshot, type Census } from "./antCensus.ts";
 
 // One short capture of the page's game as it plays (ja-xsqv.1, `?profile=1`): the pace it reached, what each sim step cost (the tick
 // and what keeps up with it, such as the fog's sight), what each frame's drawing cost, the gaps between frames, and the tick split
@@ -34,6 +35,8 @@ export interface PageReport {
   stepsPerFrame: number;
   /** the tick by pass and the ant loop by stage; `passes.ticks` is `tick.count` plus the steps of the first frame, which starts the capture but is not in the wall time */
   passes: TickReport;
+  /** the ants at the end of the capture: which colonies are stepped, how many ants moved over the capture and how many stood still, by mode (antCensus.ts) */
+  census: Census;
 }
 
 export function spread(values: number[]): Spread | null {
@@ -47,6 +50,8 @@ export class PageProfile {
   readonly now: () => number;
   readonly passes: TickProfile;
   #game: Game;
+  /** where the ants stood when the capture began */
+  #before: AntSnapshot;
   #scene: PageReport["scene"];
   #duration: number;
   #onDone: (r: PageReport) => void;
@@ -68,6 +73,7 @@ export class PageProfile {
     this.#onDone = onDone;
     this.#duration = duration;
     this.passes = new TickProfile(now);
+    this.#before = snapshotOf(game);
     game.profile = this.passes;
   }
 
@@ -120,6 +126,7 @@ export class PageProfile {
       frameGap: spread(this.#gaps),
       stepsPerFrame: this.#frames ? this.#steps / this.#frames : 0,
       passes: this.passes.report(),
+      census: censusOf(this.#game, this.#before),
     });
   }
 }

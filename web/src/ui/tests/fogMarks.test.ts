@@ -112,7 +112,13 @@ test("remembered corpses are drawn where nobody senses them now, and not where a
 test("the fungus's colonised corpses show only where the place has been sensed", () => {
   const game = buildGame({ species: "generic", seed: 3, antCount: 20, rival: true, generation: 0 });
   const sensed = sensedFor(game, true);
-  const fungus = { hyphaeOn: () => null, corpsesOn: () => [[cellKey(30, 30), 1]], stalksOn: () => [], evolution: null };
+  const fungus = {
+    hyphaeOn: () => null,
+    corpsesOn: () => [[cellKey(30, 30), 1]],
+    stalksOn: () => [],
+    corpseState: () => "open",
+    evolution: null,
+  };
   const win = { rx0: 0, rx1: 100, ry0: 0, ry1: 100 };
   const dark = ctxFor(game, sensed, { fungus: fungus as never, colonies: [] });
   drawFungusGround(dark.k, win);

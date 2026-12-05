@@ -15,8 +15,6 @@ import {
   MIDDEN_MARK,
   MIDDEN_MIN,
   PLANE_STEEP,
-  RECEPTION_ABOVE,
-  STORE_BELOW,
   SWELL,
 } from "./tuning.ts";
 import { FAINT, PLANE } from "./vocab.ts";
@@ -223,6 +221,7 @@ export function chamberGoal(self: Colony, id: number): Nest {
   const ch = self.map.chambers;
   const c = ch?.list[id];
   if (!ch || !c || c.cells === 0) return self.nest;
+  self.scriptedReads.chamberGoal++;
   let g = self.goalCells.get(id);
   if (!g || g.cells !== c.cells) {
     const mx = c.sumX / c.cells;
@@ -249,11 +248,12 @@ export function chamberGoal(self: Colony, id: number): Nest {
 /** The role a new chamber with its floor on row y takes (its column plays no part): the colony's first one well above the royal chamber is reception; below it, store; else brood. */
 export function roleFor(self: Colony, y: number): Role {
   const ch = self.map.chambers!;
+  self.scriptedReads.roleFor++;
   const mine = ch.list.filter((c) => c.colony === self.params.nest && c.cells > 0);
   const royal = mine.find((c) => c.role === "royal");
   if (!royal) return "brood";
-  if (y < royal.floorRow - RECEPTION_ABOVE && !mine.some((c) => c.role === "reception")) return "reception";
-  if (y > royal.floorRow + STORE_BELOW) return "store";
+  if (y < royal.floorRow - self.params.digging.receptionAbove && !mine.some((c) => c.role === "reception")) return "reception";
+  if (y > royal.floorRow + self.params.digging.storeBelow) return "store";
   return "brood";
 }
 

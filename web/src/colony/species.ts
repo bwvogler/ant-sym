@@ -6,9 +6,22 @@ import type { LaneWords, Mode, Policy, Situation } from "./vocab.ts";
 // A species (docs/species.md, ja-fnd.5.3): what one kind of ant is, as data the Game hands its colonies. Step 1 of the order of work holds
 // the physiology (parameter overrides) and the local rule set; the lane words, undertaking and the names came with the next beads (.2-.4). The Game hands a species' params and responses to its colonies (Colony stays free of the idea). GameParams.species is code, so the save leaves it out until step 3 saves its id. A game has one species (owner, 2026-11-12); mixed worlds are ja-fnd.5.4.
 
+/**
+ * Where a species' colonies smell, in a mixed world (docs/species-mix.md §2.1, ja-xolq.14.3): one odour axis held near `at` (within `spread`), the others free. The
+ * region is placed more than the tolerance from the other species' (a design number: no source measures how far apart species' hydrocarbon profiles are against
+ * a conspecific stranger's), so the other species is always a stranger and one's own kind is a stranger or not as odour distance says, as today.
+ */
+export interface SpeciesOdour {
+  axis: number;
+  at: number;
+  spread: number;
+}
+
 export interface Species {
   id: string;
   name: string;
+  /** Its odour region when it shares a map with another species (a game of one species never reads it) */
+  odour?: SpeciesOdour;
   /** Overrides of DEFAULT_COLONY for every colony of the species (speed, patience, maxAnts, deposit rates, per-channel params). Explicit settings of a game (a `ColonySpec`'s `colony`) win over it; a founded colony takes `nest`, `odour`, `tolerance` and `antCount` from its founding, and `maxAnts` from the founding, else from here, else from the game's size. */
   params: Partial<ColonyParams>;
   /** The local rule set: what it lays, how it answers contact, leaving, alarm. The generic ant reuses `localResponses` itself (Colony compares its functions by identity). */

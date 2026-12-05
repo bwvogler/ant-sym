@@ -7,7 +7,7 @@ import { handleKey, type KeyHost } from "./field/keyboard.ts";
 import { PointerController, type PointerHost, type PointerInput } from "./field/pointer.ts";
 import type { FieldApi, FieldBuild, FieldProps } from "./field/api.ts";
 import { isKnown } from "./fog/knownView.ts";
-import { chamberUnder, linkTarget, pickAnt } from "./field/hit.ts";
+import { chamberUnder, linkTarget, pickAnt, ripeCorpseUnder } from "./field/hit.ts";
 import type { OrbitHost } from "./field/orbit.ts";
 import type { FieldPen } from "./field/ctx.ts";
 import FieldGoToMenu from "./FieldGoToMenu.tsx";
@@ -15,7 +15,7 @@ import FieldOrbitHandle from "./FieldOrbitHandle.tsx";
 import { useCameraRig } from "./useCameraRig.ts";
 import { useFieldFrame } from "./useFieldFrame.ts";
 import { useLatest } from "./useLatest.ts";
-import { isPalm } from "./build.ts";
+import { isPalm, toolCursor } from "./build.ts";
 import type { Specimen } from "./specimens.ts";
 import type { FieldProbe } from "./lensStore.ts";
 
@@ -64,6 +64,7 @@ export default function ColonyField({
   world,
   view = CURTAIN,
   onLink,
+  onCorpse,
   onCross,
   onLostSight,
   apiRef,
@@ -263,6 +264,8 @@ export default function ColonyField({
     labelsOn: () => labelsOn.current,
     chamberAt,
     onChamber,
+    corpseAt: (x, y) => ripeCorpseUnder(fungus, camera(), viewport(), dpr(), shown.current, x, y, sensed.knowledge),
+    onCorpse: onCorpse && ((x, y) => onCorpse(shown.current, x, y)),
     link,
   });
   const pointerInput = (e: PointerEvent<HTMLCanvasElement>): PointerInput => {
@@ -312,6 +315,8 @@ export default function ColonyField({
         ref={canvasRef}
         tabIndex={0}
         className={`absolute inset-0 block h-full w-full touch-none outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset ${build?.tool ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"}`}
+        // The tool in hand is the pointer on a desktop, so it is easy to see where it works; the class stays as the fallback.
+        style={build?.tool ? { cursor: toolCursor(build.tool) } : undefined}
         role="application"
         aria-label={`colony field: drag to pan, wheel or pinch to zoom, arrow keys to move, plus and minus to zoom, 0 for the whole map (the start nests, on the endless world), n to cycle the nests; click an ant to follow it (with the lens on, i, a click says what is there instead)${pen && view === PLANE ? "; click where the new queen flies" : view === PLANE ? "; click the line to look below there" : "; click the ground strip to look above there"}`}
         onPointerDown={onDown}

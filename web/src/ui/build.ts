@@ -98,6 +98,30 @@ export const EXTRA_PICTURE = {
   little: "little-hands",
 } as const;
 
+/** The pointer's image is the tool's picture at this many CSS px (public/ui-icons/cursors: the builder pictures, 48 px, nearest-neighbour). */
+export const CURSOR_PX = 48;
+
+/**
+ * Where on a tool's pointer image it works, in its CSS px (the image's top left is 0, 0): the blade of a shovel, the head of a pick, the
+ * crayon's point, the spray can's nozzle. A tool not listed works at its picture's centre: the stamps and pours (dirt, rock, sugar, crumbs, aphids, the no-entry sign, rain) and the tweezers.
+ */
+export const CURSOR_HOTSPOT: Partial<Record<TrayTool, readonly [number, number]>> = {
+  dig: [6, 42],
+  shovel: [6, 42],
+  pick: [44, 31],
+  crayon: [8, 41],
+  paint: [17, 12],
+};
+
+/**
+ * The CSS `cursor` for a tool in hand on a desktop: its picture, hot where it works, with the crosshair for a browser that will not draw
+ * the image (Chrome skips one over 32 px near the window's edge). A touch screen has no pointer, so it shows nothing of this.
+ */
+export function toolCursor(tool: TrayTool, base?: string): string {
+  const [x, y] = CURSOR_HOTSPOT[tool] ?? [CURSOR_PX / 2, CURSOR_PX / 2];
+  return `url("${iconUrl("cursors", PICTURE[tool], base)}") ${x} ${y}, crosshair`;
+}
+
 /** The URL of a tray tool's (or extra button's) icon. */
 export const trayIconUrl = (picture: string): string => iconUrl("builder", picture);
 

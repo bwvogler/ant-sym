@@ -39,7 +39,8 @@ export interface Need {
 }
 
 /** A spread trait an upgrade sets. */
-export type Trait = "transmission" | "decay" | "evasion" | "spores" | "capacity" | "knots" | "stalks" | "lichen" | "foci";
+export type Trait =
+  "transmission" | "decay" | "evasion" | "spores" | "capacity" | "knots" | "stalks" | "lichen" | "foci" | "lastwalk" | "commit";
 
 export interface Upgrade {
   id: string;
@@ -108,7 +109,7 @@ export const POOLS = ["ants", "free"] as const;
 export type Pool = (typeof POOLS)[number];
 
 /** The fungus's own upgrades: what its mycelium makes outside a living host. Every other upgrade is the ants'. */
-const FREE_UPGRADES: ReadonlySet<string> = new Set(["mycelium", "knots", "foci", "stalks", "fruiting", "lichen"]);
+const FREE_UPGRADES: ReadonlySet<string> = new Set(["mycelium", "knots", "foci", "stalks", "fruiting", "lichen", "commit"]);
 
 /** The pool that pays for upgrade `id`. */
 export function poolOf(id: string): Pool {
@@ -210,6 +211,21 @@ export const UPGRADES: readonly Upgrade[] = [
     values: [0, 1],
   },
   {
+    // Last walk (ja-xolq.1, PRD §99, docs/last-walk.md; owner 2026-11-28, D2): its value is the level game.ts takeHost reads (0 none, 1 the fungus
+    // may take one host at the end of its life and the host walks, holds and dies where it goes). Lethal: it costs an ant. Needs Infectivity
+    // strong alone (the lethal levers come late). It needed a stalk too until the play measure (PRD §99.5, 2026-11-29): Stalks bought early cost
+    // three seeds more than 10 % to a quarter and added nothing to the verb. Design: no paper shows *Metarhizium* doing it.
+    id: "lastwalk",
+    kind: "spread",
+    name: "Last walk",
+    blurb:
+      "whether the fungus can take one dying host at a time: it wanders off, walks on, holds still and dies, and the fungus grows out of it where it lies",
+    steps: ["none", "a host's last walk"],
+    needs: [[{ id: "infectivity", level: 2 }]],
+    trait: "lastwalk",
+    values: [0, 1],
+  },
+  {
     // Stalks (ja-2bw.10, PRD §63.12): its value is the level fungus.ts STALK reads (0 none, 1 a stalk, 2 a tall stalk).
     id: "stalks",
     kind: "spread",
@@ -219,6 +235,19 @@ export const UPGRADES: readonly Upgrade[] = [
     needs: [[{ id: "fruiting", level: 1 }], [{ id: "fruiting", level: 2 }]],
     trait: "stalks",
     values: [0, 1, 2],
+  },
+  {
+    // Commit (ja-xolq.2, PRD §104, docs/sporulate-here.md; owner 2026-12-04: commit, not burst; no price): its value is the level fungus.ts COMMIT reads (0 none, 1 a colonised corpse is
+    // held for a latency, opened by the player, or opens by itself past a window with fewer spores). Needs a stalk (a corpse that fruits late). Design: no paper shows *Metarhizium*
+    // choosing when to sporulate; the latency and the dry-out are the biology's shape.
+    id: "commit",
+    kind: "spread",
+    name: "Commit",
+    blurb: "whether a corpse it has colonised is held a while, and you choose the moment it opens (or its spores come out thinner)",
+    steps: ["none", "hold and open"],
+    needs: [[{ id: "stalks", level: 1 }]],
+    trait: "commit",
+    values: [0, 1],
   },
   {
     // A lichen partner (ja-vlla.11.3, PRD §90): its value is the level fungus.ts reads (0 none, 1 takes algae on rock).
@@ -369,6 +398,10 @@ export interface Traits {
   lichen: number;
   /** the Foci level (fungus.ts #settle, PRD §92): 0 none, 1 a closed flower of hyphae becomes a patch */
   foci: number;
+  /** the Last walk level (game.ts takeHost, PRD §99): 0 none, 1 the fungus may take a dying host */
+  lastwalk: number;
+  /** the Commit level (fungus.ts COMMIT, PRD §104): 0 none, 1 a corpse is held and the player opens it */
+  commit: number;
 }
 
 export interface EvolutionSave {
@@ -564,7 +597,19 @@ export class Evolution {
 
   /** The spread traits at the levels chosen. */
   traits(): Traits {
-    const out: Traits = { transmission: 0, decay: 0, evasion: 0, spores: 0, capacity: 0, knots: 0, stalks: 0, lichen: 0, foci: 0 };
+    const out: Traits = {
+      transmission: 0,
+      decay: 0,
+      evasion: 0,
+      spores: 0,
+      capacity: 0,
+      knots: 0,
+      stalks: 0,
+      lichen: 0,
+      foci: 0,
+      lastwalk: 0,
+      commit: 0,
+    };
     for (const u of UPGRADES) if (u.trait && u.values) out[u.trait] = u.values[this.level(u.id)];
     return out;
   }

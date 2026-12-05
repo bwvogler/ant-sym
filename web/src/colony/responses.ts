@@ -1,4 +1,5 @@
 import { defineSchema, type FieldOf } from "./schema.ts";
+import type { SunSeen } from "./heat.ts";
 import { MODES, STANCES, type Mode, type Stance } from "./vocab.ts";
 import type { AntDraw } from "./weighted.ts";
 
@@ -50,6 +51,8 @@ export const TRAIL_BY_QUALITY: Record<Quality, number> = { poor: 0.83, fair: 1, 
 export type DeliveryContextRole = "none" | "royal" | "brood" | "store" | "reception";
 
 export interface Touch {
+  /** what it sees of the sun (docs/vision.md sense table, "Sun's height"; heat.ts `sunSeenBy`): every ant has it; no response lane keys on it yet, so Jev is not asked it */
+  sun: SunSeen;
   /** Nearby hostile attack cue for the local contact fallback. Set only during the contact call. */
   recentAttack?: boolean;
   /** Own commitment and recognised chamber underfoot; sent only to carry. */

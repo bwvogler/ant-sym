@@ -45,6 +45,7 @@ export function useColonyJev(
   backend: Backend | null = null,
   journal: Journal | null = null,
   species: Species = GENERIC_ANT,
+  speciesOf?: (k: number) => Species,
 ): JevSession {
   // One session for the page's life (ui/jevSession.ts): it keeps what the page holds about Jev and decides, synchronously, the lock and whether a
   // miss may start a run. This hook is its React face: it feeds it the backend and runs its lifecycle.
@@ -83,8 +84,9 @@ export function useColonyJev(
   }, [jev]);
   // A colony founded mid-game is pushed onto the same array (Game.addColony): its length drives a re-attach too.
   const count = colonies.length;
+  // `speciesOf` is not a dep: it reads the game, and a new game changes `colonies`; a woken colony changes `count`.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => jev.attachColonies(colonies, species, PAGE_ASKS_RESPONSE_LANES), [jev, colonies, count, species]);
+  useEffect(() => jev.attachColonies(colonies, species, PAGE_ASKS_RESPONSE_LANES, speciesOf), [jev, colonies, count, species]);
   // The fungus spans the game: the lane drives each new game's, under the menu the fungus holds (useColony configures it).
   useEffect(() => jev.attachFungus(fungus), [jev, fungus]);
 

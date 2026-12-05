@@ -31,24 +31,11 @@ import type { Schema } from "./schema.ts";
 import { DonorGrid, FeltGrid } from "./hunger.ts";
 import { type Alate, scentShare, MeanGrid } from "./royal.ts";
 import { type Item, localResponses, type Odds, type Responses, type Where, type Touch } from "./responses.ts";
-import { blocked, groundTop, isSky, rockAt, type Nest, type WorldMap } from "./world.ts";
+import { blocked, groundTop, isSky, OPEN, rockAt, type Nest, type WorldMap } from "./world.ts";
 import type { Transect } from "./transect.ts";
 import { SITUATIONS, decodeSituation } from "./situation.ts";
-import {
-  BROOD_MET_MIN,
-  CORPSE_ROT,
-  CHAMBER_GAP,
-  CHAMBER_GAP_GROWTH,
-  CHAMBER_MIN_DEPTH,
-  CHAMBER_SPREAD,
-  ENTRANCE_R,
-  ENTRANCE_ZONE,
-  FLOOR_PER_ANT,
-  HOLE_SIGHT,
-  RECEPTION_MIN,
-  REVERT_BELOW,
-} from "./tuning.ts";
-import { NO_CELL, SOIL_DUG, SOIL_FILL, cellKey, climb, planeMoundReach } from "./grid.ts";
+import { BROOD_MET_MIN, CORPSE_ROT, ENTRANCE_R, ENTRANCE_ZONE, HOLE_SIGHT, RECEPTION_MIN, REVERT_BELOW } from "./tuning.ts";
+import { NO_CELL, SOIL_DUG, SOIL_FILL, cellKey, climb, nestmatesNear, planeMoundReach } from "./grid.ts";
 import { DEFAULT_COLONY, channelParams, type ColonyParams } from "./params.ts";
 import { checkOdourWeights, odourVector } from "./recognition.ts";
 import { middenSmell, nestLife } from "./nestWork.ts";
@@ -61,6 +48,7 @@ import { loadColony, saveColony } from "./colonySave.ts";
 export { COLONY_SKIP, COLONY_STATE, LAYER_STATE } from "./colonySave.ts";
 import { stanceStep } from "./stance.ts";
 import { decide } from "./decide.ts";
+import { takenStep } from "./lastWalk.ts";
 import { steer } from "./steer.ts";
 import { moveDig } from "./move.ts";
 import { arrive } from "./arrive.ts";
@@ -175,6 +163,24 @@ export interface Corpse {
 }
 
 export { swapBroodStore } from "./pheromone.ts";
+
+/**
+ * Each scripted read in the nest code that the gap table names (docs/vision.md): the digging gate's head count against the
+ * colony's floor (`crowded`), the chamber table's spacing (`chamberRoom`), a new chamber's exact depth (`chamberDepth`), a
+ * widened chamber's exact depth (`widenDepth`), the table's brood count pulling widening (`broodPull`), a new chamber's role
+ * by rows from the royal one (`roleFor`), a chamber's centroid as a carrier's goal (`chamberGoal`), and the colony's total
+ * soil out setting how far a carrier walks (`moundReach`).
+ */
+export interface ScriptedReads {
+  crowded: number;
+  chamberRoom: number;
+  chamberDepth: number;
+  widenDepth: number;
+  broodPull: number;
+  roleFor: number;
+  chamberGoal: number;
+  moundReach: number;
+}
 
 /**
  * A colony's queen (nest slice 4): where she lies, and the fungus in her (ja-lo8.7): her attendants infect her by
@@ -324,6 +330,7 @@ export class Colony {
       odds: "none",
       returns: "none",
       crowd: "few",
+      sun: "unseen",
       deliveryAttempt: "none",
       deliveryTarget: "none",
       deliveryPlace: "none",
@@ -536,6 +543,15 @@ export class Colony {
   /** every other colony's nest, however many (set by the game): whose ground a column is, and which way the midden faces */
   others: Nest[] = [];
   time = 0;
+  /**
+   * What the game's clock is ahead of this colony's own by (a world day, GameParams.day): a colony's `time` starts at 0 when it is built and stops while it sleeps, but the sky is the
+   * game's. The game sets it each tick when it has a day; 0 otherwise, so `sky` is `time` exactly.
+   */
+  skyShift = 0;
+  /** The clock the day is read on: the game's, so every colony of a world shares one sky (heat.ts). */
+  get sky(): number {
+    return this.time + this.skyShift;
+  }
   /** food units brought home */
   stored = 0;
   /** stored food not yet turned into ants */
@@ -546,6 +562,21 @@ export class Colony {
   /** pellets put back into unused space on the way home (backfill), and pellets lost with ants that died carrying them */
   soilFilled = 0;
   soilLost = 0;
+  /**
+   * How often the nest code decided from something an ant can't sense (docs/vision.md, the gap table's rows for digging,
+   * chambers and the mound): the nest lab's measure of how scripted the nest still is (nestMetrics.ts, PRD §98). Counts
+   * only: never saved, never read by the game.
+   */
+  readonly scriptedReads: ScriptedReads = {
+    crowded: 0,
+    chamberRoom: 0,
+    chamberDepth: 0,
+    widenDepth: 0,
+    broodPull: 0,
+    roleFor: 0,
+    chamberGoal: 0,
+    moundReach: 0,
+  };
   /** ants lost */
   losses = 0;
   births = 0;
@@ -647,6 +678,11 @@ export class Colony {
     this.params = { ...DEFAULT_COLONY, ...params };
     // Its own copy: a save loads into it, and a sweep changes it, for this colony alone.
     this.params.backfill = { ...this.params.backfill };
+    this.params.digging = { ...this.params.digging };
+    this.params.senseDig = { ...this.params.senseDig };
+    this.params.senseSpoil = { ...this.params.senseSpoil };
+    this.params.senseBrood = { ...this.params.senseBrood };
+    this.params.perturb = { ...this.params.perturb };
     if (params.maxAnts === undefined) this.params.maxAnts = Math.max(this.params.antCount, Math.round(this.params.antCount * 1.5));
     this.nest = map.nests?.[this.params.nest] ?? map.nest;
     if (map.sky && this.nest.entrance) {
@@ -1330,7 +1366,79 @@ export class Colony {
   crowded(): boolean {
     const ch = this.map.chambers;
     if (!ch || this.onPlane) return true;
-    return this.inNest * FLOOR_PER_ANT > (ch.floorOf[this.params.nest] ?? 0);
+    this.scriptedReads.crowded++;
+    return this.inNest * this.params.digging.floorPerAnt > (ch.floorOf[this.params.nest] ?? 0);
+  }
+
+  /**
+   * Whether ant `i` reads the nest as needing room: the digging gate. With SENSE_DIG off it is `crowded()` (the colony's head
+   * count against its floor, a scripted read). On, it is the ant's own encounter rate inside chambers (`encRate`, kept by
+   * `meet`): nestmates within a cell and walls round it per cell walked, high in a confined or crowded chamber and low in a
+   * roomy one, so a founding queen in a tiny chamber reads confined with no head count. The plane has no chambers: always, as
+   * before. `deafRoom` makes the ant deaf to the cue (it always reads "needs room"), for the ablation.
+   */
+  needsRoom(i: number): boolean {
+    const s = this.params.senseDig;
+    if (!s.on) return this.crowded();
+    if (!this.map.chambers || this.onPlane || s.deafRoom) return true;
+    return this.encRate[i] * this.gain(i, this.params.perturb.room) > s.roomAbove;
+  }
+
+  /** Whether ant `i` is a host of the sense-manipulation probe (PERTURB.share): a fixed hash of its slot, the same slots in every colony and seed (a host is a slot, not an ant: one born into a dead host's slot is a host). */
+  host(i: number): boolean {
+    const share = this.params.perturb.share;
+    return share > 0 && ((Math.imul(i + 1, 2654435761) >>> 0) % 1000) / 1000 < share;
+  }
+
+  /** `g` for a host, 1 for any other ant: the gain a probe puts on the cue an ant reads. */
+  gain(i: number, g: number): number {
+    return g !== 1 && this.host(i) ? g : 1;
+  }
+
+  /**
+   * The brood ant `i` counts at its place for the widening pull, 0 to 10 (`hug`; `chamber` is the id of the chamber it stands in, or −1): with SENSE_BROOD off the chamber table's count
+   * (`brood`, a colony-wide read, counted as `broodPull`); on, the brood odour at its own cell, `per` to a brood. Deaf: none.
+   */
+  broodHere(i: number, chamber: number): number {
+    const s = this.params.senseBrood;
+    if (!s.on) {
+      if (chamber < 0) return 0;
+      this.scriptedReads.broodPull++;
+      return this.map.chambers!.list[chamber]!.brood;
+    }
+    if (chamber < 0 || s.deaf || !this.ph.has("broodOdour")) return 0;
+    return Math.min(10, (Math.max(0, this.ph.read("broodOdour", this.x[i], this.y[i])) * this.gain(i, this.params.perturb.brood)) / s.per);
+  }
+
+  /**
+   * Update ant `i`'s encounter rate after a step of `step` cells at cell (cx, cy): inside a chamber only (a shaft or tunnel
+   * says nothing about the room a chamber offers), the nestmates within one cell (`friends`, itself not counted) plus the
+   * closed faces round it (walls), averaged over the last `span` cells walked. The rate is held while the ant is in a tunnel, so a tunnel face reads the last chamber's rate, and an ant that has not yet been in a chamber reads 0 ("roomy"). A no-op with the gate off.
+   */
+  meet(i: number, cx: number, cy: number, step: number): void {
+    const s = this.params.senseDig;
+    const ch = this.map.chambers;
+    if (!s.on || !ch || this.onPlane || ch.at(cx, cy) < 0) return;
+    let n = 0;
+    const f = this.friends;
+    if (f) {
+      n = f.get(cx, cy) - 1;
+      for (let d = 0; d < 6; d++) n += f.get(stepX(cx, cy, d), stepY(cy, d));
+      if (n < 0) n = 0;
+    }
+    for (let d = 0; d < 6; d++) if (rockAt(this.map, stepX(cx, cy, d), stepY(cy, d)) !== OPEN) n++;
+    const a = Math.min(1, step / s.span);
+    this.encRate[i] += (n - this.encRate[i]) * a;
+  }
+
+  /**
+   * Whether the dig face at (x, y) is full of diggers: the nestmates within two cells (the ant itself not counted) reach
+   * `faceFull` (saturation: Toffin et al. 2009, 2010; a model assumption per ant). Never with the gate off or `deafFace` set.
+   */
+  faceFull(x: number, y: number): boolean {
+    const s = this.params.senseDig;
+    if (!s.on || !s.faceFull || s.deafFace || !this.friends) return false;
+    return nestmatesNear(this.friends, x, y) >= s.faceFull;
   }
 
   /**
@@ -1341,7 +1449,7 @@ export class Colony {
    */
   chamberSpot(c: Chamber | null, x: number, y: number): boolean {
     if (c && (y > c.floorRow || y <= c.floorRow - CHAMBER_HEIGHT)) return false;
-    if (y - this.soilTop(x) < CHAMBER_MIN_DEPTH) return false;
+    if (y - this.soilTop(x) < this.params.digging.chamberMinDepth) return false;
     return !this.joinsChamber(x, y, c ? c.id : -1);
   }
 
@@ -1367,10 +1475,12 @@ export class Colony {
   /** Whether a new chamber may start at row cy near column cx: no chamber (of any colony) within the gap for that depth. */
   chamberRoom(cx: number, cy: number, depth: number): boolean {
     const ch = this.map.chambers!;
-    const gap = CHAMBER_GAP + depth * CHAMBER_GAP_GROWTH;
+    this.scriptedReads.chamberRoom++;
+    const { chamberGap, chamberGapGrowth, chamberSpread } = this.params.digging;
+    const gap = chamberGap + depth * chamberGapGrowth;
     for (const c of ch.list) {
       if (c.cells === 0) continue; // any colony's: a chamber is not started inside or against another nest's
-      if (Math.abs(c.floorRow - cy) < gap && cx >= c.x0 - CHAMBER_SPREAD && cx <= c.x1 + CHAMBER_SPREAD) return false;
+      if (Math.abs(c.floorRow - cy) < gap && cx >= c.x0 - chamberSpread && cx <= c.x1 + chamberSpread) return false;
     }
     return true;
   }
@@ -1544,7 +1654,7 @@ export class Colony {
     // Energy and felt hunger (ja-xu6.1): the curtain, where there is a queen and brood.
     if (this.housed) body(this, dt);
     // Heat (ja-rf5.5): only a species with a day of heat.
-    if (this.params.heatDay > 0) heatStep(this, dt);
+    if (this.params.heatDay > 0 && this.params.heatBody) heatStep(this, dt);
     const s = new AntStep();
     s.heldNow = 0; // the ants held at the gate this tick (stanceStep counts them)
     // What every stage reads and no stage writes: the tick's own values once, and the bound layer's (again at each layer switch).
@@ -1586,6 +1696,11 @@ export class Colony {
         s.sgate = sgate;
         s.threatLeak = threatLeak;
         s.crowdKeep = crowdKeep;
+      }
+      // A host the fungus has taken for its last walk leaves the stages for its own step (lastWalk.ts); nobody is taken until Game.takeHost.
+      if (this.taken[i]) {
+        takenStep(this, i, s);
+        continue;
       }
       if (map.sky) unbury(this, i);
       const pr = prof !== null && prof.samples(i) ? prof : null;
