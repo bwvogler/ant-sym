@@ -1000,6 +1000,7 @@ function corpseCrowd(log, seconds) {
     holds.push(e.t);
   }
   let max = 0;
+  let one = 0;
   let two = 0;
   let three = 0;
   let episodes = 0;
@@ -1008,6 +1009,7 @@ function corpseCrowd(log, seconds) {
     let ripe = 0;
     for (const h of holds) if (t >= h + RIPE && t < h + END) ripe++;
     max = Math.max(max, ripe);
+    if (ripe >= 1) one++;
     if (ripe >= 2) two++;
     if (ripe >= 3) three++;
     if (ripe >= 3 && !was) episodes++;
@@ -1018,5 +1020,5 @@ function corpseCrowd(log, seconds) {
     return false;
   }).length;
   const first = holds.length ? Math.round(Math.min(...holds)) : -1;
-  return `colonised ${log.length} times, ${holds.length} holds (first at ${first} s), most ripe at once ${max}, seconds with 2+ ripe ${two}, with 3+ ripe ${three} in ${episodes} episodes, holds ever in a crowd of 3+ ${inCrowd}`;
+  return `colonised ${log.length} times, ${holds.length} holds (first at ${first} s), most ripe at once ${max}, seconds with 1+ ripe ${one} (a by-hand opening needs one: at most one each 20 s of these), with 2+ ripe ${two}, with 3+ ripe ${three} in ${episodes} episodes, holds ever in a crowd of 3+ ${inCrowd}`;
 }
