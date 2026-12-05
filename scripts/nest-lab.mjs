@@ -260,9 +260,9 @@ const SHOWN = [
   "moundR",
   "moundMean",
   "moundMax",
-  // A kept nest (PRD §103): brood at home, chambers that hold nothing, the biggest chamber, cells open on every side (and those
-  // of them outside any chamber),
-  // open cells cut off from the hole, tunnel cells and chambers no ant used in the last five minutes.
+  // A kept nest (PRD §103): brood at home, chambers that hold nothing, the biggest chamber, cells open on every side (and
+  // those of them outside any chamber), open cells cut off from the hole, tunnel cells and chambers no ant used in the
+  // last five minutes.
   "brood",
   "emptyChambers",
   "emptyChamberShare",

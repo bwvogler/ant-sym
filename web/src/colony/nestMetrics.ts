@@ -16,7 +16,7 @@
 import type { Colony } from "./colony.ts";
 import { CURTAIN } from "./vocab.ts";
 import type { Game } from "./game.ts";
-import { CELL, cellOf, hexDistance, nx, ny } from "./hex.ts";
+import { CELL, cellKey, cellOf, hexDistance, nx, ny } from "./hex.ts";
 import { CRUST } from "./oneWorld.ts";
 import { isSky, OPEN, ROCK, rockAt, type WorldMap } from "./world.ts";
 import { STUCK_AFTER, type Probe } from "./harness.ts";
@@ -330,9 +330,6 @@ interface Watch {
   walked: Float64Array;
 }
 
-/** A cell as one number, for the probe's map of when each was last stood in. */
-const cellKey = (x: number, y: number) => (x + 32768) * 65536 + y;
-
 /** The nest probe: loads carried underground and ants standing still there, sampled every SAMPLE seconds. */
 export interface NestProbe extends Probe {
   /** behaviour so far, and the colony's own counters, flat */
@@ -365,18 +362,24 @@ export function nestProbe(colony = 0): NestProbe {
     if (!c) return;
     if (!w || w.gen.length < c.n) w = grow(c.n);
     for (let i = 0; i < c.n; i++) {
+      // A cell is used until the ant leaves it: on leaving (or dying, or going up) the cell it stood in is noted once more.
       if (!c.alive[i] || c.layer[i] !== CURTAIN) {
+        if (w.walked[i] >= 0) usedAt.set(w.walked[i], game.time);
         w.walked[i] = -1;
         continue;
       }
       cellOf(c.x[i], c.y[i]);
       const k = cellKey(CELL[0], CELL[1]);
       if (k === w.walked[i]) continue;
+      if (w.walked[i] >= 0) usedAt.set(w.walked[i], game.time);
       w.walked[i] = k;
       usedAt.set(k, game.time);
     }
   };
-  /** Idle tunnel cells and chambers: joined to the hole, and no ant in them for IDLE_AFTER (an ant standing there now uses it). */
+  /**
+   * Idle tunnel cells and chambers: joined to the hole, and no ant in them for IDLE_AFTER. An ant standing in a cell now
+   * uses it, so a read notes those cells in `usedAt`: it writes to the probe (never to the game).
+   */
   const idle = (game: Game, c: Colony): Record<string, number> => {
     const map = curtainOf(game, c);
     const hole = holeOf(c);
