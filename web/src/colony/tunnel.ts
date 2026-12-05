@@ -14,6 +14,7 @@ import {
   flipDue,
   gauss,
   handOnWall,
+  nestmatesNear,
   refilled,
   startable,
   tunnel,
@@ -544,6 +545,19 @@ export function chamberFace(col: Colony, x: number, y: number, c: Chamber | null
 export function newChamberWay(col: Colony, cx: number, cy: number): number {
   const ch = col.map.chambers;
   if (!ch || isSky(col.map, cx, cy) || ch.at(cx, cy) >= 0) return -1;
+  const ss = col.params.senseStart;
+  if (ss.on) {
+    // Sensed (S2b): a quiet wall, likelier where brood is smelt; no depth chance and no gap read from the chamber table.
+    if (!ss.deafQuiet && col.friends && nestmatesNear(col.friends, cx, cy) > ss.quiet) return -1;
+    const smelt =
+      ss.deafBrood || !col.ph.has("broodOdour")
+        ? 0
+        : Math.min(10, Math.max(0, col.ph.read("broodOdour", centreX(cx, cy), centreY(cy))) / ss.per);
+    if (col.rng() > ss.chance * (1 + ss.brood * smelt)) return -1;
+    const way = col.rng() < 0.5 ? 0 : 3;
+    for (const d of [way, 3 - way]) if (chamberFace(col, stepX(cx, cy, d), stepY(cy, d), null)) return d;
+    return -1;
+  }
   const depth = cy - col.soilTop(cx);
   col.scriptedReads.chamberDepth++;
   const dg = col.params.digging;

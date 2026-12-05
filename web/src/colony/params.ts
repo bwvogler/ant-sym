@@ -152,6 +152,28 @@ export const PERTURB = Object.freeze({
   spoil: 1,
 });
 
+/**
+ * The sensed chamber start (S2b of the sensed digging, PRD §103, docs/sensed-digging.md §3): off, an explorer in a tunnel starts
+ * a chamber by its exact depth (likelier near the top) and only a table-read gap from the colony's other chambers
+ * (`newChamberWay`, `chamberRoom`). On, it starts one where the wall is quiet (few nestmates within two cells: Toffin's buds
+ * form where digging activity has fallen) and likelier where it smells brood (Römer & Roces 2014: the cavity grows round
+ * brought brood); nothing gives it a depth. All numbers are design.
+ */
+export const SENSE_START = Object.freeze({
+  /** 1: a chamber starts from a quiet wall and brood odour; 0: by depth and the chamber table as before */
+  on: 0,
+  /** the chance a step at a quiet tunnel wall, with no brood smelt */
+  chance: 0.004,
+  /** nestmates within two cells at or below which the wall is quiet */
+  quiet: 2,
+  /** × (1 + brood × this) where brood is the odour at the cell, `per` to a brood, up to 10 */
+  brood: 0.5,
+  per: 2,
+  /** ablations: deaf to the quiet wall (any wall will do), deaf to brood odour */
+  deafQuiet: 0,
+  deafBrood: 0,
+});
+
 /** The sensed-gate tuning as a type, each number free to vary (ColonyParams.senseDig). */
 export type SenseDigTuning = { readonly [K in keyof typeof SENSE_DIG]: number };
 
@@ -641,6 +663,8 @@ export interface ColonyParams {
   senseBrood: { readonly [K in keyof typeof SENSE_BROOD]: number };
   /** the sense-manipulation probe (PERTURB): no host by default */
   perturb: { readonly [K in keyof typeof PERTURB]: number };
+  /** the sensed chamber start (SENSE_START): off by default */
+  senseStart: { readonly [K in keyof typeof SENSE_START]: number };
   /** how much a tunnel's run drifts per cell dug (radians, standard deviation): the meander. 0 = tunnels run straight. */
   tunnelDrift: number;
 }
@@ -769,6 +793,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   senseSpoil: SENSE_SPOIL,
   senseBrood: SENSE_BROOD,
   perturb: PERTURB,
+  senseStart: SENSE_START,
   tunnelDrift: 0.2,
 };
 
