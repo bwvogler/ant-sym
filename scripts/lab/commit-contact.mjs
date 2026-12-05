@@ -54,8 +54,7 @@ function makeGame(seed) {
   const e = g.fungus.evolution;
   e.growth = 2e7;
   e.ground = 1e7;
-  if (!pathTo(e.save().levels, "commit").every((x) => g.fungus.upgrade(x)))
-    throw new Error("could not keep commit");
+  if (!pathTo(e.save().levels, "commit").every((x) => g.fungus.upgrade(x))) throw new Error("could not keep commit");
   return g;
 }
 const step = (g, seconds) => {
@@ -89,20 +88,13 @@ function busiestCell(seed) {
 const near = (g, wx, wy) => {
   let n = 0;
   for (const c of g.colonies)
-    for (let i = 0; i < c.n; i++)
-      if (
-        c.alive[i] &&
-        c.layer[i] === PLANE &&
-        Math.hypot(c.x[i] - wx, c.y[i] - wy) <= RADIUS
-      )
-        n++;
+    for (let i = 0; i < c.n; i++) if (c.alive[i] && c.layer[i] === PLANE && Math.hypot(c.x[i] - wx, c.y[i] - wy) <= RADIUS) n++;
   return n;
 };
 const loaded = (g) => {
   const s = new Set();
   g.colonies.forEach((c, k) => {
-    for (let i = 0; i < c.n; i++)
-      if (c.alive[i] && c.load[i] > 0) s.add(k * 1e6 + i);
+    for (let i = 0; i < c.n; i++) if (c.alive[i] && c.load[i] > 0) s.add(k * 1e6 + i);
   });
   return s;
 };
@@ -124,15 +116,7 @@ function arm(seed, cell, openAt, window) {
     step(g, 1);
     const count = cell ? near(g, wx, wy) : 0;
     counts[t] = count;
-    if (
-      cell &&
-      opened === null &&
-      t >= COMMIT.latency &&
-      openAt &&
-      openAt(t, count) &&
-      g.fungus.open(PLANE, cell.x, cell.y)
-    )
-      opened = t;
+    if (cell && opened === null && t >= COMMIT.latency && openAt && openAt(t, count) && g.fungus.open(PLANE, cell.x, cell.y)) opened = t;
     ever.set(t, loaded(g));
   }
   // an arm that never opened by hand opens itself at the end of the window
@@ -166,17 +150,14 @@ for (const seed of seeds) {
   const lo = COMMIT.latency;
   const hi = COMMIT.latency + COMMIT.window - 1;
   let peak = lo;
-  for (let t = lo; t <= hi; t++)
-    if (auto.counts[t] > auto.counts[peak]) peak = t;
+  for (let t = lo; t <= hi; t++) if (auto.counts[t] > auto.counts[peak]) peak = t;
   const r = rng(seed);
   const randoms = [];
-  for (let d = 0; d < RANDOM_DRAWS; d++)
-    randoms.push(lo + Math.floor(r() * (hi - lo + 1)));
+  for (let d = 0; d < RANDOM_DRAWS; d++) randoms.push(lo + Math.floor(r() * (hi - lo + 1)));
   const run = (open) => attributable(arm(seed, cell, open), control);
   const result = {
     seed,
-    traffic:
-      auto.counts.slice(lo, hi + 1).reduce((a, b) => a + b, 0) / (hi - lo + 1),
+    traffic: auto.counts.slice(lo, hi + 1).reduce((a, b) => a + b, 0) / (hi - lo + 1),
     peakCount: auto.counts[peak],
     auto: attributable(auto, control),
     ripe: run((t) => t >= lo),
