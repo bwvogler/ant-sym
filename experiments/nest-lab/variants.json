@@ -44,6 +44,21 @@
           "deaf": 1
         }
       }
+    },
+    "start": {
+      "colony": {
+        "senseStart": {
+          "on": 1
+        }
+      }
+    },
+    "deafQuiet": {
+      "colony": {
+        "senseStart": {
+          "on": 1,
+          "deafQuiet": 1
+        }
+      }
     }
   }
 }

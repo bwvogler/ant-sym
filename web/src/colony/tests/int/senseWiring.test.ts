@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loseFlights, nestLabGame } from "../../nestLab.ts";
-import { SENSE_BROOD, SENSE_DIG } from "../../params.ts";
+import { SENSE_BROOD, SENSE_DIG, SENSE_START } from "../../params.ts";
 
 // Wiring of the sensed digging settings (PRD §103: S1 the gate, S4 the spoil drop, S2a the brood pull): each ticks a small lab
 // colony with a setting on and checks the code path reads what it should and not the scripted value. A file of their own so
@@ -55,4 +55,24 @@ test("senseBrood on: hug's widening follows the brood the ant reads", () => {
   const none = widens(0);
   const dense = widens(10);
   assert.ok(dense > none * 1.5, `reading 10 brood widens more than reading none: ${dense} against ${none}`);
+});
+
+// Wiring of the sensed chamber start (S2b): ticking, no step reads the depth chance or the chamber table's gap (not in
+// `newChamberWay`, and not at the first dug cell in dig.ts); the default is the control. Mutation to check: the gap check
+// in dig.ts made again when on, the depth read counted when on.
+test("senseStart on: chambers start with no read of the depth or of the chamber table, and the default reads both", () => {
+  const run = (on: number) => {
+    const g = nestLabGame({ seed: 1, workers: 60, minutes: 4, colony: { senseStart: { ...SENSE_START, on, chance: 1 } } });
+    for (let i = 0; i < 4 * 60 * 30; i++) {
+      g.tick(1 / 30);
+      if (g.flights.length) loseFlights(g);
+    }
+    return g.colonies[0]!;
+  };
+  const off = run(0);
+  assert.ok(off.scriptedReads.chamberDepth > 0 && off.scriptedReads.chamberRoom > 0, "control: the default reads both");
+  const c = run(1);
+  assert.ok(c.map.chambers!.list.filter((k) => k.colony === c.params.nest && k.cells > 0).length > 1, "a chamber was started and dug");
+  assert.equal(c.scriptedReads.chamberDepth, 0, "no depth read");
+  assert.equal(c.scriptedReads.chamberRoom, 0, "no chamber-table read");
 });
