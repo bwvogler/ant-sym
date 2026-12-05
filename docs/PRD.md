@@ -8496,7 +8496,34 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 
 **Review of #438 (2026-11-25), recorded.** The hungry fungus no longer spreads late: at 900 s its hyphae are 345 to 954 cells (not hungry 150 to 11,421), the most flowers in a game 7 (42), and seed 9 ends with one patch and no flower; P1, a time to a quarter, does not see this, because the 110 reserve is front-loaded and the body then lives on corpses. **Owner's decision D1:** accept it for 4a and put a late-spread bar in slice 4b's acceptance (`ja-a2no.10`: hyphal cells at 900 s and mutations a minute in the last three minutes within a stated share of the not-hungry game), or raise or spread the reserve now. The flag is off by default. Two things to fix before it is on by default: the panel's mutation rate (`Evolution.pace`) counts ground growth at MUTATION, not EARNED.share; and the knot spore store's cost (`BODY.sporeCost` at `fungus.ts`'s knot fruiting) is not under test.
 
-**Slice 4b: patchy litter (`ja-a2no.10`, design, owner's model A).** `FungusParams.litter` (with `hungry`; off by default, so the game is 4a as merged): the ground holds litter in hashed patches, a landing disc and a poor background; each hypha cell draws its cell's litter down at `LITTER.rate`; the mass goes into the body through `Evolution.forage` (counted in the ledger); the free term is off. Design in energy.md §7. **Acceptance:** P1 by the worst seed against the not-hungry game, seeds 1–20 and confirmed on 21–40; the late-spread bar (hyphal cells at 900 s, median not below the not-hungry game's, and flowers in as many games); goldens bit-exact with the settings off; litter drawn only by hyphae lying on it. Results below once measured.
+**Slice 4b: patchy litter (`ja-a2no.10`, design, owner's model A).** `FungusParams.litter` (with `hungry`; off by default, so the game is 4a as merged): the ground holds litter in hashed patches, a landing disc and a poor background; each hypha cell draws its cell's litter down at `LITTER.rate`; the mass goes into the body through `Evolution.forage` (counted in the ledger); the free term is off. Design in energy.md §7. **Acceptance:** P1 by the worst seed against the not-hungry game, seeds 1–20 and confirmed on 21–40; the late-spread bar (hyphal cells at 900 s, median not below the not-hungry game's, and flowers in as many games); goldens bit-exact with the settings off; litter drawn only by hyphae lying on it. Results below.
+
+**Slice 4b results (`ja-a2no.10`, branch `energy-litter-4b`).** All runs 900 s, `--evolve --hyphae --growth --flow --ledger`, on GitHub's runners; the baseline is the not-hungry game at the same commit. The bar (owner D1, both sides): no seed more than 10 % slower than its baseline and the worst quarter at most 10 % above the baseline's; median hyphal cells at 900 s within 0.8 to 3 times the baseline's, with flowers in at least as many games; earned mass a median of the order of 150 to 500.
+
+- **The first numbers ran away** (rich 3, poor 0.05, run 46810169310, seeds 1–20): quarter worst 187 s, but a median 22,400 hyphal cells (baseline 343) and 10,600 mass from the ground: mass builds hyphae, hyphae draw more litter, and a rich cell (3) was worth twelve hypha cells (0.25 each).
+- **Richness sweep** (seeds 1–20; runs 47043138182, 47043147236, 47043156899; baseline 46810163634: worst 448 s, hyphae 343, flowers in 8 games):
+
+| rich / poor | quarter worst | hyphae at 900 s, median | games with flowers | earned mass, median |
+|---|---|---|---|---|
+| 0.4 / 0.01 | 774 s (seed 6): fails | 392 | 13 | 146 |
+| 0.8 / 0.01 | 460 s | 372 | 13 | 147 |
+| **1.5 / 0.02** | 235 s | 692 | 16 | 254 |
+
+- **Held out, seeds 21–40, at 1.5 / 0.02 with no start reserve** (runs 47281900112 baseline, 47281910972): 19 seeds pass but **seed 23 takes 591 s against 318 s**: its hyphae sit on poor ground, the litter gives 27 mass and stops, and the body's mass is all hypha already, so no tip can extend until corpses arrive.
+- **A start reserve** (`LITTER.start`: free mass paid once, a spore's own reserve; seeds 1–40; runs 47424666282, 47424678213, 47395738586, 47395754303):
+
+| start | quarter worst | seed 23 | hyphae median, seeds 1–20 / 21–40 (× baseline) | earned mass, median | mass under 10 at 900 s |
+|---|---|---|---|---|---|
+| 20 | 272 s | 272 s | 703 / 1,024 (2.1 / 2.2) | 327 | seed 7 |
+| **30** | 256 s | 181 s | 800 / 1,119 (2.3 / 2.4) | 340 | none |
+| 40 | 262 s | 217 s | 1,000 / 1,409 (2.9 / 3.0) | 406 | none |
+| 80 | 262 s | 187 s | 1,312 / 1,685 (3.8 / 3.6): over | 568: over | none |
+
+  In all four no seed is more than 10 % slower than its baseline and all 40 are more than 10 % faster. **Chosen: 30.**
+- **Confirmed on seeds 41–60, never tuned on** (commit c9440703; baseline run 47489270868, litter run 47489280099): quarter worst **240 s against 386 s** (seed 45 in both), median 53 s against 184 s; no seed more than 10 % slower (the closest is seed 54 at 0.91), 19 of 20 more than 10 % faster; hyphae at 900 s a median 756 against 756 (ratio 1.00); flowers in 16 games against 12; earned mass a median 284 (170 to 1,029); no seed's mass under 39 at 900 s. **The bar holds on every clause.**
+- **What the bar does not see** (seeds 41–60): the hungry web is front-loaded (about six times the baseline's hyphae at 120 s, flat from 600 s) and compressed: the baseline's big late blooms are gone (most cells 3,150 against 12,561); mats thin on four seeds; the ledger's "spent spores" goes negative on some seeds, because mass a knot returns when it sprouts is booked through `refund` (an accounting label, not a fault in the mass).
+- **Defaults:** `LITTER = { block 6, patchOdds 0.15, rich 1.5, poor 0.02, landingRadius 5, landing 0.9, rate 0.05, start 30 }`, all design numbers. Both settings stay **off by default**; goldens bit-exact.
+
 
 **Still open.** The owner's five questions (`ja-a2no.1`); the numbers marked design (yield, uptake rate, litter richness, start reserve); the papers not read (energy.md, Open questions).
 
