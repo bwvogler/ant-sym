@@ -84,12 +84,12 @@ const grown = (params: { hungry: boolean; litter: boolean }, seconds = 60): Fung
   return f;
 };
 
-test("a hungry fungus on litter lives on the ground: the free term pays nothing and the litter feeds the body", () => {
+test("a hungry fungus on litter lives on the ground: the free term pays only the start reserve and the litter feeds the body", () => {
   const on = grown({ hungry: true, litter: true });
   const e = on.evolution!;
   assert.equal(e.litter, true);
   assert.ok(e.ledger.litter > 0, `it drew ${e.ledger.litter} from the ground`);
-  assert.equal(e.ledger.free, 0, "the free term pays nothing");
+  assert.ok(e.ledger.free <= LITTER.start + 1e-9, `the free term pays no more than the start reserve: ${e.ledger.free}`);
   assert.equal((on.saveState().evolution as { litter?: boolean }).litter, true);
   const reserve = grown({ hungry: true, litter: false }).evolution!;
   assert.equal(reserve.litter, false);

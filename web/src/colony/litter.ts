@@ -16,7 +16,7 @@ import { hash01, ROCK, rockAt, type WorldMap } from "./world.ts";
  * - `start`: mass the free term pays out once at the start when the litter is on, a spore's own reserve for its first growth
  *   (conidia carry reserves to germinate); it keeps a landing on poor ground from stalling with all its mass already hypha.
  */
-export const LITTER = { block: 6, patchOdds: 0.15, rich: 1.5, poor: 0.02, landingRadius: 5, landing: 0.9, rate: 0.05, start: 0 };
+export const LITTER = { block: 6, patchOdds: 0.15, rich: 1.5, poor: 0.02, landingRadius: 5, landing: 0.9, rate: 0.05, start: 30 };
 
 const SALT = 93;
 
