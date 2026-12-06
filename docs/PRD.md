@@ -9556,6 +9556,13 @@ Cost: none.
 - **Why the carriers pay (a trace, `ja-ksqx.6.21`):** in the roomy arm on seed 3 (35–138 carriers held past 120 s from minute 12 to 24), every held soil carrier sampled is wall-following with `noGain` at `NO_GAIN` (3). After three releases that gain nothing on straight-line distance to the hole, the scent release is off, and a hand on the wall in a tree of dead ends visits every branch until the 120 s give-up. Fewer loops make that walk longer. A thinner net needs a carrier rule that gets out of a tree; until then the carrier band limits how little tunnel a colony can dig.
 
 
+**Tried, not kept: rising home scent frees a carrier past `NO_GAIN` (`ja-ksqx.6.21`, 2026-12-06; owner chose this fix first).** Past `NO_GAIN`, a carrier in a tunnel could still take home scent when a neighbouring cell's scent was at least 10 % stronger than its own and above `FAINT` (home scent is laid by outbound ants and falls off with time since they left, so it should rise toward the hole). The trace supported it: home scent at held carriers was well above `FAINT`, with a rising neighbour in 17–62 % of samples. Off by default, it played the same game bit for bit. Nest lab, 200 workers, 30 minutes, seeds 1–6; the share of soil loads held over 120 s, worst seed (and the most held past 120 s):
+- tip arm (`through` 0, `tip` 1): 0.03 (9) without, 0.08 (56) with.
+- all three gate changes on top: 0.06 (10) without, 0.16 (79) with.
+- **Why it made carriers worse:** each scent release clears the wall, and the next wall the carrier meets starts its 120 s give-up clock afresh. Taken as often as the scent rises, the release can hold a carrier between scent and wall past the give-up for good. Capping these releases at 1 or 3 per trip past `NO_GAIN` did not rescue it: 0.10 and 0.08 (all three changes), 0.11 (tip arm, cap 3).
+- Single 30-minute runs per seed are noisy (the same arm swings by about 0.05 between seeds), but no capped or uncapped arm beat its baseline on the worst seed. Rising scent in a tree of tunnels points into dead-end branches as well as out: outbound ants lay it on their way to every digging face.
+- **Not kept:** the code is not merged (it is on branch `claude/carrier-scent`, commit 567946aa, to rerun). Next candidate: climb by gravity at junctions, a sense already in the table (`ja-ksqx.6.21`). Cost: none.
+
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
 **Problem.** Today a colonised corpse puts out its spores the moment it is rooted (`CORPSE.spores` at `CORPSE.rate`, no wait, no choice of moment). The campaign's first direct verb after the Last walk (`docs/campaign.md`) was "Sporulate here: burst a patch's or cadaver's spores now, by the player's choice".

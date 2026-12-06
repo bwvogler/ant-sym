@@ -629,23 +629,6 @@ export function homeScentNear(c: Colony, x: number, y: number): boolean {
   return false;
 }
 
-/**
- * Whether home scent rises from cell (x, y) to an open neighbour: one has at least FAINT and at least (1 + rise) times the
- * scent here (SCENT_RISE). Read at the ant's own cell and its six neighbours, as homeScentNear.
- */
-export function homeScentRises(c: Colony, x: number, y: number, rise: number): boolean {
-  const home = c.ph.fields.home;
-  const here = home.get(x, y);
-  for (let d = 0; d < 6; d++) {
-    const tx = stepX(x, y, d);
-    const ty = stepY(y, d);
-    if (rockAt(c.map, tx, ty) !== OPEN) continue;
-    const v = home.get(tx, ty);
-    if (v >= FAINT && v >= here * (1 + rise)) return true;
-  }
-  return false;
-}
-
 /** Steps from cell (cx, cy) to this colony's hole along its tunnels (outField), or −1: off the map, or not joined to it. */
 export function outDistAt(c: Colony, cx: number, cy: number): number {
   return stepsAt(outField(c), cx, cy);

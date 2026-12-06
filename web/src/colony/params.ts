@@ -112,23 +112,6 @@ export const SENSE_DIG = Object.freeze({
  * ground that is not mound top, so the mound's edge follows from what was heaped. A share go a longer leg first (the relay's
  * "last carriers", Pielstrom & Roces 2013). The leg lengths and the share are design numbers.
  */
-/**
- * Home scent that rises along the tunnel frees a stalled homer (ja-ksqx.6.21, PRD §103). A wall-follower going home that has
- * had NO_GAIN releases gain nothing loses the home-scent release (steer.ts), and in a tree of tunnels a hand on the wall
- * then walks every branch until FOLLOW_GIVE_UP. With `on`, it may still take the scent release where a neighbouring cell's
- * home scent is at least (1 + `rise`) times its own: home scent is laid by ants walking out, more the sooner after leaving
- * (depositDecay), so rising scent leads toward the hole. A cue the ant already reads (the home trail); off plays as before.
- */
-export const SCENT_RISE = Object.freeze({
-  /** 1: rising home scent may release a homer past NO_GAIN; 0: as before */
-  on: 0,
-  /** how much stronger the neighbour's scent must be, as a share of its own (0.1: 10 % stronger) */
-  rise: 0.1,
-  /** how many releases past NO_GAIN it may take this way (each one restarts the wall's give-up clock, so unbounded they
-   *  can hold a carrier past FOLLOW_GIVE_UP for good) */
-  extra: 3,
-});
-
 export const SENSE_SPOIL = Object.freeze({
   /** 1: the drop point is read from the ground underfoot; 0: spoilTo from the heap's size as before */
   on: 0,
@@ -685,8 +668,6 @@ export interface ColonyParams {
   digging: DiggingTuning;
   /** the sensed digging gate (SENSE_DIG): off by default; the nest lab sweeps and ablates it */
   senseDig: SenseDigTuning;
-  /** rising home scent frees a stalled homer (SCENT_RISE): off by default */
-  scentRise: { readonly [K in keyof typeof SCENT_RISE]: number };
   /** the sensed spoil drop (SENSE_SPOIL): off by default */
   senseSpoil: { readonly [K in keyof typeof SENSE_SPOIL]: number };
   /** the sensed brood pull (SENSE_BROOD): off by default */
@@ -821,7 +802,6 @@ export const DEFAULT_COLONY: ColonyParams = {
   backfill: BACKFILL,
   digging: DIGGING,
   senseDig: SENSE_DIG,
-  scentRise: SCENT_RISE,
   senseSpoil: SENSE_SPOIL,
   senseBrood: SENSE_BROOD,
   perturb: PERTURB,
