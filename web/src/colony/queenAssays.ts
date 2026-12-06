@@ -11,8 +11,9 @@
 import { type Colony } from "./colony.ts";
 import { Game } from "./game.ts";
 import { CELL, cellOf, hexDistance } from "./hex.ts";
-import { GAME_ODOUR_AXES, odourDistance } from "./recognition.ts";
+import { bandStrangerTo, GAME_ODOUR_AXES, odourDistance, queenBand } from "./recognition.ts";
 import { generateOneWorld } from "./oneWorld.ts";
+import { BITE_HARM } from "./tuning.ts";
 import { TOLERANCE } from "./vocab.ts";
 
 import { type Assay, type Probe, type RunSpec } from "./harness.ts";
@@ -187,6 +188,88 @@ export const queenRoyalDrift: Assay = {
               chosen.push(i);
             }
             picked = chosen.length;
+          },
+        },
+      ],
+      probes: [probe],
+    };
+  },
+  score: () => ({}),
+};
+
+/** Q3: when the queen's odour is fully shifted, and how long the game plays after it (seconds): the design target is a death in 10 to 40 minutes. */
+export const Q3_SHIFT_AT = 20;
+export const Q3_SECONDS = 2700;
+
+/** The ants beside colony c's queen that bite her: within one cell, not themselves strangers to the colony, and taking her for a stranger. */
+export function biters(c: Colony): number {
+  const q = c.queen;
+  if (!q?.alive) return 0;
+  cellOf(q.x, q.y);
+  const qx = CELL[0]!;
+  const qy = CELL[1]!;
+  const key = queenBand(c);
+  let n = 0;
+  for (let i = 0; i < c.n; i++) {
+    if (!c.alive[i] || c.layer[i] !== c.home || c.estrange[i] > 0) continue;
+    c.antCell(i);
+    if (hexDistance(qx, qy, CELL[0]!, CELL[1]!) <= 1 && bandStrangerTo(c, i, key)) n++;
+  }
+  return n;
+}
+
+/**
+ * Q3 — the bite (ja-gb3t.4, docs/odour-execution.md §2). Two colonies of Q_ANTS play Q3_SECONDS on the local rule; at Q3_SHIFT_AT the first colony's
+ * queen's odour is fully shifted (`Queen.shift` 1: what the queen-odour lever will do, ja-gb3t.5), so her nurses take her for a stranger and bite her.
+ * Reports `deathAt` (seconds after the shift until she dies; NaN while she lives at the end), `died` (1 if she is dead at the end: the survivors are the runs with 0), `harm` and `bites` (harm over a bite's) at the end, `bitersMean` and `bitersMax` (ants
+ * beside her that take her for a stranger, sampled each second while she lives) and `other` (the second colony's queen alive at the end, 1: untouched).
+ * Target (design): a death in 10 to 40 minutes (600 to 2400 s) of the shift, by at most a handful of biters; `QUEEN_BITE` is set by it.
+ */
+export const queenBite: Assay = {
+  id: "q3",
+  title: "Q3 the bite: how long a queen lives once her colony takes her for a stranger (one world)",
+  target:
+    "design: dead 600-2400 s after the shift, by a handful of biters at most (the literature gives no kill time: a few workers, even one, bite a fire-ant queen, Zeng et al. 2025)",
+  seconds: Q3_SECONDS,
+  spec: (seed): RunSpec => {
+    let diedAt = NaN;
+    const here: number[] = [];
+    let next = 1;
+    const probe: Probe = {
+      tick(game: Game) {
+        const c = game.colonies[0]!;
+        if (game.time < Q3_SHIFT_AT) return;
+        if (!c.queen!.alive && Number.isNaN(diedAt)) diedAt = game.time - Q3_SHIFT_AT;
+        if (game.time < Q3_SHIFT_AT + next) return;
+        next += 1;
+        if (c.queen!.alive) here.push(biters(c));
+      },
+      summary(game: Game) {
+        const c = game.colonies[0]!;
+        const mean = here.length ? here.reduce((x, y) => x + y, 0) / here.length : NaN;
+        return {
+          deathAt: diedAt,
+          harm: c.queen!.harm ?? 0,
+          bitersMean: mean,
+          bitersMax: here.length ? Math.max(...here) : NaN,
+          // bites: her harm over a bite's (each bite is BITE_HARM of her life); died: 1 if she is dead at the end
+          bites: Math.round((c.queen!.harm ?? 0) / BITE_HARM),
+          died: c.queen!.alive ? 0 : 1,
+          other: game.colonies[1]!.queen!.alive ? 1 : 0,
+        };
+      },
+    };
+    return {
+      seed,
+      seconds: Q3_SECONDS,
+      map: (sd) => generateOneWorld(sd),
+      colonies: [{ antCount: Q_ANTS }, { antCount: Q_ANTS }],
+      events: [
+        {
+          at: Q3_SHIFT_AT,
+          kind: "call",
+          run: (g: Game) => {
+            g.colonies[0]!.queen!.shift = 1;
           },
         },
       ],

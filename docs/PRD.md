@@ -8784,7 +8784,11 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 
 **Decisions.**
 - Queen and brood is design with no basis; the same effect should come through Queen's odour (owner, 2026-11-30).
-- The odour route (a queen odour, a lever `queenOdour` under the Queen's odour upgrade, nurses biting on the stranger cue) is **proposed**; the owner reviews the plan before any code.
+- The odour route (a queen odour, a lever `queenOdour` under the Queen's odour upgrade, nurses biting on the stranger cue) was proposed; the owner approved it and told the work to go ahead (2026-12-02).
+- **The scripted bite is accepted for now** (owner, 2026-12-06): it reads only what an ant beside the queen senses; the policy version is `ja-k4k.16`, with a row in the vision gap table.
+- **The rate is 0.006** (owner, 2026-12-06): "10 to 40 minutes" is read as the median queen's time to die, survivors counted as never (17 minutes at 0.006; 16 of 20 die within 45 minutes).
+- **The queen-odour lever starts off the menu** (owner, 2026-12-06): the player turns it on, as for the odour shift. It costs the fungus lane nothing while off.
+- **Brood culling is built only for *Lasius neglectus*** (owner, 2026-12-06), where it is measured (Pull 2018, Dawson 2025), as the colony's immunity and counterplay to the fungus; other species wait for a measured source (`ja-gb3t.6`).
 - `crown` stays until the odour route plays at least as well on the assays (proposed).
 
 **The mechanic.** Cue: the queen's odour against the nest's reference, read as the stranger scent by the ants at her side (no new situation field). Response: a few nurses bite her; harm builds; she dies over game minutes. Off = main bit for bit. Retires `crown`, `regicide`, the Queen and brood upgrade and the brood counter's † in one change (`ja-gb3t.7`). Brood culling on its own cue is the colony's immunity, a separate step (`ja-gb3t.6`).
@@ -8804,9 +8808,20 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 
 **The queen's odour built (`ja-gb3t.3`, 2026-11-30; no behaviour change).** `Queen.shift` (0 to 1, optional: absent in an older save, read as 0) is how far the fungus has moved her odour from the nest's. `recognition.ts` gains `queenOdour(c, out)`, her odour in the colony's space: the nest's odour moved by `shift × 0.5` along the line through the fungal point, clamped, the formula an ant given `estrange` is moved by (a unit test holds the two equal, for both colonies), `queenStrangerTo(c, i)`: whether ant `i` takes her for a stranger as it takes any ant (the centre of her odour's band against the ant's own odour, weighted by `odourW`, further than its own `tolerance[i]` + `STRANGER_EPS`; the cue the bite reads), and `queenIsStranger(c)`: a default-tolerance, band-free summary for assays and the UI (review of #479, S1). Nothing sets `shift` yet (the lever is `ja-gb3t.5`) and nothing reads the predicate (the bite is `ja-gb3t.4`), so a game is today's bit for bit: golden masters pass, unit tier 1469 and integration tier pass, no save version change. Cost: none.
 
+**The bite built (`ja-gb3t.4`, 2026-12-02; no behaviour change today).** In `nestLife`, while the fungus has shifted the queen's odour (`Queen.shift` above 0, which nothing does until the lever, `ja-gb3t.5`), each ant beside her (within one cell, on the home layer) that takes her for a stranger by the ants' own test (`bandStrangerTo`, with `queenBand` computed once) bites her by a chance `params.queenBite` a second (`QUEEN_BITE` 0.006, in `vocab.ts`: `params.ts` cannot import the tuning files, a module cycle); each bite is `BITE_HARM` 0.1 of her life in `Queen.harm` (optional, read as 0 in an older save) and she dies at 1. A host the colony itself takes for a stranger (`estrange` above 0, the odour weapon's) does not judge her. The gate (`shift` above 0) is shut in every game today, so nothing runs and no random number is drawn: the golden masters (fast and whole-game) pass, the unit and integration tiers pass. A local rule stands in for the policy (design; no paper gives a rate). Set by `q3` (the queen's odour fully shifted at 20 s, 2700 s, seeds 1-20; run 46792983536 on `assays.yml` for 0.006, 0.008 and 0.010, and locally for 0.004 and 0.006 on 1-10; reproduce with `npm run exp -- q3 --seeds 1-20 --set colony.queenBite=0.006`). **Every rate leaves some queens alive and some dead before ten minutes**, so the table says how many:
+
+| rate | died within 45 min (of 20) | median death, survivors counted as never | died 10-40 min | died before 10 min | survived |
+|---|---|---|---|---|---|
+| 0.004 | 10 | past 45 min | 7 | 3 | 10 |
+| **0.006** | **16** | **1,011 s (17 min)** | **10** | **6 (from 320 s)** | **4** |
+| 0.008 | 17 | 623 s | 8 | 9 | 3 |
+| 0.010 | 18 | 421 s | 4 | 14 | 2 |
+
+**0.006 is kept**: the median is inside the 10-40 minute target and 16 of 20 queens die. The survivors (seeds 5, 12, 19, 20) are the worlds with almost no nurse beside her (seed 12 averages 0.15 ants, so no rate kills her); no rate fixes them, and a lever that is on a long time still would. A first reading of 0.004 over seeds 1-10 had counted only the queens that died (a median of 18 minutes); the dead-only median hides the survivors, and the table above does not. **The ants beside her that take her for a stranger** (not the ants that bit, which is not counted; each death took exactly ten bites): a median of 1.6 per second at 0.006 (1.1 at 0.004), 3 of 20 worlds above 3 (at most 3.8; the highest count seen at one moment 12), so "three or fewer" holds for the typical world and fails for three of twenty.
+
 **Owner (2026-11-30): the queen's odour comes after the other scent laying.** `queenOdour` is a third level of the Queen's odour upgrade, kept only after its signal and scent levels, which already need Recognition and Trails at their full range (the scent the host lays). Recorded in the note's mechanic step 2.
 
-**Still open.** Whether brood culling is built for every species or only *L. neglectus*; whether `queenOdour` starts on the menu; a species limit for the lever; the bite rate and threshold (assays).
+**Still open.** A species limit for the lever (most single-queen species never kill a queen: to ask the owner when the lever is built, `ja-gb3t.5`); whether the lever, once on the menu, widens by a reach upgrade like the others (it is a third level of Queen's odour).
 
 ## 98. The nest lab: one colony, headless, scored on every idea PR (ja-ksqx, 2026-12-02)
 
