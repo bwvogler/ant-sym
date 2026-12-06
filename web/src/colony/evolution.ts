@@ -39,7 +39,7 @@ export interface Need {
 
 /** A spread trait an upgrade sets. */
 export type Trait =
-  "transmission" | "decay" | "evasion" | "spores" | "capacity" | "knots" | "stalks" | "lichen" | "foci" | "lastwalk" | "commit";
+  "transmission" | "decay" | "evasion" | "spores" | "capacity" | "knots" | "stalks" | "lichen" | "foci" | "lastwalk" | "commit" | "fever";
 
 export interface Upgrade {
   id: string;
@@ -225,6 +225,19 @@ export const UPGRADES: readonly Upgrade[] = [
     values: [0, 1],
   },
   {
+    // Fever (ja-xolq.3, PRD §106, docs/fever.md; option (a), review of #522 S6): its value is the level game.ts fever reads (0 none, 1 the
+    // player may bend one host's perception lever to its strongest level within reach, at full strength, for FEVER.length, paid from its load).
+    // Needs Recognition 1, so no kind's reach is none once kept. Priced in the ants' pool: it acts on a host. Design: no paper shows a fungus aimed.
+    id: "fever",
+    kind: "spread",
+    name: "Fever",
+    blurb: "whether you can bend one host's senses for a few seconds: strangers, food trails or alarm, as far as the fungus reaches",
+    steps: ["none", "one host at a time"],
+    needs: [[{ id: "recognition", level: 1 }]],
+    trait: "fever",
+    values: [0, 1],
+  },
+  {
     // Stalks (ja-2bw.10, PRD §63.12): its value is the level fungus.ts STALK reads (0 none, 1 a stalk, 2 a tall stalk).
     id: "stalks",
     kind: "spread",
@@ -401,6 +414,8 @@ export interface Traits {
   lastwalk: number;
   /** the Commit level (fungus.ts COMMIT, PRD §104): 0 none, 1 a corpse is held and the player opens it */
   commit: number;
+  /** the Fever level (game.ts fever, PRD §106): 0 none, 1 the player may bend one host's senses for a few seconds */
+  fever: number;
 }
 
 export interface EvolutionSave {
@@ -611,6 +626,7 @@ export class Evolution {
       foci: 0,
       lastwalk: 0,
       commit: 0,
+      fever: 0,
     };
     for (const u of UPGRADES) if (u.trait && u.values) out[u.trait] = u.values[this.level(u.id)];
     return out;

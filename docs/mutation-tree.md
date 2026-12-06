@@ -37,6 +37,7 @@ Within one upgrade, levels still go in order. A level not listed below needs onl
 | Royal·the full range | Trails·the full range | |
 | Odour weapon | Infectivity·strong | the lethal levers come late |
 | Last walk·a host's last walk | Infectivity·strong | the fungus takes one dying host and it dies where it goes: lethal, so late (docs/last-walk.md, PRD §99; owner 2026-11-28; ants' pool). It needed a stalk too until the play measure (PRD §99.5): Stalks early cost three seeds more than 10 % and added nothing to the verb. A verb, not a policy lever: no menu chip |
+| Fever·one host at a time | Recognition·one step | the player bends one host's sense of strangers, the food trail or alarm to the strongest level the fungus reaches, for a few seconds, paid from its load (docs/fever.md, PRD §106; option (a), review of #522 S6: Recognition 1 so no kind's reach is none once kept; ants' pool). A verb, not a policy lever: no menu chip. Design: no paper shows a fungus aimed |
 | Crown | Royal·the full range, Odour weapon | the last level in the game |
 
 The lethal levers still need the menu as well, as today (`idle`, `ColonyApp.tsx`). Last walk is lethal too but is a verb the player triggers on one host, so it needs no menu chip (last-walk.md D2). Mycelium's level 1 is labelled "a borer", as the owner renamed it (2026-11-12).

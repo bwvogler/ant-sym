@@ -68,6 +68,8 @@ const WHY: Record<string, string> = {
     "Off until you turn it on. Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. Without both a host runs as is, so no power comes free.",
   lastwalk:
     "Some fungi that kill ants send a host off to die where the fungus will do best: Ophiocordyceps makes ants climb and bite a leaf, and Pandora sends them up grass near the nest. Nobody has shown this for Metarhizium, the fungus this game is modelled on, so it is borrowed, a design. Once kept, you can take one host that carries a lot of the fungus and choose where it goes: up a trail, to the nest's mound, to rock, or away from the trails. It wanders off, walks there, holds still and dies, and the fungus grows out of it where it lies. It costs an ant and cannot be used again for a little while.",
+  fever:
+    "Fungi that infect ants do change what they sense, but over days and for good: ants carrying the fungus Rickia take strangers for nestmates more readily, and ants infected by Ophiocordyceps forage worse and, near death, leave the trails their nestmates walk. Nobody has shown a fungus bend one sense of one ant for a few seconds, or a change that wears off, so this is borrowed, a design. So are two of its kinds: no ant has been shown to cling to a trail, and the one study of aggression found Metarhizium-infected ants more aggressive to strangers, not calmer. Once kept, you can take one host carrying enough of the fungus and bend one of its senses as far as the fungus reaches: blur who it takes for a stranger, lose the food trail, cling to the food trail, or hush its alarm. It lasts a few seconds, costs the host some of its fungus, and one fever runs at a time. The ant still chooses for itself from what it now senses.",
   commit:
     "Real Metarhizium does not burst: a cadaver outgrows a day or more after death, in warm, wet air, and a dry spell cuts what it makes. Nobody has shown the fungus choosing when, so this is borrowed, a design. Once kept, a corpse it has colonised is held for a short while (it puts nothing out), then waits for you to open it where ants are passing. If you do not, it opens by itself after a while with only half its spores. It costs nothing, and you can open one only every little while.",
   lichen:
@@ -109,6 +111,10 @@ const SPREAD: Record<Trait, (v: number) => string> = {
     v === 0
       ? "a host dies where it dies: in a fight, or of age"
       : "you can take one host that carries much of the fungus and choose where it goes (a trail, the nest's mound, rock, away from trails): it wanders, walks there, holds still and dies, and the fungus grows out of it",
+  fever: (v) =>
+    v === 0
+      ? "a host senses what the fungus's levers make it sense, no more"
+      : "you can bend one host's sense of strangers, food trails or alarm to the strongest the fungus reaches, for a few seconds, paid from its fungus",
   commit: (v) =>
     v === 0
       ? "a colonised corpse puts its spores out at once"

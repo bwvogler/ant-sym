@@ -8,7 +8,7 @@ import { compose, LEVERS } from "../../levers.ts";
 import { generateOneWorld } from "../../oneWorld.ts";
 
 // Fever (docs/fever.md, PRD §106, ja-xolq.3.1): one host's lever at its strongest level within reach, at full strength, for
-// FEVER.length seconds, paid from its load, one at a time. These tests hold the rule; the upgrade that gates it comes with ja-xolq.3.3.
+// FEVER.length seconds, paid from its load, one at a time. These tests hold the rule (casting by force); the upgrade, the card and the ring: ui/tests/feverPage.test.ts.
 
 const GARDEN = STRAINS.findIndex((s) => s.id === "garden");
 const OLD_LAW = { piErrorLaw: 0, searchScale: 0 };
@@ -106,7 +106,7 @@ test("one at a time: the cooldown, the load floor and a host on its last walk re
   const [i, j] = hosts(g);
   g.fungus.evolution!.growth = 2e7;
   assert.equal(g.fever(0, i, "lost", { force: true }), null);
-  // Not kept, so the gate speaks first; the cooldown is read once kept (the upgrade comes with ja-xolq.3.3).
+  // Not kept, so the gate speaks first; the cooldown is read once kept (ui/tests/feverPage.test.ts).
   assert.equal(g.whyNotFever(0, j, "lost"), "Fever is not kept");
   c.load[j] = FEVER.load - 0.01;
   assert.equal(g.whyNotFever(0, j, "lost", true), "that host does not carry enough of the fungus yet");
