@@ -5,7 +5,7 @@ import type { Colony, HoleCell } from "./colony.ts";
 import { backfill, enterStale, staleStep } from "./dig.ts";
 import { avoid, choose, climb, handOnWall, inReach, NO_CELL, SOIL_FILL, tunnel, turnToward } from "./grid.ts";
 import { CELL, cellOf, centreX, centreY, hexDistance, SIDE, nx as stepX, ny as stepY } from "./hex.ts";
-import { believe, homeScentNear, routeFail, searchOn } from "./homing.ts";
+import { believe, homeScentNear, homeScentRises, routeFail, searchOn } from "./homing.ts";
 import { LOOP_AT, NO_ENTRY_DROP, NO_ENTRY_PAINTED, NO_ENTRY_RATE, NO_ENTRY_TRAIL, SEEN } from "./params.ts";
 import { touch, touchProbe } from "./sense.ts";
 import type { AntStep } from "./step.ts";
@@ -328,7 +328,14 @@ export function steer(col: Colony, i: number, s: AntStep): void {
           const leave = col.gx[i] !== NO_CELL && (onLine || island || nearer || anywhere || sight);
           // Into a tunnel with home scent: the scent leads from here (counted like a release: it may lead
           // back to this same wall, so after a few that gain nothing, only progress lets it go).
-          const scent = !leave && (dist < hit - GAIN || col.noGain[i] < NO_GAIN) && tunnel(map, cx, cy) && homeScentNear(col, cx, cy);
+          // Past NO_GAIN, home scent that rises toward a neighbour still leads (SCENT_RISE, off by default): in a tree of
+          // tunnels the hand on the wall walks every branch, and rising home scent points toward the hole (ja-ksqx.6.21).
+          const sr = col.params.scentRise;
+          const scent =
+            !leave &&
+            (dist < hit - GAIN || col.noGain[i] < NO_GAIN || (sr.on !== 0 && homeScentRises(col, cx, cy, sr.rise))) &&
+            tunnel(map, cx, cy) &&
+            homeScentNear(col, cx, cy);
           if (looped && !leave && !scent && col.byCell[i]) {
             // All the way round this wall (a speck of soil) and nowhere on it nearer home: it can't be the
             // way. Give up on it now (wander a while, then try afresh) rather than after FOLLOW_GIVE_UP.

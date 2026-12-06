@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "scent": { "colony": { "scentRise": { "on": 1 } } },
+    "tip": { "colony": { "digging": { "through": 0, "tip": 1 } } },
+    "tipScent": { "colony": { "digging": { "through": 0, "tip": 1 }, "scentRise": { "on": 1 } } },
+    "tipAll": { "colony": { "digging": { "through": 0, "tip": 1, "widen": 1, "newChamber": 0.12, "roomyDig": 0.03 } } },
+    "tipAllScent": {
+      "colony": { "digging": { "through": 0, "tip": 1, "widen": 1, "newChamber": 0.12, "roomyDig": 0.03 }, "scentRise": { "on": 1 } }
+    }
+  }
+}
