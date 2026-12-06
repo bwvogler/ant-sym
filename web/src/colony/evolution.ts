@@ -133,7 +133,8 @@ export function unmet(levels: Readonly<Record<string, number>>, id: string): Nee
 
 /** Mutations the next level of `id` takes at these levels (its own pool's price), or null at its last level. */
 export function nextCost(levels: Readonly<Record<string, number>>, id: string): number | null {
-  return (levels[id] ?? 0) < upgrade(id).steps.length - 1 ? price(keptLevels(levels, poolOf(id))) : null;
+  const pool = poolOf(id);
+  return (levels[id] ?? 0) < upgrade(id).steps.length - 1 ? (pool === "free" ? 5 : 1) * price(keptLevels(levels, pool)) : null;
 }
 
 /** The upgrades to keep, in order, so that the next level of `id` is kept with everything it needs first (the last is `id`). */
