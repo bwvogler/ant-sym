@@ -94,7 +94,10 @@ test("only the fevered host's lever changes, to the held level scaled by its loa
     if (!c.alive[i]) break;
     // The fungus steps every 0.1 s, so the field holds the load of its last step: within a hair of the load now.
     assert.ok(Math.abs(c.gainFood[i]! - scaled()) < 0.01, `at the held level scaled by load, every step (${c.gainFood[i]} vs ${scaled()})`);
-    assert.ok(Math.abs(c.gainFood[j]! - scaled()) > 1e-4 || c.load[j] !== c.load[i], "another host is the policy's");
+    assert.ok(
+      Math.abs(c.gainFood[j]! - (1 + (held - 1) * Math.min(1, c.load[j]!))) > 1e-4,
+      "another host is the policy's, not fevered at its own load",
+    );
   }
   assert.ok(ticks > 100);
   runFor(g, 3 * DT);

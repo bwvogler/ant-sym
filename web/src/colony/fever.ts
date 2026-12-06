@@ -1,7 +1,7 @@
 // Fever (ja-xolq.3, docs/fever.md, PRD §106): the player bends one host's senses for a few seconds. Pure, no DOM.
 //
-// A fever sets one perception lever of one host to its strongest level within the fungus's reach, scaled by
-// the host's load as the policy's levers are (owner 2026-12-06), for FEVER.length seconds; every other lever stays the policy's. The ant still picks its mode
+// A fever sets one perception lever of one host to its strongest level within the fungus's reach, scaled by the host's load as the
+// policy's levers are (owner 2026-12-06), for FEVER.length seconds; every other lever stays the policy's. The ant still picks its mode
 // from what it now perceives. The cooldown is longer than a fever, so at most one host is fevered at a time, and the game
 // holds that one fever (Game.fever); nobody is fevered until the player casts one, so a game without Fever is main bit for bit.
 //
