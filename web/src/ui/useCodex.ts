@@ -86,7 +86,12 @@ export function useCodexWatch(
       // Read each tick: a mixed world's second species' entry joins when one of its colonies is on the map.
       const ids = guideFor((c) => game.colonies[0]!.ph.has(c), speciesIn(game)).map((e) => e.id);
       // A notebook started afresh during this game opens nothing until the next one, but the page's mutation line is still due (ja-77si.13).
-      const open = state.held ? [] : newlyOpen(ids, state.seen, cues(game.colonies, codexNumbers(now.current(), odourSpan(axesOf(game)))));
+      const numbers = {
+        ...codexNumbers(now.current(), odourSpan(axesOf(game))),
+        commit: (game.fungus.evolution?.level("commit") ?? 0) > 0,
+        fever: game.feverKept,
+      };
+      const open = state.held ? [] : newlyOpen(ids, state.seen, cues(game.colonies, numbers));
       const told = open.filter((id) => (UNLOCK[id]?.cue ?? "start") !== "start");
       notices.add(told);
       const hosted = hasHost(now.current());

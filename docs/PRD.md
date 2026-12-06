@@ -8217,7 +8217,7 @@ No single lane stands out. Each lane's shipped answers alone store a median 0.93
 - **L3a:** rock under an old lichen becomes ground the hyphae enter.
 - **L3b:** that rock becomes soil the ants dig.
 - **L4:** a bitter crust; an ant beside a lichen cell loses resistance.
-- **L5:** an ant beside a lichen cell may scrape a fragment, carry it, and start a lichen where it drops it.
+- **L5:** an ant beside a lichen cell may scrape a fragment, carry it, and start a lichen where it drops it (moved to `ja-j390`, PRD §105, pending D4: there the scrape is `ja-j390.5` and L5 is the seed only).
 
 A table of cue, response, rule and off is in the note. No rule reads state the fungus or an ant could not sense: there is a new fungus contact row in `vision.md`'s sense table, and no gap row.
 
@@ -8257,7 +8257,7 @@ A table of cue, response, rule and off is in the note. No rule reads state the f
 - `.5` L3a rock to hyphae;
 - `.6` L3b rock to ants;
 - `.7` L4 bitter crust;
-- `.8` L5 ant carriers;
+- `.8` L5 ant carriers (moved to `ja-j390`, §105);
 - `.9` Learn entries and drawings;
 - `.10` lichen in the endless world's chunk generator, kept through saves and freeze/thaw;
 - `.11` lichen under the fog (shown as remembered ground);
@@ -8492,7 +8492,7 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 
 **Cost (estimated).** None in Jev for steering. A `resource` value in the growth lane's situation (`ja-a2no.8`) is +48 situations (96 to 144) and a token bill to measure before it is chosen.
 
-**Beads.** `ja-a2no` (this). Children in build order: `.1` the owner's decisions, `.2` the energy-ledger assay, `.3` research gaps, `.4` earned growth behind a setting, `.5` a cadaver is a finite draw, `.6` light is carbon, `.7` starvation and a hunger readout, `.8` tips choose richer ground (only if measured to be needed), `.9` Learn entries.
+**Beads.** `ja-a2no` (this). Children in build order: `.1` the owner's decisions, `.2` the energy-ledger assay, `.3` research gaps, `.4` earned growth behind a setting, `.10` patchy litter, `.12` the default (a review bead; `.11`, `.13` to `.15` likewise), `.5` a cadaver is a finite draw, `.6` light is carbon, `.7` starvation and a hunger readout, `.8` tips choose richer ground (only if measured to be needed), `.9` Learn entries.
 
 **Review of #438 (2026-11-25), recorded.** The hungry fungus no longer spreads late: at 900 s its hyphae are 345 to 954 cells (not hungry 150 to 11,421), the most flowers in a game 7 (42), and seed 9 ends with one patch and no flower; P1, a time to a quarter, does not see this, because the 110 reserve is front-loaded and the body then lives on corpses. **Owner's decision D1:** accept it for 4a and put a late-spread bar in slice 4b's acceptance (`ja-a2no.10`: hyphal cells at 900 s and mutations a minute in the last three minutes within a stated share of the not-hungry game), or raise or spread the reserve now. The flag is off by default. Two things to fix before it is on by default: the panel's mutation rate (`Evolution.pace`) counts ground growth at MUTATION, not EARNED.share; and the knot spore store's cost (`BODY.sporeCost` at `fungus.ts`'s knot fruiting) is not under test.
 
@@ -8523,7 +8523,24 @@ The K = 4 target (over 95% strangers to both start colonies) is met on every see
 - **Confirmed on seeds 41–60, never tuned on** (commit c9440703; baseline run 47489270868, litter run 47489280099): quarter worst **240 s against 386 s** (seed 45 in both), median 53 s against 184 s; no seed more than 10 % slower (the closest is seed 54 at 0.91), 19 of 20 more than 10 % faster; hyphae at 900 s a median 755.5 against 756 by the ledger's line (ratio 1.00), 762 against 834 by the report table (0.91); flowers in 16 games against 12; earned mass a median 284 (170 to 1,029), of which 30 is the start reserve (litter and corpses: 254, 140 to 999); no seed's mass under 39 at 900 s. **The bar as used holds on every clause. The acceptance as first written does not:** by the report table the hungry web's median is below the not-hungry game's (0.91), and mutations a minute in the last three minutes was not measured in any run.
 - **The litter is not a late income (review of #508, D1).** It is front-loaded, as the 4a reserve was. From the ledger lines at start 30: on seeds 41–60, **15 of 20 games draw no litter at all between 600 s and 900 s** (median 0, most 76), and a median 72 % of a game's litter is drawn by 120 s; on seeds 1–40, 29 of 40 draw none. The hungry web's hyphae are a median 503, 646, 760 and 756 cells at 120, 300, 600 and 900 s against the not-hungry game's 85, 137, 263 and 756: it is about six times bigger at two minutes and stops at ten, and the two meet at fifteen only because the baseline is still growing. The baseline's big late blooms are gone (most cells 3,150 against 12,561); mats thin on four seeds. So slice 4b gives a faster game and flowers in more games, and a web that is done by 600 s. **Owner's decision D1:** accept 4b as measured and leave late spread to tips sensing richness (`ja-a2no.8`) or corpses (`ja-a2no.5`); or require a late clause (hyphae growth, litter drawn in the last five minutes, or the mutations clause) before the settings may go on by default, at the cost of another sweep (patch spacing, `patchOdds`, `rate`); or leave the settings off and decide when `ja-a2no.8` is measured.
 - **A ledger label:** "spent spores" goes negative on some seeds, because mass a knot returns when it sprouts is booked through `refund`; the mass itself balances.
-- **Defaults:** `LITTER = { block 6, patchOdds 0.15, rich 1.5, poor 0.02, landingRadius 5, landing 0.9, rate 0.05, start 30 }`, all design numbers. Both settings stay **off by default**; goldens bit-exact.
+- **Defaults:** `LITTER = { block 6, patchOdds 0.15, rich 1.5, poor 0.02, landingRadius 5, landing 0.9, rate 0.05, start 30 }`, all design numbers. Both settings were **off by default** in #508, goldens bit-exact; they are on since the default-on slice below.
+
+**Long games and the default (2026-12-05, `ja-a2no.12`).** The owner's goals, 2026-12-05: very long games must work; the hungry fungus is to be the default; a runaway is acceptable only when it is bought with upgrades. Measured on main 33e89e9, seeds 1–10, 45 minutes (2,700 s), three arms: not hungry (run 47514796678), hungry with litter and the default buying (47514805532), hungry with litter and none of the fungus's own upgrades bought (47515026076).
+
+| at 2,700 s | not hungry | hungry + litter | hungry + litter, no upgrades |
+|---|---|---|---|
+| hyphal cells | 438 to 40,968 | 1,254 to 2,824 | 777 to 2,963 |
+| mass held | 84 to 30,503 | 268 to 461 | 358 to 1,015 |
+| mass made, median | 47,800 | 1,090 | 1,250 |
+| time to a quarter, worst / median | 448 / 165 s | 140 / 51 s | 1,362 / 100 s |
+| games with a flower | 6 | 10 | 0 |
+
+- **Long games work.** The hungry web keeps growing through 45 minutes on corpses (about 625 mass a game) and litter (300 to 700); it does not stop at ten minutes, as the 15-minute reading above suggested. Infection reached 100 % and persisted in all 30 games.
+- **No runaway without buying.** Not hungry, the flowering seeds run away (a 60-fold spread between seeds). Hungry, the web is bounded with or without upgrades; nothing measured here runs away, bought or not (whether an upgrade should unlock it: `ja-a2no.13`).
+- **Costs, kept for review.** The early game is about three times faster (quarter median 51 s against 165 s; the owner, 2026-11-25: faster is fine). Every upgrade is bought by 193 to 575 s (about 33,000 mutations earned against 1,333 spent: `ja-a2no.14`). With no upgrades one seed (8) reaches a quarter only at 1,362 s (`ja-a2no.15`).
+- **On the default's branch, seeds 1–20, the assay's standard game** (head 5ad80af7; default run 47542356852, `hungry: off` run 47542358456): a quarter at worst 63 s and a median 54 s against 268 s and 165.5 s; the queen at 85 / 69 s against 288 / 198.5 s; flowers in 17 games against 11; hyphal cells at the end a median 340.5 (136 to 838) against 230 (98 to 1,853).
+- **Decision (Claude, for the owner's review, `ja-a2no.12`): `hungry` and `litter` are on by default.** The fungus golden is re-recorded (`tests/golden/fungusGolden.json`); the ant goldens hold no fungus and are unchanged. The not-hungry game stays as `{ hungry: false, litter: false }` (the assay's `--no-hungry`, the workflow's `hungry: off`).
+- **With it:** the panel's mutation rate counts what the pools earn (ground growth at `EARNED.share`, review of #438); the knot store's spore cost is under test (`soak/hyphaeGame.test.ts`); the plane shows litter still to be drawn as brown flecks on known cells at zoom 6 and over, one path a shade (`Fungus.litterLeft`; review of #512, S2), so the player can see where the ground is rich. The Mycelium upgrade's capacity no longer bounds a hungry body with litter (the free term pays only the start reserve); its other effects stand, and the panel names the form its hyphae take, not a limit (review of #512, S3; what the levels should do: `ja-a2no.13`).
 
 
 **Still open.** The owner's five questions (`ja-a2no.1`); the numbers marked design (yield, uptake rate, litter richness, start reserve); the papers not read (energy.md, Open questions).
@@ -9540,7 +9557,151 @@ Cost: none.
 
 **Assay: with several corpses ripe at once, does it matter which is opened? (`ja-xolq.2.2`, `scripts/lab/commit-order.mjs`, seeds 1-10, 120 ants a colony, no spend; the per-seed figures are printed by the script, the ten-seed means and differences are combined from four runs).** Three corpses are laid at once, at least 10 units apart: on the busiest cell outside the nests, on one with about a third of its traffic and on one with about a tenth. The cooldown lets only two be opened by hand before the third opens itself, dry (openings at +11 s and +32 s: the corpse is ripe, and the cooldown over, a tick after the round second). Attributable ants over the same seconds (+11 to +100) in every arm, means over seeds: **no opening by hand 64.6; the busy and the middle one opened, the quiet one left to dry 83.9; the quiet and the middle one opened, the busy one left to dry 76.0; the same two as the best arm in the other order (middle first, busy at +32 s) 80.5.** Reading: (1) **which corpse is left to dry is a real choice, of modest size, at a ten-to-one difference in traffic** (corpses of similar traffic, or on one trail, were not tried): leaving the quiet one rather than the busy one is +7.9 ants (9 seeds, 1 tie, no loss; worst 0; the busy corpse then also opens at +11 s, not +40 s; with it opened at +32 s instead, against left to dry, it is +4.5, 8 wins, 1 tie, 1 loss), about two fifths of what opening two by hand earns at all (83.9 against 64.6). (2) The order of the same two is weaker: busy first against busy second is +3.4 (6 wins, 2 ties, 2 losses, worst -3): not shown either way. (3) Opening even the two quieter ones beats opening none on every seed (+11.4, worst +1). So **the verb does carry a decision once corpses outnumber openings: which to save from drying, read from the traffic about each.** That is 'where', not 'when', and it needs three or more ripe corpses inside one 30 s window, which this assay lays by hand: how often a played game has that many at once was not measured (it rises with hosts dying outside). One trajectory a seed, cells chosen from one 150 s warm-up.
 
+**How often are three corpses ripe at once in a played game? For most corpses: 96 % of holds are in such a crowd (`scripts/lab/progression.mjs --seeds 1-10 --seconds 900 --evolve --hyphae --corpses`, a read-only probe; offline, the page's game, Commit not kept, so the game is the one played today).** The probe notes when each corpse is colonised and counts how many would be held and ripe together under Commit's numbers (ripe from +11 s, opening itself at +40 s). Over the ten seeds: 770 holds; **741 of them (96 %) are at some second in a crowd of three or more ripe corpses**; the most ripe at once is 1 to 29 a seed (median 14.5); three or more are ripe for 0 to 384 of the 900 s (median about 290 s). Only seed 7 (4 holds) never has a crowd. The first hold comes at 142 to 410 s on nine seeds (23 s on seed 5), that is around when a quarter of the colony is infected (109 to 268 s; before it on seeds 1, 2, 5 and 8, after it on the others): corpses come in a rush as the colony falls, not one at a time. Reading: (1) the choice the order assay found ('which to save from drying') is not rare: it is the normal state of the verb. (2) **At these numbers the hands cannot keep up, by a wide margin.** One opening each 20 s from a seed's first ripe corpse to the end of the game is at most 305 openings over the ten seeds (no more than a seed's holds: 38, 38, 28, 38, 44, 36, 4, 36, 24, 19) against 770 holds, so at least 465 (three of every five) would open themselves, dry and 30 s late, whatever the player does; on seeds 2, 4, 5, 8 and 9 it is 89 to 172 holds against at most 24 to 44 openings (review of #510, S1: a bound from the printed lines, not a played arm; the true share is higher, since openings need a ripe corpse to hand). So with the upgrade kept, most of its effect on a game is the hold's cost, not the player's choices: whether Commit as tuned helps or harms the fungus over a game is not measured and is now the question (progression P1 with Commit kept against not kept). Caveats: with Commit kept the spread is slower, so the rush may be later or thinner than this game without it shows; a hold here is one cell's corpse (a body landing on a held cell joins it); the probe counts a body that lands on a cell 40 s or more after its last as a new hold, where the game would let it out at once on an opened cell (5 of 775 calls were repeats within 40 s; later repeats were not counted apart). Three or more are ripe for 0 to 78 % of the seconds after a seed's first hold (over half on seed 9 only): it is most holds that are crowded, not most of the time.
+
+**Does the hold slow the game when it is never opened by hand? Not measurably on P1; the kept level's price does (`scripts/lab/progression.mjs --seeds 1-10 --seconds 900 --evolve --hyphae --corpses`, three arms, offline, 2026-12-05).** Arms: `--grant stalks` (Commit not kept), `--grant commit` (kept, never opened: every corpse dries and opens itself at +40 s with half its spores), and `--grant commit --nohold` (kept, but a corpse opens at once with all its spores: a lab flag that sets `COMMIT` to no latency, no window and no dry-out, so the arm has the kept level without the hold). The first two differ in two things, the hold and the price: Commit is one more kept level in the free pool, so every later free level costs about 1.5 times more (seed 3 keeps its first mycelium level at 78 s, not 57 s: 3 mutations, not 2, before any corpse is colonised). The third arm separates them.
+
+| seeds 1-10, not-hungry game | Stalks only | Commit, no hold | Commit, held and never opened |
+|---|---|---|---|
+| quarter, worst seed | 289 s | 298 s | 294 s |
+| queen, worst seed | 312 s | 322 s | 337 s |
+| quarter, mean | 195.3 s | 217.6 s | 208.1 s |
+| queen, mean | 224.4 s | 247.2 s | 240.8 s |
+
+*The price:* no-hold against Stalks only is later on every seed: the quarter by 3 to 60 s (mean +22.3 s), the queen by 7 to 50 s (mean +22.8 s). "No price" (owner, 2026-12-04) holds for the grant and the opening; keeping the level still raises the free pool's price like any other level, and that is a cost of about 20 s to the quarter here, with Commit granted at landing. *The hold:* held against no-hold, the quarter is the same second on six seeds, within 4 s on two, 15 s later on seed 6 and 109 s earlier on seed 5 (queen: per seed -2, 0, -1, -1, -87, +12, 0, +15, 0, 0); two seeds later and two earlier is no direction, and the worst seed's queen is 15 s later (337 s against 322 s, seed 8). Part of the reason is that corpses come late: on five seeds (2, 3, 7, 9, 10) the held arm's first corpse is colonised after its quarter is reached, and their quarter is the same second in both arms; on the other five it comes 20 to 162 s before the quarter (seed 5's at 23 s), and all four seeds whose quarter differs are among them. **This does not show the hold is harmless**, only that the time to a quarter and to the queen are not the measure of it. Over the whole 900 s the held arm earned fewer mutations than the no-hold arm on eight seeds of ten (mean -437 of about 9,500, seeds 5 and 7 the other way): the direction a dried half would give, but these are single chaotic games per seed, whose paths part at the first corpse, so the size is not established. What would measure the hold over a game is the spores put out by corpses and the hosts taken from them in each arm, counted per seed (not built).
+
+**The same three arms with the levels bought where a player reaches them: the price costs about 6 s on average and nothing on the worst seed; the hold moves P1 by at most 4 s on one seed (`progression.mjs --seeds 1-10 --seconds 900 --evolve --hyphae --corpses --order ...`, 2026-12-05, offline).** The order is the default with `stalks` after the first `fruiting`, and `stalks,commit` there in the Commit arms; nothing is granted. Stalks is kept at 79 to 88 s and Commit at 110 to 119 s, so Commit itself costs 3 mutations (the granted arms paid it with granted ones) and the dearer price falls on four later free levels (5, 8, 11, 17 mutations for 3, 5, 8, 11), not five. Arms as above (`--nohold` for the control).
+
+| seeds 1-10, bought in order, not-hungry game | Stalks only | Commit, no hold | Commit, held and never opened |
+|---|---|---|---|
+| quarter, worst seed | 312 s | 312 s | 313 s |
+| queen, worst seed | 333 s | 326 s | 328 s |
+| quarter, mean | 187.0 s | 193.4 s | 193.5 s |
+| queen, mean | 219.1 s | 224.6 s | 225.0 s |
+
+*The price:* no-hold against Stalks only, the quarter is the same second on six seeds and later on four (by 1, 5, 20 and 38 s: seeds 2, 6, 1, 7; mean +6.4 s); the queen is later on six seeds, earlier on three (per seed +20, +3, +1, +1, -1, +9, +35, -7, -6, 0; mean +5.5 s). The worst seed is no later. Granted at landing it was later on every seed, by 22 s on average: most of that was the grant's timing, not what a player meets. *The hold:* held against no-hold, the quarter is the same second on nine seeds and 1 s later on seed 9; the queen differs on three seeds (+1, -1, +4 s). The two arms' first corpse comes at the same second on every seed (23 s on seed 5, otherwise 145 to 361 s). On P1 the hold costs nothing that can be seen. Over the 900 s the held arm again earned fewer mutations than no-hold, on eight seeds of ten (per seed -527, -641, -861, -480, -133, -55, -102, +90, -2,963, +27; median -307 of about 9,570, 3 %; the mean, -565, is seed 9's): the same direction as the granted arms (eight of ten there too), still single games per seed. Two runs agreeing in direction make it likely that a corpse never opened by hand costs growth late in the game (in the not-hungry game, before #512; seeds 11-20 in the default game, below, show no direction); every level in the order was already kept by 454 s in all arms, so nothing was bought later for it, the runs do not separate the 40 s delay from the halving, and the size is not established (one more kept level alone moves the same count by a few hundred: no-hold against Stalks only, mean -392). Owner review of the price: `ja-xolq.2.6` (left as built).
+
+**Seeds 11-20, the same three bought-in-order arms, in the game as it now plays (hungry fungus with litter, the default since #512): the price and the hold both vanish from P1, and the late-growth shortfall does not repeat (`progression.mjs --seeds 11-20 --seconds 900 --evolve --hyphae --corpses --order ...`, main at `5ddda8ef`, which includes #512, 2026-12-05, offline).** Not a replication of seeds 1-10: that game was the not-hungry one, and this one runs three to four times faster (a quarter's mean 49.7 s against 187.0 s; Stalks kept at 8-10 s, Commit at 11-13 s, a quarter by 33-60 s).
+
+| seeds 11-20, bought in order, default game | Stalks only | Commit, no hold | Commit, held and never opened |
+|---|---|---|---|
+| quarter, worst seed | 60 s | 60 s | 60 s |
+| queen, worst seed | 82 s | 85 s | 85 s |
+| quarter, mean | 49.7 s | 50.6 s | 50.6 s |
+| queen, mean | 68.5 s | 68.8 s | 68.8 s |
+
+*The price:* no-hold against Stalks only, the quarter is within 3 s on every seed (per seed 0, +3, +2, -1, +3, 0, +2, 0, +1, -1; mean +0.9 s), the queen between -16 and +12 s (mean +0.3 s; six later, four earlier). *The hold:* held against no-hold, the quarter and the queen are the same second on all ten seeds: the first corpse is colonised at 44 to 180 s, after the quarter on eight seeds (before it on seeds 19 and 20, by 14 and 3 s, with no difference either). *Mutations over 900 s:* held against no-hold, five seeds down and five up (per seed -16, -3,344, +39, +83, +541, -337, -729, +1,255, +845, -289; median +11.5; the mean, -195, is seed 12's), so the shortfall seen on seeds 1-10 in both earlier runs (eight of ten down each time) does not appear here; whether it is the faster game, the other seeds or chance is not established. Reading: in the default game Commit costs nothing measurable on P1 whether it is held or not, so P1 gives no reason to change its price (the owner's review: `ja-xolq.2.6`).
+
 **Does the nest race a held corpse? No (read from the code, not run).** A host that dies outside is colonised where it lies and no body is kept there (`game.ts` `onDie`); one that dies in the nest is colonised when the undertaker drops it on the midden (`onBury`; `dig.ts`), so the hold starts after the carrying; a hyphal tip that reaches the midden's corpses colonises them too (`fungus.ts`). Nothing removes or moves a colonised corpse (`fungus.ts` has no delete on its corpse table). So holding carries no risk from the ants today; the pressure in Pull & Cremer 2017 (the nest reaches the corpse before outgrowth) is not in the game for a held corpse, and adding it would be a new mechanic.
 
 **Assays.** Off equals main bit for bit; no spores before `latency`; the dry-out; progression P1 by the worst seed, seeds 1-20; contact load per corpse for an opening called on traffic against one called at random (the number that shows the skill is real). **Still to read:** Hughes 2002 and 2004 counts, Kalsbeek 2001, a latency-by-temperature series on an ant cadaver.
 
+
+## 105. Lichen and ants: a crust that rides on ants, light, grazing and seeding (design, ja-j390, 2026-12-05)
+
+**Problem.** The owner asked (2026-12-05) for an epic on four things the lichen and the ants could do together: the lichen getting into ants, ants getting energy from light through it, ants eating lichen off rocks, and ants seeding lichen on new rocks. Today nothing an ant senses or does involves lichen (L1 built, PRD §90); L5 (ants carry fragments, `ja-vlla.11.8`) was planned under the lichen epic.
+
+**The note** is [lichen-ants.md](lichen-ants.md). What the sources show:
+- a lichen grows on a living insect only **outside** it: flightless *Gymnopholus* weevils carry lichen gardens on their backs (Gressitt 1965), and the non-lethal fungus *Rickia wasmannii* lives on *Myrmica* cuticle and makes hosts less aggressive (Csata et al. 2017; 2023);
+- the black yeasts ants grow for carton and traps (Chaetothyriales) are the sister order of the rock lichens (Gueidan et al. 2008); the game's fungus (*Metarhizium*) is not of this lineage;
+- **no insect is shown to live on light**: photosymbiosis is known in corals, acoel flatworms, sea slugs (contested) and salamander embryos, not insects; insects use sun as heat. Energy from light is **design**;
+- ants are not known to eat lichen; termites and snails graze it, and lichen is poor, chemically defended food;
+- red wood ants gather lichen fragments from the ground round their mounds as nest material (Heinken et al. 2007, ABS); how far is not measured, though animals (not named) moved fragments up to 9.7 m against 0.68 m by wind (Heinken 1999, ABS); transplanted fragments mostly fell apart in their first year (Zoller et al. 2000, ABS).
+
+**Mechanic (proposed, not decided).** In build order: a read-only probe (`ja-j390.3`); a touch sense, a lichen cell beside the ant (`ja-j390.4`, no situation field); scraping a fragment through the `get` hook (`ja-j390.5`); seeding rock from a dropped fragment, rare and delayed (`ja-vlla.11.8`, moved here); a crust that rides on ants once the fungus keeps a free-pool upgrade after Lichen, seeding rock where a crusted ant rests or dies (`ja-j390.6`); light saving a share of a crusted ant's outside drain while it stands lit, never a refill (`ja-j390.7`); Learn entries (`ja-j390.8`). Each has an off setting that equals main bit for bit.
+
+**Decisions so far.**
+- Owner, 2026-11-24 (§90): ants meet lichen from the next cell (beside); the crust stays on rock.
+- Owner, 2026-12-05: the four topics are one epic and each needs research first.
+- **Open (`ja-j390.1`):** D1 light as design or as heat; D2 a fragment is food, material or both; D3 the crust as the player's upgrade, and its side effect; D4 L5 moved into this epic (done in the plan, undo by re-parenting); D5 the bitter crust (which lowers a host's resistance, §90) also lowers scraping; D6 the scrape through the `get` lane (a legend change) or a body rule. L5's old gate (read Heinken 2007 in full) now sits in `ja-j390.2`, which `ja-vlla.11.8` depends on.
+
+**Assays and targets.** Off equals main bit for bit; P1 by the worst seed within 10 % with Lichen kept (seeds 1-10, confirmed on 11-20); lichen lost to scraping below lichen made; lichen made by ants kept rare (a runaway is the risk); energy saved by light against energy eaten, and worker deaths of hunger, with and without it; no ant lives on light alone.
+
+**Cost.** No new situation field, but the page asks the response lanes (`PAGE_ASKS_RESPONSE_LANES`, §87): the scrape adds a value to `get`'s `offered` (and `carrying` for `carry` and `drop`), so it needs a legend line, a `RESPONSE_BRAIN_VERSION` bump, re-shipped bundles and those lanes' new $/h (`ja-j390.5`). The other milestones are body and ask nothing. Cached games spend nothing.
+
+**Results.** None yet.
+
+## 106. Fever: one host's senses bent for a few seconds (design, ja-xolq.3, 2026-12-05)
+
+**Problem.** The campaign's third direct verb (`docs/campaign.md`): the player has the fungus bend one host's senses for a moment, and the ant still chooses from what it perceives. Today the fungus policy sets every perception lever per fungal situation, lerped by each host's load (`Fungus.expressLevels`), so no lever is aimed at one ant and a lightly infected host is barely bent.
+
+**The note** is [fever.md](fever.md). What the sources show:
+- *Ophiocordyceps*-infected ants forage worse in a maze early in infection, and so, in part, do *Beauveria*-infected ones (Trinh et al. 2021, ABS); *Ophiocordyceps* hosts leave the trail and wander late, before biting (Hughes et al. 2011, RFT); smell genes are dysregulated **both ways** at the biting stage (de Bekker et al. 2015; Will et al. 2020: 6 down, 7 up, one *Orco* up threefold);
+- *Rickia* makes infected *Myrmica* fight non-nestmates and foreign queens less, with a wider, more variable recognition template (Csata et al. 2017, RFT): the one perceiver-side recognition change; the n-C23 it adds pacifies the ants that meet the host (Csata et al. 2023, RFT), which is the emission lever `calm`, not `strangers`;
+- **no alarm assay** in any infected ant or bee; *Metarhizium* made *C. aethiops* **more** aggressive to strangers and did not change its odour (Bos et al. 2012, ABS);
+- the fastest changes are hours (LPS in bees: 4 h; *Metarhizium* injected in termites: 15 h); *Metarhizium* effects in adult ants come on day 3 (Bos 2012, Leclerc & Detrain 2016, both ABS), in brood over 2–10 days (Pull et al. 2018); **none is shown to reverse**.
+
+**Mechanic (proposed).** `Game.fever(k, i, kind)`: for `FEVER.length` s (6, design) one host's lever for the kind is set to its strongest level within the fungus's reach, at full strength; the others stay the policy's. Kinds, each one end of an existing lever, at full reach (at one step, where Fever starts): **strangers** (tolerance + 0.3, + 0.15; *Rickia*'s wider template), **lost** (food × 0.2, × 0.6; *Ophiocordyceps*, *Beauveria*), **trail** (food × 2.5, × 1.5; design), **hush** (alarm × 0.25, × 0.6; design, contrary Bos 2012). Paid from the host's load (0.1, a host needs 0.2), one at a time, cooldown 12 s; gated by an upgrade `fever` needing Recognition 1 (the tree's needs have no "or"); workers only; it applies to a lever off the policy's menu, never past reach. The game holds the one fever and the last cast's time and **saves** both, as Last walk saves its clock; a game that never fevered saves as before. Off (no fever cast) equals main bit for bit.
+
+**Decisions so far.** Taken by the agent under the owner's standing instruction (2026-12-05), each with an owner-review bead: D1 four kinds (`ja-xolq.3.5`); D2 the seconds-long timescale is design (`.3.6`); D3 a priced upgrade needing Recognition 1 (`.3.7`; the review's option (a): no kind opens before Recognition 1, where (b) would open lost, trail and hush from the start); D4 paid from the host's load (`.3.8`); D5 full strength whatever the load (`.3.9`).
+
+**Assays and targets.** Cue-free first (the Last walk's lesson): (A) `progression.mjs --fever <kind|price|none>` fevers the eligible host nearest the rival's hole every cooldown (cast by `force`, in the tree `progression.mjs`'s order buys, so at the reach a player has then), arms none / each kind / a **price-only control** (load paid, nothing bent); time to the first host in a second colony, cross-colony contacts and fights per minute, P1 time to a quarter; seeds 1-10 by the worst seed, confirmed on 11-20 (`ja-xolq.3.2`). A kind that beats price-only on no measure on any seed is a candidate to drop. (B) Unit tests of the rule and bit-exact goldens (`ja-xolq.3.1`).
+
+**Cost.** No new Jev lane, no situation field, no legend change: a fevered host meets situations its mode lane already asks about, cached as any miss. **$0/h added**; cached games spend nothing.
+
+**Build order.** `ja-xolq.3.1` mechanic → `.3.2` assay A → `.3.3` upgrade, button, ring → `.3.4` Codex entry.
+
+**Built (`ja-xolq.3.1`, 2026-12-05).** `colony/fever.ts` (`FEVER`, `FEVER_KIND`, `applyFever`, `whyNotFevered`), `Game.fever` / `whyNotFever` / `fevered` / `feverKept`, `Fungus.fever` laid over the policy's levels at the end of `expressLevels`. The fever is laid on at the cast too, since the fungus steps only every `interval` (0.1 s), and it ends on its clock or with its host (dead, or cleared); the policy's levels return at the next fungal step. Saved (`private.fever`, `private.feveredAt`) only once one was cast. No upgrade yet (`ja-xolq.3.3`): only `force` casts one, so a game is main bit for bit (goldens unchanged). Tests: `colony/tests/int/fever.test.ts`. Assay A's harness: `progression.mjs --fever <none|price|strangers|lost|trail|hush>`.
+
+**Built (`ja-xolq.3.3`, 2026-12-06).** The upgrade `fever` (one level, needs Recognition 1, the ants' pool at the usual rising price; branch "Acts on others", tree tier 1), which `Game.feverKept` reads. On the followed ant's card, beside Last walk, a kind chooser (kept per browser; trail first) and a Fever button: hidden until kept, greyed with `whyNotFever`'s reason, "Fevered: <kind> (n s)" on the host while it lasts (`ui/fever.ts`). On the map, a dashed ring round the fevered host in its sense's colour (food trail, alarm, or the warn tone for strangers) with its tag, drawn while `Fungus.fever` is set (`field/marks.ts drawFever`). The upgrade is not in `progression.mjs`'s default order, so the assays and the goldens are unchanged. Tests: `ui/tests/feverPage.test.ts` (the gate, every kind castable once kept, the control's states, the cooldown, the cooldown across a save) and the ring in `ui/tests/marks.test.ts`.
+
+**Results: assay A, seeds 1-10 (`ja-xolq.3.2`, 2026-12-06).** `progression.mjs --seeds 1-10 --seconds 600 --evolve --hyphae --fever <arm>`, one cast every cooldown on the eligible host nearest colony 1's hole (about 47 casts a game; strangers about 44, first at 39-63 s, because it is refused until the tree buys Recognition 1). Contacts and fights per minute were not counted; losses in fights stand in for them.
+
+Time (s) to the first host in the rival colony (lower is better for the player; "-" never in 600 s):
+
+| seed | none | price | strangers | lost | trail | hush |
+|---|---|---|---|---|---|---|
+| 1 | 189 | 150 | 179 | 135 | 203 | 106 |
+| 2 | 104 | 104 | 104 | 92 | 75 | 82 |
+| 3 | 199 | 157 | 214 | 161 | 107 | 157 |
+| 4 | 128 | 96 | 128 | 82 | 47 | 96 |
+| 5 | 71 | 68 | 71 | 73 | 44 | 68 |
+| 6 | 64 | 64 | 64 | 107 | 67 | 64 |
+| 7 | - | 434 | 199 | 468 | 339 | 507 |
+| 8 | 114 | 105 | 119 | 87 | 109 | 105 |
+| 9 | 117 | 104 | 117 | 80 | 77 | 104 |
+| 10 | 114 | 93 | 206 | 94 | 99 | 93 |
+| mean | 122 (n = 9) | 138 | 140 | 138 | 117 | 138 |
+| mean without seed 7 | 122 | 105 | 134 | 101 | 92 | 97 |
+| worst | - | 434 | 214 | 468 | 339 | 507 |
+
+| measure, mean (worst) | none | price | strangers | lost | trail | hush |
+|---|---|---|---|---|---|---|
+| P1: colony 0 a quarter infected, s | 51.9 (63) | 52.7 (63) | 51.9 (63) | 52.8 (65) | 51.7 (66) | 52.7 (63) |
+| colony 0's queen infected, s | 71.1 (85) | 71.1 (88) | 71.1 (85) | 72.0 (91) | 73.1 (95) | 71.1 (88) |
+| losses in fights, colony 0 | 55.5 (177) | 60.6 (129) | 91.8 (319) | 55.9 (117) | 61.1 (176) | 59.1 (135) |
+| losses in fights, colony 1 | 40.6 (109) | 43.9 (91) | 75.9 (327) | 44.4 (105) | 40.5 (104) | 43.3 (84) |
+
+What this shows, against the price-only control (load paid, nothing bent):
+- **The control alone moves the result.** The price arm bends nothing, yet it reaches the rival sooner than none by 21-42 s on seeds 1, 3, 4 and 10, from never to 434 s on seed 7, and is never later on any seed. A kind's gain has to clear that. None's mean leaves out seed 7, so set it beside the others only in the row without seed 7.
+- **Trail** reaches the rival sooner on 6 of 10 seeds (by 24-50 s on seeds 2, 3, 4, 5, 9, and by 95 s on seed 7), with the best mean (117 s) and a better worst seed (339 vs 434). It is later on seeds 1 (+53 s), 6, 8 and 10. It costs colony 0 a little: the queen 2 s later on average, worst 95 s vs 88. It is the one kind with a gain larger than the control's own spread on several seeds.
+- **Lost** is sooner on 5 seeds (1, 2, 4, 8, 9, by 12-24 s), later on the other 5 (seed 6 by 43 s), and has the worst seed of the kinds bar hush (468). Mixed; no net gain over price.
+- **Hush** equals price on 7 seeds to the second; it is sooner on seeds 1 and 2 and later on 7. Alarm rarely shapes the walk to a rival here. The weakest of the kinds by how often it differs from price, though its seed 1 gain (−44 s) is, outside seed 7, second only to trail's on seeds 3 and 4 (50 and 49 s).
+- **Strangers** is cast only from about a minute in, and is no sooner than price on any seed but 7 (199 vs 434). It has the best worst seed of every arm (214 s, seed 3) only because seed 7, every other arm's worst, is its one gain; there, losses in fights were 319 (colony 0) and 327 (colony 1) against price's 1 and 4. Leaving that seed out, the mean losses match price (66.6 vs 67.2 in colony 0). On the other seeds it is equal to or later than price. A wider template on one host at a time does not open a colony in this harness on nine of ten seeds; whether it matters as a fight-starter nothing here was built to measure.
+- No kind changes P1 by more than about 1 s on the mean; trail's and lost's worst seeds are 2-3 s later.
+
+These are seeds 1-10 only, one cast policy (nearest the rival's hole, every cooldown), no player aim. By `ja-xolq.3.2`'s rule (a kind that beats price-only on no measure on any seed) no kind is a drop candidate on seeds 1-10: each is sooner than price on at least one seed. Hush and strangers are the weakest. Confirmation on seeds 11-20 and the decision on which kinds ship are open (`ja-xolq.3.2`, owner review `ja-xolq.3.10`).
+
+**Results: confirmation on seeds 11-20 (`ja-xolq.3.2`, 2026-12-06).** Price, lost and trail only (the two kinds sooner than price on the most seeds of 1-10: trail 6, lost 5), the same command. Time (s) to the first host in the rival colony:
+
+| seed | price | lost | trail |
+|---|---|---|---|
+| 11 | 124 | 103 | 135 |
+| 12 | 260 | 141 | 250 |
+| 13 | 110 | 98 | 93 |
+| 14 | 82 | 128 | 89 |
+| 15 | 137 | 68 | 35 |
+| 16 | 122 | 184 | 173 |
+| 17 | 203 | 100 | 133 |
+| 18 | 62 | 89 | 88 |
+| 19 | 60 | 84 | 79 |
+| 20 | 110 | 83 | 108 |
+| mean | 127 | 108 | 118 |
+| worst | 260 | 184 | 250 |
+
+P1 (a quarter of colony 0), mean (worst): price 49.9 (60), lost 49.3 (59), trail 50.0 (60). Colony 0's queen: 66.4 (73), 68.0 (76), 67.5 (78).
+- **Trail's lead on 1-10 does not hold.** It is sooner than price on 5 of 10 seeds, two of them by 10 s or less (12, 20), and later on the other 5; its worst seed is 250 against 260.
+- **Lost does better here than on 1-10**: sooner on 6 of 10 (by 12-119 s), later on 4 (14, 16, 18, 19, by 24-62 s), with the best worst seed (184).
+- Over seeds 1-20, trail and lost are each sooner than price on 11 seeds. Neither is shown to beat paying the price; the spread between seeds is as large as any gain. Both cost colony 0's queen 1-2 s on the mean.
+
+So assay A shows no kind that reliably helps the fungus reach a second colony when cast this way (nearest the rival's hole, every cooldown, no aim). What a player's aim adds is not measured. The decision on which kinds ship stays with the owner (`ja-xolq.3.10`).

@@ -12,20 +12,24 @@
 //
 // Usage: node scripts/lab/progression.mjs [--seeds 1-3] [--seconds 900] [--aim unite|spread|peace] [--evolve]
 //          [--order stealth,infectivity,...] [--strain garden] [--no-buy] [--hyphae] [--growth]
-//          [--grant knots,...] [--sun 4] [--flow] [--price 3,1.38] [--split] [--traffic] [--hungry] [--litter]
+//          [--grant knots,...] [--nohold] [--sun 4] [--flow] [--price 3,1.38] [--split] [--traffic] [--no-hungry] [--hungry] [--litter]
 //          [--bias count|levels] [--radius 3] [--tropism N] [--no-foci]
 // The flower patches are behind the Foci upgrade (fungus.ts fociGate, on by default since 2026-11-25, PRD §92, docs/foci.md): until
 // it is kept no flower becomes a patch. The default --order ends knots,foci (arm C, the late order); an --order without them forms no flower (arm E). --no-foci runs the ungated game (flowers as before). --bias, --radius and --tropism set the tips' traffic lean (fungus.ts trafficBias, trafficRadius, trafficTropism, PRD §88, ja-ogph.3): bias count (more ants within --radius cells of a side), levels (the higher level of occupied cells) or off; tropism N (a growing tip leans toward ants on every N-th cell, 0 never). Unset, the fungus's own defaults (count, 3, 4 since 2026-11-23).
 // --traffic only reads (the game is the same bit for bit): every 5 s it samples the ants' occupancy round each hypha tip on
 // the plane, for docs/hyphal-traffic.md (ja-ogph.2, PRD §88): the share of cells occupied in three distance bands (1, 2-3, 4-6),
 // how often the two cells a tip could turn into differ in the ants round them, and the share of hyphae near ant traffic.
+// --corpses only reads (the game is the same bit for bit; PRD §104, ja-xolq.2.2): it notes when the fungus colonises each corpse and reports how many would be held and ripe at
+// once under Commit's numbers (ripe from +11 s, opening itself at +40 s), whether or not the upgrade is kept: how often the player has more ripe corpses than openings.
+// --nohold (with Commit kept: --grant commit, or commit in --order): Commit's level is kept but a corpse opens at once with all its spores, the price-matched control for the hold.
 // --split reports where the growth that mutations come from was made: the mycelium on the ground, corpses, and hosts (PRD §85 M3).
 // --grant gives the named upgrades' first levels at landing, paid with mutations granted for them (ja-2bw.9: a
 // worst-case "bought at once" that the order can't force, since a cheaper upgrade is bought while one waits).
 // --landing R sets the landing's radius for the first spores and the patch alike (game.ts LANDING.radius, 1 by default: a hex and its six neighbours, 7 cells, PRD §85; 2 is the old landing, 19 cells); --root-radius R only the patch's (the base cells and the first tips), the spores still painted at 2.
 // --price base,ratio sets the one price every level costs, round(base · ratio^kept) (evolution.ts PRICE, ja-52ui).
-// --litter (with --hungry): the ground holds litter hyphae draw down (litter.ts, PRD §93, ja-a2no.10); --litter-set rich=3,patchOdds=0.15 sets its numbers (LITTER).
-// --hungry: the fungus is hungry (FungusParams.hungry, PRD §93): a cheap spore, a landing reserve, the free pool's higher share.
+// The game's default is a hungry fungus on litter (FungusParams.hungry and .litter, PRD §93). --no-hungry: the free logistic term, as before
+// 2026-12-05 (the comparison arm). --hungry alone: hungry on the 110 landing reserve, no litter (slice 4a). --hungry --litter: the default,
+// said outright. --litter-set rich=3,patchOdds=0.15 sets the litter's numbers (LITTER).
 // --lichen only reads (the game is the same bit for bit; ja-vlla.11.2, docs/lichen.md, PRD §90): every 5 s it counts the plane's rock cells
 // beside a hypha cell (the cells an alga film or a wild lichen would sit on, so the chance a hypha meets one), the first time
 // a hypha touched rock, and mutations earned a minute in the last three minutes (the light-income runaway gate, L2).
@@ -47,6 +51,10 @@
 // the game a world day and night (GameParams.day, DEFAULT_DAY). The seed's line then adds `  species: …`, the woken colonies, their ants, hosts and fight losses by species.
 // --night (with --mix and --day; ja-xolq.14.9, docs/species-mix.md §2.5) adds the night rule (GameParams.night, DEFAULT_NIGHT): spores on the plane fading with the sun's height (the trail rule it first had was removed, PRD §101.4).
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
+// --fever <none|price|strangers|lost|trail|hush> plays the Fever verb by a cue-free rule (assay A, ja-xolq.3.2, docs/fever.md, PRD §106): from the start
+// (no upgrade bought: Game.fever with force, the cooldown kept by the script), every FEVER.cooldown seconds the eligible host on the plane nearest colony 1's
+// hole is fevered with that kind (a kind the fungus's reach leaves inert is refused, as on the page, and tried again a second later). `price` picks the same host
+// and takes FEVER.cost of its load with nothing bent: the price-matched control. `none` never casts (the plain game). The seed's line then adds the casts and the losses.
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -63,8 +71,11 @@ const DEFAULT_ORDER =
   "mycelium,infectivity,persistence,infectivity,fruiting,recognition,trails,stealth,senses,mycelium,persistence,evasion,infectivity,recognition,trails,royal,fruiting,evasion,royal,stealth,knots,foci";
 
 if (isMainThread) {
-  if (flag("litter") && !flag("hungry")) console.error("--litter does nothing without --hungry");
-  if (opt("litter-set", null) !== null && !flag("litter")) console.error("--litter-set does nothing without --litter");
+  if (flag("litter") && !flag("hungry"))
+    console.error("--litter does nothing without --hungry (no flag at all is the game's default: hungry, with litter)");
+  if (flag("no-hungry") && (flag("hungry") || flag("litter"))) console.error("--no-hungry wins over --hungry and --litter");
+  if (flag("nohold") && !`${opt("grant", "")},${opt("order", "")}`.split(",").includes("commit"))
+    console.error("--nohold does nothing unless commit is kept (--grant commit, or commit in --order)");
   const [a, b = a] = opt("seeds", "1-3").split("-").map(Number);
   const seeds = Array.from({ length: b - a + 1 }, (_, k) => a + k);
   const job = {
@@ -79,8 +90,7 @@ if (isMainThread) {
     grant: opt("grant", "").split(",").filter(Boolean),
     sun: opt("sun", null) === null ? null : Number(opt("sun", null)),
     flow: flag("flow"),
-    hungry: flag("hungry"),
-    litter: flag("litter"),
+    hungry: flag("no-hungry") ? "off" : flag("hungry") ? (flag("litter") ? "litter" : "reserve") : "default",
     litterSet: opt("litter-set", null),
     price: opt("price", null),
     landing: opt("landing", null) === null ? null : Number(opt("landing", null)),
@@ -90,7 +100,10 @@ if (isMainThread) {
     traffic: flag("traffic"),
     lichen: flag("lichen"),
     deaths: flag("deaths"),
+    corpses: flag("corpses"),
+    nohold: flag("nohold"),
     lastwalk: opt("lastwalk", null),
+    fever: opt("fever", null),
     endless: flag("endless"),
     mix: opt("mix", null),
     day: flag("day"),
@@ -134,6 +147,7 @@ if (isMainThread) {
     console.log(
       `seed ${r.seed}: first host ${fmt(r.first)}, quarter ${fmt(r.quarter)}, half ${fmt(r.half)}, queen ${fmt(r.queen)}, rival's first ${fmt(r.rivalFirst)} · mutations earned ${r.earned} (growth ${r.growth}), kept ${r.spent}, mycelium ${r.mass}, patches ${r.patches} (flowers ${r.flowers}, spread ${r.spread}, mat cells ${r.mat}), first flower ${fmt(r.flowerFirst)} · hyphae ${r.cells} cells, spores on ${r.spores} cells · traffic leans ${r.leans}${r.lichenCells ? ` · lichen ${r.lichenCells} cells, first ${fmt(r.lichenFirst)}` : ""}`,
     );
+    if (r.corpses) console.log(`  corpses ${r.corpses}`);
     if (r.traffic) for (const [name, t] of Object.entries(r.traffic)) if (t) console.log(trafficLine(name, t));
     if (job.split)
       console.log(
@@ -168,6 +182,10 @@ if (isMainThread) {
         console.log(
           `  fights @${f.t}s: ${f.colonies} colonies (${f.awake} awake), ${f.living} ants, ${f.infected} with the fungus, ${f.losses} lost in fights`,
         );
+    if (r.fever)
+      console.log(
+        `  fever (${r.fever.kind}): ${r.fever.casts} casts${r.fever.first >= 0 ? ` (first at ${r.fever.first} s)` : ""}; losses in fights: colony 0 ${r.fever.losses[0] ?? 0}, colony 1 ${r.fever.losses[1] ?? 0}`,
+      );
     if (r.walk)
       console.log(
         `  last walk (${r.walk.site}): ${r.walkKept ? `kept at ${r.walkKept.split(" ")[0]}` : "not kept"}, ${r.walk.takes} hosts taken${r.walk.first >= 0 ? ` (first at ${r.walk.first} s)` : ""}; losses in fights: colony 0 ${r.walk.losses[0] ?? 0}, colony 1 ${r.walk.losses[1] ?? 0}`,
@@ -182,6 +200,7 @@ if (isMainThread) {
   const { INFECTED, STRAINS, askedLevers } = await import("../../web/src/colony/fungus.ts");
   const { fungalKey } = await import("../../web/src/colony/fungusBrain.ts");
   const { LAST_WALK } = await import("../../web/src/colony/lastWalk.ts");
+  const { FEVER } = await import("../../web/src/colony/fever.ts");
   const { STRAIN_DEFAULT } = await import("../../web/src/colony/fungalPolicy.ts");
   const { generateOneWorld } = await import("../../web/src/colony/oneWorld.ts");
   const { generateEndlessWorld } = await import("../../web/src/colony/endlessWorld.ts");
@@ -204,7 +223,6 @@ if (isMainThread) {
     sun,
     flow,
     hungry,
-    litter,
     price,
     landing,
     rootRadius,
@@ -241,8 +259,10 @@ if (isMainThread) {
       fungus: {
         hyphae,
         flow,
-        ...(hungry ? { hungry } : {}),
-        ...(hungry && litter ? { litter } : {}),
+        // The game's default is a hungry fungus on litter (PRD §93); the flags pick the other arms.
+        ...(hungry === "off" ? { hungry: false, litter: false } : {}),
+        ...(hungry === "reserve" ? { hungry: true, litter: false } : {}),
+        ...(hungry === "litter" ? { hungry: true, litter: true } : {}),
         ...(sun === null ? {} : { sun }),
         ...(bias === null ? {} : { trafficBias: bias }),
         ...(radius === null ? {} : { trafficRadius: radius }),
@@ -270,6 +290,15 @@ if (isMainThread) {
     STRAINS.findIndex((s) => s.id === strain),
     { evolve },
   );
+  // --corpses: when each corpse is colonised (the game's own calls and the tips' reach the instance's method, so wrapping it reads them all).
+  const corpseLog = [];
+  if (workerData.corpses) {
+    const colonise = g.fungus.colonise.bind(g.fungus);
+    g.fungus.colonise = (layer, x, y, ...rest) => {
+      corpseLog.push({ t: g.time, layer, x, y });
+      return colonise(layer, x, y, ...rest);
+    };
+  }
   // --split: where the growth that mutations come from was made (evolution.ts): the mycelium on the ground (grow), a corpse's
   // substance (feed), load passed on in hosts (replicate) and litter drawn from the ground (forage). The four methods are wrapped on this game's evolution only.
   const split = { ground: 0, corpses: 0, hosts: 0, litter: 0 };
@@ -306,6 +335,12 @@ if (isMainThread) {
     // --earned-share S: the free pool's share of earned mass when hungry (EARNED.share), a lab override (PRD §93).
     const { EARNED } = await import("../../web/src/colony/evolution.ts");
     EARNED.share = Number(workerData.earnedShare);
+  }
+  if (workerData.nohold) {
+    // --nohold: Commit kept but holding nothing (a corpse opens at once with all its spores): the control that has Commit's kept level,
+    // and so its rise in the free pool's price, without the hold (PRD §104, ja-xolq.2.2).
+    const { COMMIT } = await import("../../web/src/colony/fungus.ts");
+    Object.assign(COMMIT, { latency: 0, window: 0, dry: 1 });
   }
   if (workerData.sporeCost !== null || workerData.freeBudget !== null) {
     const { BODY } = await import("../../web/src/colony/evolution.ts");
@@ -505,6 +540,8 @@ if (isMainThread) {
   const marks = [120, 300, 600, seconds].filter((t, i, a) => t <= seconds && a.indexOf(t) === i);
   r.ledger = [];
   const queue = [...order];
+  const feverKind = workerData.fever;
+  const fever = { last: -1e9, casts: 0, first: -1 };
   // --lastwalk with the upgrade nowhere in the order: after everything else.
   if (workerData.lastwalk && !queue.includes("lastwalk")) queue.push("lastwalk");
   for (let k = 0; g.time < seconds; k++) {
@@ -585,6 +622,30 @@ if (isMainThread) {
         if (steerOn) directed.push({ q: best.q, i: best.i });
       }
     }
+    if (feverKind && feverKind !== "none" && k % 30 === 0 && g.time - fever.last >= FEVER.cooldown && g.colonies[1]) {
+      // The eligible host on the plane nearest colony 1's hole, in any awake colony but colony 1.
+      const hole = g.colonies[1].layers[PLANE].nest;
+      let best = null;
+      for (let q = 0; q < g.colonies.length; q++) {
+        if (q === 1 || g.isFrozen(q)) continue;
+        const c = g.colonies[q];
+        for (let i = 0; i < c.n; i++) {
+          if (c.layer[i] !== PLANE || g.whyNotFever(q, i, feverKind === "price" ? "lost" : feverKind, true) !== null) continue;
+          const d = Math.hypot(c.x[i] - hole.x, c.y[i] - hole.y);
+          if (!best || d < best.d) best = { q, i, d };
+        }
+      }
+      let cast = false;
+      if (best && feverKind === "price") {
+        g.colonies[best.q].load[best.i] -= FEVER.cost;
+        cast = true;
+      } else if (best) cast = g.fever(best.q, best.i, feverKind, { force: true }) === null;
+      if (cast) {
+        fever.last = g.time;
+        fever.casts++;
+        if (fever.first < 0) fever.first = Math.round(g.time);
+      }
+    }
     if (workerData.ledger && marks.length && g.time >= marks[0]) r.ledger.push(ledgerLine(g, marks.shift()));
     const e = g.fungus.evolution;
     if (e && buy) {
@@ -632,6 +693,7 @@ if (isMainThread) {
   r.lichenFirst = g.fungus.lichenFirst === null ? -1 : Math.round(g.fungus.lichenFirst);
   if (probe) r.traffic = probe.result();
   if (lichen) r.lichen = lichen.result();
+  if (workerData.corpses) r.corpses = corpseCrowd(corpseLog, seconds);
   if (deaths) r.deaths = deaths.result();
   if (workerData.endless) {
     r.wild = wild;
@@ -651,6 +713,7 @@ if (isMainThread) {
       r.known = knownLines;
     }
   }
+  if (feverKind) r.fever = { kind: feverKind, ...fever, losses: g.colonies.map((c) => c.losses) };
   if (workerData.lastwalk) {
     r.walk = {
       site: workerData.lastwalk,
@@ -967,4 +1030,44 @@ async function deathsProbe(g, takenIds = new Set()) {
       };
     },
   };
+}
+
+/**
+ * --corpses: from the times corpses were colonised, how many would be held at once under Commit (PRD §104). A hold is one cell's corpse from its colonising to +40 s
+ * (a body that lands on a held cell joins it); it is ripe from +11 s. The player can open one each 20 s, so two in a hold's ripe time: three ripe at once is one too many.
+ */
+function corpseCrowd(log, seconds) {
+  const RIPE = 11;
+  const END = 40;
+  const holds = [];
+  const last = new Map();
+  for (const e of log) {
+    const k = `${e.layer}:${e.x},${e.y}`;
+    const prev = last.get(k);
+    if (prev !== undefined && e.t - prev < END) continue;
+    last.set(k, e.t);
+    holds.push(e.t);
+  }
+  let max = 0;
+  let one = 0;
+  let two = 0;
+  let three = 0;
+  let episodes = 0;
+  let was = false;
+  for (let t = 0; t <= seconds; t++) {
+    let ripe = 0;
+    for (const h of holds) if (t >= h + RIPE && t < h + END) ripe++;
+    max = Math.max(max, ripe);
+    if (ripe >= 1) one++;
+    if (ripe >= 2) two++;
+    if (ripe >= 3) three++;
+    if (ripe >= 3 && !was) episodes++;
+    was = ripe >= 3;
+  }
+  const inCrowd = holds.filter((h) => {
+    for (let t = Math.ceil(h + RIPE); t < h + END; t++) if (holds.filter((o) => t >= o + RIPE && t < o + END).length >= 3) return true;
+    return false;
+  }).length;
+  const first = holds.length ? Math.round(Math.min(...holds)) : -1;
+  return `colonised ${log.length} times, ${holds.length} holds (first at ${first} s), most ripe at once ${max}, seconds with 1+ ripe ${one} (a by-hand opening needs one: at most one each 20 s of these), with 2+ ripe ${two}, with 3+ ripe ${three} in ${episodes} episodes, holds ever in a crowd of 3+ ${inCrowd}`;
 }

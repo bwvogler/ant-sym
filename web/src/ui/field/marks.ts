@@ -7,6 +7,7 @@
 import { type AphidClump, aphidCount, centreX, centreY, type Colony, PLANE } from "../../colony/index.ts";
 import { antTag } from "../badges.ts";
 import type { Followed } from "../follow.ts";
+import { FEVER_TEXT } from "../fever.ts";
 import { followedColony } from "../follow.ts";
 import { toScreen } from "../camera.ts";
 import { drawMapInspection, mapInspectionNow } from "../mapInspection.ts";
@@ -150,6 +151,30 @@ export function drawFollowed(fc: FieldCtx, f: Followed | null, fcol: Colony | nu
     const tpx = Math.round(11 * d);
     pill(fc, [{ text: antTag(fcol, f.i), fill: theme.accent }], x, y - r - tpx, tpx);
   }
+}
+
+/**
+ * The fevered host (Fever, PRD §106, ja-xolq.3.3): a dashed ring in the kind's colour and its tag, for as long as the fever lasts (the game clears
+ * `Fungus.fever` when it ends, so the ring goes with it). The colours are the senses' own on the map: the food trail's, alarm's, and the warn tone for
+ * a blurred template.
+ */
+export function drawFever(fc: FieldCtx): void {
+  const { ctx, c, v, d, lv, theme, fungus } = fc;
+  const f = fungus.fever;
+  if (!f || !f.colony.alive[f.i] || f.colony.layer[f.i] !== lv) return;
+  const t = theme.trail;
+  const colour = f.kind === "strangers" ? theme.warn : f.kind === "hush" ? `rgb(${theme.alarm.join(",")})` : `rgb(${t[0]},${t[1]},${t[2]})`;
+  const [x, y] = toScreen(c, v, f.colony.x[f.i], f.colony.y[f.i]);
+  const r = Math.max(8 * d, c.zoom * 1.45);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.setLineDash([4 * d, 2 * d]);
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = 2 * d;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const tpx = Math.round(10 * d);
+  pill(fc, [{ text: FEVER_TEXT[f.kind].tag, fill: colour }], x, y + r + tpx, tpx);
 }
 
 /** The inspection overlay (the map's own, ui/mapInspection.ts), pulsing with the clock unless motion is reduced. */
