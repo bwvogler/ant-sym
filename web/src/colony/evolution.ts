@@ -182,7 +182,7 @@ export const UPGRADES: readonly Upgrade[] = [
     name: "Mycelium",
     blurb: "the form its hyphae take: a web thickens into cords and lets dead ends fade",
     steps: ["a thread", "a borer", "a web"],
-    needs: [[], []],
+    needs: [[], [{ id: "royal", level: 1 }]],
     trait: "capacity",
     values: [30, 60, 120],
   },
