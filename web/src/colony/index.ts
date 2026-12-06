@@ -14,7 +14,7 @@ export * from "./colonyBrain.ts";
 export * from "./evolution.ts";
 export * from "./foe.ts";
 export { algaAt, Lichen, LICHEN, type Alga } from "./lichen.ts";
-export { LITTER, litterAt } from "./litter.ts";
+export { DIGEST, digestAt, LITTER, litterAt } from "./litter.ts";
 export * from "./fungalPolicy.ts";
 export * from "./fungus.ts";
 export * from "./fungusBrain.ts";
