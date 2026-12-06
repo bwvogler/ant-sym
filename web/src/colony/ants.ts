@@ -222,8 +222,6 @@ export const ANT_FIELDS = {
   wall: { type: Int8Array, reset: "spawn" },
   /** distance home to beat to leave a wall: where it met the wall, or underground the nearest it has been since its last give-up */
   hitDist: { type: Float32Array },
-  /** the highest (least y) a homing soil carrier has met a wall or let go of one since its trip's first wall (CLIMB_RELEASE) */
-  hitY: { type: Float32Array },
   /** seconds spent following the current wall */
   followT: { type: Float32Array },
   /** seconds since a wall-following ant last touched rock (ahead, or on its wall side) */

@@ -9565,6 +9565,13 @@ Cost: none.
 - **Not tried:** scent rising along the tunnel ahead only, the form the owner's note asked for; whether a released carrier walks toward the rising cell was not traced.
 - **Not kept:** the code is not merged. It is commit 567946aa on PR #527 (`experiments/nest-lab/scent.json` there holds the arms; the cap arms add `"extra": 1` or `3` to `scentRise`). Next candidate: climb by gravity, a sense already in the table (`ja-ksqx.6.21`). Cost: none.
 
+**Tried, not kept: a soil carrier lets go of a wall higher than its best (`ja-ksqx.6.21`, 2026-12-06; the bead's next candidate after the scent release).** While following a wall underground, a carrier holding soil or a corpse let go when it stood half a world unit higher than the highest point at which it had met a wall or let go of one this trip. It counted like the distance rule (`nearer`): it needs progress, so it cannot release without end. The sense is the game's gravity row (nest-and-home §1), which is design. Off by default, it played the same game bit for bit. Nest lab, 200 workers, 30 minutes, seeds 1–6; the share of soil loads held over 120 s on the worst seed, and in brackets the seeds at 0.01 or under:
+- default digging: 0.03 (4 seeds) without, 0.05 (4) with.
+- `tip` arm of `gate.json`: 0.03 (2) without, 0.33 (3) with; seed 5 held 59 loads past 120 s.
+- `tipAll` arm of `gate.json`: 0.06 (1) without, 0.12 (5) with.
+- **Better on most seeds, much worse on one.** A trace of the `tip` arm on seed 5 (scratch tracer, not kept): 6–54 carriers held past 120 s at each two-minute sample from minute 16 to 30. Most had already set their best height at y ≈ 36.3, near the top of the nest, and stood 13–17 tunnel steps from the hole, so no further climb release could fire. They cycled between give-ups and 8–24 s wanders with `noGain` at 3. Climbing leads a carrier up into near-surface side galleries that are not the way out; at the top of the nest the way out is sideways, and gravity says nothing about sideways.
+- **Not kept:** the code is not merged. It is commit 19662135 on PR #528's branch (`experiments/nest-lab/climb.json` there holds the arms). Next candidate: retrace the way in. Ants in the dark nest use self-referenced memories of places (Heyman et al. 2017), and the game keeps each ant's route (`routePlaces`). Cost: none.
+
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
 **Problem.** Today a colonised corpse puts out its spores the moment it is rooted (`CORPSE.spores` at `CORPSE.rate`, no wait, no choice of moment). The campaign's first direct verb after the Last walk (`docs/campaign.md`) was "Sporulate here: burst a patch's or cadaver's spores now, by the player's choice".
