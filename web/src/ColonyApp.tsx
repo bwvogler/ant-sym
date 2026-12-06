@@ -5,6 +5,7 @@ import {
   UPGRADES,
   type Pool,
   type Site,
+  type FeverKind,
   type Upgrade,
   LETHAL_LEVERS,
   canKeep,
@@ -29,6 +30,7 @@ import { chapterNameOf, evolutionOf, hasHost, outcomeOf, simTime, slowPace, whol
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import AntCard from "./ui/AntCard.tsx";
 import { lastWalkNotice, lastWalkState, loadSite, saveSite } from "./ui/lastWalk.ts";
+import { feverNotice, feverState, loadFeverKind, saveFeverKind } from "./ui/fever.ts";
 import ColonyField, { type FieldApi } from "./ui/ColonyField.tsx";
 import { BareCards, SavedGames, type LabProps } from "./ui/LabCards.tsx";
 import LabBench from "./ui/LabBench.tsx";
@@ -156,6 +158,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   const [drawer, setDrawer] = useState<DrawerId | null>(null);
   // Where a host taken for its last walk goes (ui/lastWalk.ts): kept per browser.
   const [walkSite, setWalkSite] = useState<Site>(loadSite);
+  // Which sense a fever bends (ui/fever.ts): kept per browser.
+  const [feverKind, setFeverKind] = useState<FeverKind>(loadFeverKind);
   const wideTree = useWideTree();
   const toggle = useCallback((d: DrawerId) => setDrawer((cur) => (cur === d ? null : d)), []);
   const closeDrawer = useCallback(() => setDrawer(null), []);
@@ -724,6 +728,18 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                       onSite: (s) => {
                         setWalkSite(s);
                         saveSite(s);
+                      },
+                    }}
+                    fever={{
+                      state: (k, i) => feverState(game, k, i, feverKind),
+                      press: (k, i) => {
+                        const n = feverNotice(i, feverKind, game.fever(k, i, feverKind));
+                        pushToast(n.text, n.kind);
+                      },
+                      kind: feverKind,
+                      onKind: (x) => {
+                        setFeverKind(x);
+                        saveFeverKind(x);
                       },
                     }}
                     full={lab}

@@ -106,11 +106,11 @@ test("the drawer's branches hold every upgrade once, Infectivity first (ja-52ui)
   assert.equal(ids[0], "infectivity", "the e2e check opens the first row's next level: Infectivity fair");
 });
 
-test("the tree's tiers, left to right: 7 roots, then 12, 9, 1 and 1 (owner 2026-11-16, ja-52ui.8; Foci and Last walk, tier-2 levels, 2026-11-25 and 28; Commit, tier 2, 2026-12-04)", async () => {
+test("the tree's tiers, left to right: 7 roots, then 13, 9, 1 and 1 (owner 2026-11-16, ja-52ui.8; Foci and Last walk, tier-2 levels, 2026-11-25 and 28; Commit, tier 2, 2026-12-04; Fever, tier 1 after Recognition, 2026-12-06)", async () => {
   const { tierOf, TIER_COUNT } = await import("../upgradeBranches.ts");
   const count = new Array(TIER_COUNT).fill(0);
   for (const u of UPGRADES) for (let k = 1; k < u.steps.length; k++) count[tierOf(u.id, k)]++;
-  assert.deepEqual(count, [7, 12, 9, 1, 1]);
+  assert.deepEqual(count, [7, 13, 9, 1, 1]);
   assert.equal(tierOf("infectivity", 1), 0, "a root");
   assert.equal(tierOf("infectivity", 3), 2, "virulent follows strong and Immune evasion: some, a tier each");
   assert.equal(tierOf("crown", 1), 4, "the last level in the game, after Queen's odour and the Odour shift");

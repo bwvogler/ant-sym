@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { type AphidClump, aphidCount, centreX, centreY, type Colony, CURTAIN, PLANE } from "../../colony/index.ts";
 import { toScreen } from "../camera.ts";
 import type { FieldCtx, FieldTheme } from "../field/ctx.ts";
-import { drawAphids, drawFollowed, drawInspection, drawSpecimens, drawTraces, type MarkFrame } from "../field/marks.ts";
+import { drawAphids, drawFever, drawFollowed, drawInspection, drawSpecimens, drawTraces, type MarkFrame } from "../field/marks.ts";
 import { drawMapInspection, mapInspectionNow, setMapInspection } from "../mapInspection.ts";
 import { APHID_SPOTS, aphidDensity } from "../resourceSprites.ts";
 import { specimenLabel } from "../specimens.ts";
@@ -338,4 +338,27 @@ test("the inspection overlay is drawn where the map was tapped, on its layer, bo
   const none = setup();
   drawInspection(none.fc);
   assert.deepEqual(none.rec.log, [], "nothing tapped");
+});
+
+test("a fevered host has a dashed ring in its kind's colour and its tag below, while the fever lasts and the host is on this layer", () => {
+  const col = colony([{ x: 50, y: 40 }]);
+  const theme = { ...THEME, warn: "#warn", trail: [1, 2, 3], alarm: [4, 5, 6] } as unknown as FieldTheme;
+  const draw = (fever: unknown, lv = PLANE) => {
+    const s = setup({ lv });
+    Object.assign(s.fc, { theme, fungus: { fever } });
+    drawFever(s.fc);
+    return s.rec.log;
+  };
+  const [x, y] = screen(50, 40);
+  const log = draw({ colony: col, i: 0, kind: "trail" });
+  assert.ok(log.includes(`arc(${fmt(x)}, ${fmt(y)}, ${fmt(Math.max(8, 20 * 1.45))}, 0, 6.283)`), "round the host");
+  assert.ok(log.includes("setLineDash([4, 2])") && log.includes("strokeStyle = rgb(1,2,3)"), "dashed, the food trail's colour");
+  assert.ok(
+    log.some((l) => l.startsWith("fillText(on the trail")),
+    "its tag",
+  );
+  assert.ok(draw({ colony: col, i: 0, kind: "hush" }).includes("strokeStyle = rgb(4,5,6)"), "hush in alarm's colour");
+  assert.ok(draw({ colony: col, i: 0, kind: "strangers" }).includes("strokeStyle = #warn"), "strangers in the warn tone");
+  assert.deepEqual(draw(null), [], "no fever, no ring");
+  assert.deepEqual(draw({ colony: col, i: 0, kind: "lost" }, CURTAIN), [], "not on this layer");
 });
