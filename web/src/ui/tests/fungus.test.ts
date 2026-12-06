@@ -20,6 +20,7 @@ import { toScreen } from "../camera.ts";
 import type { FieldCtx, FieldTheme } from "../field/ctx.ts";
 import type { FieldEnv, SpriteSets } from "../field/env.ts";
 import { REBUILD_MAX, REBUILD_MIN, drawFungusGround, drawHyphae, drawStalksRaised, type CellWindow } from "../field/fungus.ts";
+import { UNKNOWN } from "../fog/knowledge.ts";
 import { HYPHA_COLOURS } from "../hyphaVisual.ts";
 import { chainsOf, hash, twigsOf, wander } from "../hyphaeLook.ts";
 import { workerLod } from "../workerSprites.ts";
@@ -85,6 +86,9 @@ function tree(): Hyphae {
 const WIN: CellWindow = { rx0: 4, rx1: 24, ry0: 4, ry1: 18 };
 const CAM: Camera = { x: centreX(12, 10), y: centreY(10), zoom: 20 };
 
+/** Any fog state that is not UNKNOWN. */
+const KNOWN_STATE = UNKNOWN + 1;
+
 interface Setup {
   hyphae?: Hyphae | null;
   lv?: number;
@@ -95,6 +99,10 @@ interface Setup {
   level?: number;
   corpses?: Map<number, number>;
   cadavers?: { x: number; y: number; layer?: number }[];
+  /** the litter left on a plane cell (Fungus.litterLeft); none: the stub has no such method, as before the litter */
+  litter?: (x: number, y: number) => number;
+  /** whether the fog knows a plane cell (none: no fog) */
+  known?: (x: number, y: number) => boolean;
 }
 
 function field(o: Setup = {}) {
@@ -141,6 +149,7 @@ function field(o: Setup = {}) {
     corpseState: () => "open",
     corpsesOn: (l: number) => (l === lv ? (o.corpses ?? new Map<number, number>()) : new Map<number, number>()),
     evolution: { level: (id: string) => (id === "lichen" ? 0 : (o.level ?? 0)) },
+    ...(o.litter ? { litterLeft: o.litter } : {}),
   } as unknown as Fungus;
   const colonies = [
     { time: 100, home: 0, corpses: (o.cadavers ?? []).map((c) => ({ ...c, held: -1, died: 99 })), remains: [] },
@@ -156,6 +165,7 @@ function field(o: Setup = {}) {
     sprites,
     colonies,
     fungus,
+    fog: o.known ? { state: (_l: number, x: number, y: number) => (o.known!(x, y) ? KNOWN_STATE : UNKNOWN) } : null,
   } as unknown as FieldCtx;
   return { k, h: h as Hyphae, paths, alphas, ...rec };
 }
@@ -520,4 +530,28 @@ test("drawHyphae: neighbouring cells of a patch are joined by a bowed curve each
     ),
     "a gently bowed curve from one patch cell to its neighbour",
   );
+});
+
+test("the litter left is drawn as flecks: only on the plane, at zoom 6 and over, where the fog knows the cell, richer cells in a darker shade, one path a shade (PRD §93; review of #512, S2 and S4)", () => {
+  // Rich on the even columns of row 10, richer on x = 20, poor elsewhere; the fog knows the cells left of x = 14.
+  const litter = (x: number, y: number) => (y !== 10 || x % 2 !== 0 ? 0.02 : x === 20 ? 2.2 : 0.8);
+  const rects = (f: ReturnType<typeof field>) => f.log.filter((l) => l.startsWith("rect("));
+  const open = field({ hyphae: null, litter });
+  drawFungusGround(open.k, WIN);
+  // x = 4 … 24 and a cell each side: the even columns 4 to 24, eleven flecks.
+  assert.equal(rects(open).length, 11);
+  const fills = open.log.filter((l) => l.startsWith("fillStyle = ") && l.includes("150, 110, 60"));
+  assert.equal(fills.length, 2, "two shades, a path each: " + fills.join("; "));
+  assert.notEqual(fills[0], fills[1]);
+  const [sx, sy] = toScreen(open.k.c, V, centreX(20, 10), centreY(10));
+  const side = 20 * 0.45;
+  assert.ok(rects(open).includes(`rect(${r3(sx - side / 2)}, ${r3(sy - side / 2)}, ${side}, ${side})`), rects(open).join("; "));
+  const fogged = field({ hyphae: null, litter, known: (x) => x < 14 });
+  drawFungusGround(fogged.k, WIN);
+  assert.equal(rects(fogged).length, 5, "the known cells only: x = 4, 6, 8, 10, 12");
+  for (const o of [{ zoom: 5 }, { lv: CURTAIN }, { litter: undefined }]) {
+    const none = field({ hyphae: null, litter, ...o });
+    drawFungusGround(none.k, WIN);
+    assert.equal(rects(none).length, 0, JSON.stringify(o));
+  }
 });

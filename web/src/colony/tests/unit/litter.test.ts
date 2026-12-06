@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Evolution } from "../../evolution.ts";
-import { cellKey } from "../../hex.ts";
+import { Evolution, MUTATION } from "../../evolution.ts";
+import { cellKey, keyCell } from "../../hex.ts";
 import { Fungus, STRAINS } from "../../fungus.ts";
 import { LITTER, Litter, litterAt } from "../../litter.ts";
 import { generateWorld, OPEN, ROCK, rockAt, type WorldMap } from "../../world.ts";
@@ -190,3 +190,75 @@ for (const at of [0.5, 1.9, 21])
     play(b, 30);
     assert.deepEqual(JSON.parse(JSON.stringify(b.saveState())), JSON.parse(JSON.stringify(a.saveState())));
   });
+
+test("litterLeft is what the renderer shows: the ground's litter less what the hyphae took; none when not hungry, without litter, or on rock (review of #512, S4)", () => {
+  const map = generateWorld(3);
+  const [land] = cells(map, 1) as [[number, number]];
+  const make = (params: { hungry: boolean; litter: boolean }): Fungus => {
+    const f = new Fungus(map, { hyphae: true, ...params });
+    f.evolve(BLOOM);
+    f.root(land[0], land[1], 2, 0);
+    f.paint([], land[0], land[1], 0.5, 4, 0, BLOOM, 0);
+    return f;
+  };
+  const f = make({ hungry: true, litter: true });
+  // Before anything is drawn: the pure hash, with the landing's disc round the root.
+  assert.equal(f.litterLeft(land[0], land[1]), LITTER.landing);
+  for (let y = 0; y < map.size.h; y += 3)
+    for (let x = map.x0; x < map.x0 + map.size.w; x += 3) assert.equal(f.litterLeft(x, y), litterAt(map, x, y, land), `at ${x}, ${y}`);
+  let rock: [number, number] | null = null;
+  for (let y = 0; y < map.size.h && !rock; y++)
+    for (let x = map.x0; x < map.x0 + map.size.w && !rock; x++) if (rockAt(map, x, y) === ROCK) rock = [x, y];
+  assert.equal(f.litterLeft(...(rock as [number, number])), 0);
+  // After a minute the cells its hyphae lay on hold less, by what was taken, and never less than nothing.
+  for (let k = 0; k < 60 * 30; k++) f.stepLayers([], [[]], 1 / 30);
+  const taken = new Map(f.saveState().litter as [number, number][]);
+  assert.ok(taken.size > 0);
+  let less = 0;
+  for (const key of f.hyphaeOn(0)!.parent.keys()) {
+    const [x, y] = keyCell(key);
+    const held = litterAt(map, x, y, land);
+    const left = f.litterLeft(x, y);
+    assert.ok(left >= 0);
+    assert.ok(Math.abs(left - Math.max(0, held - (taken.get(cellKey(x, y)) ?? 0))) < 1e-12);
+    if (left < held) less++;
+  }
+  assert.ok(less > 0, "no cell under a hypha holds less than the ground gave it");
+  for (const params of [
+    { hungry: false, litter: false },
+    { hungry: true, litter: false },
+    { hungry: false, litter: true },
+  ])
+    assert.equal(make(params).litterLeft(land[0], land[1]), 0, JSON.stringify(params));
+});
+
+test("the panel's mutation rate counts what the pools earn: a hungry fungus's growth at its share, a plain one's at MUTATION (reviews of #438 N2 and #512 N1)", () => {
+  const map = generateWorld(3);
+  const [land] = cells(map, 1) as [[number, number]];
+  for (const params of [
+    { hungry: true, litter: true },
+    { hungry: false, litter: false },
+  ]) {
+    const f = new Fungus(map, { hyphae: true, ...params });
+    f.evolve(BLOOM);
+    f.root(land[0], land[1], 2, 0);
+    f.paint([], land[0], land[1], 0.5, 4, 0, BLOOM, 0);
+    const e = f.evolution!;
+    let paced = 0;
+    const pace = e.pace.bind(e);
+    e.pace = (made: number, dt: number) => {
+      paced += made;
+      pace(made, dt);
+    };
+    const [earned, growth] = [e.earned, e.growth];
+    for (let k = 0; k < 60 * 30; k++) f.stepLayers([], [[]], 1 / 30);
+    assert.ok(e.growth > growth && e.rate > 0, "it grew");
+    // `pace` turns what it is given into mutations at MUTATION; the pools earned e.earned.
+    assert.ok(
+      Math.abs(MUTATION * paced - (e.earned - earned)) < 1e-6 * e.earned,
+      `${JSON.stringify(params)}: paced ${MUTATION * paced}, earned ${e.earned - earned}`,
+    );
+    // The share is not MUTATION, so the growth alone (what the rate read before) is a different number.
+    if (params.hungry) assert.ok(Math.abs(paced - (e.growth - growth)) > 0.1 * paced, `paced ${paced}, grew ${e.growth - growth}`);
+  }
+});
