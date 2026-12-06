@@ -333,7 +333,7 @@ export function steer(col: Colony, i: number, s: AntStep): void {
           const sr = col.params.scentRise;
           const scent =
             !leave &&
-            (dist < hit - GAIN || col.noGain[i] < NO_GAIN || (sr.on !== 0 && homeScentRises(col, cx, cy, sr.rise))) &&
+            (dist < hit - GAIN || col.noGain[i] < NO_GAIN || (sr.on !== 0 && col.noGain[i] < NO_GAIN + sr.extra && homeScentRises(col, cx, cy, sr.rise))) &&
             tunnel(map, cx, cy) &&
             homeScentNear(col, cx, cy);
           if (looped && !leave && !scent && col.byCell[i]) {

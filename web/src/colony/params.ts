@@ -124,6 +124,9 @@ export const SCENT_RISE = Object.freeze({
   on: 0,
   /** how much stronger the neighbour's scent must be, as a share of its own (0.1: 10 % stronger) */
   rise: 0.1,
+  /** how many releases past NO_GAIN it may take this way (each one restarts the wall's give-up clock, so unbounded they
+   *  can hold a carrier past FOLLOW_GIVE_UP for good) */
+  extra: 3,
 });
 
 export const SENSE_SPOIL = Object.freeze({

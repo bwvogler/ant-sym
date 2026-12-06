@@ -43,7 +43,7 @@ test("home scent rises to a neighbour only when it is stronger by the share and 
 });
 
 test("off and on-with-no-rise play the same game; on plays a different one (the setting is read)", () => {
-  const run = (scentRise: { on: number; rise: number }) => {
+  const run = (scentRise: { on: number; rise?: number; extra?: number }) => {
     const g = nestLabGame({
       seed: 3,
       workers: 100,
@@ -61,5 +61,6 @@ test("off and on-with-no-rise play the same game; on plays a different one (the 
   };
   const off = run({ on: 0, rise: 0.1 });
   assert.equal(run({ on: 1, rise: 1e9 }), off, "on, but no scent ever rises that much: the same game");
+  assert.equal(run({ on: 1, extra: 0 }), off, "on, but no release allowed past NO_GAIN: the same game");
   assert.notEqual(run({ on: 1, rise: 0.1 }), off, "on: some homer past NO_GAIN took the rising scent");
 });
