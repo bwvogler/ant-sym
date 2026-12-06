@@ -226,7 +226,7 @@ export const UPGRADES: readonly Upgrade[] = [
   },
   {
     // Fever (ja-xolq.3, PRD §106, docs/fever.md; option (a), review of #522 S6): its value is the level game.ts fever reads (0 none, 1 the
-    // player may bend one host's perception lever to its strongest level within reach, at full strength, for FEVER.length, paid from its load).
+    // player may bend one host's perception lever to its strongest level within reach, scaled by its load, for FEVER.length, paid from that load).
     // Needs Recognition 1, so no kind's reach is none once kept. Priced in the ants' pool: it acts on a host. Design: no paper shows a fungus aimed.
     id: "fever",
     kind: "spread",
