@@ -1,7 +1,7 @@
 // Fever (ja-xolq.3, docs/fever.md, PRD §106): the player bends one host's senses for a few seconds. Pure, no DOM.
 //
-// A fever sets one perception lever of one host to its strongest level within the fungus's reach, at full strength
-// whatever the host's load, for FEVER.length seconds; every other lever stays the policy's. The ant still picks its mode
+// A fever sets one perception lever of one host to its strongest level within the fungus's reach, scaled by
+// the host's load as the policy's levers are (owner 2026-12-06), for FEVER.length seconds; every other lever stays the policy's. The ant still picks its mode
 // from what it now perceives. The cooldown is longer than a fever, so at most one host is fevered at a time, and the game
 // holds that one fever (Game.fever); nobody is fevered until the player casts one, so a game without Fever is main bit for bit.
 //
@@ -71,20 +71,22 @@ export function whyNotFevered(col: Colony, i: number, strain: number | undefined
 }
 
 /**
- * Lay the fever over host i's senses, at full strength: the fields its lever owns, as Fungus.expressLevels would set them at
- * load 1. Called after the policy's levels are expressed, so every other lever stays the policy's.
+ * Lay the fever over host i's senses, scaled by its load as the policy's own levers are (owner 2026-12-06, ja-xolq.3.9): the fields its lever
+ * owns, as Fungus.expressLevels would set them for that level at the host's load, so a fever is the strongest choice the policy could make for
+ * this host. Called after the policy's levels are expressed, so every other lever stays the policy's.
  */
 export function applyFever(c: Colony, i: number, f: Fever): void {
   const v = compose({ [f.lever]: f.level });
+  const l = Math.min(1, Math.max(0, c.load[i]!));
   switch (f.lever) {
     case "food":
-      c.gainFood[i] = v.food;
+      c.gainFood[i] = 1 + (v.food - 1) * l;
       break;
     case "alarm":
-      c.gainAlarm[i] = v.alarm;
+      c.gainAlarm[i] = 1 + (v.alarm - 1) * l;
       break;
     case "strangers":
-      c.tolerance[i] = c.params.tolerance + v.tolerance;
+      c.tolerance[i] = c.params.tolerance + v.tolerance * l;
       break;
   }
 }

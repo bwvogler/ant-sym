@@ -52,7 +52,7 @@ The bead asks for a direct verb: the player has the fungus strengthen a trail on
 - Csata et al. 2023 (RFT) state that "several fungi … may elicit changes in the CHC profiles of their hosts within a few hours after infection", citing work not in ants (e.g. on *Beauveria*; not read): hours at the quickest, as here.
 - **No fungal sensory change is shown to be transient or reversible.** The one reversible manipulation found is a trematode's: lancet-fluke wood ants grip vegetation for hours and let go, daily, with brain tyramine and serotonin lower in the release phase (Li, Goater & Wasmuth 2026, **ABS**). *Ophiocordyceps* hosts' 09:30–12:45 wandering (Hughes 2011) is a rhythm in when a late behaviour shows, not a lost sense that comes back.
 
-**In the game:** the game compresses a day to about 7–10 seconds (`STALK.delay`, [sporulate-here §1](sporulate-here.md#1-outgrowth-waits-for-death-and-takes-days)), so the quickest shown change (hours) is a second or two, and the *Metarhizium* changes in adult ants (day 3: Bos 2012, Leclerc 2016; brood 2–10 days: Pull 2018) are about 20–30 seconds. The policy's load-scaled levers are that slope already: a host's senses bend as its load grows. Fever's **few seconds at full strength, then back** is **design**: it concentrates, for one host and a moment, the change the biology shows over days and for good. The Codex must say both halves.
+**In the game:** the game compresses a day to about 7–10 seconds (`STALK.delay`, [sporulate-here §1](sporulate-here.md#1-outgrowth-waits-for-death-and-takes-days)), so the quickest shown change (hours) is a second or two, and the *Metarhizium* changes in adult ants (day 3: Bos 2012, Leclerc 2016; brood 2–10 days: Pull 2018) are about 20–30 seconds. The policy's load-scaled levers are that slope already: a host's senses bend as its load grows. Fever's **few seconds at the strongest level the host's load allows, then back** is **design**: it concentrates, for one host and a moment, the change the biology shows over days and for good. The Codex must say both halves.
 
 ## What was not found
 
@@ -67,7 +67,7 @@ The bead asks for a direct verb: the player has the fungus strengthen a trail on
 
 ## The mechanic
 
-**A fevered host.** The player picks one host of the fungus they play, outside or in, and a kind. For `FEVER.length` seconds (design, 6 s) that host's lever for the kind is set to its strongest level **within the fungus's reach**, at full strength whatever its load; every other lever stays the policy's. It applies even to a lever the player took off the policy's menu (the menu is what the policy may pull; Fever is the player's own hand, review of #522 N6), but never past the fungus's reach. Then it returns to the policy's level for its situation. The ant's own policy still picks its mode from what it now perceives, and its steering reads the same bent senses (`fungus-policy.md` §2).
+**A fevered host.** The player picks one host of the fungus they play, outside or in, and a kind. For `FEVER.length` seconds (design, 6 s) that host's lever for the kind is set to its strongest level **within the fungus's reach**, scaled by its load as the policy's levers are (owner 2026-12-06, D5); every other lever stays the policy's. It applies even to a lever the player took off the policy's menu (the menu is what the policy may pull; Fever is the player's own hand, review of #522 N6), but never past the fungus's reach. Then it returns to the policy's level for its situation. The ant's own policy still picks its mode from what it now perceives, and its steering reads the same bent senses (`fungus-policy.md` §2).
 
 **The kinds**, each one end of a lever that exists (`levers.ts`), so Fever adds no new field to the host:
 
@@ -94,7 +94,7 @@ The bead asks for a direct verb: the player has the fungus strengthen a trail on
 
 **Target and assays.** The literature gives directions, not numbers to fit (§4: no fast or reversible change exists to match). So the assays check the rule and its worth, cue-free first (the Last walk's lesson, `campaign.md`):
 - **(A) Worth, by kind, cue-free.** A lab arm of `scripts/lab/progression.mjs` (`--fever <kind|price|none>`) plays Fever by a fixed rule with no cue: every cooldown, fever the eligible host nearest the rival colony's hole (strangers, trail, lost, hush in turn as separate arms), in the tree as `progression.mjs`'s order buys it, so each kind runs at the reach a player has then (one step until Recognition 2 or Senses' full range); the cast needs no purchase (`force`), so this measures the verb, not its price. Arms: no Fever; each kind; and a **price-only control** (the load is paid and nothing bends), as `--nohold` was for Commit. Measures over seeds 1–10, chosen by the worst seed, confirmed on 11–20: time to the first host in a second colony, contacts and fights across colonies per minute, and P1 (time to a quarter, `progression.mjs`). A kind that beats the price-only control on no measure on any seed is a candidate to drop (D2).
-- **(B) The rule.** Unit tests: a fever sets only the kind's lever field on only that host, at full strength, for `FEVER.length`, then the policy's level returns; it is held to reach (reach 0: no change and a refusal); the load is paid once; the cooldown refuses; off is bit-exact (goldens).
+- **(B) The rule.** Unit tests: a fever sets only the kind's lever field on only that host, scaled by its load, for `FEVER.length`, then the policy's level returns; it is held to reach (reach 0: no change and a refusal); the load is paid once; the cooldown refuses; off is bit-exact (goldens).
 
 ## Play
 
@@ -113,7 +113,7 @@ Taken by the agent under the owner's standing instruction (2026-12-05: "use your
 - **D2. The timescale is design.** No paper shows a sensory change in seconds or one that reverses (§4). Kept because a verb that lasts days is not a verb. The Codex says so.
 - **D3. Gate and price.** A priced (not free-pool) upgrade needing Recognition at one step (the review's option (a); "or" needs would change the tree's schema). Unlike option (b), no kind opens before Recognition 1, though lost, trail and hush need no reach upgrade of their own. For: it spends reach the tree opened. Against: a price on a verb that may prove weak (the Commit result).
 - **D4. Paid from the host's load** (0.1; a host needs 0.2), not from the fungus's mass. For: the bead's "paid from host mass"; a cost the player sees on that ant. Against: a high-load host barely notices 0.1.
-- **D5. Full strength, whatever the load.** For: that is what makes it a verb. Against: a barely infected host bent as hard as a dying one has no basis.
+- **D5. Full strength, whatever the load.** For: that is what makes it a verb. Against: a barely infected host bent as hard as a dying one has no basis. **Owner (2026-12-06): scaled by load**, as the policy's levers are, after measuring typical loads (seeds 1-10, every 10 s: median 0.45 in the first 2 min, about 0.7 after; 97-99 % above the 0.2 floor after 2 min), so a typical fever is 60-80 % of full and still visible. Built in `ja-xolq.3.9`; assay A ran at full strength.
 
 ## Open questions
 

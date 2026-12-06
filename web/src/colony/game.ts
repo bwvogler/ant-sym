@@ -1919,7 +1919,7 @@ export class Game {
 
   /**
    * Fever (docs/fever.md, PRD §106): bend one sense of ant i of colony k for FEVER.length seconds, or say why not (null: fevered). The
-   * kind's lever goes to its strongest level within the fungus's reach, at full strength; the host pays FEVER.cost of its load. It needs
+   * kind's lever goes to its strongest level within the fungus's reach, scaled by its load; the host pays FEVER.cost of its load. It needs
    * the upgrade and FEVER.cooldown seconds since the last fever; `force` skips both, for the lab and the assays (never the reach).
    */
   fever(k: number, i: number, kind: FeverKind, { force = false }: { force?: boolean } = {}): string | null {
