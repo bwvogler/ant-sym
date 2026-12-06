@@ -57,6 +57,11 @@ test("the game's numbers: a death, the odours drawing together, a mutation to ke
   assert.ok(cues(g.colonies, { ...calm, commit: true }).has("commit"), "Commit kept opens its entry");
   assert.ok(!cues(g.colonies, calm).has("fever"), "Fever not kept: its entry stays shut");
   assert.ok(cues(g.colonies, { ...calm, fever: true }).has("fever"), "Fever kept opens its entry");
+  assert.deepEqual(
+    newlyOpen(["fever"], new Set(), cues(g.colonies, { ...calm, fever: true })),
+    ["fever"],
+    "and it is Fever's own cue that opens it",
+  );
 });
 
 test("a host's cues: where it is, what it carries, what it does, the alarm where it stands", () => {
@@ -222,6 +227,7 @@ test("GuideNotices tells the first batch at once, then holds what opens for 30 s
 test("the page holds the guide's notices and the mutation notice until a host is in (the lines the pure tests cannot reach; PRD §94)", () => {
   const watch = readFileSync(new URL("../useCodex.ts", import.meta.url), "utf8");
   assert.match(watch, /const hosted = hasHost\(now\.current\(\)\);/);
+  assert.match(watch, /fever: game\.feverKept/, "the page tells the Codex when Fever is kept");
   assert.match(watch, /const text = notices\.take\(game\.time, hosted\);/);
   assert.match(
     watch,

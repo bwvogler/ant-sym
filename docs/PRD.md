@@ -9576,7 +9576,7 @@ What this shows, against the price-only control (load paid, nothing bent):
 
 These are seeds 1-10 only, one cast policy (nearest the rival's hole, every cooldown), no player aim. By `ja-xolq.3.2`'s rule (a kind that beats price-only on no measure on any seed) no kind is a drop candidate on seeds 1-10: each is sooner than price on at least one seed. Hush and strangers are the weakest. Confirmation on seeds 11-20 and the decision on which kinds ship are open (`ja-xolq.3.2`, owner review `ja-xolq.3.10`).
 
-**Results: confirmation on seeds 11-20 (`ja-xolq.3.2`, 2026-12-06).** Price, lost and trail only (the two kinds with a gain on 1-10), the same command. Time (s) to the first host in the rival colony:
+**Results: confirmation on seeds 11-20 (`ja-xolq.3.2`, 2026-12-06).** Price, lost and trail only (the two kinds sooner than price on the most seeds of 1-10: trail 6, lost 5), the same command. Time (s) to the first host in the rival colony:
 
 | seed | price | lost | trail |
 |---|---|---|---|
@@ -9594,7 +9594,7 @@ These are seeds 1-10 only, one cast policy (nearest the rival's hole, every cool
 | worst | 260 | 184 | 250 |
 
 P1 (a quarter of colony 0), mean (worst): price 49.9 (60), lost 49.3 (59), trail 50.0 (60). Colony 0's queen: 66.4 (73), 68.0 (76), 67.5 (78).
-- **Trail's lead on 1-10 does not hold.** It is sooner than price on 5 of 10 seeds, two of them by under 10 s (12, 20), and later on the other 5; its worst seed is 250 against 260.
+- **Trail's lead on 1-10 does not hold.** It is sooner than price on 5 of 10 seeds, two of them by 10 s or less (12, 20), and later on the other 5; its worst seed is 250 against 260.
 - **Lost does better here than on 1-10**: sooner on 6 of 10 (by 12-119 s), later on 4 (14, 16, 18, 19, by 24-62 s), with the best worst seed (184).
 - Over seeds 1-20, trail and lost are each sooner than price on 11 seeds. Neither is shown to beat paying the price; the spread between seeds is as large as any gain. Both cost colony 0's queen 1-2 s on the mean.
 
