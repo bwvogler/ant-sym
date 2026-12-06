@@ -9535,4 +9535,41 @@ Built small (see `docs/campaign.md`, slice list): the landing card links to *The
 
 **Build order.** `ja-xolq.3.1` mechanic → `.3.2` assay A → `.3.3` upgrade, button, ring → `.3.4` Codex entry.
 
-**Results.** None yet.
+**Built (`ja-xolq.3.1`, 2026-12-05).** `colony/fever.ts` (`FEVER`, `FEVER_KIND`, `applyFever`, `whyNotFevered`), `Game.fever` / `whyNotFever` / `fevered` / `feverKept`, `Fungus.fever` laid over the policy's levels at the end of `expressLevels`. The fever is laid on at the cast too, since the fungus steps only every `interval` (0.1 s), and it ends on its clock or with its host (dead, or cleared); the policy's levels return at the next fungal step. Saved (`private.fever`, `private.feveredAt`) only once one was cast. No upgrade yet (`ja-xolq.3.3`): only `force` casts one, so a game is main bit for bit (goldens unchanged). Tests: `colony/tests/int/fever.test.ts`. Assay A's harness: `progression.mjs --fever <none|price|strangers|lost|trail|hush>`.
+
+**Results: assay A, seeds 1-10 (`ja-xolq.3.2`, 2026-12-06).** `progression.mjs --seeds 1-10 --seconds 600 --evolve --hyphae --fever <arm>`, one cast every cooldown on the eligible host nearest colony 1's hole (about 47 casts a game; strangers about 44, first at 39-63 s, because it is refused until the tree buys Recognition 1). Contacts and fights per minute were not counted; losses in fights stand in for them.
+
+Time (s) to the first host in the rival colony (lower is better for the player; "-" never in 600 s):
+
+| seed | none | price | strangers | lost | trail | hush |
+|---|---|---|---|---|---|---|
+| 1 | 189 | 150 | 179 | 135 | 203 | 106 |
+| 2 | 104 | 104 | 104 | 92 | 75 | 82 |
+| 3 | 199 | 157 | 214 | 161 | 107 | 157 |
+| 4 | 128 | 96 | 128 | 82 | 47 | 96 |
+| 5 | 71 | 68 | 71 | 73 | 44 | 68 |
+| 6 | 64 | 64 | 64 | 107 | 67 | 64 |
+| 7 | - | 434 | 199 | 468 | 339 | 507 |
+| 8 | 114 | 105 | 119 | 87 | 109 | 105 |
+| 9 | 117 | 104 | 117 | 80 | 77 | 104 |
+| 10 | 114 | 93 | 206 | 94 | 99 | 93 |
+| mean | 122 (n = 9) | 138 | 140 | 138 | 117 | 138 |
+| mean without seed 7 | 122 | 105 | 134 | 101 | 92 | 97 |
+| worst | - | 434 | 214 | 468 | 339 | 507 |
+
+| measure, mean (worst) | none | price | strangers | lost | trail | hush |
+|---|---|---|---|---|---|---|
+| P1: colony 0 a quarter infected, s | 51.9 (63) | 52.7 (63) | 51.9 (63) | 52.8 (65) | 51.7 (66) | 52.7 (63) |
+| colony 0's queen infected, s | 71.1 (85) | 71.1 (88) | 71.1 (85) | 72.0 (91) | 73.1 (95) | 71.1 (88) |
+| losses in fights, colony 0 | 55.5 (177) | 60.6 (129) | 91.8 (319) | 55.9 (117) | 61.1 (176) | 59.1 (135) |
+| losses in fights, colony 1 | 40.6 (109) | 43.9 (91) | 75.9 (327) | 44.4 (105) | 40.5 (104) | 43.3 (84) |
+
+What this shows, against the price-only control (load paid, nothing bent):
+- **The control alone moves the result.** The price arm bends nothing, yet it reaches the rival sooner than none by 21-42 s on seeds 1, 3, 4 and 10, from never to 434 s on seed 7, and is never later on any seed. A kind's gain has to clear that. None's mean leaves out seed 7, so set it beside the others only in the row without seed 7.
+- **Trail** reaches the rival sooner on 6 of 10 seeds (by 24-50 s on seeds 2, 3, 4, 5, 9, and by 95 s on seed 7), with the best mean (117 s) and a better worst seed (339 vs 434). It is later on seeds 1 (+53 s), 6, 8 and 10. It costs colony 0 a little: the queen 2 s later on average, worst 95 s vs 88. It is the one kind with a gain larger than the control's own spread on several seeds.
+- **Lost** is sooner on 5 seeds (1, 2, 4, 8, 9, by 12-24 s), later on the other 5 (seed 6 by 43 s), and has the worst seed of the kinds bar hush (468). Mixed; no net gain over price.
+- **Hush** equals price on 7 seeds to the second; it is sooner on seeds 1 and 2 and later on 7. Alarm rarely shapes the walk to a rival here. The weakest of the kinds by how often it differs from price, though its seed 1 gain (−44 s) is, outside seed 7, second only to trail's on seeds 3 and 4 (50 and 49 s).
+- **Strangers** is cast only from about a minute in, and is no sooner than price on any seed but 7 (199 vs 434). It has the best worst seed of every arm (214 s, seed 3) only because seed 7, every other arm's worst, is its one gain; there, losses in fights were 319 (colony 0) and 327 (colony 1) against price's 1 and 4. Leaving that seed out, the mean losses match price (66.6 vs 67.2 in colony 0). On the other seeds it is equal to or later than price. A wider template on one host at a time does not open a colony in this harness on nine of ten seeds; whether it matters as a fight-starter nothing here was built to measure.
+- No kind changes P1 by more than about 1 s on the mean; trail's and lost's worst seeds are 2-3 s later.
+
+These are seeds 1-10 only, one cast policy (nearest the rival's hole, every cooldown), no player aim. By `ja-xolq.3.2`'s rule (a kind that beats price-only on no measure on any seed) no kind is a drop candidate on seeds 1-10: each is sooner than price on at least one seed. Hush and strangers are the weakest. Confirmation on seeds 11-20 and the decision on which kinds ship are open (`ja-xolq.3.2`, owner review `ja-xolq.3.10`).
