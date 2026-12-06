@@ -114,6 +114,9 @@ test("one at a time: the cooldown, the load floor and a host on its last walk re
   c.taken[j] = 1;
   assert.equal(g.whyNotFever(0, j, "lost", true), "that host is on its last walk");
   c.taken[j] = 0;
+  c.strain[j] = (g.fungus.evolution!.strain + 1) % STRAINS.length;
+  assert.equal(g.whyNotFever(0, j, "lost", true), "that ant does not carry the fungus you play");
+  c.strain[j] = g.fungus.evolution!.strain;
   assert.equal(g.whyNotFever(0, j, "nope" as never, true), "no such fever");
   assert.equal(g.whyNotFever(0, -1, "lost", true), "that ant is gone");
 });
@@ -123,9 +126,31 @@ test("a fever ends with its host", () => {
   const c = g.colonies[0]!;
   const [i] = hosts(g);
   assert.equal(g.fever(0, i, "hush", { force: true }), null);
+  assert.equal(c.gainAlarm[i], Math.fround(compose({ alarm: 1 }).alarm), "hush holds alarm at one step of reach");
   c.alive[i] = 0;
   g.tick(DT);
   assert.equal(g.fevered, null);
+});
+
+test("a fever ends when its host is cleared of the fungus", () => {
+  const g = game();
+  const c = g.colonies[0]!;
+  const [i] = hosts(g);
+  assert.equal(g.fever(0, i, "lost", { force: true }), null);
+  c.load[i] = 0;
+  g.tick(DT);
+  assert.equal(g.fevered, null);
+});
+
+test("with Recognition bought, the strangers kind widens the host's tolerance to the held level", () => {
+  const g = game();
+  const c = g.colonies[0]!;
+  const [i] = hosts(g);
+  g.fungus.evolution!.growth = 2e7;
+  assert.ok(g.fungus.upgrade("recognition"));
+  assert.equal(g.fever(0, i, "strangers", { force: true }), null);
+  g.tick(DT);
+  assert.equal(c.tolerance[i], Math.fround(c.params.tolerance + compose({ strangers: 1 }).tolerance));
 });
 
 test("a save carries the fever in force and its clock; a game that never fevered saves without either", () => {

@@ -9554,6 +9554,7 @@ Time (s) to the first host in the rival colony (lower is better for the player; 
 | 9 | 117 | 104 | 117 | 80 | 77 | 104 |
 | 10 | 114 | 93 | 206 | 94 | 99 | 93 |
 | mean | 122 (n = 9) | 138 | 140 | 138 | 117 | 138 |
+| mean without seed 7 | 122 | 105 | 134 | 101 | 92 | 97 |
 | worst | - | 434 | 214 | 468 | 339 | 507 |
 
 | measure, mean (worst) | none | price | strangers | lost | trail | hush |
@@ -9564,11 +9565,11 @@ Time (s) to the first host in the rival colony (lower is better for the player; 
 | losses in fights, colony 1 | 40.6 (109) | 43.9 (91) | 75.9 (327) | 44.4 (105) | 40.5 (104) | 43.3 (84) |
 
 What this shows, against the price-only control (load paid, nothing bent):
-- **The spread from any nudge is wide.** The price arm bends nothing, yet it moves the rival's first host by 20-40 s on four seeds and from never to 434 s on seed 7. A kind's gain has to clear that.
+- **The control alone moves the result.** The price arm bends nothing, yet it reaches the rival sooner than none by 21-42 s on seeds 1, 3, 4 and 10, from never to 434 s on seed 7, and is never later on any seed. A kind's gain has to clear that. None's mean leaves out seed 7, so set it beside the others only in the row without seed 7.
 - **Trail** reaches the rival sooner on 6 of 10 seeds (by 24-50 s on seeds 2, 3, 4, 5, 9, and by 95 s on seed 7), with the best mean (117 s) and a better worst seed (339 vs 434). It is later on seeds 1 (+53 s), 6, 8 and 10. It costs colony 0 a little: the queen 2 s later on average, worst 95 s vs 88. It is the one kind with a gain larger than the control's own spread on several seeds.
 - **Lost** is sooner on 5 seeds (1, 2, 4, 8, 9, by 12-24 s), later on the other 5 (seed 6 by 43 s), and has the worst seed of the kinds bar hush (468). Mixed; no net gain over price.
-- **Hush** equals price on 7 seeds to the second; it is sooner on seeds 1 and 2 and later on 7. Alarm rarely shapes the walk to a rival here. **Drop candidate.**
-- **Strangers** is cast only from about a minute in, and is no sooner than price on any seed but 7 (199 vs 434). Seed 7's fights grew from 1-4 losses to 319-327 a colony, and losses rose on several other seeds; leaving that seed out, the mean losses match price (about 67 vs 67 in colony 0). A wider template on one host at a time does not open a colony in this harness. **Drop candidate** as an aid to spreading; it may still matter as a fight-starter, which nothing here was built to measure.
+- **Hush** equals price on 7 seeds to the second; it is sooner on seeds 1 and 2 and later on 7. Alarm rarely shapes the walk to a rival here. The weakest of the kinds by how often it differs from price, though its seed 1 gain (−44 s) is the largest of any kind but trail.
+- **Strangers** is cast only from about a minute in, and is no sooner than price on any seed but 7 (199 vs 434). It has the best worst seed of every arm (214 s), all of it from seed 7, where losses in fights were 319 (colony 0) and 327 (colony 1) against price's 1 and 4; leaving that seed out, the mean losses match price (66.6 vs 67.2 in colony 0). On the other seeds it is equal to or later than price. A wider template on one host at a time does not open a colony in this harness on nine of ten seeds; whether it matters as a fight-starter nothing here was built to measure.
 - No kind changes P1 by more than about 1 s on the mean; trail's and lost's worst seeds are 2-3 s later.
 
-These are seeds 1-10 only, one cast policy (nearest the rival's hole, every cooldown), no player aim. Confirmation on seeds 11-20 and the decision on which kinds ship are open (`ja-xolq.3.2`, owner review bead).
+These are seeds 1-10 only, one cast policy (nearest the rival's hole, every cooldown), no player aim. By `ja-xolq.3.2`'s rule (a kind that beats price-only on no measure on any seed) no kind is a drop candidate on seeds 1-10: each is sooner than price on at least one seed. Hush and strangers are the weakest. Confirmation on seeds 11-20 and the decision on which kinds ship are open (`ja-xolq.3.2`, owner review `ja-xolq.3.10`).
