@@ -20,7 +20,7 @@ import type { FieldCtx, FieldInputs } from "./ctx.ts";
 import { drawFungusGround, drawStalksRaised } from "./fungus.ts";
 import { type Ground, groundPaper } from "./ground.ts";
 import { peekCell, seenRock } from "../groundPeek.ts";
-import { drawAphids, drawFollowed, drawInspection, drawSpecimens, drawTraces, type MarkFrame } from "./marks.ts";
+import { drawAphids, drawFever, drawFollowed, drawInspection, drawSpecimens, drawTraces, type MarkFrame } from "./marks.ts";
 import { drawNest, drawRememberedCorpses, type NestFrame } from "./nests.ts";
 import type { Minimap } from "./minimap.ts";
 import { UNKNOWN } from "../fog/knowledge.ts";
@@ -389,7 +389,7 @@ export const labelsStage: Stage = ({ fc, refs, inView: viewed }) => {
   ctx.textBaseline = "alphabetic";
 };
 
-/** The marks over everything on the map: aphids, a moved ant's trace, the specimens, the followed ant, the hole badges, the queen's pen, the inspection overlay. */
+/** The marks over everything on the map: aphids, a moved ant's trace, the specimens, a fevered host, the followed ant, the hole badges, the queen's pen, the inspection overlay. */
 export const marksStage: Stage = (fs) => {
   const { fc, refs, inputs, f, fcol, fHere, inView, voxel } = fs;
   const { lv } = fc;
@@ -397,6 +397,7 @@ export const marksStage: Stage = (fs) => {
   drawAphids(fc, markFrame, refs.aphids, voxel!.alpha);
   drawTraces(fc, refs.traces);
   drawSpecimens(fc, refs.specimens, f);
+  drawFever(fc);
   drawFollowed(fc, f, fcol, fHere);
   // The hole badges last of the map's marks, so a followed ant at its hole draws under its colony's badge (review of #189, N3).
   if (lv === PLANE) drawHoleNames(fc, exploredCull(fc, inView));
