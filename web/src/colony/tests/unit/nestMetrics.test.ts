@@ -427,4 +427,11 @@ test("a cell an ant stood in for a long while is in use until five minutes after
   assert.equal(probe.read(g).idleTunnelCells, none - 1, "left 20 s ago: in use");
   run(310.5, 600);
   assert.equal(probe.read(g).idleTunnelCells, none, "left over five minutes ago: idle");
+  // Leaving by going up to the plane (or dying) is noted the same way.
+  c.x[0] = centreX(xs[1]!, row);
+  c.y[0] = centreY(row);
+  run(600.5, 890);
+  c.layer[0] = PLANE;
+  run(890.5, 910);
+  assert.equal(probe.read(g).idleTunnelCells, none - 1, "went up 20 s ago: in use");
 });

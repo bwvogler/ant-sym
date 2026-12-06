@@ -261,6 +261,7 @@ export function chooseDig(
   u: number,
   now = Infinity,
   hold: number = BACKFILL.hold,
+  through = true,
 ): number {
   const a = (((aim / (Math.PI / 3)) % 6) + 6) % 6;
   const lo = Math.floor(a) % 6;
@@ -271,7 +272,7 @@ export function chooseDig(
   for (const d of [first, first === lo ? hi : lo, 0, 1, 2, 3, 4, 5]) {
     const tx = stepX(x, y, d);
     const ty = stepY(y, d);
-    if (rockAt(map, tx, ty) !== SOIL || !diggable(map, tx, ty, d) || refilled(map, tx, ty, now, hold)) continue;
+    if (rockAt(map, tx, ty) !== SOIL || !diggable(map, tx, ty, d, through) || refilled(map, tx, ty, now, hold)) continue;
     if (d === hi || d === lo) return d;
     const o = Math.abs(angleDiff(DIR_ANGLE[d], aim));
     if (o < off) {
@@ -390,6 +391,7 @@ export function soilFace(
   aimY = 0,
   now = Infinity,
   hold: number = BACKFILL.hold,
+  through = true,
 ): number {
   cellOf(px, py);
   const tx = CELL[0];
@@ -404,7 +406,7 @@ export function soilFace(
   if (d < 0) return NO_FACE;
   const headOn = dirOf(h) === d;
   const aimed = aimX === tx && aimY === ty;
-  if ((headOn || aimed) && diggable(map, tx, ty, d)) return DIG_FACE;
+  if ((headOn || aimed) && diggable(map, tx, ty, d, through)) return DIG_FACE;
   if (aimed && startable(map, tx, ty, d)) return DIG_FACE;
   if (headOn && startable(map, tx, ty, d)) return START_FACE;
   return GLANCE;
@@ -454,9 +456,13 @@ export function builtFloor(map: WorldMap, x: number, y: number): boolean {
   return ch.at(stepX(x, y, 4), stepY(y, 4)) >= 0 || ch.at(stepX(x, y, 5), stepY(y, 5)) >= 0;
 }
 
-/** Whether soil cell (x, y), entered going `d`, may be dug: a tunnel's end, or a wall with open ground straight beyond it (breaking through). */
-export function diggable(map: WorldMap, x: number, y: number, d: number): boolean {
-  return tunnelEnd(map, x, y) || openAt(map, x, y, d);
+/**
+ * Whether soil cell (x, y), entered going `d`, may be dug: a tunnel's end, or a wall with open ground straight beyond it
+ * (breaking through). With `through` false (DIGGING.through 0) only a tunnel's end: what lies beyond a wall is nothing an
+ * ant at it can sense, and the walls it took down are most of the nest's wide spaces and islands (PRD §103).
+ */
+export function diggable(map: WorldMap, x: number, y: number, d: number, through = true): boolean {
+  return tunnelEnd(map, x, y) || (through && openAt(map, x, y, d));
 }
 
 /**

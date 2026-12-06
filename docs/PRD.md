@@ -9460,11 +9460,36 @@ First reading (200 workers growing to 600, 30 minutes, seeds 1–3; default / st
 What it says, on three seeds:
 - **The open space is tunnel, not chamber.** 88–94 % of the nest's cells are outside any chamber, and 17–28 % of those are open on all six sides: the wide spaces the owner sees are tunnels dug into blobs. Chambers are a small part and few stand empty.
 - **The islands are measured:** 31–115 loops a nest.
-- **Nothing is cut off and almost nothing is idle,** so these two do not tell kept from unkept here: with 520–600 ants in 1,200–3,000 cells nearly every cell is walked within 5 minutes (default: 0–16 idle cells at each snapshot to minute 25, then 18, 47 and 152 at minute 30; steady 0–4). They are kept for larger nests and smaller colonies.
+- **Nothing is cut off and almost nothing is idle,** so these two do not tell kept from unkept here: with 520–600 ants (418 once, on the sensed arm) in 1,200–3,000 cells nearly every cell is walked within 5 minutes (default: 0–16 idle cells at each snapshot to minute 25, then 18, 47 and 152 at minute 30; steady 0–4). They are kept for larger nests and smaller colonies.
 - The sensed arm's nest is smaller with fewer loops; whether that is the slices or chance needs more seeds, and nothing here is tuned against these measures yet.
 - No target bands are set: Tschinkel's casts are shafts one ant wide joining flat chambers, but a band for `wideTunnelCells` or loops needs the source read for it first.
 
 Cost: none (no situation field, legend or question changed).
+
+
+**Built: `digging.through`, the wall dug for what lies beyond it (2026-12-05; default 1, the golden masters bit-exact).** Where the wide tunnels and islands come from: `diggable` (grid.ts) lets a face be dug when it is a tunnel's end **or when the cell straight beyond it is open** ("breaking through"). An ant at a wall cannot sense what lies beyond it, so this is a read of the map, though never counted in `scriptedReads`. Classing every dug cell by its open neighbours just before the dig (200 workers, 20 minutes, seeds 1–2): 59–63 % had one (a tunnel's end), 10 % had two or more separate runs of open neighbours round them (a break-through; counting only runs on opposite sides gives fewer, 6.9 % on seed 1 in the review of #513), and 25 % (seed 1; 19 % seed 2) already had four or more open neighbours: walls and pillars between passages taken down. `ColonyParams.digging.through` 0 leaves only the tunnel's-end rule (in `soilFace` and `chooseDig`); chamber faces are unchanged.
+
+Lab (200 workers, 30 minutes, seeds 1–3; `experiments/nest-lab/through.json`):
+
+| | default | through 0 | through 0, sensed slices on |
+|---|---|---|---|
+| wide cells outside chambers | 439–527 | 0–1 | 10–18 |
+| loops | 56–115 | 4–10 | 17–36 |
+| dead ends | 35–70 | 107–119 | 83–125 |
+| nest cells | 1,900–3,008 | 1,147–1,456 | 1,347–2,108 |
+| chambers / floor | 15–23 / 46–70 | 12–18 / 44–47 | 53–130 / 118–219 |
+| soil load, p90 seconds | 30–46 | 94–193 | 62–105 |
+| most soil loads held past 120 s | 6–11 | 13–117 | 13–28 |
+| food load underground, p90 seconds | 7–29 | 31–39 | 34–41 |
+| ants at the end / births | 591–597 / 412–425 | 595 / 410–428 | 595–597 / 412–428 |
+
+- **It removes the wide spaces and most islands.** The picture changes from black blobs to a net of one-cell tunnels.
+- **It costs the carriers their short cuts:** soil loads take 94–193 s at the 90th centile against 30–46 s, and food loads underground 31–39 s against 7–29 s (seed 1: 4.2× and 5.2×); one seed held 117 pellets at once. Population, births and stores are no worse on three seeds.
+- **It leaves a different fault:** 107–119 dead ends against 35–70, and tunnels laid side by side one wall apart (a tunnel now stops a wall short of the passage it was about to join). `startable` already keeps a new tunnel two cells clear of other passages; a tunnel's end has no such rule. `tunnelEnd` itself counts all six neighbours of the wall cell, three of them on the far side from the ant: with `through` 0 that far-side read is what remains, used to refuse the dig, so this switch removes one read of the far side and keeps another (`ja-ksqx.6.15` is the sensed replacement for both).
+- With the sensed slices on as well, chambers are many (53–130) because `senseStart` starts one at any quiet wall and there are far more quiet walls in a net of tunnels: `senseStart.chance` was set against the default's nest.
+- Not turned on. Before it could be: real ants do join tunnels (what tells them a passage is near is the question: a research note first), dead ends need the sensed refill, and the carriers' times need the fix. Three seeds, one size.
+
+Cost: none.
 
 
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
