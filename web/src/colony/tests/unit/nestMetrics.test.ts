@@ -153,6 +153,7 @@ test("the island median is the middle value; an even count takes the mean of the
   assert.equal(median([7]), 7);
   assert.equal(median([7, 1, 1]), 1);
   assert.equal(median([4, 1, 9, 2]), 3);
+  assert.equal(median([10, 9, 2]), 9, "sorted as numbers, not as text");
   assert.ok(Number.isNaN(median([])));
 });
 
@@ -337,7 +338,7 @@ test("a cell open on all six sides is wide; a tunnel, even two cells wide, has n
   for (const x of xs) open(g, x, row + 1);
   assert.equal(nestArchitecture(g).wideCells, before, "two rows: every cell has ground above or below");
   const two = nestArchitecture(g);
-  assert.equal(two.thickTunnelShare, 9 / 24, "but a tunnel two cells wide is thick: its cells have four open neighbours");
+  assert.equal(two.thickTunnelShare, 9 / 24, "but a tunnel two cells wide is thick: its cells have four tunnel neighbours");
   for (const x of xs) open(g, x, row + 2);
   assert.equal(nestArchitecture(g).wideCells, before + 4, "three rows of six: the middle row's cells but its two ends are open all round");
   assert.equal(nestArchitecture(g).wideTunnelCells, 4, "and none of them is in a chamber");
