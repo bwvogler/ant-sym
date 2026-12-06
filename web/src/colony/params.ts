@@ -157,6 +157,19 @@ export const PERTURB = Object.freeze({
 });
 
 /**
+ * A soil carrier following a wall underground lets go when it stands higher than it has been since the trip's first wall
+ * (or its last give-up), by gravity (ja-ksqx.6.21). Like the distance rule (`nearer` in steer.ts) it needs progress, so
+ * it can't hold a carrier between walls for ever; past NO_GAIN it is the one release left that a tree of dead ends can
+ * still give. The sense is the game's gravity row (nest-and-home §1), design: no paper found on how ants judge depth.
+ */
+export const CLIMB_RELEASE = Object.freeze({
+  /** 1: on; 0: as before */
+  on: 0,
+  /** how much higher than its best, in world units (one row is R ≈ 0.87, so 0.5: the next row up) */
+  gain: 0.5,
+});
+
+/**
  * The sensed chamber start (S2b of the sensed digging, PRD §103, docs/sensed-digging.md §3): off, an explorer in a tunnel starts
  * a chamber by its exact depth (likelier near the top) and only a table-read gap from the colony's other chambers
  * (`newChamberWay`, `chamberRoom`). On, it starts one where the wall is quiet (few nestmates within two cells: Toffin's buds
@@ -676,6 +689,7 @@ export interface ColonyParams {
   perturb: { readonly [K in keyof typeof PERTURB]: number };
   /** the sensed chamber start (SENSE_START): off by default */
   senseStart: { readonly [K in keyof typeof SENSE_START]: number };
+  climbRelease: { readonly [K in keyof typeof CLIMB_RELEASE]: number };
   /** how much a tunnel's run drifts per cell dug (radians, standard deviation): the meander. 0 = tunnels run straight. */
   tunnelDrift: number;
 }
@@ -806,6 +820,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   senseBrood: SENSE_BROOD,
   perturb: PERTURB,
   senseStart: SENSE_START,
+  climbRelease: CLIMB_RELEASE,
   tunnelDrift: 0.2,
 };
 

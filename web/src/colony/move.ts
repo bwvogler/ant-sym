@@ -184,6 +184,7 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
         // every wall must not forget progress, or it could leave a wall and meet it again for ever).
         const d = Math.hypot(nest.x - x, nest.y - y);
         col.hitDist[i] = cellWall && !newTrip ? Math.min(col.hitDist[i], d) : d;
+        col.hitY[i] = cellWall && !newTrip ? Math.min(col.hitY[i], y) : y;
         // Back on a wall it lost touch with: the clock runs on, or let-go and re-bump would never give up.
         if (!(col.untouched[i] > WALL_LOST)) col.followT[i] = 0;
         col.untouched[i] = 0;

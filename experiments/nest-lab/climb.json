@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "tip": { "colony": { "digging": { "through": 0, "tip": 1 } } },
+    "tipClimb": { "colony": { "digging": { "through": 0, "tip": 1 }, "climbRelease": { "on": 1 } } },
+    "tipAll": { "colony": { "digging": { "through": 0, "tip": 1, "widen": 1, "newChamber": 0.12, "roomyDig": 0.03 } } },
+    "tipAllClimb": {
+      "colony": { "digging": { "through": 0, "tip": 1, "widen": 1, "newChamber": 0.12, "roomyDig": 0.03 }, "climbRelease": { "on": 1 } }
+    },
+    "climb": { "colony": { "climbRelease": { "on": 1 } } }
+  }
+}

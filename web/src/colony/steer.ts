@@ -325,7 +325,11 @@ export function steer(col: Colony, i: number, s: AntStep): void {
           // round. Only a few: a release that makes no progress could leave and meet the same wall for ever.
           const anywhere = t > 3 && col.noGain[i] < NO_GAIN && open2;
           const sight = Math.hypot(goal.x - ox, goal.y - oy) < NEST_SIGHT && col.clearTo(ox, oy, goal.x, goal.y);
-          const leave = col.gx[i] !== NO_CELL && (onLine || island || nearer || anywhere || sight);
+          // A soil or corpse carrier (up and out) higher than its best this trip, by gravity (CLIMB_RELEASE, off by default):
+          // in a tree of dead ends below the hole, straight-line distance can stall while height still gains (ja-ksqx.6.21).
+          const cr = col.params.climbRelease;
+          const climbed = cr.on !== 0 && t > 1 && (col.pellet[i] !== 0 || col.corpse[i] !== 0) && oy < col.hitY[i] - cr.gain;
+          const leave = col.gx[i] !== NO_CELL && (onLine || island || nearer || anywhere || sight || climbed);
           // Into a tunnel with home scent: the scent leads from here (counted like a release: it may lead
           // back to this same wall, so after a few that gain nothing, only progress lets it go).
           const scent = !leave && (dist < hit - GAIN || col.noGain[i] < NO_GAIN) && tunnel(map, cx, cy) && homeScentNear(col, cx, cy);
@@ -338,8 +342,9 @@ export function steer(col: Colony, i: number, s: AntStep): void {
             // (a give-up, which wanders, starts the trip's count afresh). A release that gains nothing counts
             // against the few allowed, an island's too (review of #10: leave, meet the same spot, go round, leave).
             if (dist < hit - GAIN) col.noGain[i] = 0;
-            else if (!onLine && !nearer && !sight) col.noGain[i] = col.noGain[i] + 1;
+            else if (!onLine && !nearer && !sight && !climbed) col.noGain[i] = col.noGain[i] + 1;
             col.hitDist[i] = Math.min(hit, dist);
+            col.hitY[i] = Math.min(col.hitY[i], oy);
           }
           if (leave) {
             // Back on its line home, nearer than where it met this wall, and the way is open; or the nest
