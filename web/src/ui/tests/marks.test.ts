@@ -361,4 +361,7 @@ test("a fevered host has a dashed ring in its kind's colour and its tag below, w
   assert.ok(draw({ colony: col, i: 0, kind: "strangers" }).includes("strokeStyle = #warn"), "strangers in the warn tone");
   assert.deepEqual(draw(null), [], "no fever, no ring");
   assert.deepEqual(draw({ colony: col, i: 0, kind: "lost" }, CURTAIN), [], "not on this layer");
+  const dead = colony([{ x: 50, y: 40 }]);
+  (dead.alive as unknown as number[])[0] = 0;
+  assert.deepEqual(draw({ colony: dead, i: 0, kind: "lost" }), [], "not on a host that died this tick");
 });

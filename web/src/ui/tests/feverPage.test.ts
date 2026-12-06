@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FEVER, FEVER_KINDS, pathTo, PLANE, type Game, type GameSave } from "../../colony/index.ts";
+import { FEVER, FEVER_KINDS, pathTo, PLANE, poolOf, type Game, type GameSave } from "../../colony/index.ts";
 import { FEVER_TEXT, feverNotice, feverState, loadFeverKind } from "../fever.ts";
 import { buildGame, GAME_STRAIN } from "../useColony.ts";
 
@@ -48,6 +48,7 @@ test("the control shows nothing until Fever is kept, and Fever needs Recognition
   const [i] = hosts(g);
   assert.equal(feverState(g, 0, i, "trail").show, false);
   assert.deepEqual(pathTo(g.fungus.evolution!.save().levels, "fever"), ["recognition", "fever"]);
+  assert.equal(poolOf("fever"), "ants", "priced in the ants' pool: it acts on a host");
   unlock(g);
   assert.equal(g.feverKept, true);
   assert.equal(feverState(g, 0, i, "trail").show, true);
@@ -62,6 +63,7 @@ test("once kept, every kind can be cast: none is refused for reach under Recogni
     assert.equal(s.why, null, kind);
     assert.equal(s.hint, FEVER_TEXT[kind].hint);
     assert.equal(g.fever(0, i, kind), null, kind);
+    assert.equal(feverNotice(i, kind, null).text, `Ant #${i} is fevered for a few seconds: ${FEVER_TEXT[kind].hint}`);
   }
 });
 
