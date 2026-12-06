@@ -4,7 +4,7 @@ import { centreX, centreY, R } from "./hex.ts";
 import { around, CountGrid, resolveFights, occupancy, DEFAULT_FIGHT, type FightParams } from "./battle.ts";
 import { decayFoe } from "./foe.ts";
 import { cellKey as colonyCell, Colony, localPolicy, PLANE, type ColonyParams, type Layer } from "./colony.ts";
-import { type Policy, SITUATION_SCHEMA } from "./vocab.ts";
+import { type Policy, SITUATION_SCHEMA, TOLERANCE } from "./vocab.ts";
 import { generateCurtain, growWorld, mainGround, type OneWorld, type WorldLine } from "./oneWorld.ts";
 import { isFed, LARVA, PUPA } from "./brood.ts";
 import { DEFAULT_MENU, Fungus, INFECTED, menuFor, type FungusParams } from "./fungus.ts";
@@ -22,7 +22,8 @@ import {
   type RecognitionParams,
 } from "./recognition.ts";
 import type { Responses } from "./responses.ts";
-import { GENERIC_ANT, speciesFollows, type Species } from "./species.ts";
+import type { DayParams, NightRules } from "./heat.ts";
+import { GENERIC_ANT, speciesById, speciesFollows, type Species, type SpeciesOdour } from "./species.ts";
 import { clampCol, clampRow, hash01, hash4, mulberry32, qualityLike, rockAt, type Nest, type Rng, type WorldMap } from "./world.ts";
 import { type Line, lineSalt, lineSeed, nearestValidIn, type Reserved, type WildSite } from "./lines.ts";
 import { cellAt, type Cell, type End, makeTransect, outward, type Transect } from "./transect.ts";
@@ -30,6 +31,8 @@ import { cellKey, cellOf, CELL, hexDistance, keyX, keyY } from "./hex.ts";
 import { decode, encode, fillLike } from "./save.ts";
 import { ALATE_RESERVE, type Flight } from "./royal.ts";
 import { seeHoles } from "./layers.ts";
+import { LAST_WALK, type Site, takeAnt, whyNotTaken } from "./lastWalk.ts";
+import { applyFever, FEVER, FEVER_KIND, feverInert, feverLevels, type FeverKind, whyNotFevered } from "./fever.ts";
 import { DEFAULT_SLEEP, SleepRule, type SleepParams, type SleepState } from "./sleep.ts";
 import { stepCrayons, type CrayonLine } from "./builder.ts";
 import { aphidOdour, stepAphids, updateAphidOdour, type AphidClump } from "./aphids.ts";
@@ -74,6 +77,22 @@ export interface GameParams {
   autoFound: boolean;
   /** The species of every colony in the game (species.ts, docs/species.md): its parameters and local responses. One per game. */
   species: Species;
+  /**
+   * A world day and night (owner, 2026-11-30; docs/species-mix.md, ja-xolq.14.8): one sky for every colony, over any species' own day numbers. A species with
+   * no heat of its own (the generic ant) sees it and takes no heat from it; a species with heat (the desert ant) lives by it. Absent = today's game: each
+   * species' own day, or none.
+   */
+  day?: DayParams;
+  /**
+   * A mixed world (docs/species-mix.md, ja-xolq.14.5): `share` of the wild sites (by the site's hash, so the same in every game of a seed) wake as `species`, not
+   * the game's. That species' colonies smell inside its odour region and the game's species' wild colonies stay out of it. Absent = every site wakes as the game's species.
+   */
+  mix?: { species: string; share: number };
+  /**
+   * A mixed world's night rule (docs/species-mix.md §2.5, PRD §101; a design number, heat.ts `NightRules`): spores on the plane fade with the sun's height (`sunNoon`), not at the flat rate.
+   * It needs the world `day`; absent = off, the fungus as before.
+   */
+  night?: NightRules;
 }
 
 export const DEFAULT_GAME: GameParams = {
@@ -89,9 +108,9 @@ export const DEFAULT_GAME: GameParams = {
 /**
  * Bump when what a save holds changes: an older save is refused, not misread. 5: one-world saves and the grids (U4b);
  * 6: the gate at the top of the shaft (ja-web: each ant's pass, the carriers down the hole, the raid counters); 7: each
- * searching ant's point in its loops (ja-lp4.11); 8: each ant's remembered food spot (ja-lp4.15); 9: each ant's stored places and retrace state (ja-lp4.16); 10: the species' id (ja-fnd.5.3.3); 11: one wide cellKey for every packed cell (E1.3, ja-qpv.1.3); 12: mass flow's loads, patch sources and hole links, and each tip's idle rounds (ja-tgw9; a 11 save would load with flow on and no patch to feed); 13: the broodOdour channel's field and settings (ja-k4k.15.2; a 12 save has no settings for it and threw on its first tick: review of #192, B1); 14: the rival check's clock is `nextRivalCheck`, and the strategist's fields are gone (S2.3b: a 13 save would load with no clock and never refresh `raidable`); 15: the params no longer carry the pair's three fields, the first colony's count, the rival flag and the rival's count (S4, docs/game-colonies.md: the colonies a game starts with are a list, never saved; a 14 save would bring the three back into `params`); 16: the odour is a vector (S1 of the odour space, ja-zg1u.3: each colony saves `nestVec`, `aimVec` and `odourAxes`, the recognition its `odourAxes`, the bands by sparse key; a 15 save has a scalar nest odour and bands by index); older saves are not read (owner, 2026-11-10: nobody plays the game yet).
+ * searching ant's point in its loops (ja-lp4.11); 8: each ant's remembered food spot (ja-lp4.15); 9: each ant's stored places and retrace state (ja-lp4.16); 10: the species' id (ja-fnd.5.3.3); 11: one wide cellKey for every packed cell (E1.3, ja-qpv.1.3); 12: mass flow's loads, patch sources and hole links, and each tip's idle rounds (ja-tgw9; a 11 save would load with flow on and no patch to feed); 13: the broodOdour channel's field and settings (ja-k4k.15.2; a 12 save has no settings for it and threw on its first tick: review of #192, B1); 14: the rival check's clock is `nextRivalCheck`, and the strategist's fields are gone (S2.3b: a 13 save would load with no clock and never refresh `raidable`); 15: the params no longer carry the pair's three fields, the first colony's count, the rival flag and the rival's count (S4, docs/game-colonies.md: the colonies a game starts with are a list, never saved; a 14 save would bring the three back into `params`); 16: the odour is a vector (S1 of the odour space, ja-zg1u.3: each colony saves `nestVec`, `aimVec` and `odourAxes`, the recognition its `odourAxes`, the bands by sparse key; a 15 save has a scalar nest odour and bands by index); 17: each ant's taken-host phase and timer (ja-xolq.1.4, docs/last-walk.md; a 16 save has neither array); older saves are not read (owner, 2026-11-10: nobody plays the game yet).
  */
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 /** The game's parameters as a save holds them: the species is code (functions), so it is left out. */
 function withoutSpecies(p: GameParams): Omit<GameParams, "species"> {
@@ -134,6 +153,8 @@ export interface Founding {
   /** a number is every axis; a list one per axis (a game of one axis, the only one so far, keeps its odours numbers) */
   odour: number | readonly number[];
   maxAnts?: number;
+  /** the colony's species id when it is not the game's (a mixed world, docs/species-mix.md, ja-xolq.14.1); absent = the game's, and a save without it is the same */
+  species?: string;
   /** a daughter (ja-lo8.9): her mother's colony index; she founds alone on `reserve` food (and carries `fungus`, below) */
   mother?: number;
   reserve?: number;
@@ -219,6 +240,11 @@ export interface GameSave {
   private: {
     fightDeaths: number;
     lastFightDeath: number;
+    /** the game time the last host was taken for its last walk (Last walk's cooldown) */
+    takenAt: number;
+    /** Fever (fever.ts): when the last fever was cast, and the one in force; both absent while no fever was ever cast */
+    feveredAt?: number;
+    fever?: { k: number; i: number; kind: FeverKind; level: number; until: number };
     metBy?: number[];
     haveMet?: boolean;
     nextRivalCheck: number;
@@ -267,6 +293,8 @@ export interface ColonySpec {
   colony?: Partial<ColonyParams>;
   policy?: Policy;
   responses?: Responses;
+  /** its species when not the game's (a mixed world, ja-xolq.14.1): its params, policy, responses and mode words stand in for the game's */
+  species?: Species;
 }
 
 /**
@@ -333,9 +361,29 @@ const odourSpec = (v: ArrayLike<number>): number | number[] => (v.length === 1 ?
 
 /**
  * A wild site's odour, a pure hash of the site per axis (odourSalt: axis 0 is salt 101, the one scalar odour it always was, the others a block of their own; a number while the game has one axis). */
-export function wildOdour(seed: number, rx: number, ry: number, K: number): number | number[] {
+export function wildOdour(
+  seed: number,
+  rx: number,
+  ry: number,
+  K: number,
+  region: SpeciesOdour | null = null,
+  avoid: SpeciesOdour | null = null,
+  tolerance: number = TOLERANCE,
+): number | number[] {
   if (K === 1) return hash01(seed, 101, rx, ry);
-  return Array.from({ length: K }, (_, k) => hash01(seed, odourSalt(k), rx, ry));
+  return Array.from({ length: K }, (_, k) => {
+    const h = hash01(seed, odourSalt(k), rx, ry);
+    if (region && region.axis === k) return Math.min(1, Math.max(0, region.at + (h * 2 - 1) * region.spread));
+    if (avoid && avoid.axis === k) {
+      // The value with the band round `at` (its spread and a tolerance each side) cut out of [0, 1]: a pure, continuous remap of the hash.
+      const half = avoid.spread + tolerance;
+      const lo = Math.max(0, avoid.at - half);
+      const hi = Math.min(1, avoid.at + half);
+      const v = h * (1 - (hi - lo));
+      return v < lo ? v : v + (hi - lo);
+    }
+    return h;
+  });
 }
 
 /** How much of the way from "strangers" to "one population" the nests' odours are: 1 at a gap within the tolerance (or a tolerance of the whole space), 0 at the space's diameter D (the unity score's first factor). */
@@ -506,6 +554,7 @@ export class Game {
       if (n > have) throw new Error(`${n} colonies on line ${li}, and it has ${have} start nests (a founding makes any more)`);
     });
     this.#firstAnts = specs[0]!.antCount;
+    this.#speciesOf = specs.map((s) => s.species ?? this.params.species);
     this.colonies = specs.map((spec, k) => {
       const li = spec.line ?? 0;
       const wl = world.lines[li] as WorldLine;
@@ -516,23 +565,26 @@ export class Game {
           antCount: spec.antCount,
           nest: nestIdx,
           odour: spec.odour ?? (specs.length > 1 ? k / (specs.length - 1) : 0),
-          ...this.#speciesParams(),
+          ...this.#speciesParams(spec.species),
           ...(foeMemory > 0 ? { foeMemory } : {}),
           tolerance, // the game's (the species' own, scaled to the space, unless the game names one) wins over the species' raw param: fights read the per-ant tolerance
           ...spec.colony,
           odourAxes: this.recognition.params.odourAxes, // the game's: every colony of it has the same
         },
         rng,
-        spec.policy ?? this.params.species.policy ?? localPolicy,
+        spec.policy ?? (spec.species ?? this.params.species).policy ?? localPolicy,
         { plane: world.plane, line: wl.line, layer: 1 + li, lineIndex: li, planeNest: planeNestOver(world.plane, wl, nestIdx) },
       );
-      c.responses = spec.responses ?? this.params.species.responses;
-      this.#ownSituation(c);
+      c.responses = spec.responses ?? (spec.species ?? this.params.species).responses;
+      this.#ownSituation(c, spec.species);
       return c;
     });
     this.#grids = this.layers.map(() => this.colonies.map(() => new CountGrid()));
     // Spores on both maps (the plane, layer 0, holds the fungus's public `map` and `spores`).
-    this.fungus = new Fungus(this.layers, this.params.fungus);
+    this.fungus = new Fungus(
+      this.layers,
+      this.params.night ? { ...this.params.fungus, sunNoon: this.params.night.sunNoon } : this.params.fungus,
+    );
     // A species whose finders invite starts with rouse on its menu (owner, review of #202 D2).
     if (this.#speciesParams().invitePace ?? 0) this.fungus.menu = menuFor(DEFAULT_MENU, true);
     // A plane tip that comes to a hole crosses down it (ja-2bw.14).
@@ -555,8 +607,7 @@ export class Game {
   }
 
   /** A colony asks its mode policy about the species' own situation, when its mode words have a schema of their own (ja-fnd.5.10). */
-  #ownSituation(c: Colony): void {
-    const sp = this.params.species;
+  #ownSituation(c: Colony, sp: Species = this.params.species): void {
     const schema = sp.lanes.mode?.schema;
     if (!schema) return;
     // Its policy sees only its schema's fields (owner, review of #122 D1), so a species that leaves generic fields out brings its own local rule.
@@ -570,9 +621,16 @@ export class Game {
   }
 
   /** The species' colony parameters, with whether it follows trails derived from its mode words (ja-fnd.5.9); its own params can still set it. */
-  #speciesParams(): Partial<ColonyParams> {
-    const sp = this.params.species;
-    return { follows: speciesFollows(sp), ...sp.params };
+  #speciesParams(sp: Species = this.params.species): Partial<ColonyParams> {
+    return { follows: speciesFollows(sp), ...sp.params, ...this.#day(sp) };
+  }
+
+  /** The world day over a species' params: its sky, and no body heat for a species that has none of its own. */
+  #day(sp: Species): Partial<ColonyParams> {
+    const day = this.params.day;
+    if (!day) return {};
+    const heat = (sp.params.heatDay ?? 0) > 0;
+    return { ...day, ...(heat ? {} : { heatBody: false }) };
   }
 
   /** Wire every colony to the game: its grids, burials, enemies, the other nests, its raids. Again whenever a colony is added. */
@@ -637,6 +695,19 @@ export class Game {
     this.#aimAll();
   }
 
+  /** Every colony reads the day on the game's clock, not its own (Colony.skyShift): the shift is how far the game is ahead of it, kept each tick, so a woken or a sleeping colony shares the sky. */
+  #syncSky(): void {
+    for (const c of this.colonies) c.skyShift = this.time - c.time;
+  }
+
+  /** Each colony's species, by index (a mixed world: the game's for the start colonies, the woken colony's own after). */
+  #speciesOf: Species[] = [];
+
+  /** The species of colony k: its own in a mixed world, else the game's. */
+  speciesOf(k: number): Species {
+    return this.#speciesOf[k] ?? this.params.species;
+  }
+
   /** Whether colony k is asleep. */
   isFrozen(k: number): boolean {
     return this.#frozen.has(k);
@@ -645,30 +716,65 @@ export class Game {
   /** The wild sites that have woken, by "rx,ry": the colony each became (Game.wakeSite). */
   #wild = new Map<string, number>();
 
+  /** How many wild sites have woken in this game (Game.wakeSite), a save's included: what the page's Era 5 opens on (docs/campaign.md, PRD §102.6). A read, no state. */
+  get wokenCount(): number {
+    return this.#wild.size;
+  }
+
   /**
    * Wake a wild site (docs/endless-world.md §4, E4.3): its colony is generated, once, from the site and the world's seed only (never the game's
    * stream: the same site woken in two games is the same colony), on a line of its own along the site's heading. It starts at the size a start colony
    * reaches by about six minutes (measured, scripts/mature-colony.mjs: its cap, 1.5 times the start, with no brood left and its nest dug out); `ants`
    * overrides it (the owner's size, ja-dv98). Its odour is a hash of the site. Waking a site twice gives the colony already woken.
    */
-  wakeSite(site: WildSite, opts: { ants?: number } = {}): number {
+  wakeSite(site: WildSite, opts: { ants?: number; species?: string } = {}): number {
     const key = `${site.rx},${site.ry}`;
     const woken = this.#wild.get(key);
     if (woken !== undefined) return woken;
     const seed = this.world.seed;
     cellOf(site.x, site.y); // sets CELL: the site's hole cell
     const cell = { x: CELL[0] as number, y: CELL[1] as number };
-    const cap = this.params.species.params.maxAnts ?? Math.round(1.5 * this.#firstAnts);
+    const named = opts.species ?? this.#mixSpecies(site);
+    const sp = named ? speciesById(named) : this.params.species;
+    // A species' odour region lives on one axis: a game with fewer axes would silently share the odour space (the page always plays GAME_ODOUR_AXES = 4).
+    if (named && sp.odour && this.recognition.params.odourAxes > 1 && sp.odour.axis >= this.recognition.params.odourAxes)
+      throw new Error(
+        `species "${sp.id}" keeps odour axis ${sp.odour.axis}, which a game of ${this.recognition.params.odourAxes} axes does not have`,
+      );
+    const cap = sp.params.maxAnts ?? Math.round(1.5 * this.#firstAnts);
     return this.addColony({
+      ...(named && named !== this.params.species.id ? { species: named } : {}),
       x: site.x,
       y: site.y,
       antCount: opts.ants ?? cap,
       maxAnts: Math.max(cap, opts.ants ?? 0),
-      odour: wildOdour(seed, site.rx, site.ry, this.recognition.params.odourAxes),
+      odour: wildOdour(
+        seed,
+        site.rx,
+        site.ry,
+        this.recognition.params.odourAxes,
+        ...this.#mixRegions(sp),
+        this.recognition.params.tolerance,
+      ),
       wild: { rx: site.rx, ry: site.ry },
       rng: mulberry32(hash4(seed, 102, site.rx, site.ry)),
       spot: { end: "end", cell, line: this.world.lines.length, newLine: { heading: site.heading } },
     });
+  }
+
+  /** The species a wild site wakes as in a mixed world: the mix's, for `share` of the sites by the site's hash; else none named (the game's). */
+  #mixSpecies(site: WildSite): string | undefined {
+    const m = this.params.mix;
+    if (!m || m.species === this.params.species.id) return undefined;
+    return hash01(this.world.seed, 103, site.rx, site.ry) < m.share ? m.species : undefined;
+  }
+
+  /** The odour region a wild colony of `sp` is drawn in, and the region it keeps out of: in a mixed world the other species' colonies take theirs and the game's stay clear of it. */
+  #mixRegions(sp: Species): [SpeciesOdour | null, SpeciesOdour | null] {
+    const m = this.params.mix;
+    if (!m || m.species === this.params.species.id) return [null, null];
+    const other = speciesById(m.species).odour ?? null;
+    return sp.id === m.species ? [other, null] : [null, other];
   }
 
   /** The awake rule (E4.2), when the game has one: it decides each `every` seconds who sleeps. Off in every game that does not turn it on (the bounded game). */
@@ -1245,13 +1351,14 @@ export class Game {
     // A save's nest is the one dug then (growWorld digs the same one: from the stream keyed by its hole).
     if (f.nest) wl.curtain.nests[at] = { ...f.nest, ...(f.nest.entrance ? { entrance: { ...f.nest.entrance } } : {}) };
     const nest = wl.curtain.nests[at] as Nest;
+    const sp = f.species ? speciesById(f.species) : this.params.species;
     const c = new Colony(
       wl.curtain,
       {
-        ...this.#speciesParams(),
+        ...this.#speciesParams(sp),
         ...(this.#foeMemory > 0 ? { foeMemory: this.#foeMemory } : {}),
         antCount: f.antCount,
-        maxAnts: f.maxAnts ?? this.params.species.params.maxAnts ?? Math.round(1.5 * Math.max(f.antCount, this.#firstAnts)),
+        maxAnts: f.maxAnts ?? sp.params.maxAnts ?? Math.round(1.5 * Math.max(f.antCount, this.#firstAnts)),
         nest: at,
         odour: f.odour,
         tolerance: this.recognition.params.tolerance,
@@ -1259,12 +1366,12 @@ export class Game {
         odourAxes: this.recognition.params.odourAxes,
       },
       f.rng ?? this.#rng,
-      this.params.species.policy ?? localPolicy,
+      sp.policy ?? localPolicy,
       { plane: world.plane, line: wl.line, layer: 1 + li, lineIndex: li, planeNest: planeNestOver(world.plane, wl, at) },
     );
     if (f.rng) c.rng = this.#rng;
-    c.responses = this.params.species.responses;
-    this.#ownSituation(c);
+    c.responses = sp.responses;
+    this.#ownSituation(c, sp);
     if (f.mother !== undefined && c.queen && !f.nest) {
       // A daughter (ja-lo8.9): her queen founds alone on her reserve, at her mother's odour, which drifts away from it
       // from now on (ja-lo8.9.1); what the fungus put in her is given below (Founding.fungus). (Not when a save founds
@@ -1277,6 +1384,8 @@ export class Game {
       c.aimVec.set(driftAimVec(odourVector(f.odour, c.odourAxes), this.recognition.params.tolerance, dir, c.odourW));
     }
     this.colonies.push(c);
+    this.#speciesOf.push(sp);
+    if (this.params.day) this.#syncSky();
     for (const g of this.#grids) g.push(new CountGrid());
     this.#sleep?.addColony(this.time);
     if (f.wild) {
@@ -1636,6 +1745,10 @@ export class Game {
     const prof = this.profile;
     const tStart = prof ? prof.now() : 0;
     this.time += dt;
+    // A fever ends on its clock, or with its host (dead, or the fungus cleared from it); the next fungal step lays the policy's levels back.
+    const fv = this.fungus.fever;
+    if (fv && (this.time >= fv.until || !fv.colony.alive[fv.i] || fv.colony.load[fv.i]! <= 0)) this.fungus.fever = null;
+    if (this.params.day) this.#syncSky();
     if (this.crayons.length) stepCrayons(this, dt);
     if (this.aphids.length || this.aphidOdour.dist) {
       stepAphids(this, dt);
@@ -1767,6 +1880,86 @@ export class Game {
     this.fungus.root(x, y, LANDING.radius, 0, toward);
     this.landed = { colony: k, x, y, at: this.time };
     return this.landed;
+  }
+
+  /** The game time the last host was taken (Last walk's cooldown); saved, so a load keeps one host at a time. A finite "long ago": JSON has no -Infinity. */
+  #takenAt = -1e9;
+
+  /** Whether the fungus can take a host now: the Last walk upgrade is kept (docs/last-walk.md D2). The game of a fungus that does not evolve has none. */
+  get lastWalkKept(): boolean {
+    return (this.fungus.evolution?.level("lastwalk") ?? 0) >= 1;
+  }
+
+  /**
+   * Last walk (docs/last-walk.md, PRD §99): take ant i of colony k for its last walk, or say why not (null: taken). It needs the upgrade, an
+   * ant outside on the plane carrying the fungus you play at LAST_WALK.load or more, and LAST_WALK.cooldown seconds since the last one, so
+   * one host is taken at a time. `force` skips the upgrade and the cooldown, for the lab and the assays.
+   */
+  takeHost(k: number, i: number, { force = false, site = "ahead" }: { force?: boolean; site?: Site } = {}): string | null {
+    const why = this.whyNotTake(k, i, force);
+    if (why !== null) return why;
+    takeAnt(this.colonies[k] as Colony, i, site);
+    this.#takenAt = this.time;
+    return null;
+  }
+
+  /** The game time the last fever was cast (Fever's cooldown). */
+  #feveredAt = -1e9;
+
+  /** Whether the fungus can fever a host now: the Fever upgrade is kept (docs/fever.md D3). */
+  get feverKept(): boolean {
+    return (this.fungus.evolution?.level("fever") ?? 0) >= 1;
+  }
+
+  /** The fever in force, if any: its host's colony index, ant, kind and end (read-only; the page draws its ring). */
+  get fevered(): { k: number; i: number; kind: FeverKind; until: number } | null {
+    const f = this.fungus.fever;
+    return f ? { k: this.colonies.indexOf(f.colony), i: f.i, kind: f.kind, until: f.until } : null;
+  }
+
+  /**
+   * Fever (docs/fever.md, PRD §106): bend one sense of ant i of colony k for FEVER.length seconds, or say why not (null: fevered). The
+   * kind's lever goes to its strongest level within the fungus's reach, at full strength; the host pays FEVER.cost of its load. It needs
+   * the upgrade and FEVER.cooldown seconds since the last fever; `force` skips both, for the lab and the assays (never the reach).
+   */
+  fever(k: number, i: number, kind: FeverKind, { force = false }: { force?: boolean } = {}): string | null {
+    const why = this.whyNotFever(k, i, kind, force);
+    if (why !== null) return why;
+    const c = this.colonies[k] as Colony;
+    const lever = FEVER_KIND[kind].lever;
+    const level = this.fungus.held(feverLevels(kind), c.strain[i]!)[lever] as number;
+    c.load[i] = c.load[i]! - FEVER.cost;
+    this.#feveredAt = this.time;
+    this.fungus.fever = { colony: c, i, kind, lever, level, until: this.time + FEVER.length };
+    // At once: the fungus steps only every `interval`, and re-lays it each step until it ends (then its next step lays the policy's back).
+    applyFever(c, i, this.fungus.fever);
+    return null;
+  }
+
+  /** Why fever would refuse ant i of colony k with this kind now, or null when it would cast it (reads, changes nothing: the page's button asks it). */
+  whyNotFever(k: number, i: number, kind: FeverKind, force = false): string | null {
+    const c = this.colonies[k];
+    if (!c) return "no such colony";
+    if (!(kind in FEVER_KIND)) return "no such fever";
+    if (!force) {
+      if (!this.feverKept) return "Fever is not kept";
+      if (this.time - this.#feveredAt < FEVER.cooldown) return "the last fever was a moment ago";
+    }
+    const why = whyNotFevered(c, i, this.fungus.evolution?.strain);
+    if (why !== null) return why;
+    if (feverInert(kind, this.fungus.held(feverLevels(kind), c.strain[i]!))) return "the fungus cannot bend that sense yet";
+    return null;
+  }
+
+  /** Why takeHost would refuse ant i of colony k now, or null when it would take it (reads, changes nothing: the page's button asks it). */
+  whyNotTake(k: number, i: number, force = false): string | null {
+    const c = this.colonies[k];
+    if (!c) return "no such colony";
+    if (!force) {
+      if (!this.lastWalkKept) return "Last walk is not kept";
+      if (this.time - this.#takenAt < LAST_WALK.cooldown) return "the last host was taken a moment ago";
+    }
+    return whyNotTaken(c, i, this.fungus.evolution?.strain);
   }
 
   /**
@@ -1905,6 +2098,14 @@ export class Game {
       private: {
         fightDeaths: this.#fightDeaths,
         lastFightDeath: this.#lastFightDeath,
+        takenAt: this.#takenAt,
+        // Only once a fever was cast: a game without Fever saves as it always has.
+        ...(this.#feveredAt > -1e9 ? { feveredAt: this.#feveredAt } : {}),
+        ...(this.fungus.fever
+          ? (({ colony, i, kind, level, until }) => ({ fever: { k: this.colonies.indexOf(colony), i, kind, level, until } }))(
+              this.fungus.fever,
+            )
+          : {}),
         metBy: [...this.#metBy],
         haveMet: this.#haveMet,
         nextRivalCheck: this.#nextRivalCheck,
@@ -2015,6 +2216,20 @@ export class Game {
     const p = saved.private;
     this.#fightDeaths = p.fightDeaths;
     this.#lastFightDeath = p.lastFightDeath;
+    this.#takenAt = p.takenAt;
+    this.#feveredAt = p.feveredAt ?? -1e9;
+    const sf = p.fever;
+    this.fungus.fever =
+      sf && this.colonies[sf.k]
+        ? {
+            colony: this.colonies[sf.k] as Colony,
+            i: sf.i,
+            kind: sf.kind,
+            lever: FEVER_KIND[sf.kind].lever,
+            level: sf.level,
+            until: sf.until,
+          }
+        : null;
     // Saves before ja-i0f carry no contact: the colonies must meet again (MET over the fading minute) before they can be one.
     this.#metBy = [...(p.metBy ?? [])];
     this.#haveMet = p.haveMet ?? false;

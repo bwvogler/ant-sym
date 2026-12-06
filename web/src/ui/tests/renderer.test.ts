@@ -90,7 +90,7 @@ function setup(o: Opts = {}) {
     m,
     ext: { x0: o.x0 ?? 0, w: 200, h: 100 },
     world: o.world === null ? null : (o.world ?? {}),
-    colonies: o.colony === null ? [] : [{ params: { heatDay: 0 }, time: 0, ...(o.colony ?? {}) }],
+    colonies: o.colony === null ? [] : [{ params: { heatDay: 0 }, time: 0, sky: 0, ...(o.colony ?? {}) }],
     fungus: {},
     strip: false,
     smellAll: false,
@@ -383,7 +383,7 @@ test("surface food: nothing without the resource sheet; plain food on the plane 
 test("the heat wash warms the plane toward noon and darkens it when the sun is down, on the plane of a colony with a day only", () => {
   const params = { heatDay: 100, heatStart: 0, heatDawn: 20, heatNoon: 40, heatNight: 0.3 };
   const wash = (time: number, lv = PLANE) => {
-    const s = setup({ colony: { params, time }, lv });
+    const s = setup({ colony: { params, time, sky: time }, lv });
     heatStage(s.fs);
     return s;
   };
@@ -396,7 +396,7 @@ test("the heat wash warms the plane toward noon and darkens it when the sun is d
   const dark = wash(night!);
   assert.ok(dark.rec.log.includes("globalAlpha = 0.3") && dark.rec.log.includes("fillStyle = #000"), "and then the dark wash too");
   assert.deepEqual(wash(50, CURTAIN).rec.log, [], "not below ground");
-  const flat = setup({ colony: { params: { heatDay: 0 }, time: 50 } });
+  const flat = setup({ colony: { params: { heatDay: 0 }, time: 50, sky: 50 } });
   heatStage(flat.fs);
   assert.deepEqual(flat.rec.log, [], "a colony with no day");
   const empty = setup({ colony: null });
@@ -442,7 +442,7 @@ test("over a voxel mesh the alates draw again, and the heat over it is faded wit
   const params = { heatDay: 100, heatStart: 0, heatDawn: 20, heatNoon: 40, heatNight: 0.3 };
   let drawn = 0;
   const run = (alpha: number) => {
-    const s = setup({ voxel: { alpha, renderer: "voxel-webgl" }, colony: { params, time: 50 }, world: null });
+    const s = setup({ voxel: { alpha, renderer: "voxel-webgl" }, colony: { params, time: 50, sky: 50 }, world: null });
     drawn = 0;
     s.fs.alateOverlays.push(() => drawn++);
     voxelStage(s.fs);
@@ -454,7 +454,7 @@ test("over a voxel mesh the alates draw again, and the heat over it is faded wit
   assert.ok(over.rec.log.includes(`globalAlpha = ${fmt(0.5 * 0.28 * k)}`), "the heat, faded with the mesh");
   assert.ok(over.rec.log.includes("fillStyle = #warn"));
   const night = [...Array(100).keys()].find((t) => sunDown(params as never, t))!;
-  const dark = setup({ voxel: { alpha: 0.5, renderer: "voxel-webgl" }, colony: { params, time: night }, world: null });
+  const dark = setup({ voxel: { alpha: 0.5, renderer: "voxel-webgl" }, colony: { params, time: night, sky: night }, world: null });
   voxelStage(dark.fs);
   assert.ok(
     dark.rec.log.includes("globalAlpha = 0.15") && dark.rec.log.includes("fillStyle = #000"),

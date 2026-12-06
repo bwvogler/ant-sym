@@ -29,15 +29,18 @@ Within one upgrade, levels still go in order. A level not listed below needs onl
 | Foci·new bases | Knots·a few | a new base is worth making once the fungus can sit out starvation (design, docs/foci.md, PRD §92; owner 2026-11-25) |
 | Stalks·a stalk | Fruiting·thick | a stalk spreads spores, worth little before there are many |
 | Stalks·a tall stalk | Fruiting·dense | |
+| Commit·hold and open | Stalks·a stalk | a colonised corpse is held for a latency, then opened by the player, or opens by itself past a window with half its spores (docs/sporulate-here.md, PRD §104; owner 2026-12-04: commit, not burst; no price). A verb on the fungus's own effector, no ant sense read; the free pool pays (like Stalks). Design: no paper shows *Metarhizium* choosing when |
 | Lichen·a partner | Mycelium·a borer | a hypha that takes an alga on rock is a borer's reach, and the partner is a free-pool level (docs/lichen.md, PRD §90) |
 | Senses·the full range | Recognition·one step, Trails·one step | the wide senses lever after a first step on both odour branches |
 | Stealth·hidden | Fruiting·thick | a choice between spreading and hiding comes early, then joins |
 | Royal·one step | Recognition·the full range | the queen's levers sit at the end of the odour branches |
 | Royal·the full range | Trails·the full range | |
 | Odour weapon | Infectivity·strong | the lethal levers come late |
+| Last walk·a host's last walk | Infectivity·strong | the fungus takes one dying host and it dies where it goes: lethal, so late (docs/last-walk.md, PRD §99; owner 2026-11-28; ants' pool). It needed a stalk too until the play measure (PRD §99.5): Stalks early cost three seeds more than 10 % and added nothing to the verb. A verb, not a policy lever: no menu chip |
+| Fever·one host at a time | Recognition·one step | the player bends one host's sense of strangers, the food trail or alarm to the strongest level the fungus reaches, for a few seconds, paid from its load (docs/fever.md, PRD §106; option (a), review of #522 S6: Recognition 1 so no kind's reach is none once kept; ants' pool). A verb, not a policy lever: no menu chip. Design: no paper shows a fungus aimed |
 | Crown | Royal·the full range, Odour weapon | the last level in the game |
 
-The lethal levers still need the menu as well, as today (`idle`, `ColonyApp.tsx`). Mycelium's level 1 is labelled "a borer", as the owner renamed it (2026-11-12).
+The lethal levers still need the menu as well, as today (`idle`, `ColonyApp.tsx`). Last walk is lethal too but is a verb the player triggers on one host, so it needs no menu chip (last-walk.md D2). Mycelium's level 1 is labelled "a borer", as the owner renamed it (2026-11-12).
 
 **In the game:** `Upgrade.needs` (one list of `{id, level}` per level) replaces `Upgrade.costs`; `locked(id)` names what is missing, and `buy` refuses a locked level. A guard at load checks every need names a real level, that there is no cycle, and that every level can be reached from a root. Per-level effects (`KNOT`, `STALK`, `TIP_STEP`, the Mycelium checks) do not change.
 

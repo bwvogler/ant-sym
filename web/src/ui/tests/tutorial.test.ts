@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CURTAIN, PLANE } from "../../colony/index.ts";
+import { UNLOCK } from "../codex.ts";
+import { GUIDE } from "../guide.ts";
 import {
   AFTER_SPEED,
   begin,
@@ -161,4 +163,26 @@ test("in a real game the first host is found within seconds of the landing, and 
 test("the tutorial's copies of the page's speeds match them: back to the game's speed, Faster at the top speed", () => {
   assert.equal(AFTER_SPEED, GAME_SPEED);
   assert.equal(FAST_SPEED, MAX_SPEED);
+});
+
+test("a card's Codex link is an entry that exists and is open by the time the card shows (ja-xolq.12)", () => {
+  const ids = new Set(GUIDE.map((e) => e.id));
+  // Before a host exists only the entries open from the start can be read; from the first host on, the host's own are open too.
+  const opened: Record<string, string[]> = { landing: ["start"], waiting: ["start"] };
+  // The outcome cards (cleared, died, timeout) already point at entries a straight link opens whether or not their cue has shown; this holds the first-play steps.
+  for (const step of ["landing", "waiting", "host", "watch"] as const) {
+    const learn = cardFor({ ...begin(), step, host }).learn;
+    if (!learn) continue;
+    assert.ok(ids.has(learn), `${step} links to ${learn}, which is not an entry`);
+    const cue = UNLOCK[learn]!.cue;
+    assert.ok((opened[step] ?? ["start", "host"]).includes(cue), `${step} links to ${learn}, which opens on "${cue}", later than the card`);
+  }
+  assert.equal(cardFor({ ...begin(), step: "landing" }).learn, "fungus");
+  assert.equal(cardFor({ ...begin(), step: "host", host }).learn, "jobs");
+});
+
+test("the aim card says the player's own words open later (ja-xolq.9)", () => {
+  const body = cardFor({ ...begin(), step: "aim", host }).body.join(" ");
+  assert.match(body, /open later/);
+  assert.doesNotMatch(body, /write your own/);
 });

@@ -8,7 +8,20 @@ import { type KeyStore, persisted } from "./storage.ts";
 
 /** Something the player has now seen, through a host or on the map. */
 export type Cue =
-  "start" | "host" | "hostCarrying" | "hostOut" | "hostBelow" | "hostFighting" | "hostTired" | "alarm" | "death" | "unity" | "mutation";
+  | "start"
+  | "host"
+  | "hostCarrying"
+  | "hostOut"
+  | "hostBelow"
+  | "hostFighting"
+  | "hostTired"
+  | "alarm"
+  | "death"
+  | "unity"
+  | "mutation"
+  | "lastWalk"
+  | "commit"
+  | "fever";
 
 /** Each guide entry's cue, and what to look for, said on its locked card. codex.test holds every guide entry here. */
 export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
@@ -48,6 +61,9 @@ export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
   midden: { cue: "death", hint: "the first ant to die" },
   evolution: { cue: "mutation", hint: "your first mutation to keep" },
   unity: { cue: "unity", hint: "the colonies' odours drawing together" },
+  "last-walk": { cue: "lastWalk", hint: "your first host taken for its last walk" },
+  commit: { cue: "commit", hint: "Commit kept" },
+  fever: { cue: "fever", hint: "Fever kept" },
 };
 
 /**
@@ -61,6 +77,10 @@ export interface CodexNumbers {
   deaths: number;
   unityGap: number;
   mutations: number;
+  /** whether the fungus keeps Commit (its entry opens then, as Last walk's opens on its first use); absent: not kept */
+  commit?: boolean;
+  /** whether the fungus keeps Fever (its entry opens then, as Commit's does); absent: not kept */
+  fever?: boolean;
   /** the widest two odours can be apart (odourScale.ts odourSpan: sqrt of the axes); 1 when not given, the one-axis game's */
   span?: number;
 }
@@ -90,6 +110,8 @@ export function cues(colonies: readonly Colony[], g: CodexNumbers): Set<Cue> {
   if (g.deaths > 0) out.add("death");
   if (g.unityGap <= UNITY_SEEN * (g.span ?? 1)) out.add("unity");
   if (g.mutations > 0) out.add("mutation");
+  if (g.commit) out.add("commit");
+  if (g.fever) out.add("fever");
   for (const c of colonies) {
     for (let i = 0; i < c.n; i++) {
       if (!c.alive[i] || c.load[i]! < INFECTED) continue;
@@ -102,6 +124,7 @@ export function cues(colonies: readonly Colony[], g: CodexNumbers): Set<Cue> {
       // desert ant's rule never fights): review of #206, S1.
       if (c.foes[i]! > 0) out.add("hostFighting");
       if (c.tired[i]) out.add("hostTired");
+      if (c.taken[i]) out.add("lastWalk"); // a host the fungus has taken (Last walk, PRD §99)
       // Alarm the field would show at the host's cell: a host senses its own cell, so it shows at full sight there.
       if (!out.has("alarm"))
         for (const o of colonies) {

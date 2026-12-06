@@ -4,6 +4,8 @@ import {
   PLANE,
   UPGRADES,
   type Pool,
+  type Site,
+  type FeverKind,
   type Upgrade,
   LETHAL_LEVERS,
   canKeep,
@@ -27,6 +29,8 @@ import { SessionContext, useLoop, useLoopStats, useStats } from "./ui/session.ts
 import { chapterNameOf, evolutionOf, hasHost, outcomeOf, simTime, slowPace, wholeStats } from "./ui/statSelect.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import AntCard from "./ui/AntCard.tsx";
+import { lastWalkNotice, lastWalkState, loadSite, saveSite } from "./ui/lastWalk.ts";
+import { feverNotice, feverState, loadFeverKind, saveFeverKind } from "./ui/fever.ts";
 import ColonyField, { type FieldApi } from "./ui/ColonyField.tsx";
 import { BareCards, SavedGames, type LabProps } from "./ui/LabCards.tsx";
 import LabBench from "./ui/LabBench.tsx";
@@ -89,6 +93,8 @@ import { openLearn } from "./ui/learn.ts";
 import { openLab, toggleLab, useLab } from "./ui/labStore.ts";
 import { type GuideNotices, MutationNotice } from "./ui/codex.ts";
 import { chapterToast, FurthestChapter, goalWords, readGoal, type SeenStep } from "./ui/goal.ts";
+import { eraInfo, nextEraLine, WORDS_CLOSED } from "./ui/profile.ts";
+import { useEra, useWordsOpen } from "./ui/useProfile.ts";
 import Toasts from "./ui/Toasts.tsx";
 import Notices from "./ui/Notices.tsx";
 import { type NoticeLevel, pushToast, setNoticeLevel, toastPlace, useNoticeLevel } from "./ui/toasts.ts";
@@ -118,7 +124,7 @@ export default function ColonyApp() {
   const { game, journal } = colony;
   // The Jev session (ui/useColonyJev.ts, jevSession.ts): built here, above the page, and given to it through a context, so each component reads its
   // own slice of it (ui/jevContext.tsx) and nothing here draws again when the lock or the aim changes.
-  const jevSession = useColonyJev(game.colonies, game.fungus, useBackend(), journal, game.params.species);
+  const jevSession = useColonyJev(game.colonies, game.fungus, useBackend(), journal, game.params.species, (k) => game.speciesOf(k));
   // The loop reaches the components below through a context, so each reads its own slice of the stats (ui/session.ts).
   return (
     <SessionContext.Provider value={colony.loop}>
@@ -150,6 +156,10 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
   const noticeLevel = useNoticeLevel();
   // One drawer open at a time, beside the map (PRD §69).
   const [drawer, setDrawer] = useState<DrawerId | null>(null);
+  // Where a host taken for its last walk goes (ui/lastWalk.ts): kept per browser.
+  const [walkSite, setWalkSite] = useState<Site>(loadSite);
+  // Which sense a fever bends (ui/fever.ts): kept per browser.
+  const [feverKind, setFeverKind] = useState<FeverKind>(loadFeverKind);
   const wideTree = useWideTree();
   const toggle = useCallback((d: DrawerId) => setDrawer((cur) => (cur === d ? null : d)), []);
   const closeDrawer = useCallback(() => setDrawer(null), []);
@@ -252,8 +262,8 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
     return loop.onStep(() => sensed.stampGame(game));
   }, [loop, game, sensed]);
   const onStart = useCallback(
-    (seed: number, withTutorial: boolean, species?: string, ants?: number) => {
-      start(seed, withTutorial, species, ants);
+    (seed: number, withTutorial: boolean, species?: string, ants?: number, mix?: string) => {
+      start(seed, withTutorial, species, ants, mix);
       if (withTutorial) tut.run();
       // The tutorial is the generic ant's: only a generic start without it marks it done (review of #142, S1).
       else if ((species ?? GENERIC_ANT.id) === GENERIC_ANT.id) skipTutorial();
@@ -460,6 +470,10 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
             world={oneWorld}
             view={controls.view === "above" ? PLANE : belowLayer}
             onLink={onLink}
+            onCorpse={(layer, x, y) => {
+              const ok = game.fungus.open(layer, x, y);
+              pushToast(ok ? "The corpse opens: its spores come out." : "Not now: wait a moment between openings.", ok ? "good" : "info");
+            }}
             onCross={onCross}
             onLostSight={onLostSight}
             apiRef={field}
@@ -572,6 +586,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
               >
                 <SimClock className="mr-2 font-mono text-fg-3 tabular-nums sm:hidden" />
                 <SlowBadge playing={controls.playing} speed={controls.speed} />
+                <EraChip />
                 <GoalLine known={sensed.known} />
               </div>
             )}
@@ -637,7 +652,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
         {drawer === "fungus" && (
           <Drawer label="the fungus" title="The fungus" onClose={closeDrawer}>
             <FungusStatus known={sensed.known} />
-            <Aim />
+            <Aim lab={lab} />
             <AimLockNote />
           </Drawer>
         )}
@@ -703,6 +718,30 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                     fields={game.params.species.lanes.mode?.schema?.fields.map((f) => String(f.name))}
                     pinned={specimens.some((s) => sameAnt(s, followed))}
                     onPin={() => togglePin(followed)}
+                    lastWalk={{
+                      state: (k, i) => lastWalkState(game, k, i),
+                      take: (k, i) => {
+                        const n = lastWalkNotice(i, game.takeHost(k, i, { site: walkSite }), walkSite);
+                        pushToast(n.text, n.kind);
+                      },
+                      site: walkSite,
+                      onSite: (s) => {
+                        setWalkSite(s);
+                        saveSite(s);
+                      },
+                    }}
+                    fever={{
+                      state: (k, i) => feverState(game, k, i, feverKind),
+                      press: (k, i) => {
+                        const n = feverNotice(i, feverKind, game.fever(k, i, feverKind));
+                        pushToast(n.text, n.kind);
+                      },
+                      kind: feverKind,
+                      onKind: (x) => {
+                        setFeverKind(x);
+                        saveFeverKind(x);
+                      },
+                    }}
                     full={lab}
                   />
                 )}
@@ -711,7 +750,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
           </div>
         )}
 
-        {!building && <AimBar leftOpen={drawer !== null} />}
+        {!building && <AimBar leftOpen={drawer !== null} lab={lab} />}
 
         {!building && tut.tutorial && tut.card && (
           <TutorialCard
@@ -812,6 +851,21 @@ function SlowBadge({ playing, speed, wide = false }: { playing: boolean; speed: 
   );
 }
 
+/** The era this browser has reached (docs/campaign.md): a small chip before the goal; the full name on a wide screen, the number alone on a phone. */
+function EraChip() {
+  const info = eraInfo(useEra(useLoop()));
+  return (
+    <span
+      className="mr-2 shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[11px] text-fg-3"
+      title={`Era ${info.n}: ${info.name}. It opens with ${info.opens}.${nextEraLine(info.n)}`}
+      aria-label={`era ${info.n}, ${info.name}`}
+    >
+      Era {info.n}
+      <span className="hidden sm:inline"> · {info.name}</span>
+    </span>
+  );
+}
+
 /** The top bar's line of where the game stands. */
 function GoalLine({ known }: { known: KnownColonies<SideStats> | null }) {
   const loop = useLoop();
@@ -906,11 +960,12 @@ function FungusStatus({ known }: { known: KnownColonies<SideStats> | null }) {
 }
 
 /** The fungus's aim: the player's words, which Jev reads to decide what the fungus does in each host. */
-function Aim() {
+function Aim({ lab }: { lab: boolean }) {
   const session = useJevSession();
   const lock = useJev((s) => s.lock);
   const aim = useJev((s) => s.aim);
   const locked = lock !== null;
+  const words = useWordsOpen(useLoop(), lab);
   return (
     <div className="mt-5 lg:hidden" aria-label="fungus aim">
       <div className="flex items-center justify-between">
@@ -930,12 +985,15 @@ function Aim() {
         className="mt-2 w-full px-2 py-1.5 text-xs"
         rows={4}
         value={aim.text}
-        disabled={locked}
+        disabled={locked || !words}
+        title={words ? undefined : WORDS_CLOSED}
         onDraft={(text) => session.draftAim({ id: "custom", text })}
         onCommit={(text) => session.setAim({ id: aim.id, text })}
       />
       {locked ? (
         <p className="mt-1 text-xs text-warn">{lock}</p>
+      ) : !words ? (
+        <p className="mt-1 text-xs text-fg-3">{WORDS_CLOSED}</p>
       ) : (
         <p className="mt-1 text-xs text-fg-3">
           What the fungus wants, in your words. Jev reads it and decides what the fungus does inside each ant it lives in: what that ant

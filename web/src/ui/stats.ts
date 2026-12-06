@@ -72,6 +72,8 @@ export interface ColonyStats {
   chapter: ChapterView;
   /** new queens flown and waiting to found (Game.flights): the game pauses for them (ja-lo8.9) */
   flights: number;
+  /** wild colonies woken in this game (Game.wokenCount): Era 5's milestone */
+  woken: number;
   /** the game's fungus's body and evolution (ja-lo8.12); null before it lands (a game built without Game.land's evolve, as tests do, has none) */
   evolution: EvolutionStats | null;
 }
@@ -198,6 +200,7 @@ export function statsOf(game: Game, rate: number, pace: number): ColonyStats {
     pace,
     chapter: chapterFor(game),
     flights: game.flights.length,
+    woken: game.wokenCount,
     evolution: evolutionStats(game),
   };
 }

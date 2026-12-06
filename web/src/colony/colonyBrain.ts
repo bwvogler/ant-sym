@@ -320,6 +320,8 @@ export function packResponseRequest(hook: ResponseHook, items: { id: string; sit
       deliveryTarget,
       deliveryPlace,
       recentAttack: _recentAttack,
+      // what the ant sees of the sun is for the responses that read it locally: no lane asks it, so the request does not carry it (it would be a field the legend does not describe, and tokens)
+      sun: _sun,
       ...rest
     } = t;
     ants[it.id] =

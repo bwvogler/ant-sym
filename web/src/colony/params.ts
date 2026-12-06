@@ -2,6 +2,23 @@
 
 import { DEFAULT_CHANNELS, type Channel, type ChannelParams } from "./pheromone.ts";
 import { QUEEN_BITE, TOLERANCE } from "./vocab.ts";
+// The two leaf tuning files, not the tuning.ts barrel: tuning/brood.ts imports this module, so the barrel would be a cycle.
+import {
+  BROOD_PULL,
+  CHAMBER_DEPTH,
+  CHAMBER_GAP,
+  CHAMBER_GAP_GROWTH,
+  CHAMBER_MIN_DEPTH,
+  CHAMBER_SPREAD,
+  FLOOR_PER_ANT,
+  NEW_CHAMBER,
+  RECEPTION_ABOVE,
+  ROOMY_DIG,
+  STORE_BELOW,
+  WIDEN,
+  WIDEN_DEPTH,
+} from "./tuning/nest.ts";
+import { DIG_ALONE, DIG_CROWD, FORK, START, START_HUG } from "./tuning/dig.ts";
 
 /**
  * Backfill tuning (frozen; tests and sweeps change it only through ColonyParams.backfill, per colony). A pellet carrier may fill only
@@ -22,6 +39,151 @@ export const BACKFILL = Object.freeze({
   hold: 600,
   young: 200,
 } as const);
+
+/**
+ * The nest-shaping tuning (tuning/nest.ts, tuning/dig.ts: each constant's comment says what it does), as a colony's own
+ * parameters so the nest lab and the assays can sweep them (`--set colony.digging.widen=0.2`, nest-lab.md; PRD §98, ja-ksqx.2).
+ * The values are the constants', so a colony that sets none plays as it always did, bit for bit.
+ */
+export const DIGGING = Object.freeze({
+  /** floor cells a nest keeps per ant underground: below it the nest is crowded and digs */
+  floorPerAnt: FLOOR_PER_ANT,
+  /** an explorer on a chamber's wall widens it, per touch */
+  widen: WIDEN,
+  /** widening's pull to brood: more per brood lying in the chamber, up to 10 */
+  broodPull: BROOD_PULL,
+  /** widening falls off with the chamber's depth below the ground, over this many rows */
+  widenDepth: WIDEN_DEPTH,
+  /** a new chamber starts off a tunnel, per touch, at the ground */
+  newChamber: NEW_CHAMBER,
+  /** and falls off with depth over this many rows */
+  chamberDepth: CHAMBER_DEPTH,
+  /** no chamber starts nearer the ground than this many rows */
+  chamberMinDepth: CHAMBER_MIN_DEPTH,
+  /** the least gap between chambers' floors, in rows, at the ground, and its growth with depth */
+  chamberGap: CHAMBER_GAP,
+  chamberGapGrowth: CHAMBER_GAP_GROWTH,
+  /** columns either side of a chamber that a new one keeps clear */
+  chamberSpread: CHAMBER_SPREAD,
+  /** how much a roomy (not crowded) nest still digs, as a share of a crowded one's */
+  roomyDig: ROOMY_DIG,
+  /** the chance a lone ant digs on, and the nestmates within two cells that bring it to 1 */
+  digAlone: DIG_ALONE,
+  digCrowd: DIG_CROWD,
+  /** a tunnel forks, per cell dug */
+  fork: FORK,
+  /** an explorer facing soil starts to dig, per look */
+  start: START,
+  /** an explorer on a wall starts a tunnel off it, per touch */
+  startHug: START_HUG,
+  /** a new chamber more than this many rows above the royal one is reception; more than storeBelow under it, a store */
+  receptionAbove: RECEPTION_ABOVE,
+  storeBelow: STORE_BELOW,
+  /** 1: a wall with open ground straight beyond it is dug through (as before); 0: only a tunnel's end is dug (grid.ts diggable) */
+  through: 1,
+  /** 1: an ant at a tunnel's tip digs the face ahead whatever lies beyond it (grid.ts tipFace: joining by collision); 0: as before */
+  tip: 0,
+} as const);
+
+/**
+ * S1 of the sensed digging (docs/sensed-digging.md §1, PRD §103, ja-ksqx.6.4): the digging gate from what an ant meets, not from the
+ * colony's head count against its floor (`Colony.crowded`). Off (`on` 0) the colony plays exactly as before, bit for bit. On, each
+ * ant keeps a leaky encounter rate over the cells it walks inside a chamber (nestmates within a cell, and the walls round it), and
+ * reads the nest as needing room when that rate is high: a confined or crowded chamber says dig, a roomy one does not. Every number
+ * is design (no paper measures a per-ant threshold; the cue is after Mallon & Franks 2000's path-crossing area estimate).
+ */
+export const SENSE_DIG = Object.freeze({
+  /** 1: the digging gate reads the ant's own encounter rate (needsRoom); 0: Colony.crowded() as before */
+  on: 0,
+  /** the cells of walking the encounter rate leaks over (a short memory: the last few chambers' worth) */
+  span: 30,
+  /** encounters a cell above which the ant reads the nest as needing room (a nestmate or a wall face counts 1; ants in the lab's chambers meet 3-7, median 5: PRD §103) */
+  roomAbove: 5,
+  /** nestmates within two cells of the face at which it is full and the ant does not dig (saturation); 0: no ceiling */
+  faceFull: 0,
+  /** ablations: 1 = the ant is deaf to that cue (the room cue reads "needs room", the face cue reads "free"), so a run shows the cue does the work */
+  deafRoom: 0,
+  deafFace: 0,
+});
+
+/**
+ * The sensed spoil drop (S4 of the sensed digging, PRD §103, docs/sensed-digging.md §5): off, a carrier's walk out is drawn from
+ * the colony's total soil heaped (`planeMoundReach(heaped)`); on, it walks a short leg and puts the pellet down at the first
+ * ground that is not mound top, so the mound's edge follows from what was heaped. A share go a longer leg first (the relay's
+ * "last carriers", Pielstrom & Roces 2013). The leg lengths and the share are design numbers.
+ */
+export const SENSE_SPOIL = Object.freeze({
+  /** 1: the drop point is read from the ground underfoot; 0: spoilTo from the heap's size as before */
+  on: 0,
+  /** the short leg, in world units from home, before an ant looks for bare ground */
+  leg: 4,
+  /** the long leg of the share that carry on */
+  legFar: 14,
+  /** the share of carriers that go the long leg */
+  share: 0.25,
+  /** ablation: 1 = deaf to spoil underfoot, the ant drops at the end of its leg */
+  deaf: 0,
+});
+
+/**
+ * The sensed brood pull (S2a of the sensed digging, PRD §103, docs/sensed-digging.md §2-3): `hug`'s widening chance is raised by
+ * the brood in the chamber. Off, that is the chamber table's brood count (`Chamber.brood`, a read of a colony-wide table); on,
+ * the ant reads the brood odour field (steer.ts, brood-odour.md) at its own cell, `per` odour to a brood, up to 10 as before.
+ * The odour saturates at 20 on a dense pile (measured, 200 workers, minute 3), so `per` 2 reads the pile's 10 brood. Design.
+ */
+export const SENSE_BROOD = Object.freeze({
+  /** 1: the widening pull reads the brood odour at the ant's cell; 0: the chamber table's brood count as before */
+  on: 0,
+  /** brood odour that counts as one brood in the pull */
+  per: 2,
+  /** ablation: 1 = deaf to brood odour (the pull reads no brood) */
+  deaf: 0,
+});
+
+/**
+ * The sense-manipulation probe (M3, ja-ksqx.3, PRD §103): a share of the colony's ants (the "hosts") read one nest cue wrongly,
+ * as an infected host might if a fungus pulled that signal; no fungus is run. A gain of 1 reads the cue as it is. It acts only on
+ * a sensed cue that is on (senseDig, senseBrood, senseSpoil), never on the scripted rule. `share` 0 is no host.
+ */
+export const PERTURB = Object.freeze({
+  /** the share of ants that are hosts, in steps of 0.001: a fixed hash of the ant's slot, so the same slots in every colony and seed (an ant born into a dead host's slot is a host), and the hosts at a smaller share are among those at a larger one */
+  share: 0,
+  /** × the encounter rate the room gate reads (0: always roomy; 3: crowded at a third of the rate) */
+  room: 1,
+  /** × the brood odour the widening pull reads (0: no brood smelt, 4: a dense pile everywhere) */
+  brood: 1,
+  /** 0: deaf to spoil underfoot (drops at the end of the leg); anything else reads the ground as it is */
+  spoil: 1,
+});
+
+/**
+ * The sensed chamber start (S2b of the sensed digging, PRD §103, docs/sensed-digging.md §3): off, an explorer in a tunnel starts
+ * a chamber by its exact depth (likelier near the top) and only a table-read gap from the colony's other chambers
+ * (`newChamberWay`, `chamberRoom`). On, it starts one where the wall is quiet (few nestmates within two cells: Toffin's buds
+ * form where digging activity has fallen) and likelier where it smells brood (Römer & Roces 2014: the cavity grows round
+ * brought brood). It reads no depth chance and no gap; the minimum depth under the ground and not joining another chamber
+ * (`chamberSpot`) still hold. All numbers are design.
+ */
+export const SENSE_START = Object.freeze({
+  /** 1: a chamber starts from a quiet wall and brood odour; 0: by depth and the chamber table as before */
+  on: 0,
+  /** the chance a step at a quiet tunnel wall, with no brood smelt */
+  chance: 0.004,
+  /** nestmates within two cells at or below which the wall is quiet */
+  quiet: 2,
+  /** × (1 + brood × this) where brood is the odour at the cell, `per` to a brood, up to 10 */
+  brood: 0.5,
+  per: 2,
+  /** ablations: deaf to the quiet wall (any wall will do), deaf to brood odour */
+  deafQuiet: 0,
+  deafBrood: 0,
+});
+
+/** The sensed-gate tuning as a type, each number free to vary (ColonyParams.senseDig). */
+export type SenseDigTuning = { readonly [K in keyof typeof SENSE_DIG]: number };
+
+/** The digging tuning as a type, each number free to vary (ColonyParams.digging). */
+export type DiggingTuning = { readonly [K in keyof typeof DIGGING]: number };
 
 /** The backfill tuning as a type, each number free to vary (ColonyParams.backfill). */
 export type BackfillTuning = { readonly [K in keyof typeof BACKFILL]: number };
@@ -226,6 +388,11 @@ export interface ColonyParams {
    * field) and dies past heatDeath. 0 = no heat (the generic ant: main bit for bit).
    */
   heatDay: number;
+  /**
+   * Whether this colony's ants take the day's heat on their bodies (and die of it). True for every species with a day of its own; a world day
+   * (GameParams.day, docs/species-mix.md, ja-xolq.14.8) gives every colony the sky, and sets this false for a species with no heat (the generic ant).
+   */
+  heatBody: boolean;
   /** the ground's heat at dawn (°C) */
   heatDawn: number;
   /** the ground's heat at noon (°C) */
@@ -497,6 +664,18 @@ export interface ColonyParams {
   arrive: "explore" | "follow" | "return";
   /** the backfill tuning (BACKFILL): a test or sweep changes it for the colonies it builds, not for the process */
   backfill: BackfillTuning;
+  /** the nest-shaping tuning (DIGGING): chambers, widening, digging; swept by the nest lab (docs/nest-lab.md) */
+  digging: DiggingTuning;
+  /** the sensed digging gate (SENSE_DIG): off by default; the nest lab sweeps and ablates it */
+  senseDig: SenseDigTuning;
+  /** the sensed spoil drop (SENSE_SPOIL): off by default */
+  senseSpoil: { readonly [K in keyof typeof SENSE_SPOIL]: number };
+  /** the sensed brood pull (SENSE_BROOD): off by default */
+  senseBrood: { readonly [K in keyof typeof SENSE_BROOD]: number };
+  /** the sense-manipulation probe (PERTURB): no host by default */
+  perturb: { readonly [K in keyof typeof PERTURB]: number };
+  /** the sensed chamber start (SENSE_START): off by default */
+  senseStart: { readonly [K in keyof typeof SENSE_START]: number };
   /** how much a tunnel's run drifts per cell dug (radians, standard deviation): the meander. 0 = tunnels run straight. */
   tunnelDrift: number;
 }
@@ -555,6 +734,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   tendDefend: 1,
   aphidPrey: 0.05,
   heatDay: 0,
+  heatBody: true,
   heatDawn: 25,
   heatNoon: 52,
   heatNest: 30,
@@ -620,6 +800,12 @@ export const DEFAULT_COLONY: ColonyParams = {
   channelSet: null,
   arrive: "explore",
   backfill: BACKFILL,
+  digging: DIGGING,
+  senseDig: SENSE_DIG,
+  senseSpoil: SENSE_SPOIL,
+  senseBrood: SENSE_BROOD,
+  perturb: PERTURB,
+  senseStart: SENSE_START,
   tunnelDrift: 0.2,
 };
 

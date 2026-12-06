@@ -44,6 +44,8 @@ export * from "./oneAssays.ts";
 export * from "./desertAssays.ts";
 export * from "./neglectusAssays.ts";
 export * from "./builderAssays.ts";
+export * from "./nestLab.ts";
+export * from "./nestMetrics.ts";
 export * from "./queenAssays.ts";
 import { BUILDER_ASSAYS } from "./builderAssays.ts";
 import { desertChamber, desertFirstFind, desertHeat, desertInvitation, desertNoTrail, desertTrips } from "./desertAssays.ts";

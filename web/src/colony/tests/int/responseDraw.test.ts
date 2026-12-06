@@ -27,6 +27,7 @@ const near: Touch = {
   returns: "none",
   raid: "none",
   crowd: "few",
+  sun: "unseen",
   deliveryAttempt: "none",
   deliveryTarget: "none",
   deliveryPlace: "none",

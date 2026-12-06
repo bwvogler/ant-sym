@@ -23,7 +23,7 @@ Remove it at the end (`git worktree remove --force "$W"; git worktree list`). A 
 ```sh
 cd "$W/web"
 env -u JEV_API_KEY npx tsc -b                     # typecheck, must be clean
-env -u JEV_API_KEY npm test 2>&1 | tail -12       # "# pass N", "# fail 0"
+env -u JEV_API_KEY npm run test:unit 2>&1 | tail -12   # "# pass N", "# fail 0": the unit tier; int, soak, golden and e2e are CI's (read the PR's check runs)
 npx oxlint 2>&1 | grep -c ': warning '          # warning count
 env -u JEV_API_KEY npx vite build 2>&1 | tail -3
 git -C "$W" diff --stat origin/main...HEAD -- 'web/src/colony/tests/golden/*.json' web/src/colony/tests/slow/golden.json web/public/precache

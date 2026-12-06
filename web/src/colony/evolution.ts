@@ -38,7 +38,8 @@ export interface Need {
 }
 
 /** A spread trait an upgrade sets. */
-export type Trait = "transmission" | "decay" | "evasion" | "spores" | "capacity" | "knots" | "stalks" | "lichen" | "foci";
+export type Trait =
+  "transmission" | "decay" | "evasion" | "spores" | "capacity" | "knots" | "stalks" | "lichen" | "foci" | "lastwalk" | "commit" | "fever";
 
 export interface Upgrade {
   id: string;
@@ -107,7 +108,7 @@ export const POOLS = ["ants", "free"] as const;
 export type Pool = (typeof POOLS)[number];
 
 /** The fungus's own upgrades: what its mycelium makes outside a living host. Every other upgrade is the ants'. */
-const FREE_UPGRADES: ReadonlySet<string> = new Set(["mycelium", "knots", "foci", "stalks", "fruiting", "lichen"]);
+const FREE_UPGRADES: ReadonlySet<string> = new Set(["mycelium", "knots", "foci", "stalks", "fruiting", "lichen", "commit"]);
 
 /** The pool that pays for upgrade `id`. */
 export function poolOf(id: string): Pool {
@@ -179,7 +180,7 @@ export const UPGRADES: readonly Upgrade[] = [
     id: "mycelium",
     kind: "spread",
     name: "Mycelium",
-    blurb: "how much mass its patch by the hole can hold: more mass grows faster and pays for more spores",
+    blurb: "the form its hyphae take: a web thickens into cords and lets dead ends fade",
     steps: ["a thread", "a borer", "a web"],
     needs: [[], []],
     trait: "capacity",
@@ -209,6 +210,34 @@ export const UPGRADES: readonly Upgrade[] = [
     values: [0, 1],
   },
   {
+    // Last walk (ja-xolq.1, PRD §99, docs/last-walk.md; owner 2026-11-28, D2): its value is the level game.ts takeHost reads (0 none, 1 the fungus
+    // may take one host at the end of its life and the host walks, holds and dies where it goes). Lethal: it costs an ant. Needs Infectivity
+    // strong alone (the lethal levers come late). It needed a stalk too until the play measure (PRD §99.5, 2026-11-29): Stalks bought early cost
+    // three seeds more than 10 % to a quarter and added nothing to the verb. Design: no paper shows *Metarhizium* doing it.
+    id: "lastwalk",
+    kind: "spread",
+    name: "Last walk",
+    blurb:
+      "whether the fungus can take one dying host at a time: it wanders off, walks on, holds still and dies, and the fungus grows out of it where it lies",
+    steps: ["none", "a host's last walk"],
+    needs: [[{ id: "infectivity", level: 2 }]],
+    trait: "lastwalk",
+    values: [0, 1],
+  },
+  {
+    // Fever (ja-xolq.3, PRD §106, docs/fever.md; option (a), review of #522 S6): its value is the level game.ts fever reads (0 none, 1 the
+    // player may bend one host's perception lever to its strongest level within reach, at full strength, for FEVER.length, paid from its load).
+    // Needs Recognition 1, so no kind's reach is none once kept. Priced in the ants' pool: it acts on a host. Design: no paper shows a fungus aimed.
+    id: "fever",
+    kind: "spread",
+    name: "Fever",
+    blurb: "whether you can bend one host's senses for a few seconds: strangers, food trails or alarm, as far as the fungus reaches",
+    steps: ["none", "one host at a time"],
+    needs: [[{ id: "recognition", level: 1 }]],
+    trait: "fever",
+    values: [0, 1],
+  },
+  {
     // Stalks (ja-2bw.10, PRD §63.12): its value is the level fungus.ts STALK reads (0 none, 1 a stalk, 2 a tall stalk).
     id: "stalks",
     kind: "spread",
@@ -218,6 +247,19 @@ export const UPGRADES: readonly Upgrade[] = [
     needs: [[{ id: "fruiting", level: 1 }], [{ id: "fruiting", level: 2 }]],
     trait: "stalks",
     values: [0, 1, 2],
+  },
+  {
+    // Commit (ja-xolq.2, PRD §104, docs/sporulate-here.md; owner 2026-12-04: commit, not burst; no price): its value is the level fungus.ts COMMIT reads (0 none, 1 a colonised corpse is
+    // held for a latency, opened by the player, or opens by itself past a window with fewer spores). Needs a stalk (a corpse that fruits late). Design: no paper shows *Metarhizium*
+    // choosing when to sporulate; the latency and the dry-out are the biology's shape.
+    id: "commit",
+    kind: "spread",
+    name: "Commit",
+    blurb: "whether a corpse it has colonised is held a while, and you choose the moment it opens (or its spores come out thinner)",
+    steps: ["none", "hold and open"],
+    needs: [[{ id: "stalks", level: 1 }]],
+    trait: "commit",
+    values: [0, 1],
   },
   {
     // A lichen partner (ja-vlla.11.3, PRD §90): its value is the level fungus.ts reads (0 none, 1 takes algae on rock).
@@ -368,6 +410,12 @@ export interface Traits {
   lichen: number;
   /** the Foci level (fungus.ts #settle, PRD §92): 0 none, 1 a closed flower of hyphae becomes a patch */
   foci: number;
+  /** the Last walk level (game.ts takeHost, PRD §99): 0 none, 1 the fungus may take a dying host */
+  lastwalk: number;
+  /** the Commit level (fungus.ts COMMIT, PRD §104): 0 none, 1 a corpse is held and the player opens it */
+  commit: number;
+  /** the Fever level (game.ts fever, PRD §106): 0 none, 1 the player may bend one host's senses for a few seconds */
+  fever: number;
 }
 
 export interface EvolutionSave {
@@ -384,6 +432,8 @@ export interface EvolutionSave {
   /** a hungry fungus (FungusParams.hungry) and the reserve it has spent; absent when not hungry */
   hungry?: boolean;
   reserveUsed?: number;
+  /** the litter is on (with hungry); absent otherwise */
+  litter?: boolean;
 }
 
 /** One fungus's body and evolution: the strain it evolves, its mycelium's mass, the fungus it has made, and what it has chosen. */
@@ -410,11 +460,15 @@ export class Evolution {
    * added to the mutations (no mass); `spores` is the mass paid out as spores net of what came back, `cut` hypha lost to digging
    * and in transit, `knot` mass stored in knots.
    */
-  readonly ledger = { free: 0, corpse: 0, spores: 0, cut: 0, knot: 0 };
+  readonly ledger = { free: 0, corpse: 0, litter: 0, spores: 0, cut: 0, knot: 0 };
   /** the hungry fungus (FungusParams.hungry): set by the Fungus; off, none of EARNED applies and nothing here changes */
   hungry = false;
   /** mass the free term has paid out, counted only while `hungry` (the reserve it may spend): saved only then */
   reserveUsed = 0;
+  /** the litter is on (FungusParams.litter, with hungry): the free term pays only `litterStart`, the ground the rest (litter.ts); set by the Fungus, saved only when on */
+  litter = false;
+  /** the free mass a hungry fungus on litter is paid before the ground feeds it (LITTER.start, a spore's own reserve); set by the Fungus with `litter`, not saved (it is a setting) */
+  litterStart = 0;
   readonly #levels: Record<string, number>;
 
   constructor(strain: number) {
@@ -499,7 +553,12 @@ export class Evolution {
     if (this.patches === 0) return 0;
     const t = this.traits();
     // The reserve it may spend: EARNED's when hungry (counted in `reserveUsed`, which is saved), else the lab's budget (none by default).
-    const room = this.hungry ? EARNED.reserve - this.reserveUsed : BODY.freeBudget - this.ledger.free;
+    const room =
+      this.hungry && this.litter
+        ? this.litterStart - this.reserveUsed
+        : this.hungry
+          ? EARNED.reserve - this.reserveUsed
+          : BODY.freeBudget - this.ledger.free;
     const grown = Math.min(Math.max(0, BODY.growth * this.mass * (1 - this.mass / (t.capacity * this.patches)) * dt), Math.max(0, room));
     if (this.hungry) this.reserveUsed += grown;
     this.mass += grown;
@@ -525,6 +584,14 @@ export class Evolution {
     this.ledger[to] += before - this.mass;
   }
 
+  /** Litter a hypha has drawn from the ground (litter.ts, PRD §93): new mass that counts toward the free pool's mutations, as a corpse's does. */
+  forage(mass: number): void {
+    this.ledger.litter += mass;
+    this.mass += mass;
+    this.growth += mass;
+    this.ground += mass;
+  }
+
   /** A corpse it grows out of (ja-2bw.7): the cadaver's substance joins the mycelium, as new fungus that counts toward mutations. */
   feed(mass: number): void {
     this.ledger.corpse += mass;
@@ -547,7 +614,20 @@ export class Evolution {
 
   /** The spread traits at the levels chosen. */
   traits(): Traits {
-    const out: Traits = { transmission: 0, decay: 0, evasion: 0, spores: 0, capacity: 0, knots: 0, stalks: 0, lichen: 0, foci: 0 };
+    const out: Traits = {
+      transmission: 0,
+      decay: 0,
+      evasion: 0,
+      spores: 0,
+      capacity: 0,
+      knots: 0,
+      stalks: 0,
+      lichen: 0,
+      foci: 0,
+      lastwalk: 0,
+      commit: 0,
+      fever: 0,
+    };
     for (const u of UPGRADES) if (u.trait && u.values) out[u.trait] = u.values[this.level(u.id)];
     return out;
   }
@@ -572,7 +652,7 @@ export class Evolution {
       ...(this.ground > 0 ? { ground: this.ground } : {}),
       ...(this.spentFree > 0 ? { spentFree: this.spentFree } : {}),
       // A hungry fungus only: the reserve it has spent. A game that is not hungry saves as it did.
-      ...(this.hungry ? { hungry: true, reserveUsed: this.reserveUsed } : {}),
+      ...(this.hungry ? { hungry: true, reserveUsed: this.reserveUsed, ...(this.litter ? { litter: true } : {}) } : {}),
     };
   }
 
@@ -587,6 +667,7 @@ export class Evolution {
     e.spentFree = r.spentFree ?? 0;
     e.hungry = r.hungry ?? false;
     e.reserveUsed = r.reserveUsed ?? 0;
+    e.litter = r.litter ?? false;
     e.rate = r.rate;
     for (const u of UPGRADES) e.#levels[u.id] = Math.max(0, Math.min(u.steps.length - 1, Math.floor(r.levels[u.id] ?? 0)));
     return e;

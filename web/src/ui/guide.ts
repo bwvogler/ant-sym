@@ -1,4 +1,4 @@
-import type { Channel } from "../colony/index.ts";
+import type { Channel, Game } from "../colony/index.ts";
 import { BROOD_RGB, css, HOME_RGB, ROLE_RGB } from "./palette.ts";
 
 // The Learn drawer's field guide: one entry per thing on screen, in three
@@ -65,9 +65,9 @@ export const GUIDE: GuideEntry[] = [
     onScreen:
       "The orange wash (Trails: “to home”). Ants walking out lay it, so it leads carriers back. Like the food trail, it shows only where your hosts have smelled it lately.",
     realAnts:
-      "Some ants mark the ground while exploring as well as on the way home with food (Argentine ants; unverified). Whatever the trail, a forager also has its own sense of where home is (see The way home).",
+      "Some ants mark the ground while exploring as well as on the way home with food (Argentine ants; unverified). Whatever the trail, a forager also has its own sense of where home is (see [[way-home|The way home]]).",
     inGame:
-      "Ants walking out lay the home trail; on the surface a carrier follows the food trail where it agrees with its home vector, and the vector otherwise.",
+      "Ants walking out lay the home trail; on the surface a carrier follows the food trail where it agrees with its home vector, and the vector otherwise. The way back with food is the [[way-home|way home]]; the trail to food is the [[food-trail|food trail]].",
     sources: [{ note: "trails", anchor: "which-journeys-lay-trail", label: "Which journeys lay trail" }],
   },
   {
@@ -116,7 +116,7 @@ export const GUIDE: GuideEntry[] = [
     onScreen: "A jade crumb at an ant's head: it is carrying food. Food on the map varies in how good it is.",
     realAnts: "An ant tastes the food in its jaws (sugar strength) when it picks it up: a contact sense. Richer food gets more trail.",
     inGame:
-      "Each food cell has a quality (poor, fair or rich). The ant tastes it at pickup and lays its food trail 0.83×, 1× or 1.2× as strongly.",
+      "Each food cell has a quality (poor, fair or rich). The ant tastes it at pickup and lays its food trail 0.83×, 1× or 1.2× as strongly. Its trail is the [[food-trail|food trail]].",
     sources: [{ note: "trails", anchor: "trail-amount-follows-food-quality", label: "Trail amount follows food quality" }],
   },
   {
@@ -127,7 +127,7 @@ export const GUIDE: GuideEntry[] = [
     realAnts:
       "Argentine ants given a bridge with a short and a long branch end up almost all on the short one: the ants that took it come back first, so its trail grows first. Offered two equal food sources, a colony usually concentrates on one of them.",
     inGame:
-      "A follower picks among the trails ahead by strength, more than in proportion to it (Deneubourg's choice), so a small lead grows. On the bridge assay the colony settles on the short branch.",
+      "A follower picks among the trails ahead by strength, more than in proportion to it (Deneubourg's choice), so a small lead grows. On the bridge assay the colony settles on the short branch. The trails it chooses between are the [[food-trail|food trail]].",
     sources: [{ note: "trails", anchor: "the-double-bridge", label: "The double bridge" }],
   },
   {
@@ -166,7 +166,7 @@ export const GUIDE: GuideEntry[] = [
     realAnts:
       "Colony identity is a blend of cuticular hydrocarbons (waxy compounds on the body), read by touch: an ant knows a stranger only on contact. The blend is many compounds, but a few that matter most: in one wood ant (Formica exsecta) most of the difference was in a short series of alkenes, and in Argentine ants whole groups of related compounds move together; no source gives a number of independent axes. An ant compares what it feels with a template of its own colony's blend and attacks when the difference passes a threshold; the template adjusts slowly, over hours (abstract only: unverified). What moves a colony's smell is separation, a different diet and shared nest material, over days to weeks. No source read shows a fight shifting a colony's smell: what a fight teaches, in the one study that tests it, is the ant that was attacked (it is more aggressive to that colony a day later). At food, the ant that didn't start an encounter usually retreats. Fire-ant battles follow a roughly linear law, not Lanchester's square law; narrow, cluttered ground lets a few strong defenders hold off many attackers, open ground favours numbers.",
     inGame:
-      "A colony's odour is four numbers, each from 0 to 1 (four is a design choice: no source gives the count). The distance between two odours is the straight-line distance across the four, and an ant whose odour is further than 0.35 from its own nest's is a stranger. The start colonies sit at opposite corners (0 on every axis, and 1 on every axis, 2 apart), each wild colony's odour is fixed by where it lies, a daughter colony drifts away from its mother's in a fixed direction, and the fungus's own odour is the centre of the space. A host's odour is moved toward the fungus's, by at most 0.25 from its nest's, so a host is never a stranger to its own nest; to make two colonies one, the fungus has to bring both nests' odours within 0.35 of each other, which takes longer across four axes than it did across one. A fight does not change anyone's smell here. Meeting a stranger, an ant senses the odds by touch (outnumbered, even or outnumbering) and chooses to fight, flee, drop its load and run, or ignore it. Without Jev: a carrier takes its load home, raiders and defenders fight, and foragers turn away. On the surface an ant defends only while it senses a threat near its own nest; far out it forages. By default, nearby strangers create combat pressure even when they retreat. The experimental directed-combat rules count only ants choosing to attack: mutual peace is safe, but ignoring an attacker gives no protection. Both use the odds in the cells around.",
+      "A colony's odour is four numbers, each from 0 to 1 (four is a design choice: no source gives the count). The distance between two odours is the straight-line distance across the four, and an ant whose odour is further than 0.35 from its own nest's is a stranger. The start colonies sit at opposite corners (0 on every axis, and 1 on every axis, 2 apart), each wild colony's odour is fixed by where it lies, a daughter colony drifts away from its mother's in a fixed direction, and the fungus's own odour is the centre of the space. A host's odour is moved toward the fungus's, by at most 0.25 from its nest's, so a host is never a stranger to its own nest; to make two colonies one, the fungus has to bring both nests' odours within 0.35 of each other, which takes longer across four axes than it did across one. A fight does not change anyone's smell here. Meeting a stranger, an ant senses the odds by touch (outnumbered, even or outnumbering) and chooses to fight, flee, drop its load and run, or ignore it. Without Jev: a carrier takes its load home, raiders and defenders fight, and foragers turn away. On the surface an ant defends only while it senses a threat near its own nest; far out it forages. By default, nearby strangers create combat pressure even when they retreat. The experimental directed-combat rules count only ants choosing to attack: mutual peace is safe, but ignoring an attacker gives no protection. Both use the odds in the cells around. What brings a fight on is the [[alarm|alarm]] one ant gives off.",
     scripted: {
       bead: "ja-k4k.6",
       reads:
@@ -233,7 +233,7 @@ export const GUIDE: GuideEntry[] = [
     realAnts:
       "Desert ants keep route memories beside their path integrator, and a local memory can override the vector. Lost ants, displaced onto unfamiliar ground, backtrack opposite to the path they had just travelled, which raises the chance of reaching familiar ground. Their route memories are one way, and detours round an obstacle are learnt slowly and by trial. No paper shows an ant reversing a whole outward walk point by point after one trip.",
     inGame:
-      "On the plane a forager stores its own position every 3 cells on its way out (at most 64 places; it keeps every second one and doubles the spacing when full) and forgets them at its next trip. A carrier whose home vector stalls (no nearer its belief for 3 s) walks back through them, taking the earliest place it comes within 3 cells of, as a stand-in for a familiar view, and the one before as its next goal; the hole's sight or smell takes over at any moment. It retraces once a trip, and searches as before when the places run out. One trip, its own past only: it holds no coordinate of the hole or a map. Steering only: Jev's cost is unchanged. A design: stronger than the biology shows.",
+      "On the plane a forager stores its own position every 3 cells on its way out (at most 64 places; it keeps every second one and doubles the spacing when full) and forgets them at its next trip. A carrier whose home vector stalls (no nearer its belief for 3 s) walks back through them, taking the earliest place it comes within 3 cells of, as a stand-in for a familiar view, and the one before as its next goal; the hole's sight or smell takes over at any moment. It retraces once a trip, and searches as before when the places run out. One trip, its own past only: it holds no coordinate of the hole or a map. Steering only: Jev's cost is unchanged. A design: stronger than the biology shows. It stands beside the short-lived [[food-trail|food trail]] and the [[way-home|way home]].",
     sources: [
       {
         note: "route-memory",
@@ -257,7 +257,7 @@ export const GUIDE: GuideEntry[] = [
     realAnts:
       "A nest is shafts with chambers off them (Tschinkel's “shish-kebab”). Chambers are about 1 cm high whatever their area, largest near the top, with gaps that grow with depth; there is about 2 cm² of floor per worker. Brood, not CO₂, decides where ants dig.",
     inGame:
-      "Ants dig chambers two rows high off the shafts. A new chamber's role comes from its depth against the queen's: reception above it, store below, brood otherwise.",
+      "Ants dig chambers two rows high off the shafts. A new chamber's role comes from its depth against the queen's: reception above it, store below, brood otherwise. What happens in them is [[inside|how ants find the way inside]]; the egg-layer is the [[queen|queen]].",
     scripted: { bead: "ja-k4k.3", reads: "the colony's total floor per ant, every chamber of every colony, and a role fixed at founding" },
     sources: [{ note: "nest-and-home", anchor: "nest-structure", label: "Nest structure" }],
   },
@@ -279,7 +279,8 @@ export const GUIDE: GuideEntry[] = [
     onScreen: "Below: the large oval in the royal chamber. Hollow and crossed out when dead.",
     realAnts:
       "Her pheromone draws workers to tend and rescue her; it says where she is, not where home is. In a single-queen species, losing her means no more workers are ever made: the colony is doomed, but not ended at once.",
-    inGame: "She lays eggs while the colony has food. A colony that loses her is orphaned: no more eggs, and its workers age out.",
+    inGame:
+      "She lays eggs while the colony has food. A colony that loses her is orphaned: no more eggs, and its workers age out. Her eggs become the [[brood|brood]], which the [[jobs|jobs by age]] look after.",
     sources: [
       { note: "nest-and-home", anchor: "the-queen", label: "The queen" },
       { note: "nest-and-home", anchor: "losing-the-queen", label: "Losing the queen" },
@@ -294,7 +295,7 @@ export const GUIDE: GuideEntry[] = [
     realAnts:
       "Workers move brood to the queen, and up and down the nest to the best temperature. Where brood lies is where ants dig. Young workers keep to the brood by its smell, not the queen's position, and bodies limit how many can sit on it.",
     inGame:
-      "Eggs hatch into larvae; nurses feed larvae in brood chambers; pupae become workers. Brood gives off an odour the young climb; a young ant stops climbing where three nestmates already share its cell (a design limit).",
+      "Eggs hatch into larvae; nurses feed larvae in brood chambers; pupae become workers. Brood gives off an odour the young climb; a young ant stops climbing where three nestmates already share its cell (a design limit). The [[queen|queen]] lays it; the [[jobs|jobs by age]] feed and move it.",
     scripted: { bead: "ja-k4k.4", reads: "the least-tended brood chamber colony-wide and every chamber's need" },
     sources: [
       { note: "nest-and-home", anchor: "places-with-jobs", label: "Places with jobs" },
@@ -332,7 +333,7 @@ export const GUIDE: GuideEntry[] = [
     realAnts:
       "Real parasites change what an ant perceives, gives off and can do, not its plans. Rickia makes its hosts carry more of one alkane, and they are attacked less by strangers. Ophiocordyceps hosts lose their daily rhythm and communicate less. Grooming off Metarhizium passes low doses that immunise nestmates.",
     inGame:
-      "The fungus never chooses for an ant: each ant's policy decides from what it senses, and the fungus bends those senses and what the ant gives off (see the next entry). The game's fungus spreads like Garden (after the leafcutter's garden): its hosts carry its own odour. Two more strains exist in the code for experiments: Lockpick (after Rickia) hides and calms, and Bloom (after Metarhizium) spreads fast and is groomed off. Nothing in the game lays them.",
+      "The fungus never chooses for an ant: each ant's policy decides from what it senses, and the fungus bends those senses and what the ant gives off (see [[fungus-senses|what the fungus senses]]). The game's fungus spreads like Garden (after the leafcutter's garden): its hosts carry its own odour. Two more strains exist in the code for experiments: Lockpick (after Rickia) hides and calms, and Bloom (after Metarhizium) spreads fast and is groomed off. Nothing in the game lays them.",
     sources: [
       { note: "fungus-policy", anchor: "3-what-real-parasites-do-to-ants", label: "What real parasites do to ants" },
       {
@@ -362,11 +363,11 @@ export const GUIDE: GuideEntry[] = [
     title: "Your aim",
     swatch: ["var(--spore)"],
     onScreen:
-      "The aim bar along the bottom of the map (in The fungus drawer on a narrow screen): presets, and a line of your own words. It says what you want the fungus to do. It is locked, with the reason, while Jev can't read new words.",
+      "The aim bar along the bottom of the map (in The fungus drawer on a narrow screen): presets, and a line of your own words (they open in era 4, The queen; the presets are the aim until then). It says what you want the fungus to do. It is locked, with the reason, while Jev can't read new words.",
     realAnts:
-      "No parasite is given a goal. This is the game's way of steering a fungus, a design and not biology: what real parasites do to a host, changing what it perceives and gives off, is what the aim ends up bending (see the entries on the fungus).",
+      "No parasite is given a goal. This is the game's way of steering a fungus, a design and not biology: what real parasites do to a host, changing what it perceives and gives off, is what the aim ends up bending (see [[fungus|the fungus]] and [[fungus-senses|what the fungus senses]]).",
     inGame:
-      'Jev reads your words and, for each situation the fungus senses inside a host, sets a level for each lever (see "What the fungus senses, and its levers"). An answer Jev has already given is kept and played for nothing; only new words need Jev, which is why the aim locks when Jev is off. The Lab (the key l, or the palette) has a Policy tab with the exact words Jev is sent: that screen sees everything, fog or no, so it is a place to look when you want to know why, not part of play.',
+      'Jev reads your words and, for each situation the fungus senses inside a host, sets a level for each lever (see [[fungus-senses|"What the fungus senses, and its levers"]]). An answer Jev has already given is kept and played for nothing; only new words need Jev, which is why the aim locks when Jev is off. The Lab (the key l, or the palette) has a Policy tab with the exact words Jev is sent: that screen sees everything, fog or no, so it is a place to look when you want to know why, not part of play.',
     sources: [
       {
         note: "fungus-policy",
@@ -426,6 +427,87 @@ export const GUIDE: GuideEntry[] = [
       { note: "fungus-body", anchor: "1-growth-without-a-host", label: "Growth without a host" },
       { note: "fungus-body", anchor: "3-adapting-to-hosts", label: "Adapting to hosts" },
       { note: "fungus-body", anchor: "4-grooming-and-the-queen", label: "Grooming and the queen" },
+    ],
+  },
+  {
+    id: "last-walk",
+    title: "Last walk",
+    onScreen:
+      "Once you keep Last walk, the followed ant's card has a button, \u201cTake for its last walk\u201d, and a choice beside it of where the host goes: to a trail, to the nest's mound, to rock, away from trails, or straight on. The ant stops what it was doing and wanders off, walks to that place, holds still and dies, and the fungus grows out of it where it lies. It works on a host outside, carrying a lot of the fungus, one at a time, with a short wait between. The card says how far the host is from its own nest and whether it is the farthest host outside: the farther out it is when it is taken, the farther the fungus is carried, and a colony the fungus comes near wakes.",
+    realAnts:
+      "Some fungi that kill ants send the host somewhere to die. Ants killed by Ophiocordyceps die biting the underside of a leaf vein about 25 cm up, near midday, and a body left in the nest does not make the fungus's spore-bearing stalk. The fungus in this game is modelled on Metarhizium, and nobody has shown Metarhizium doing this: its sick ants leave the nest on their own to die. So Last walk is borrowed from other fungi, a game idea and not a fact about Metarhizium.",
+    inGame:
+      "The host wanders at half pace, then walks, steered by what it senses and nothing more: up the trails it smells (to a trail), towards where its own sense of the way home puts its hole and stopping when it feels its colony's mound underfoot (to the nest's mound), on until it touches rock (to rock), or down the trails and out of the network (away from trails). Then it holds still and dies; the fungus roots where it lies, as for any host that dies outside. Hosts already die in fights and the fungus roots wherever they fall, usually far from its web, so what Last walk adds is where and when. It needs Infectivity (strong).",
+    sources: [
+      {
+        note: "last-walk",
+        anchor: "1-in-the-specialist-fungi-the-host-is-taken-somewhere-and-the-place-matters",
+        label: "In the specialist fungi the host is taken somewhere",
+      },
+      {
+        note: "last-walk",
+        anchor: "2-the-games-fungus-metarhizium-is-not-shown-to-do-this",
+        label: "The game's fungus is not shown to do this",
+      },
+    ],
+  },
+  {
+    id: "commit",
+    title: "Commit: holding a corpse",
+    onScreen:
+      "Once you keep Commit, a corpse the [[fungus|fungus]] has grown into is held shut and puts out no spores. A faint ring marks it while the fungus grows inside, and the ring turns bright when it is ripe, a little over ten seconds later. Tap a ripe corpse to open it: all its spores come out over the next minute, at the corpse and, once its stalk stands, on the ground round it. You can open one corpse, then must wait about twenty seconds before the next. A ripe corpse you leave dries, and after thirty seconds it opens by itself with half its spores. Without Commit a corpse opens the moment the fungus takes it.",
+    realAnts:
+      "Metarhizium is not shown to choose when. The fungus grows inside the dead ant for a day or more and then grows out through the body and covers it in spores, when the air is warm and wet; on locust cadavers, a body that dried out between wet spells made fewer (from a paper's summary only). No study found shows the fungus holding its spores back for a better moment, and none describes it shooting them out: ants pick them up by touching the body. Ants work against that clock: Lasius niger queens bit and buried a dead nestmate within a day or two, mostly before it sporulated, yet nearly every such corpse sporulated anyway. The fungi that do launch their spores, like Entomophthora on flies, time it by when and where the host dies; on flies a touch may also set them off, but none is shown to hold its spores for a visitor.",
+    inGame:
+      "The wait before a corpse is ripe and the loss when it dries are taken from the real fungus, with days shrunk to seconds. Choosing the moment is the game's idea, borrowed as the [[last-walk|Last walk]] is. Measured in the game: opening a corpse as soon as it is ripe put spores on about a third more ants than letting it dry; waiting for a busy moment was not shown to do better than opening at once; and when more corpses are ripe than you can open, which ones you leave to dry matters (leave the quiet ones, open the ones ants pass), while the order you open the rest in was not shown to. In a real game more corpses ripen than you can open, so most dry anyway. Nothing in the game moves or buries a held corpse. Commit needs Stalks.",
+    sources: [
+      { note: "sporulate-here", anchor: "1-outgrowth-waits-for-death-and-takes-days", label: "Outgrowth waits for death and takes days" },
+      {
+        note: "sporulate-here",
+        anchor:
+          "3-heat-and-water-decide-whether-and-when-drying-interrupts-no-trigger-by-light-or-food-was-found-and-the-fungus-is-not-shown-to-choose",
+        label: "Heat and water decide; the fungus is not shown to choose",
+      },
+      {
+        note: "sporulate-here",
+        anchor: "5-metarhizium-does-not-burst-the-fungi-that-do-are-other-fungi-and-their-timing-is-the-hosts",
+        label: "Metarhizium does not burst",
+      },
+      {
+        note: "sporulate-here",
+        anchor: "4-the-nest-races-the-clock-corpses-are-bitten-buried-or-removed-before-outgrowth",
+        label: "The nest races the clock",
+      },
+    ],
+  },
+  {
+    id: "fever",
+    title: "Fever: bending one host's senses",
+    onScreen:
+      "Once you keep Fever, the followed ant's card has a choice of what to bend (blur strangers, lose the food trail, cling to the food trail, hush its alarm) and a Fever button. Pressed on a host, in the nest or out, that carries enough of the [[fungus|fungus]], that one sense is turned as far as the fungus reaches, at full strength, for six seconds, and a dashed ring in the sense's colour marks the host while it lasts. It costs the host some of its fungus, and one fever runs at a time, with a short wait before the next. The ant still chooses what to do for itself, from what it now senses.",
+    realAnts:
+      "Fungi that infect ants do change what they sense, but over days and for good. Ants of Myrmica scabrinodis carrying the fungus Rickia fight ants and queens of other colonies less, and take a wider range of odours for their own; the infection is chronic, and when it starts to show is not measured. Carpenter ants infected by Ophiocordyceps forage worse early on (from a paper's summary only) and, near death, leave the trails healthy ants keep to and wander alone. The fungus in this game is modelled on Metarhizium: its infected ants were not found to smell different, and they were more aggressive to strangers, not calmer (both from a paper's summary only). No study found has measured how a sick ant answers alarm. The quickest shown change, in a bee and a termite, takes hours, and none is shown to wear off.",
+    inGame:
+      "The game shrinks a day to about seven to ten seconds, so the changes the papers show take a second or two at the quickest and twenty or thirty seconds for Metarhizium; a host's senses already bend that way as its load grows. A fever is the game's idea: it puts that change on one host for a few seconds at full strength, then lets it go, which no fungus is shown to do. Blurring strangers rests on Rickia, and losing the trail on Ophiocordyceps; clinging to the trail and hushing alarm are designs (no ant is shown to cling to a trail, and the one study of aggression went the other way). Measured in the game with a fever cast every twelve seconds on the host nearest the rival's nest, not aimed, against hosts that only paid the price, no kind reached the rival colony reliably sooner: losing the trail and clinging to it were each sooner on 11 of 20 seeds. What a player's aim adds is not measured. Like the [[last-walk|Last walk]], it acts on one host you choose. Fever needs Recognition.",
+    sources: [
+      {
+        note: "fever",
+        anchor:
+          "3-recognition-one-fungus-widens-the-perceivers-template-and-pacifies-the-ants-it-meets-metarhizium-is-not-shown-to-change-an-adult-ants-odour",
+        label: "Recognition",
+      },
+      {
+        note: "fever",
+        anchor:
+          "1-trail-and-food-odour-infected-ants-forage-worse-early-and-lose-the-trail-late-and-their-smell-genes-are-dysregulated-both-ways",
+        label: "Trail and food odour",
+      },
+      {
+        note: "fever",
+        anchor: "2-alarm-and-aggression-never-measured-as-an-alarm-response-and-the-one-fungal-test-went-the-other-way",
+        label: "Alarm and aggression",
+      },
+      { note: "fever", anchor: "4-how-fast-hours-at-the-quickest-never-seconds-never-reversed", label: "How fast" },
     ],
   },
   {
@@ -647,6 +729,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     title: "Nest and home",
     covers: "Finding home outside and inside, the queen, nest architecture, jobs by place and age.",
   },
+  {
+    note: "sensed-digging",
+    title: "Sensed digging",
+    covers:
+      "What an ant senses when it digs, widens, drops soil and keeps a chamber: local dig thresholds, fresh spoil and brood, soil in relays. No sensed depth cue is established; fungal effects on digging are not shown.",
+  },
   { note: "trails", title: "Trails", covers: "The double bridge, trail amount by food quality, the “no entry” mark." },
   {
     note: "steering",
@@ -750,10 +838,58 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "A plan for the fungus to take an alga on rock: lichens capture their alga by contact (free algae are scarce; some take another lichen's), spread over rock from the edge, fix carbon only while wet and lit, and turn rock into soil; in two studies read only as abstracts, usnic acid made insect larvae die faster of Metarhizium and Beauveria; red wood ants carry lichen fragments. Not built.",
   },
   {
+    note: "lichen-ants",
+    title: "Lichen and ants",
+    covers:
+      "A plan for the lichen and the ants together: a lichen grows on living insects only outside them (weevils carry lichen gardens on their backs; a non-lethal fungus lives on Myrmica cuticle); no insect is shown to live on light, so energy from light would be a design; ants are not known to eat lichen, though termites and snails graze it; red wood ants gather lichen fragments from the ground round their mounds. Not built.",
+  },
+  {
     note: "energy",
     title: "Where the fungus gets its energy",
     covers:
-      "A plan for a hungry fungus: in soil it mostly waits as spores, and the carbon it grows on comes from living roots, from cadavers (a small, finite resource that ants can bury) and, with a partner, from an alga. Carbon becomes mycelium at a yield below one, and starved hyphae are recycled. The game's free growth is to be replaced by growth that must reach a source. A first slice (a cheap spore and a landing reserve) is built behind a setting that is off; the rest is planned.",
+      "A plan for a hungry fungus: in soil it mostly waits as spores, and the carbon it grows on comes from living roots, from cadavers (a small, finite resource that ants can bury) and, with a partner, from an alga. Carbon becomes mycelium at a yield below one, and starved hyphae are recycled. The game's fungus is hungry: a spore brings a small reserve, and after that its growth comes from the litter its hyphae lie on (patchy: brown flecks on the map) and from dead ants. Finite cadavers, light as carbon and starvation are planned.",
+  },
+  {
+    note: "last-walk",
+    title: "Last walk: where a dying host goes",
+    covers:
+      "A plan for the fungus to take one dying host and choose where it dies: Ophiocordyceps hosts die on a leaf vein about 25 cm up near solar noon and cadavers in a nest make no spore-bearing stalk, Metarhizium hosts leave the nest by themselves and no paper shows the fungus choosing the place, and a corpse raised on grass is found 15 % of the time against 90 % on the ground; the game's own census of where hosts die.",
+  },
+  {
+    note: "sporulate-here",
+    title: "Sporulate here: when a cadaver opens",
+    covers:
+      "A plan for the fungus to open a colonised cadaver at a moment of its choosing: a Metarhizium cadaver outgrows a day or more after death and needs warm, wet air (about 96 % humidity, 20 to 30 degrees), and a dry spell cuts its yield; no paper shows the fungus choosing when, and Metarhizium does not burst, so the verb is a design licence; ants bit, buried or removed corpses before outgrowth in most queen nests, yet 96 % sporulated anyway.",
+  },
+  {
+    note: "fever",
+    title: "Fever: bending one host's senses",
+    covers:
+      "A plan for the fungus to bend one host's senses for a few seconds: zombie-ant fungus hosts forage worse early in infection and wander off the trail late, Beauveria hosts forage worse too, their smell genes shift both ways at the end, and a non-lethal fungus, Rickia, makes Myrmica fight strangers less; no study tested an infected ant's response to alarm, Metarhizium made one carpenter ant more aggressive, and no change is shown within minutes or to wear off, so the seconds are a design licence.",
+  },
+  {
+    note: "finding-colonies",
+    title: "Finding a colony you have not reached",
+    covers:
+      "What a fungus or an ant can sense of a nest it has not reached: no entomopathogen was measured sensing an insect host or an ant nest from a distance (Metarhizium waits, and grows toward plant roots only), and foreign nests are found by meeting their ants or marks, or by scouts walking whose cue is unidentified. A plan to show a player only what the fog already knows.",
+  },
+  {
+    note: "stranger-ground",
+    title: "Stranger ground: a colony's mark at its door",
+    covers:
+      "What ants leave on the ground round a nest and what a stranger does with it: a colony-specific mark at the entrance read by contact (Pheidole, Tetramorium, Cataglyphis cursor), species-level marks further out that fade in minutes, a foreign mark meaning not mine with no bearing to its nest, and nothing measured that warns an outsider from more than about a metre. A plan to learn of a colony when a host comes onto its nest ground.",
+  },
+  {
+    note: "campaign",
+    title: "The campaign arc",
+    covers:
+      "A plan for a long world that opens in eras: five stages opened by the game's own measured milestones (the first host, a quarter of the colony, the queen, the first wild colony), a field guide that links its entries and carries across games, the tree and the aim's words held back until earned, and direct verbs for the fungus in the era each belongs to. About the game's structure, not real fungi or ants.",
+  },
+  {
+    note: "species-mix",
+    title: "Mixed worlds: a second species",
+    covers:
+      "What happens when colonies of different ant species share a map: species told apart by smell, numbers winning the fight more than single workers, nests of different species aggregating, and what a fungus meets in a host with other defences (twelve species, one fungus, only an order of susceptibility). A plan for woken colonies of a second species.",
   },
   {
     note: "builder",
@@ -889,8 +1025,14 @@ export function guideEntry(id: string): GuideEntry | undefined {
 }
 
 /** The guide's entries for a species whose colonies lay the trails `has` says: one about a trail it lacks is left out (owner, ja-rf5.11). */
-export function guideFor(has: (channel: Channel) => boolean, species?: string): GuideEntry[] {
-  return GUIDE.filter((e) => (e.trail === undefined || has(e.trail)) && (e.species === undefined || e.species === species));
+export function guideFor(has: (channel: Channel) => boolean, species?: string | readonly string[]): GuideEntry[] {
+  const own = typeof species === "string" ? [species] : (species ?? []);
+  return GUIDE.filter((e) => (e.trail === undefined || has(e.trail)) && (e.species === undefined || own.includes(e.species)));
+}
+
+/** The species ids in a game now: the game's, and in a mixed world those of the colonies woken (docs/species-mix.md): a species' own entry shows once one of its colonies is on the map. */
+export function speciesIn(game: Game): string[] {
+  return [...new Set([game.params.species.id, ...game.colonies.map((_, k) => game.speciesOf(k).id)])];
 }
 
 /** The line above the guide's entries for a species that lays no trails of some kinds (ja-rf5.11); null when it sees every entry. */

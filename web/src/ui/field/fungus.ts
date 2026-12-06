@@ -13,6 +13,7 @@ import {
   ny as neighbourY,
   PLANE,
   algaAt,
+  LITTER,
   type Hyphae,
 } from "../../colony/index.ts";
 import { visibleCadavers } from "../cadaverVisual.ts";
@@ -231,6 +232,44 @@ export function drawHyphae(k: FieldCtx, h: Hyphae, under: boolean, win: CellWind
   ctx.restore();
 }
 
+/** Litter richer than this is drawn (the poor ground between patches is not: it would tint the whole map). */
+const LITTER_SHOWN = LITTER.poor * 4;
+/** The least zoom the litter is drawn at, and the alpha of each shade of fleck, poorest first. */
+const LITTER_ZOOM = 6;
+const LITTER_SHADES = [0.14, 0.26, 0.38, 0.5];
+
+/**
+ * The litter a hungry fungus can still eat (litter.ts, PRD §93), on the plane: each cell that holds more than the poor ground does as a
+ * soft brown fleck, fainter as its hyphae draw it down and gone when it is spent, so the player can see where the food is and where it
+ * has run out. Only cells the fog has let the fungus know, and only when zoomed in enough for a cell to be a few pixels.
+ */
+function drawLitter(k: FieldCtx, win: CellWindow): void {
+  const { ctx, c, v, fungus } = k;
+  const { rx0, rx1, ry0, ry1 } = win;
+  // A test's stub fungus may have no litter; under LITTER_ZOOM a screen holds too many cells to ask each one every frame (review of #512, S2).
+  if (!fungus.litterLeft || c.zoom < LITTER_ZOOM) return;
+  const known = (x: number, y: number) => !k.fog || k.fog.state(PLANE, x, y) !== UNKNOWN;
+  // One path for each shade, not one for each fleck: the richer the cell, the higher its bucket.
+  const flecks: [number, number][][] = LITTER_SHADES.map(() => []);
+  for (let sy = Math.floor(ry0) - 1; sy <= ry1 + 1; sy++)
+    for (let sx = Math.floor(rx0) - 1; sx <= rx1 + 1; sx++) {
+      const left = fungus.litterLeft(sx, sy);
+      if (left <= LITTER_SHOWN || !known(sx, sy)) continue;
+      const b = Math.min(LITTER_SHADES.length - 1, Math.floor((left / (LITTER.rich * 1.5)) * LITTER_SHADES.length));
+      (flecks[b] as [number, number][]).push(toScreen(c, v, centreX(sx, sy), centreY(sy)));
+    }
+  const side = Math.max(1, c.zoom * 0.45);
+  ctx.save();
+  flecks.forEach((cells, b) => {
+    if (cells.length === 0) return;
+    ctx.fillStyle = `rgba(150, 110, 60, ${LITTER_SHADES[b]})`;
+    ctx.beginPath();
+    for (const [x, y] of cells) ctx.rect(x - side / 2, y - side / 2, side, side);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
 /**
  * Lichen on the plane's rock (ja-vlla.11.3, PRD §90): each lichen cell a pale green-grey blot; once the Lichen upgrade is kept, the alga films
  * and wild lichens the world holds on the rock in view as small yellow flecks, so the player can find what a hypha could take. Only cells
@@ -274,6 +313,7 @@ function drawLichen(k: FieldCtx, win: CellWindow): void {
 export function drawFungusGround(k: FieldCtx, win: CellWindow): FungusFrame {
   const { ctx, c, v, d, lv, colonies, fungus, sprites } = k;
   const { rx0, rx1, ry0, ry1 } = win;
+  if (lv === PLANE) drawLitter(k, win);
   if (lv === PLANE) drawLichen(k, win);
   const hy = fungus.hyphaeOn(lv);
   if (hy) drawHyphae(k, hy, lv === PLANE, win);
@@ -285,9 +325,10 @@ export function drawFungusGround(k: FieldCtx, win: CellWindow): FungusFrame {
     if (k.fog && k.fog.state(lv, sx, sy) === UNKNOWN) continue; // a corpse nothing has sensed is not shown
     if (sx < rx0 - 1 || sx > rx1 + 1 || sy < ry0 - 1 || sy > ry1 + 1) continue;
     const [x, y] = toScreen(c, v, centreX(sx, sy), centreY(sy));
+    const state = fungus.corpseState(lv, cell);
     sprites.fungal.draw(
       ctx,
-      { colonised: true, sporulating: left > 0, stalkLevel: stalks.has(cell) ? stalkLevel : 0 },
+      { colonised: true, sporulating: left > 0 && state === "open", stalkLevel: stalks.has(cell) ? stalkLevel : 0 },
       cell,
       x,
       y,
@@ -295,6 +336,16 @@ export function drawFungusGround(k: FieldCtx, win: CellWindow): FungusFrame {
       "ground",
     );
     if (stalks.has(cell) && !corpseCells.has(cell)) sprites.cadaver.draw(ctx, workerLod(c.zoom, d), 1, x, y, c.zoom);
+    // Commit (PRD §104): a held corpse that is ripe wears a ring the player can tap; an unripe one a faint one.
+    if (state !== "open") {
+      ctx.save();
+      ctx.lineWidth = Math.max(1, c.zoom * 0.12);
+      ctx.strokeStyle = state === "ready" ? "rgba(255,244,200,0.95)" : "rgba(255,244,200,0.35)";
+      ctx.beginPath();
+      ctx.arc(x, y, c.zoom * (state === "ready" ? 0.9 : 0.6), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
   return { stalks, stalkLevel };
 }
