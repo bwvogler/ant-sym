@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { centreX, centreY, hexDistance, nx, ny } from "../../hex.ts";
 import { STUCK_AFTER } from "../../harness.ts";
+import { CURTAIN, PLANE } from "../../colony.ts";
 import { CRUST } from "../../oneWorld.ts";
 import { isSky, OPEN, openCell, rockAt } from "../../world.ts";
 import { nestLabGame } from "../../nestLab.ts";
@@ -18,6 +19,7 @@ import {
   nestProbe,
   quantile,
   verdict,
+  median,
 } from "../../nestMetrics.ts";
 import type { Game } from "../../game.ts";
 
@@ -139,7 +141,20 @@ test("a ring of tunnel round an island of ground is a loop", () => {
   assert.ok(
     [0, 1, 2, 3, 4, 5].some((d) => nestCells(g.world.curtain, { col: cx, row: cy - 2 }).has(`${nx(cx, cy - 2, d)},${ny(cy - 2, d)}`)),
   );
-  assert.equal(nestArchitecture(g).loops, 1);
+  const a = nestArchitecture(g);
+  assert.equal(a.loops, 1);
+  assert.equal(a.islands, 1, "one island of ground inside the ring");
+  assert.equal(a.islandMedian, 7, "a cell and its six neighbours");
+  assert.ok(a.tunnelCells < a.nestCells, "the royal chamber's cells are not tunnel");
+  assert.equal(a.loopsPer100, 100 / a.tunnelCells, "loops per 100 tunnel cells, not per nest cell");
+});
+
+test("the island median is the middle value; an even count takes the mean of the middle two", () => {
+  assert.equal(median([7]), 7);
+  assert.equal(median([7, 1, 1]), 1);
+  assert.equal(median([4, 1, 9, 2]), 3);
+  assert.equal(median([10, 9, 2]), 9, "sorted as numbers, not as text");
+  assert.ok(Number.isNaN(median([])));
 });
 
 test("chambers smaller with depth and stacked wider apart read as Tschinkel's profile; reversed, the signs flip", () => {
@@ -203,7 +218,11 @@ test("a ring of tunnel round a single cell of ground is no loop: an island under
   for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 4; x <= cx + 4; x++) if (hexDistance(cx, cy, x, y) === 1) open(g, x, y);
   const cells = nestCells(g.world.curtain, { col: g.colonies[0]!.holeCells[0]!.col, row: g.colonies[0]!.holeCells[0]!.row });
   assert.ok(cells.has(`${nx(cx, cy, 0)},${ny(cy, 0)}`), "the ring is joined to the nest");
-  assert.equal(nestArchitecture(g).loops, 0);
+  const a = nestArchitecture(g);
+  assert.equal(a.loops, 0);
+  assert.equal(a.loopsPer100, 0);
+  assert.equal(a.islands, 1, "but it is an island of ground, of one cell");
+  assert.equal(a.islandMedian, 1);
 });
 
 test("the probe times soil loads, counts those held past 120 s, and sees ants standing still underground", () => {
@@ -266,4 +285,199 @@ test("foundingVerdict: grown twice over by minute 10 and a chamber beyond the ro
   assert.ok(Number.isNaN(short.firstChamberMinute), "no chamber yet: no minute");
   assert.equal(FOUNDING_LINE.popMinute, 10);
   assert.equal(FOUNDING_LINE.chamberMinute, 30);
+});
+
+// A kept nest (PRD §103). Mutations checked when written: the royal chamber counted as empty; a chamber with food counted
+// empty; a wide cell at five open neighbours; cut-off cells counted with no reach limit (or none below, none west); the
+// largest chamber as the smallest; an ant on the plane marking a curtain cell; a cell not noted when left; an idle cell judged by the first
+// time an ant stood in it, not the last; the ant standing in a cell now not counted as using it.
+
+/** A tunnel east out of the royal chamber's middle row, `n` cells: their columns and the row. */
+function tunnelEast(g: Game, n: number): { xs: number[]; row: number } {
+  const r = royal(g);
+  const row = Math.round(r.sumY / r.cells);
+  let east = r.x0;
+  for (let x = r.x0; x <= r.x1; x++) if (g.world.curtain.chambers!.at(x, row) === r.id) east = x;
+  const xs: number[] = [];
+  for (let x = east + 1; x <= east + n; x++) {
+    open(g, x, row);
+    xs.push(x);
+  }
+  return { xs, row };
+}
+
+test("a chamber with nothing lying in it is empty, the queen's is not; food or brood in it makes it kept", () => {
+  const g = fresh();
+  const a0 = nestArchitecture(g);
+  assert.equal(a0.emptyChambers, 0, "the royal chamber alone");
+  assert.equal(a0.largestChamber, royal(g).cells);
+  const { xs, row } = tunnelEast(g, 4);
+  chamber(g, row, xs.at(-1)! + 1, 6);
+  const a = nestArchitecture(g);
+  assert.equal(a.emptyChambers, 1);
+  assert.equal(a.largestChamber, Math.max(6, royal(g).cells), "the larger of the two");
+  assert.ok(royal(g).cells !== 6);
+  assert.ok(Math.abs(a.emptyChamberShare! - 6 / (6 + royal(g).cells)) < 1e-9, `share ${a.emptyChamberShare}`);
+  const store = g.world.curtain.chambers!.list.find((c) => c.role === "store")!;
+  store.food = 2;
+  assert.equal(nestArchitecture(g).emptyChambers, 0, "food lies in it");
+  store.food = 0;
+  store.brood = 1;
+  assert.equal(nestArchitecture(g).emptyChambers, 0, "brood lies in it");
+});
+
+test("a cell open on all six sides is wide; a tunnel, even two cells wide, has none", () => {
+  const g = fresh();
+  const before = nestArchitecture(g).wideCells!;
+  const { xs: all, row } = tunnelEast(g, 9);
+  const thin = nestArchitecture(g);
+  assert.equal(thin.thickTunnelShare, 0, "a one-cell tunnel has no thick cell");
+  assert.equal(thin.islands, 0);
+  assert.ok(Number.isNaN(thin.islandMedian));
+  const xs = all.slice(3); // clear of the royal chamber's own open rows
+  for (const x of xs) open(g, x, row + 1);
+  assert.equal(nestArchitecture(g).wideCells, before, "two rows: every cell has ground above or below");
+  const two = nestArchitecture(g);
+  assert.equal(two.thickTunnelShare, 9 / 24, "but a tunnel two cells wide is thick: its cells have four tunnel neighbours");
+  for (const x of xs) open(g, x, row + 2);
+  assert.equal(nestArchitecture(g).wideCells, before + 4, "three rows of six: the middle row's cells but its two ends are open all round");
+  assert.equal(nestArchitecture(g).wideTunnelCells, 4, "and none of them is in a chamber");
+  const ch = g.world.curtain.chambers!;
+  const c = ch.add(0, row + 1, "store");
+  ch.claim(c.id, xs[2]!, row + 1, openCell(g.world.curtain));
+  assert.equal(nestArchitecture(g).wideTunnelCells, 3, "one of them claimed by a chamber");
+  assert.equal(nestArchitecture(g).wideCells, before + 4);
+});
+
+test("a one-cell tunnel along a chamber's edge is not thick: only tunnel neighbours count (ja-ksqx.6.20)", () => {
+  const g = fresh();
+  const { xs: all, row } = tunnelEast(g, 9);
+  const xs = all.slice(3); // clear of the royal chamber's own open rows
+  const ch = g.world.curtain.chambers!;
+  const c = ch.add(0, row + 1, "store");
+  for (const x of xs) {
+    open(g, x, row + 1);
+    ch.claim(c.id, x, row + 1, openCell(g.world.curtain));
+  }
+  const a = nestArchitecture(g);
+  assert.ok(a.tunnelCells > 0);
+  assert.equal(a.thickTunnelShare, 0, "two tunnel neighbours and two chamber cells below: a passage, not a wide tunnel");
+});
+
+test("a fork is not thick: a tunnel cell with three open neighbours is a branch, four is width", () => {
+  const g = fresh();
+  const { xs, row } = tunnelEast(g, 9);
+  open(g, xs[6]!, row + 1);
+  assert.equal(nestArchitecture(g).thickTunnelShare, 0);
+});
+
+test("an open cell beside the nest that nothing joins to the hole is cut off; one far from the nest is not the nest's", () => {
+  const g = fresh();
+  assert.equal(nestArchitecture(g).cutOffCells, 0);
+  const { xs, row } = tunnelEast(g, 3);
+  open(g, xs.at(-1)! + 2, row); // one cell of ground between it and the tunnel's end
+  assert.equal(nestArchitecture(g).cutOffCells, 1);
+  open(g, xs.at(-1)! + 12, row);
+  assert.equal(nestArchitecture(g).cutOffCells, 1, "beyond the reach: a cave, not the nest");
+  // The reach is the same below the nest and to its west.
+  const cells = [...nestCells(g.world.curtain, g.colonies[0]!.holeCells[0]!).keys()].map(
+    (k) => k.split(",").map(Number) as [number, number],
+  );
+  const west = Math.min(...cells.map(([x]) => x));
+  const deep = Math.max(...cells.map(([, y]) => y));
+  const mid = cells.find(([x]) => x === west)![1];
+  open(g, west - 2, mid);
+  assert.equal(nestArchitecture(g).cutOffCells, 2, "two columns west of the nest");
+  open(g, west + 1, deep + 2);
+  assert.equal(nestArchitecture(g).cutOffCells, 3, "two rows under its deepest");
+});
+
+test("the probe reads a tunnel no ant has stood in for five minutes as idle, and one an ant stands in as used", () => {
+  const g = nestLabGame({ seed: 1, workers: 1, minutes: 1 });
+  const c = g.colonies[0]!;
+  const { xs, row } = tunnelEast(g, 3);
+  const r = royal(g);
+  const probe = nestProbe();
+  const at = (x: number, y: number) => {
+    c.x[0] = centreX(x, y);
+    c.y[0] = centreY(y);
+  };
+  const home = () => at(Math.round(r.sumX / r.cells), r.floorRow);
+  const run = (from: number, to: number) => {
+    for (let t = from; t <= to; t += 0.5) {
+      g.time = t;
+      probe.tick(g, 0.5);
+    }
+  };
+  home();
+  run(0, 10);
+  const shaft = probe.read(g).idleTunnelCells!; // the shaft's cells and the new tunnel's: none walked yet
+  assert.ok(shaft >= 3, `idle at the start ${shaft}`);
+  at(xs[0]!, row);
+  run(10.5, 20);
+  home();
+  run(20.5, 200);
+  assert.equal(probe.read(g).idleTunnelCells, shaft - 1, "walked three minutes ago: still in use");
+  at(xs[1]!, row);
+  run(200.5, 210);
+  home();
+  run(210.5, 400);
+  assert.equal(probe.read(g).idleTunnelCells, shaft - 1, "the first cell has gone idle, the second is in use");
+  assert.equal(probe.read(g).idleChambers, 0, "the ant is in the royal chamber");
+  at(xs[0]!, row);
+  run(400.5, 410);
+  home();
+  run(410.5, 420);
+  assert.equal(probe.read(g).idleTunnelCells, shaft - 2, "walked again: the first cell is in use by its last visit, not its first");
+  // An ant on the plane whose coordinates fall on a curtain cell is not in that cell.
+  at(xs[1]!, row);
+  c.layer[0] = PLANE;
+  run(420.5, 520);
+  const up = probe.read(g);
+  assert.equal(up.idleTunnelCells, shaft - 1, "the second cell, last walked at 210 s, is idle: the ant over it is on the plane");
+  const tunnels = nestArchitecture(g).tunnelCells!;
+  assert.equal(up.idleTunnelShare, up.idleTunnelCells! / tunnels);
+  c.layer[0] = CURTAIN;
+  home();
+  run(520.5, 530);
+  at(xs[2]!, row);
+  g.time = 850;
+  const m = probe.read(g);
+  assert.equal(m.idleTunnelCells, shaft - 1, "the ant stands in the third cell now, unsampled: it is used");
+  assert.equal(m.idleChambers, 1, "nobody in the royal chamber for five minutes");
+});
+
+test("a cell an ant stood in for a long while is in use until five minutes after it left, not after it entered", () => {
+  const g = nestLabGame({ seed: 1, workers: 1, minutes: 1 });
+  const c = g.colonies[0]!;
+  const { xs, row } = tunnelEast(g, 3);
+  const r = royal(g);
+  const probe = nestProbe();
+  const run = (from: number, to: number) => {
+    for (let t = from; t <= to; t += 0.5) {
+      g.time = t;
+      probe.tick(g, 0.5);
+    }
+  };
+  const home = () => {
+    c.x[0] = centreX(Math.round(r.sumX / r.cells), r.floorRow);
+    c.y[0] = centreY(r.floorRow);
+  };
+  home();
+  const none = probe.read(g).idleTunnelCells!; // no tunnel cell walked yet (no read while the ant stands in one: a read notes it)
+  c.x[0] = centreX(xs[0]!, row);
+  c.y[0] = centreY(row);
+  run(0, 290);
+  home();
+  run(290.5, 310);
+  assert.equal(probe.read(g).idleTunnelCells, none - 1, "left 20 s ago: in use");
+  run(310.5, 600);
+  assert.equal(probe.read(g).idleTunnelCells, none, "left over five minutes ago: idle");
+  // Leaving by going up to the plane (or dying) is noted the same way.
+  c.x[0] = centreX(xs[1]!, row);
+  c.y[0] = centreY(row);
+  run(600.5, 890);
+  c.layer[0] = PLANE;
+  run(890.5, 910);
+  assert.equal(probe.read(g).idleTunnelCells, none - 1, "went up 20 s ago: in use");
 });

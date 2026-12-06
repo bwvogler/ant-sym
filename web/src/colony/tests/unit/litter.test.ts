@@ -115,6 +115,46 @@ test("litter state saves and loads, and a game without litter saves no litter ke
   assert.ok(!("litter" in grown({ hungry: false, litter: false }).saveState()));
 });
 
+test("a fungus that keeps the web draws the floor from poor ground as it grows (Fungus.step's draw; review of #518, N3)", () => {
+  // Poor cells off the landing disc a hypha drew from: with the web each can give up to digestAt(2); without it, LITTER.poor.
+  const drawnPoor = (web: boolean): number[] => {
+    const map = generateWorld(3);
+    const f = new Fungus(map, { hyphae: true, hungry: true, litter: true });
+    f.evolve(BLOOM);
+    const e = f.evolution!;
+    if (web) {
+      e.growth = 2e7;
+      e.ground = 1e7;
+      assert.ok(e.buy("mycelium") && e.buy("mycelium"));
+    }
+    const [land] = cells(map, 1) as [[number, number]];
+    f.root(land[0], land[1], 2, 0);
+    f.paint([], land[0], land[1], 0.5, 4, 0, BLOOM, 0);
+    for (let k = 0; k < 60 * 30; k++) f.stepLayers([], [[]], 1 / 30);
+    const far = (x: number, y: number) => Math.max(Math.abs(x - land[0]), Math.abs(y - land[1])) > LITTER.landingRadius + 2;
+    return ((f.saveState().litter ?? []) as [number, number][])
+      .filter(([k]) => {
+        const [x, y] = keyCell(k);
+        return far(x, y) && litterAt(map, x, y, null) === LITTER.poor;
+      })
+      .map(([, v]) => v);
+  };
+  const off = drawnPoor(false);
+  assert.ok(
+    off.every((v) => v <= LITTER.poor + 1e-9),
+    `without the web a poor cell gives at most ${LITTER.poor}`,
+  );
+  const on = drawnPoor(true);
+  assert.ok(
+    on.some((v) => v > LITTER.poor + 1e-9),
+    `with the web some poor cell gives more than ${LITTER.poor}: ${on.length} drawn`,
+  );
+  assert.ok(
+    on.every((v) => v <= digestAt(2) + 1e-9),
+    `never more than the floor ${digestAt(2)}`,
+  );
+});
+
 // Review of #508, S2: the paths the first tests did not hold.
 
 const richCell = (map: WorldMap): [number, number] => {

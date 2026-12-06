@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "noThrough": { "colony": { "digging": { "through": 0 } } },
+    "tip": { "colony": { "digging": { "through": 0, "tip": 1 } } },
+    "tipSensed": {
+      "colony": {
+        "digging": { "through": 0, "tip": 1 },
+        "senseDig": { "on": 1 },
+        "senseSpoil": { "on": 1 },
+        "senseBrood": { "on": 1 },
+        "senseStart": { "on": 1 }
+      }
+    }
+  }
+}

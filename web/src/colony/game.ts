@@ -32,6 +32,7 @@ import { decode, encode, fillLike } from "./save.ts";
 import { ALATE_RESERVE, type Flight } from "./royal.ts";
 import { seeHoles } from "./layers.ts";
 import { LAST_WALK, type Site, takeAnt, whyNotTaken } from "./lastWalk.ts";
+import { applyFever, FEVER, FEVER_KIND, feverInert, feverLevels, type FeverKind, whyNotFevered } from "./fever.ts";
 import { DEFAULT_SLEEP, SleepRule, type SleepParams, type SleepState } from "./sleep.ts";
 import { stepCrayons, type CrayonLine } from "./builder.ts";
 import { aphidOdour, stepAphids, updateAphidOdour, type AphidClump } from "./aphids.ts";
@@ -241,6 +242,9 @@ export interface GameSave {
     lastFightDeath: number;
     /** the game time the last host was taken for its last walk (Last walk's cooldown) */
     takenAt: number;
+    /** Fever (fever.ts): when the last fever was cast, and the one in force; both absent while no fever was ever cast */
+    feveredAt?: number;
+    fever?: { k: number; i: number; kind: FeverKind; level: number; until: number };
     metBy?: number[];
     haveMet?: boolean;
     nextRivalCheck: number;
@@ -1741,6 +1745,9 @@ export class Game {
     const prof = this.profile;
     const tStart = prof ? prof.now() : 0;
     this.time += dt;
+    // A fever ends on its clock, or with its host (dead, or the fungus cleared from it); the next fungal step lays the policy's levels back.
+    const fv = this.fungus.fever;
+    if (fv && (this.time >= fv.until || !fv.colony.alive[fv.i] || fv.colony.load[fv.i]! <= 0)) this.fungus.fever = null;
     if (this.params.day) this.#syncSky();
     if (this.crayons.length) stepCrayons(this, dt);
     if (this.aphids.length || this.aphidOdour.dist) {
@@ -1896,6 +1903,54 @@ export class Game {
     return null;
   }
 
+  /** The game time the last fever was cast (Fever's cooldown). */
+  #feveredAt = -1e9;
+
+  /** Whether the fungus can fever a host now: the Fever upgrade is kept (docs/fever.md D3). */
+  get feverKept(): boolean {
+    return (this.fungus.evolution?.level("fever") ?? 0) >= 1;
+  }
+
+  /** The fever in force, if any: its host's colony index, ant, kind and end (read-only; the page draws its ring). */
+  get fevered(): { k: number; i: number; kind: FeverKind; until: number } | null {
+    const f = this.fungus.fever;
+    return f ? { k: this.colonies.indexOf(f.colony), i: f.i, kind: f.kind, until: f.until } : null;
+  }
+
+  /**
+   * Fever (docs/fever.md, PRD §106): bend one sense of ant i of colony k for FEVER.length seconds, or say why not (null: fevered). The
+   * kind's lever goes to its strongest level within the fungus's reach, scaled by its load; the host pays FEVER.cost of its load. It needs
+   * the upgrade and FEVER.cooldown seconds since the last fever; `force` skips both, for the lab and the assays (never the reach).
+   */
+  fever(k: number, i: number, kind: FeverKind, { force = false }: { force?: boolean } = {}): string | null {
+    const why = this.whyNotFever(k, i, kind, force);
+    if (why !== null) return why;
+    const c = this.colonies[k] as Colony;
+    const lever = FEVER_KIND[kind].lever;
+    const level = this.fungus.held(feverLevels(kind), c.strain[i]!)[lever] as number;
+    c.load[i] = c.load[i]! - FEVER.cost;
+    this.#feveredAt = this.time;
+    this.fungus.fever = { colony: c, i, kind, lever, level, until: this.time + FEVER.length };
+    // At once: the fungus steps only every `interval`, and re-lays it each step until it ends (then its next step lays the policy's back).
+    applyFever(c, i, this.fungus.fever);
+    return null;
+  }
+
+  /** Why fever would refuse ant i of colony k with this kind now, or null when it would cast it (reads, changes nothing: the page's button asks it). */
+  whyNotFever(k: number, i: number, kind: FeverKind, force = false): string | null {
+    const c = this.colonies[k];
+    if (!c) return "no such colony";
+    if (!(kind in FEVER_KIND)) return "no such fever";
+    if (!force) {
+      if (!this.feverKept) return "Fever is not kept";
+      if (this.time - this.#feveredAt < FEVER.cooldown) return "the last fever was a moment ago";
+    }
+    const why = whyNotFevered(c, i, this.fungus.evolution?.strain);
+    if (why !== null) return why;
+    if (feverInert(kind, this.fungus.held(feverLevels(kind), c.strain[i]!))) return "the fungus cannot bend that sense yet";
+    return null;
+  }
+
   /** Why takeHost would refuse ant i of colony k now, or null when it would take it (reads, changes nothing: the page's button asks it). */
   whyNotTake(k: number, i: number, force = false): string | null {
     const c = this.colonies[k];
@@ -2044,6 +2099,13 @@ export class Game {
         fightDeaths: this.#fightDeaths,
         lastFightDeath: this.#lastFightDeath,
         takenAt: this.#takenAt,
+        // Only once a fever was cast: a game without Fever saves as it always has.
+        ...(this.#feveredAt > -1e9 ? { feveredAt: this.#feveredAt } : {}),
+        ...(this.fungus.fever
+          ? (({ colony, i, kind, level, until }) => ({ fever: { k: this.colonies.indexOf(colony), i, kind, level, until } }))(
+              this.fungus.fever,
+            )
+          : {}),
         metBy: [...this.#metBy],
         haveMet: this.#haveMet,
         nextRivalCheck: this.#nextRivalCheck,
@@ -2155,6 +2217,19 @@ export class Game {
     this.#fightDeaths = p.fightDeaths;
     this.#lastFightDeath = p.lastFightDeath;
     this.#takenAt = p.takenAt;
+    this.#feveredAt = p.feveredAt ?? -1e9;
+    const sf = p.fever;
+    this.fungus.fever =
+      sf && this.colonies[sf.k]
+        ? {
+            colony: this.colonies[sf.k] as Colony,
+            i: sf.i,
+            kind: sf.kind,
+            lever: FEVER_KIND[sf.kind].lever,
+            level: sf.level,
+            until: sf.until,
+          }
+        : null;
     // Saves before ja-i0f carry no contact: the colonies must meet again (MET over the fading minute) before they can be one.
     this.#metBy = [...(p.metBy ?? [])];
     this.#haveMet = p.haveMet ?? false;

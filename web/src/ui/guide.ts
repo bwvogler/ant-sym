@@ -452,6 +452,65 @@ export const GUIDE: GuideEntry[] = [
     ],
   },
   {
+    id: "commit",
+    title: "Commit: holding a corpse",
+    onScreen:
+      "Once you keep Commit, a corpse the [[fungus|fungus]] has grown into is held shut and puts out no spores. A faint ring marks it while the fungus grows inside, and the ring turns bright when it is ripe, a little over ten seconds later. Tap a ripe corpse to open it: all its spores come out over the next minute, at the corpse and, once its stalk stands, on the ground round it. You can open one corpse, then must wait about twenty seconds before the next. A ripe corpse you leave dries, and after thirty seconds it opens by itself with half its spores. Without Commit a corpse opens the moment the fungus takes it.",
+    realAnts:
+      "Metarhizium is not shown to choose when. The fungus grows inside the dead ant for a day or more and then grows out through the body and covers it in spores, when the air is warm and wet; on locust cadavers, a body that dried out between wet spells made fewer (from a paper's summary only). No study found shows the fungus holding its spores back for a better moment, and none describes it shooting them out: ants pick them up by touching the body. Ants work against that clock: Lasius niger queens bit and buried a dead nestmate within a day or two, mostly before it sporulated, yet nearly every such corpse sporulated anyway. The fungi that do launch their spores, like Entomophthora on flies, time it by when and where the host dies; on flies a touch may also set them off, but none is shown to hold its spores for a visitor.",
+    inGame:
+      "The wait before a corpse is ripe and the loss when it dries are taken from the real fungus, with days shrunk to seconds. Choosing the moment is the game's idea, borrowed as the [[last-walk|Last walk]] is. Measured in the game: opening a corpse as soon as it is ripe put spores on about a third more ants than letting it dry; waiting for a busy moment was not shown to do better than opening at once; and when more corpses are ripe than you can open, which ones you leave to dry matters (leave the quiet ones, open the ones ants pass), while the order you open the rest in was not shown to. In a real game more corpses ripen than you can open, so most dry anyway. Nothing in the game moves or buries a held corpse. Commit needs Stalks.",
+    sources: [
+      { note: "sporulate-here", anchor: "1-outgrowth-waits-for-death-and-takes-days", label: "Outgrowth waits for death and takes days" },
+      {
+        note: "sporulate-here",
+        anchor:
+          "3-heat-and-water-decide-whether-and-when-drying-interrupts-no-trigger-by-light-or-food-was-found-and-the-fungus-is-not-shown-to-choose",
+        label: "Heat and water decide; the fungus is not shown to choose",
+      },
+      {
+        note: "sporulate-here",
+        anchor: "5-metarhizium-does-not-burst-the-fungi-that-do-are-other-fungi-and-their-timing-is-the-hosts",
+        label: "Metarhizium does not burst",
+      },
+      {
+        note: "sporulate-here",
+        anchor: "4-the-nest-races-the-clock-corpses-are-bitten-buried-or-removed-before-outgrowth",
+        label: "The nest races the clock",
+      },
+    ],
+  },
+  {
+    id: "fever",
+    title: "Fever: bending one host's senses",
+    onScreen:
+      "Once you keep Fever, the followed ant's card has a choice of what to bend (blur strangers, lose the food trail, cling to the food trail, hush its alarm) and a Fever button. Pressed on a host, in the nest or out, that carries enough of the [[fungus|fungus]], that one sense is turned as far as the fungus reaches, more in a host that carries more of it, for six seconds, and a dashed ring in the sense's colour marks the host while it lasts. It costs the host some of its fungus, and one fever runs at a time, with a short wait before the next. The ant still chooses what to do for itself, from what it now senses.",
+    realAnts:
+      "Fungi that infect ants do change what they sense, but over days and for good. Ants of Myrmica scabrinodis carrying the fungus Rickia fight ants and queens of other colonies less, and take a wider range of odours for their own; the infection is chronic, and when it starts to show is not measured. Carpenter ants infected by Ophiocordyceps forage worse early on (from a paper's summary only) and, near death, leave the trails healthy ants keep to and wander alone. The fungus in this game is modelled on Metarhizium: its infected ants were not found to smell different, and they were more aggressive to strangers, not calmer (both from a paper's summary only). No study found has measured how a sick ant answers alarm. The quickest shown change, in a bee and a termite, takes hours, and none is shown to wear off.",
+    inGame:
+      "The game shrinks a day to about seven to ten seconds, so the changes the papers show take a second or two at the quickest and twenty or thirty seconds for Metarhizium; a host's senses already bend that way as its load grows. A fever is the game's idea: it puts that change on one host for a few seconds, as strong as that host's load allows, then lets it go, which no fungus is shown to do. Blurring strangers rests on Rickia, and losing the trail on Ophiocordyceps; clinging to the trail and hushing alarm are designs (no ant is shown to cling to a trail, and the one study of aggression went the other way). Measured in the game with a fever cast every twelve seconds on the host nearest the rival's nest, not aimed, against hosts that only paid the price, no kind reached the rival colony reliably sooner (measured when a fever bent at full strength, before it was scaled by load): losing the trail and clinging to it were each sooner on 11 of 20 seeds. What a player's aim adds is not measured. Like the [[last-walk|Last walk]], it acts on one host you choose. Fever needs Recognition.",
+    sources: [
+      {
+        note: "fever",
+        anchor:
+          "3-recognition-one-fungus-widens-the-perceivers-template-and-pacifies-the-ants-it-meets-metarhizium-is-not-shown-to-change-an-adult-ants-odour",
+        label: "Recognition",
+      },
+      {
+        note: "fever",
+        anchor:
+          "1-trail-and-food-odour-infected-ants-forage-worse-early-and-lose-the-trail-late-and-their-smell-genes-are-dysregulated-both-ways",
+        label: "Trail and food odour",
+      },
+      {
+        note: "fever",
+        anchor: "2-alarm-and-aggression-never-measured-as-an-alarm-response-and-the-one-fungal-test-went-the-other-way",
+        label: "Alarm and aggression",
+      },
+      { note: "fever", anchor: "4-how-fast-hours-at-the-quickest-never-seconds-never-reversed", label: "How fast" },
+    ],
+  },
+  {
     id: "unity",
     title: "One colony",
     onScreen: "The Unity bar in The fungus drawer. Ants' colours meet in between as their odours mix.",
@@ -779,6 +838,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "A plan for the fungus to take an alga on rock: lichens capture their alga by contact (free algae are scarce; some take another lichen's), spread over rock from the edge, fix carbon only while wet and lit, and turn rock into soil; in two studies read only as abstracts, usnic acid made insect larvae die faster of Metarhizium and Beauveria; red wood ants carry lichen fragments. Not built.",
   },
   {
+    note: "lichen-ants",
+    title: "Lichen and ants",
+    covers:
+      "A plan for the lichen and the ants together: a lichen grows on living insects only outside them (weevils carry lichen gardens on their backs; a non-lethal fungus lives on Myrmica cuticle); no insect is shown to live on light, so energy from light would be a design; ants are not known to eat lichen, though termites and snails graze it; red wood ants gather lichen fragments from the ground round their mounds. Not built.",
+  },
+  {
     note: "energy",
     title: "Where the fungus gets its energy",
     covers:
@@ -795,6 +860,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     title: "Sporulate here: when a cadaver opens",
     covers:
       "A plan for the fungus to open a colonised cadaver at a moment of its choosing: a Metarhizium cadaver outgrows a day or more after death and needs warm, wet air (about 96 % humidity, 20 to 30 degrees), and a dry spell cuts its yield; no paper shows the fungus choosing when, and Metarhizium does not burst, so the verb is a design licence; ants bit, buried or removed corpses before outgrowth in most queen nests, yet 96 % sporulated anyway.",
+  },
+  {
+    note: "fever",
+    title: "Fever: bending one host's senses",
+    covers:
+      "A plan for the fungus to bend one host's senses for a few seconds: zombie-ant fungus hosts forage worse early in infection and wander off the trail late, Beauveria hosts forage worse too, their smell genes shift both ways at the end, and a non-lethal fungus, Rickia, makes Myrmica fight strangers less; no study tested an infected ant's response to alarm, Metarhizium made one carpenter ant more aggressive, and no change is shown within minutes or to wear off, so the seconds are a design licence.",
   },
   {
     note: "finding-colonies",

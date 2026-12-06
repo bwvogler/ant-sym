@@ -55,7 +55,20 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
   }
   let face =
     !landOpen && mode === EXPLORE && !carrying && !pellet
-      ? soilFace(map, col.x[i], col.y[i], nx, ny, h, col.gx[i], col.gy[i], col.time, col.params.backfill.hold)
+      ? soilFace(
+          map,
+          col.x[i],
+          col.y[i],
+          nx,
+          ny,
+          h,
+          col.gx[i],
+          col.gy[i],
+          col.time,
+          col.params.backfill.hold,
+          col.params.digging.through !== 0,
+          col.params.digging.tip !== 0,
+        )
       : NO_FACE;
   if (face === START_FACE)
     face =

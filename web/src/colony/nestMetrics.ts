@@ -3,9 +3,11 @@
 //
 // - **Architecture**, from the curtain's cells and chamber table: chambers, floor, depth, the depth profile Tschinkel
 //   measured (chambers largest near the top, the gaps between stacked ones growing with depth), branching, loops and how
-//   far each chamber is from the hole.
+//   far each chamber is from the hole. And how well the nest is kept (the owner's goal, PRD §103): chambers that hold
+//   nothing, wide open spaces (cells open on every side), open cells cut off from the hole.
 // - **Behaviour**, from a probe sampling the ants twice a second: soil and food carried underground (how long each load
-//   takes, how many are held past STUCK_AFTER at once), ants standing still underground, and zoning by age.
+//   takes, how many are held past STUCK_AFTER at once), ants standing still underground, and zoning by age. It also
+//   notes every cell an ant stands in, each tick: tunnel cells and chambers nobody has used for IDLE_AFTER are idle.
 // - **Scripted reads** (Colony.scriptedReads): how often the nest code chose from something an ant can't sense. The aim
 //   (docs/vision.md) is fewer of them for the same or a better scorecard.
 //
@@ -14,7 +16,7 @@
 import type { Colony } from "./colony.ts";
 import { CURTAIN } from "./vocab.ts";
 import type { Game } from "./game.ts";
-import { CELL, cellOf, hexDistance, nx, ny } from "./hex.ts";
+import { CELL, cellKey, cellOf, hexDistance, nx, ny } from "./hex.ts";
 import { CRUST } from "./oneWorld.ts";
 import { isSky, OPEN, ROCK, rockAt, type WorldMap } from "./world.ts";
 import { STUCK_AFTER, type Probe } from "./harness.ts";
@@ -25,6 +27,23 @@ const SAMPLE = 0.5;
 const STILL_AFTER = 20;
 /** An island of ground this many cells or more, ringed by the nest, is a loop; a smaller one is a wide tunnel's ragged middle. */
 const LOOP_MIN = 6;
+/** The middle value of a list (the mean of the middle two when even: unlike `quantile`, which takes the upper), NaN of none. */
+export function median(v: number[]): number {
+  if (!v.length) return NaN;
+  const s = [...v].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+/** A tunnel cell with this many tunnel neighbours or more is thick: a one-cell passage has two, a three-way fork three (a
+ * four-way crossing's middle cell has four, and counts). Only tunnel cells count, so a tunnel at a chamber's wall is not
+ * thick for the chamber beside it (owner, ja-ksqx.6.20). */
+const THICK = 4;
+/** A tunnel cell or a chamber no ant has stood in for this many seconds is idle: dug and kept open, and not used. */
+const IDLE_AFTER = 300;
+
+/** Open cells this far outside the nest's box still count as cut off from it (a natural cave farther off is not the nest's). */
+const CUT_OFF_REACH = 2;
 
 /** Pearson's r of two equal-length lists; NaN for fewer than three pairs or no spread. */
 export function correlation(a: readonly number[], b: readonly number[]): number {
@@ -151,6 +170,7 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
   let tunnelCells = 0;
   const branching = new Set<string>();
   let deadEnds = 0;
+  let thickTunnelCells = 0;
   let x0 = Infinity;
   let x1 = -Infinity;
   for (const k of dist.keys()) {
@@ -161,8 +181,16 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
     if (ch.at(x, y) >= 0) continue;
     tunnelCells++;
     let n = 0;
-    for (let d = 0; d < 6; d++) if (inNest(nx(x, y, d), ny(y, d))) n++;
+    let tn = 0;
+    for (let d = 0; d < 6; d++) {
+      const tx = nx(x, y, d);
+      const ty = ny(y, d);
+      if (!inNest(tx, ty)) continue;
+      n++;
+      if (ch.at(tx, ty) < 0) tn++;
+    }
     const runs = ringRuns(near(inNest, x, y, 2), x, y, 2);
+    if (tn >= THICK) thickTunnelCells++;
     if (n === 1 && y > hole.row) deadEnds++;
     else if (n >= 3 && runs >= 3) branching.add(k);
   }
@@ -189,6 +217,7 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
 
   // Loops: islands of ground (LOOP_MIN cells or more) the nest's open cells ring right round, not touching the box's edge.
   let loops = 0;
+  const islands: number[] = [];
   if (dist.size) {
     const y0 = CRUST;
     const y1 = CRUST + maxDepth;
@@ -210,7 +239,9 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
             q.push([tx, ty]);
           }
         }
-        if (!edge && q.length >= LOOP_MIN) loops++;
+        if (edge) continue;
+        islands.push(q.length);
+        if (q.length >= LOOP_MIN) loops++;
       }
   }
 
@@ -255,6 +286,24 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
     tort += best / Math.max(1, hexDistance(hole.col, hole.row, bx, by));
   }
   const chamberCells = areas.reduce((s, a) => s + a, 0);
+  // Kept or not: open cells with every neighbour open (a space wider than a chamber is high), open cells near the nest
+  // that no way joins to the hole (a tunnel filled behind them), chambers with nothing lying in them (the queen's aside).
+  let wideCells = 0;
+  let wideTunnelCells = 0;
+  for (const k of dist.keys()) {
+    const [x, y] = k.split(",").map(Number) as [number, number];
+    let n = 0;
+    for (let d = 0; d < 6; d++) if (inNest(nx(x, y, d), ny(y, d))) n++;
+    if (n < 6) continue;
+    wideCells++;
+    if (ch.at(x, y) < 0) wideTunnelCells++;
+  }
+  let cutOffCells = 0;
+  for (let y = CRUST; y <= CRUST + maxDepth + CUT_OFF_REACH; y++)
+    for (let x = x0 - CUT_OFF_REACH; x <= x1 + CUT_OFF_REACH; x++)
+      if (!inNest(x, y) && rockAt(map, x, y) === OPEN && !isSky(map, x, y)) cutOffCells++;
+  const empty = mine.filter((k) => k.role !== "royal" && k.brood <= 0 && k.food <= 0);
+  const emptyCells = empty.reduce((s, k) => s + k.cells, 0);
   const deep = maxDepth / 2;
   const upper = mine.filter((k) => depthOf(k) <= deep).reduce((s, k) => s + k.cells, 0);
   const royal = mine.find((k) => k.role === "royal");
@@ -268,6 +317,16 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
     tunnelCells,
     chamberCells,
     chambers: mine.length,
+    largestChamber: areas.length ? Math.max(...areas) : 0,
+    emptyChambers: empty.length,
+    emptyChamberShare: chamberCells > 0 ? emptyCells / chamberCells : NaN,
+    wideCells,
+    wideTunnelCells,
+    thickTunnelShare: tunnelCells > 0 ? thickTunnelCells / tunnelCells : NaN,
+    islands: islands.length,
+    islandMedian: median(islands),
+    loopsPer100: tunnelCells > 0 ? (100 * loops) / tunnelCells : NaN,
+    cutOffCells,
     floor,
     floorPerWorker: workers > 0 ? floor / workers : NaN,
     maxDepth,
@@ -295,6 +354,8 @@ interface Watch {
   cell: Int32Array;
   cellY: Int32Array;
   since: Float64Array;
+  /** the cell last noted as walked (every tick, where `cell` is sampled) */
+  walked: Float64Array;
 }
 
 /** The nest probe: loads carried underground and ants standing still there, sampled every SAMPLE seconds. */
@@ -320,9 +381,68 @@ export function nestProbe(colony = 0): NestProbe {
     cell: new Int32Array(n).fill(-1),
     cellY: new Int32Array(n).fill(-1),
     since: new Float64Array(n),
+    walked: new Float64Array(n).fill(-1),
   });
+  /** when an ant last stood in each curtain cell */
+  const usedAt = new Map<number, number>();
+  const walk = (game: Game) => {
+    const c = game.colonies[colony];
+    if (!c) return;
+    if (!w || w.gen.length < c.n) w = grow(c.n);
+    for (let i = 0; i < c.n; i++) {
+      // A cell is used until the ant leaves it: on leaving (or dying, or going up) the cell it stood in is noted once more.
+      if (!c.alive[i] || c.layer[i] !== CURTAIN) {
+        if (w.walked[i] >= 0) usedAt.set(w.walked[i], game.time);
+        w.walked[i] = -1;
+        continue;
+      }
+      cellOf(c.x[i], c.y[i]);
+      const k = cellKey(CELL[0], CELL[1]);
+      if (k === w.walked[i]) continue;
+      if (w.walked[i] >= 0) usedAt.set(w.walked[i], game.time);
+      w.walked[i] = k;
+      usedAt.set(k, game.time);
+    }
+  };
+  /**
+   * Idle tunnel cells and chambers: joined to the hole, and no ant in them for IDLE_AFTER. An ant standing in a cell now
+   * uses it, so a read notes those cells in `usedAt`: it writes to the probe (never to the game).
+   */
+  const idle = (game: Game, c: Colony): Record<string, number> => {
+    const map = curtainOf(game, c);
+    const hole = holeOf(c);
+    const ch = map.chambers;
+    if (!hole || !ch) return {};
+    for (let i = 0; i < c.n; i++) {
+      if (!c.alive[i] || c.layer[i] !== CURTAIN) continue;
+      cellOf(c.x[i], c.y[i]);
+      usedAt.set(cellKey(CELL[0], CELL[1]), game.time);
+    }
+    const since = game.time - IDLE_AFTER;
+    let tunnel = 0;
+    let idleTunnel = 0;
+    const usedChamber = new Set<number>();
+    for (const k of nestCells(map, hole).keys()) {
+      const [x, y] = k.split(",").map(Number) as [number, number];
+      const used = (usedAt.get(cellKey(x, y)) ?? -Infinity) > since;
+      const id = ch.at(x, y);
+      if (id >= 0) {
+        if (used) usedChamber.add(id);
+        continue;
+      }
+      tunnel++;
+      if (!used) idleTunnel++;
+    }
+    const mine = ch.list.filter((k) => k.colony === c.params.nest && k.cells > 0);
+    return {
+      idleTunnelCells: idleTunnel,
+      idleTunnelShare: tunnel > 0 ? idleTunnel / tunnel : NaN,
+      idleChambers: mine.filter((k) => !usedChamber.has(k.id)).length,
+    };
+  };
   return {
     tick(game) {
+      walk(game);
       if (game.time < next) return;
       next = game.time + SAMPLE;
       const c = game.colonies[colony];
@@ -392,6 +512,7 @@ export function nestProbe(colony = 0): NestProbe {
         foodHeldMax,
         stillShare: stillN ? stillSum / stillN : NaN,
         ageDepthR: ageDepth(c),
+        ...idle(game, c),
         population: c.population,
         brood: c.brood.size,
         births: c.births,

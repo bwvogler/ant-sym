@@ -1,7 +1,7 @@
 // The colony's parameters (a step of docs/refactor.md S3, ja-fnd.4.7): what a species or a game sets for a colony, and the defaults. Moved out of colony.ts as they were.
 
 import { DEFAULT_CHANNELS, type Channel, type ChannelParams } from "./pheromone.ts";
-import { TOLERANCE } from "./vocab.ts";
+import { QUEEN_BITE, TOLERANCE } from "./vocab.ts";
 // The two leaf tuning files, not the tuning.ts barrel: tuning/brood.ts imports this module, so the barrel would be a cycle.
 import {
   BROOD_PULL,
@@ -79,6 +79,10 @@ export const DIGGING = Object.freeze({
   /** a new chamber more than this many rows above the royal one is reception; more than storeBelow under it, a store */
   receptionAbove: RECEPTION_ABOVE,
   storeBelow: STORE_BELOW,
+  /** 1: a wall with open ground straight beyond it is dug through (as before); 0: only a tunnel's end is dug (grid.ts diggable) */
+  through: 1,
+  /** 1: an ant at a tunnel's tip digs the face ahead whatever lies beyond it (grid.ts tipFace: joining by collision); 0: as before */
+  tip: 0,
 } as const);
 
 /**
@@ -625,6 +629,12 @@ export interface ColonyParams {
   /** odours further apart than this are strangers, as a healthy ant perceives it */
   tolerance: number;
   /**
+   * The chance a second that a nurse beside the queen bites her while it takes her for a stranger (docs/odour-execution.md §2, ja-gb3t.4); 0 turns
+   * the bite off. It acts only while the fungus has shifted her odour (`Queen.shift` above 0), which nothing does until the queen-odour lever, so a
+   * game is unchanged by it today.
+   */
+  queenBite: number;
+  /**
    * How much each odour axis counts in the distance this colony's ants measure (S3 of docs/odour-space.md, PRD §91): d = sqrt(sum w_k (a_k − b_k)^2), one weight
    * per axis, each from 0 to 1 (recognition.ts checkOdourWeights says why not more), at least one above 0. Absent: every axis counts fully, the distance the
    * game ran before S3, bit for bit. A weight override in a spec's `colony` is NOT inherited by daughters: a founded colony is built from the species' weights.
@@ -784,6 +794,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   odour: 0,
   odourAxes: 1,
   tolerance: TOLERANCE,
+  queenBite: QUEEN_BITE,
   enemyRange: 2,
   channels: Object.freeze({}),
   channelSet: null,

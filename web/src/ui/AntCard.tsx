@@ -14,6 +14,8 @@ import {
   STEER_WEIGHTS,
   type SteerWeight,
   type Site,
+  FEVER_KINDS,
+  type FeverKind,
 } from "../colony/index.ts";
 import { followedColony, sideIndex, type Followed } from "./follow.ts";
 import LeverName from "./LeverName.tsx";
@@ -29,6 +31,7 @@ import { useSimTick } from "./session.ts";
 import { antOdour, distanceText } from "./odourLens.ts";
 import { OdourBars, OdourSwatch } from "./OdourBars.tsx";
 import { SITE_ORDER, SITE_TEXT, type LastWalkState } from "./lastWalk.ts";
+import { FEVER_TEXT, type FeverState } from "./fever.ts";
 import { antCardView } from "./antCardView.ts";
 
 // The followed ant, up close: what it is doing, the situation it was in
@@ -58,6 +61,13 @@ interface Props {
     site: Site;
     onSite: (site: Site) => void;
   };
+  /** the Fever control (PRD §106): what it shows for an ant now with the kind chosen, and what pressing it does; absent, no control */
+  fever?: {
+    state: (k: number, i: number) => FeverState;
+    press: (k: number, i: number) => void;
+    kind: FeverKind;
+    onKind: (kind: FeverKind) => void;
+  };
   /** the Lab is open: the card shows the ant's insides and where its choices came from (PRD §94; antCardView.ts) */
   full?: boolean;
 }
@@ -69,7 +79,18 @@ const BY: Record<DecidedBy, string> = {
   local: "the local rule",
 };
 
-export default function AntCard({ followed, colonies, fungus, onClose, fields, pinned = false, onPin, full = false, lastWalk }: Props) {
+export default function AntCard({
+  followed,
+  colonies,
+  fungus,
+  onClose,
+  fields,
+  pinned = false,
+  onPin,
+  full = false,
+  lastWalk,
+  fever,
+}: Props) {
   const { explain, explainFungus } = useJevSession();
   useSimTick(250);
   const col = followedColony(colonies, followed);
@@ -133,6 +154,38 @@ export default function AntCard({ followed, colonies, fungus, onClose, fields, p
                 </button>
               </>
             ) : null;
+          })()}
+          {(() => {
+            const w = fever?.state(k, i);
+            if (!w?.show) return null;
+            return (
+              <>
+                {w.why === null && w.disabled ? null : (
+                  <select
+                    className="rounded-md border border-line bg-panel px-1 py-0.5 text-xs text-fg-2"
+                    aria-label="Which of the host's senses a fever bends"
+                    title={FEVER_TEXT[fever!.kind].hint}
+                    value={fever!.kind}
+                    onChange={(e) => fever!.onKind(e.target.value as FeverKind)}
+                  >
+                    {FEVER_KINDS.map((x) => (
+                      <option key={x} value={x}>
+                        {FEVER_TEXT[x].label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  type="button"
+                  className="rounded-md border border-line px-2 py-0.5 text-xs whitespace-nowrap text-fg-2 hover:bg-raised aria-disabled:opacity-60"
+                  aria-disabled={w.disabled}
+                  onClick={() => fever?.press(k, i)}
+                  title={w.hint}
+                >
+                  {w.label}
+                </button>
+              </>
+            );
           })()}
           {onPin && (
             <button

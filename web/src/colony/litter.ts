@@ -22,7 +22,7 @@ export const LITTER = { block: 6, patchOdds: 0.15, rich: 1.5, poor: 0.02, landin
  * The least mass a non-rock cell's litter gives a hypha, by the fungus's Mycelium level (0 a thread, the start; 1 a borer; 2 a web;
  * ja-a2no.13, PRD §93): a web's enzymes reach litter a thread leaves. Design: no paper gives it. A hypha cell costs HYPHA_MASS (0.25),
  * so every level still pays to cross poor ground, a web least (0.05 a cell, not 0.23): it reaches far past the patches but stays
- * bounded. A floor at or above HYPHA_MASS filled the map in every game, however late the web was bought (review of #518, D1, runs
+ * bounded. A floor at or above HYPHA_MASS kept spreading in every run (most filled the map), however late the web came (review of #518, D1, runs
  * in PRD §93; owner 2026-12-06: the floor below the cost). Level 0 is the ground as it was.
  */
 export const DIGEST: readonly number[] = [0, 0.1, 0.2];

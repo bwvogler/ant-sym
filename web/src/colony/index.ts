@@ -37,6 +37,7 @@ export {
 export * from "./journal.ts";
 export * from "./lanes.ts";
 export * from "./lastWalk.ts";
+export * from "./fever.ts";
 export * from "./levers.ts";
 export * from "./oneWorld.ts";
 export * from "./pheromone.ts";

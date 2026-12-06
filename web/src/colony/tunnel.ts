@@ -390,7 +390,17 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
       let dug =
         !col.mayDig(cx, cy) || !col.digs(i) || besideRefill(map, cx, cy, col.time, col.params.backfill.hold)
           ? -1
-          : chooseDig(map, cx, cy, aim, col.rng(), col.time, col.params.backfill.hold);
+          : chooseDig(
+              map,
+              cx,
+              cy,
+              aim,
+              col.rng(),
+              col.time,
+              col.params.backfill.hold,
+              col.params.digging.through !== 0,
+              col.params.digging.tip !== 0,
+            );
       // Digging is social: the more nestmates round it, the likelier an ant is to dig (and, as the nest
       // grows roomy and they spread out, the less). That is how real colonies stop excavating once
       // they have room (Rasse & Deneubourg 2001); a lone ant at a far tunnel's end still digs now and then.
