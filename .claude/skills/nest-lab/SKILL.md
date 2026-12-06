@@ -16,7 +16,7 @@ The lab (`web/src/colony/nestLab.ts`, `nestMetrics.ts`; docs/nest-lab.md; PRD §
 ## Locally (seconds to minutes)
 - `node scripts/nest-lab.mjs run --sizes 200 --seeds 1 --minutes 10 --png out/nest` prints the scorecard and the nest as text. Read a PNG to see it.
 - `--set colony.backfill.hold=30,60` (paths under `colony.`, `game.`, `world.` or `cap`) runs each value beside `default`.
-- `--variants experiments/nest-lab/<file>.json` runs named bundles: `{"variants": {"name": {"colony": {...}}}}`.
+- `--variants experiments/nest-lab/<file>.json` runs named bundles: `{"variants": {"name": {"colony": {...}}}}`. `experiments/nest-lab/steady.json` is the colony that keeps brood all run (short worker lives): use it for anything that reads brood or a chamber's contents.
 - Speed, measured: about 2.8 ms a tick for 200 ants growing to ~600, 3.9 ms for 300, so a 30-minute run takes 2.5-3.5 minutes on one core. `node scripts/nest-lab.mjs --help` has the rest.
 
 ## On GitHub
