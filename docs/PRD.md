@@ -8735,7 +8735,11 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 
 **Decisions.**
 - Queen and brood is design with no basis; the same effect should come through Queen's odour (owner, 2026-11-30).
-- The odour route (a queen odour, a lever `queenOdour` under the Queen's odour upgrade, nurses biting on the stranger cue) is **proposed**; the owner reviews the plan before any code.
+- The odour route (a queen odour, a lever `queenOdour` under the Queen's odour upgrade, nurses biting on the stranger cue) was proposed; the owner approved it and told the work to go ahead (2026-12-02).
+- **The scripted bite is accepted for now** (owner, 2026-12-06): it reads only what an ant beside the queen senses; the policy version is `ja-k4k.16`, with a row in the vision gap table.
+- **The rate is 0.006** (owner, 2026-12-06): "10 to 40 minutes" is read as the median queen's time to die, survivors counted as never (17 minutes at 0.006; 16 of 20 die within 45 minutes).
+- **The queen-odour lever starts off the menu** (owner, 2026-12-06): the player turns it on, as for the odour shift. It costs the fungus lane nothing while off.
+- **Brood culling is built only for *Lasius neglectus*** (owner, 2026-12-06), where it is measured (Pull 2018, Dawson 2025), as the colony's immunity and counterplay to the fungus; other species wait for a measured source (`ja-gb3t.6`).
 - `crown` stays until the odour route plays at least as well on the assays (proposed).
 
 **The mechanic.** Cue: the queen's odour against the nest's reference, read as the stranger scent by the ants at her side (no new situation field). Response: a few nurses bite her; harm builds; she dies over game minutes. Off = main bit for bit. Retires `crown`, `regicide`, the Queen and brood upgrade and the brood counter's † in one change (`ja-gb3t.7`). Brood culling on its own cue is the colony's immunity, a separate step (`ja-gb3t.6`).
@@ -8768,4 +8772,4 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 
 **Owner (2026-11-30): the queen's odour comes after the other scent laying.** `queenOdour` is a third level of the Queen's odour upgrade, kept only after its signal and scent levels, which already need Recognition and Trails at their full range (the scent the host lays). Recorded in the note's mechanic step 2.
 
-**Still open.** Whether brood culling is built for every species or only *L. neglectus*; whether `queenOdour` starts on the menu; a species limit for the lever; the bite rate and threshold (assays).
+**Still open.** A species limit for the lever (most single-queen species never kill a queen: to ask the owner when the lever is built, `ja-gb3t.5`); whether the lever, once on the menu, widens by a reach upgrade like the others (it is a third level of Queen's odour).
