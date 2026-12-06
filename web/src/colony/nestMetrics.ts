@@ -27,6 +27,18 @@ const SAMPLE = 0.5;
 const STILL_AFTER = 20;
 /** An island of ground this many cells or more, ringed by the nest, is a loop; a smaller one is a wide tunnel's ragged middle. */
 const LOOP_MIN = 6;
+/** The middle value of a list (the mean of the middle two when even: unlike `quantile`, which takes the upper), NaN of none. */
+export function median(v: number[]): number {
+  if (!v.length) return NaN;
+  const s = [...v].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+/** A tunnel cell with this many tunnel neighbours or more is thick: a one-cell passage has two, a three-way fork three (a
+ * four-way crossing's middle cell has four, and counts). Only tunnel cells count, so a tunnel at a chamber's wall is not
+ * thick for the chamber beside it (owner, ja-ksqx.6.20). */
+const THICK = 4;
 /** A tunnel cell or a chamber no ant has stood in for this many seconds is idle: dug and kept open, and not used. */
 const IDLE_AFTER = 300;
 
@@ -158,6 +170,7 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
   let tunnelCells = 0;
   const branching = new Set<string>();
   let deadEnds = 0;
+  let thickTunnelCells = 0;
   let x0 = Infinity;
   let x1 = -Infinity;
   for (const k of dist.keys()) {
@@ -168,8 +181,16 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
     if (ch.at(x, y) >= 0) continue;
     tunnelCells++;
     let n = 0;
-    for (let d = 0; d < 6; d++) if (inNest(nx(x, y, d), ny(y, d))) n++;
+    let tn = 0;
+    for (let d = 0; d < 6; d++) {
+      const tx = nx(x, y, d);
+      const ty = ny(y, d);
+      if (!inNest(tx, ty)) continue;
+      n++;
+      if (ch.at(tx, ty) < 0) tn++;
+    }
     const runs = ringRuns(near(inNest, x, y, 2), x, y, 2);
+    if (tn >= THICK) thickTunnelCells++;
     if (n === 1 && y > hole.row) deadEnds++;
     else if (n >= 3 && runs >= 3) branching.add(k);
   }
@@ -196,6 +217,7 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
 
   // Loops: islands of ground (LOOP_MIN cells or more) the nest's open cells ring right round, not touching the box's edge.
   let loops = 0;
+  const islands: number[] = [];
   if (dist.size) {
     const y0 = CRUST;
     const y1 = CRUST + maxDepth;
@@ -217,7 +239,9 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
             q.push([tx, ty]);
           }
         }
-        if (!edge && q.length >= LOOP_MIN) loops++;
+        if (edge) continue;
+        islands.push(q.length);
+        if (q.length >= LOOP_MIN) loops++;
       }
   }
 
@@ -298,6 +322,10 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
     emptyChamberShare: chamberCells > 0 ? emptyCells / chamberCells : NaN,
     wideCells,
     wideTunnelCells,
+    thickTunnelShare: tunnelCells > 0 ? thickTunnelCells / tunnelCells : NaN,
+    islands: islands.length,
+    islandMedian: median(islands),
+    loopsPer100: tunnelCells > 0 ? (100 * loops) / tunnelCells : NaN,
     cutOffCells,
     floor,
     floorPerWorker: workers > 0 ? floor / workers : NaN,
