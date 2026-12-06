@@ -348,6 +348,21 @@ test("a cell open on all six sides is wide; a tunnel, even two cells wide, has n
   assert.equal(nestArchitecture(g).wideCells, before + 4);
 });
 
+test("a one-cell tunnel along a chamber's edge is not thick: only tunnel neighbours count (ja-ksqx.6.20)", () => {
+  const g = fresh();
+  const { xs: all, row } = tunnelEast(g, 9);
+  const xs = all.slice(3); // clear of the royal chamber's own open rows
+  const ch = g.world.curtain.chambers!;
+  const c = ch.add(0, row + 1, "store");
+  for (const x of xs) {
+    open(g, x, row + 1);
+    ch.claim(c.id, x, row + 1, openCell(g.world.curtain));
+  }
+  const a = nestArchitecture(g);
+  assert.ok(a.tunnelCells > 0);
+  assert.equal(a.thickTunnelShare, 0, "two tunnel neighbours and two chamber cells below: a passage, not a wide tunnel");
+});
+
 test("a fork is not thick: a tunnel cell with three open neighbours is a branch, four is width", () => {
   const g = fresh();
   const { xs, row } = tunnelEast(g, 9);

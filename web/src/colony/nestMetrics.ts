@@ -35,8 +35,9 @@ export function median(v: number[]): number {
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
-/** A tunnel cell with this many open neighbours or more is thick: a one-cell passage has two, a three-way fork three (a four-way crossing's middle cell has four, and counts). Open neighbours of any
- * kind count, chamber cells too, so a tunnel at a chamber's wall is thick (PRD §103, D1 on #516). */
+/** A tunnel cell with this many tunnel neighbours or more is thick: a one-cell passage has two, a three-way fork three (a
+ * four-way crossing's middle cell has four, and counts). Only tunnel cells count, so a tunnel at a chamber's wall is not
+ * thick for the chamber beside it (owner, ja-ksqx.6.20). */
 const THICK = 4;
 /** A tunnel cell or a chamber no ant has stood in for this many seconds is idle: dug and kept open, and not used. */
 const IDLE_AFTER = 300;
@@ -180,9 +181,16 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
     if (ch.at(x, y) >= 0) continue;
     tunnelCells++;
     let n = 0;
-    for (let d = 0; d < 6; d++) if (inNest(nx(x, y, d), ny(y, d))) n++;
+    let tn = 0;
+    for (let d = 0; d < 6; d++) {
+      const tx = nx(x, y, d);
+      const ty = ny(y, d);
+      if (!inNest(tx, ty)) continue;
+      n++;
+      if (ch.at(tx, ty) < 0) tn++;
+    }
     const runs = ringRuns(near(inNest, x, y, 2), x, y, 2);
-    if (n >= THICK) thickTunnelCells++;
+    if (tn >= THICK) thickTunnelCells++;
     if (n === 1 && y > hole.row) deadEnds++;
     else if (n >= 3 && runs >= 3) branching.add(k);
   }
