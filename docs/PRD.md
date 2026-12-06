@@ -9537,7 +9537,7 @@ Built small (see `docs/campaign.md`, slice list): the landing card links to *The
 
 **Built (`ja-xolq.3.1`, 2026-12-05).** `colony/fever.ts` (`FEVER`, `FEVER_KIND`, `applyFever`, `whyNotFevered`), `Game.fever` / `whyNotFever` / `fevered` / `feverKept`, `Fungus.fever` laid over the policy's levels at the end of `expressLevels`. The fever is laid on at the cast too, since the fungus steps only every `interval` (0.1 s), and it ends on its clock or with its host (dead, or cleared); the policy's levels return at the next fungal step. Saved (`private.fever`, `private.feveredAt`) only once one was cast. No upgrade yet (`ja-xolq.3.3`): only `force` casts one, so a game is main bit for bit (goldens unchanged). Tests: `colony/tests/int/fever.test.ts`. Assay A's harness: `progression.mjs --fever <none|price|strangers|lost|trail|hush>`.
 
-**Built (`ja-xolq.3.3`, 2026-12-06).** The upgrade `fever` (one level, needs Recognition 1, the ants' pool at the usual rising price; branch "Acts on others", tree tier 1), which `Game.feverKept` reads. On the followed ant's card, beside Last walk, a kind chooser (kept per browser; trail first, assay A's strongest) and a Fever button: hidden until kept, greyed with `whyNotFever`'s reason, "Fevered: <kind> (n s)" on the host while it lasts (`ui/fever.ts`). On the map, a dashed ring round the fevered host in its sense's colour (food trail, alarm, or the warn tone for strangers) with its tag, drawn while `Fungus.fever` is set (`field/marks.ts drawFever`). The upgrade is not in `progression.mjs`'s default order, so the assays and the goldens are unchanged. Tests: `ui/tests/feverPage.test.ts` (the gate, every kind castable once kept, the control's states, the cooldown, the cooldown across a save) and the ring in `ui/tests/marks.test.ts`.
+**Built (`ja-xolq.3.3`, 2026-12-06).** The upgrade `fever` (one level, needs Recognition 1, the ants' pool at the usual rising price; branch "Acts on others", tree tier 1), which `Game.feverKept` reads. On the followed ant's card, beside Last walk, a kind chooser (kept per browser; trail first) and a Fever button: hidden until kept, greyed with `whyNotFever`'s reason, "Fevered: <kind> (n s)" on the host while it lasts (`ui/fever.ts`). On the map, a dashed ring round the fevered host in its sense's colour (food trail, alarm, or the warn tone for strangers) with its tag, drawn while `Fungus.fever` is set (`field/marks.ts drawFever`). The upgrade is not in `progression.mjs`'s default order, so the assays and the goldens are unchanged. Tests: `ui/tests/feverPage.test.ts` (the gate, every kind castable once kept, the control's states, the cooldown, the cooldown across a save) and the ring in `ui/tests/marks.test.ts`.
 
 **Results: assay A, seeds 1-10 (`ja-xolq.3.2`, 2026-12-06).** `progression.mjs --seeds 1-10 --seconds 600 --evolve --hyphae --fever <arm>`, one cast every cooldown on the eligible host nearest colony 1's hole (about 47 casts a game; strangers about 44, first at 39-63 s, because it is refused until the tree buys Recognition 1). Contacts and fights per minute were not counted; losses in fights stand in for them.
 
@@ -9575,3 +9575,27 @@ What this shows, against the price-only control (load paid, nothing bent):
 - No kind changes P1 by more than about 1 s on the mean; trail's and lost's worst seeds are 2-3 s later.
 
 These are seeds 1-10 only, one cast policy (nearest the rival's hole, every cooldown), no player aim. By `ja-xolq.3.2`'s rule (a kind that beats price-only on no measure on any seed) no kind is a drop candidate on seeds 1-10: each is sooner than price on at least one seed. Hush and strangers are the weakest. Confirmation on seeds 11-20 and the decision on which kinds ship are open (`ja-xolq.3.2`, owner review `ja-xolq.3.10`).
+
+**Results: confirmation on seeds 11-20 (`ja-xolq.3.2`, 2026-12-06).** Price, lost and trail only (the two kinds sooner than price on the most seeds of 1-10: trail 6, lost 5), the same command. Time (s) to the first host in the rival colony:
+
+| seed | price | lost | trail |
+|---|---|---|---|
+| 11 | 124 | 103 | 135 |
+| 12 | 260 | 141 | 250 |
+| 13 | 110 | 98 | 93 |
+| 14 | 82 | 128 | 89 |
+| 15 | 137 | 68 | 35 |
+| 16 | 122 | 184 | 173 |
+| 17 | 203 | 100 | 133 |
+| 18 | 62 | 89 | 88 |
+| 19 | 60 | 84 | 79 |
+| 20 | 110 | 83 | 108 |
+| mean | 127 | 108 | 118 |
+| worst | 260 | 184 | 250 |
+
+P1 (a quarter of colony 0), mean (worst): price 49.9 (60), lost 49.3 (59), trail 50.0 (60). Colony 0's queen: 66.4 (73), 68.0 (76), 67.5 (78).
+- **Trail's lead on 1-10 does not hold.** It is sooner than price on 5 of 10 seeds, two of them by 10 s or less (12, 20), and later on the other 5; its worst seed is 250 against 260.
+- **Lost does better here than on 1-10**: sooner on 6 of 10 (by 12-119 s), later on 4 (14, 16, 18, 19, by 24-62 s), with the best worst seed (184).
+- Over seeds 1-20, trail and lost are each sooner than price on 11 seeds. Neither is shown to beat paying the price; the spread between seeds is as large as any gain. Both cost colony 0's queen 1-2 s on the mean.
+
+So assay A shows no kind that reliably helps the fungus reach a second colony when cast this way (nearest the rival's hole, every cooldown, no aim). What a player's aim adds is not measured. The decision on which kinds ship stays with the owner (`ja-xolq.3.10`).

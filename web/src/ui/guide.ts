@@ -481,6 +481,36 @@ export const GUIDE: GuideEntry[] = [
     ],
   },
   {
+    id: "fever",
+    title: "Fever: bending one host's senses",
+    onScreen:
+      "Once you keep Fever, the followed ant's card has a choice of what to bend (blur strangers, lose the food trail, cling to the food trail, hush its alarm) and a Fever button. Pressed on a host, in the nest or out, that carries enough of the [[fungus|fungus]], that one sense is turned as far as the fungus reaches, at full strength, for six seconds, and a dashed ring in the sense's colour marks the host while it lasts. It costs the host some of its fungus, and one fever runs at a time, with a short wait before the next. The ant still chooses what to do for itself, from what it now senses.",
+    realAnts:
+      "Fungi that infect ants do change what they sense, but over days and for good. Ants of Myrmica scabrinodis carrying the fungus Rickia fight ants and queens of other colonies less, and take a wider range of odours for their own; the infection is chronic, and when it starts to show is not measured. Carpenter ants infected by Ophiocordyceps forage worse early on (from a paper's summary only) and, near death, leave the trails healthy ants keep to and wander alone. The fungus in this game is modelled on Metarhizium: its infected ants were not found to smell different, and they were more aggressive to strangers, not calmer (both from a paper's summary only). No study found has measured how a sick ant answers alarm. The quickest shown change, in a bee and a termite, takes hours, and none is shown to wear off.",
+    inGame:
+      "The game shrinks a day to about seven to ten seconds, so the changes the papers show take a second or two at the quickest and twenty or thirty seconds for Metarhizium; a host's senses already bend that way as its load grows. A fever is the game's idea: it puts that change on one host for a few seconds at full strength, then lets it go, which no fungus is shown to do. Blurring strangers rests on Rickia, and losing the trail on Ophiocordyceps; clinging to the trail and hushing alarm are designs (no ant is shown to cling to a trail, and the one study of aggression went the other way). Measured in the game with a fever cast every twelve seconds on the host nearest the rival's nest, not aimed, against hosts that only paid the price, no kind reached the rival colony reliably sooner: losing the trail and clinging to it were each sooner on 11 of 20 seeds. What a player's aim adds is not measured. Like the [[last-walk|Last walk]], it acts on one host you choose. Fever needs Recognition.",
+    sources: [
+      {
+        note: "fever",
+        anchor:
+          "3-recognition-one-fungus-widens-the-perceivers-template-and-pacifies-the-ants-it-meets-metarhizium-is-not-shown-to-change-an-adult-ants-odour",
+        label: "Recognition",
+      },
+      {
+        note: "fever",
+        anchor:
+          "1-trail-and-food-odour-infected-ants-forage-worse-early-and-lose-the-trail-late-and-their-smell-genes-are-dysregulated-both-ways",
+        label: "Trail and food odour",
+      },
+      {
+        note: "fever",
+        anchor: "2-alarm-and-aggression-never-measured-as-an-alarm-response-and-the-one-fungal-test-went-the-other-way",
+        label: "Alarm and aggression",
+      },
+      { note: "fever", anchor: "4-how-fast-hours-at-the-quickest-never-seconds-never-reversed", label: "How fast" },
+    ],
+  },
+  {
     id: "unity",
     title: "One colony",
     onScreen: "The Unity bar in The fungus drawer. Ants' colours meet in between as their odours mix.",

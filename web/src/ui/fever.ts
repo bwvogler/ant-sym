@@ -68,7 +68,7 @@ export function feverNotice(i: number, kind: FeverKind, why: string | null): { t
 
 const KIND_KEY = "jev-ants:fever-kind";
 
-/** The kind the player chose last time in this browser; the trail kind where none was (assay A's strongest, PRD §106). */
+/** The kind the player chose last time in this browser; the trail kind where none was. */
 export function loadFeverKind(): FeverKind {
   const v = persisted(KIND_KEY).get();
   return FEVER_KINDS.find((x) => x === v) ?? "trail";
