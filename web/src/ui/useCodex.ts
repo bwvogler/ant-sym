@@ -89,6 +89,7 @@ export function useCodexWatch(
       const numbers = {
         ...codexNumbers(now.current(), odourSpan(axesOf(game))),
         commit: (game.fungus.evolution?.level("commit") ?? 0) > 0,
+        fever: game.feverKept,
       };
       const open = state.held ? [] : newlyOpen(ids, state.seen, cues(game.colonies, numbers));
       const told = open.filter((id) => (UNLOCK[id]?.cue ?? "start") !== "start");
