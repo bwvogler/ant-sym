@@ -9829,7 +9829,7 @@ So with this aim no kind reliably brings the first host in the rival colony soon
 
 **Decisions.**
 - Relay in stages (owner, 2026-11-15), chosen over chamber smell as a cue and over fixing crops first.
-- Proposed, needs the owner: D1 the M1 ablation first; D2 floor loads (M2) over hand-over by contact (M3); D3 brood odour (`ja-k4k.15`, built off) as the direction cue, and turning it on.
+- Proposed, needs the owner: D1 the M1 ablation first; D2 floor loads (M2) over hand-over by contact (M3); D3 brood odour as the direction cue (on by default since `ja-k4k.15.5`, PRD §77, so M2 climbs the existing field); D4 with `deliveryLane` on (`ja-g7nz`, PRD §87), whether a relay carrier follows its explicit destination or the odour.
 
 **The mechanic.** M0 the supply probe (no behaviour change), M1 the pick-up reach as a setting (`portReach`, an ablation), M2 floor loads carried in short legs (`loadLeg`, design). Off is main bit for bit. See the note.
 

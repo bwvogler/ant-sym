@@ -48,7 +48,11 @@ test("portReach: an idle ant three cells from a stocked store starts a carry onl
   const off = setup(0);
   assert.equal(tries(off.c, off.at, 20), false, "two cells (off): out of reach");
   const wide = setup(4);
-  assert.equal(tries(wide.c, wide.at, 20), true, "four cells: it takes a unit");
+  assert.equal(tries(wide.c, wide.at, 20), true, "three cells, reach four: it takes a unit");
+  const edge = setup(4);
+  assert.equal(tries(edge.c, [edge.at[0] + 1, edge.at[1]], 20), true, "four cells, reach four: it takes a unit");
+  const far = setup(4);
+  assert.equal(tries(far.c, [far.at[0] + 2, far.at[1]], 20), false, "five cells: out of a four-cell reach");
 });
 
 test("portReach: an ant within two cells starts a carry with the setting off, as before", () => {

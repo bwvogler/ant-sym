@@ -1423,6 +1423,9 @@ function starvedProbe(): Probe {
  * The porters' supply (ja-ukac.2, docs/relay-transport.md, PRD §107): how many carries start a minute and how many are
  * put down, from 300 s on, and the mean number of idle ants within `portReach` (PORT_REACH by default) of a stocked store or reception (an ant
  * that could start a carry: underground, exploring, empty-jawed), sampled every 30 s. Reads the game, draws nothing.
+ * `pickupsPerMin` counts every carry started, forager hand-ons (`becomePorter`) as well as store pick-ups; on `larvae` they
+ * are store pick-ups (seed 1 at reach 0: 0 hand-ons). `idleNearStore` leaves out resting, hungry ants that `port` also lets
+ * start a carry (`restFetches`), so it slightly undercounts the ants that could.
  */
 function portSupplyProbe(): Probe {
   let was = new Uint8Array(0);

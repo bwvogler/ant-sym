@@ -16,7 +16,7 @@ In the game today, one ant carries one food unit from a stocked chamber the whol
 - *Atta vollenweideri* (leaf-cutter, laboratory, soil pellets, not food): pellets were "transported sequentially over 2 m", by up to 12 workers in three functional groups: excavators, "several short-distance carriers that dropped the collected pellets after a few centimetres", and long-distance last carriers who reached the final site. The share of long-distance carriers rose from 18 % to 45 % in the first five hours (Pielström & Roces 2013, abstract only; **unverified**).
 - Liquid food spreads from foragers through the colony by trophallaxis in a hierarchical network with no closed loops; some inner workers relay it on (Greenwald et al. 2015; `larval-feeding.md`).
 
-**In the game:** a load travels as several short carries by different ants, so no single ant has to know where the store or the brood is, or walk the whole way. The cue for each ant is local: a load lying where it walks, and the brood odour (`brood-odour.md`, built, off). Legs and loads are **design** numbers.
+**In the game:** a load travels as several short carries by different ants, so no single ant has to know where the store or the brood is, or walk the whole way. The cue for each ant is local: a load lying where it walks, and the brood odour (`brood-odour.md`, built, on: `broodOdour` and `broodClimb` are 1, `ja-k4k.15.5`, PRD §77). Legs and loads are **design** numbers.
 
 ## A pile, not a signal, tells a carrier where to put a load down
 
@@ -45,6 +45,7 @@ All of it is body and steering rules: **no new situation field, so no Jev cost.*
   - **Accounting:** a load is the colony's food (like `inJaws`, `inCrops`): counted in `spare()` and the queen's egg gate.
   - **Off:** `loadLeg` 0 is main bit for bit.
   - **Retires, later:** the chamber table (`wanted`) as the destination of relay carriers; the build strikes or narrows the `ja-k4k.4` gap row when it does.
+  - **Beside explicit destinations:** main has since built explicit delivery destinations for carries, off by default (`deliveryLane`, `ja-g7nz`, PRD §87): a carry answer names a role (reception, store, brood, royal) that the ant follows by local cues. A floor load has no destination; whoever picks it up climbs the brood odour. With both on, a relay carrier could follow a named role or the odour; which one is D4.
 - **M3, hand-over by contact (an alternative, not recommended first).** A carrier meeting an idle worker passes its load on, like crops' passing (`larval-feeding.md`). No new state and no floor loads. It leaves the pick-up at the store as it is, which is the limit above, so it adds legs but not carries started.
 
 ## Play
@@ -63,7 +64,8 @@ All of it is body and steering rules: **no new situation field, so no Jev cost.*
 - **The owner's calls:**
   - D1: do the M1 ablation first (recommended), or build M2 straight away?
   - D2: M2 (floor loads) rather than M3 (hand-over by contact)?
-  - D3: M2's direction cue is the brood odour, built but off (`ja-k4k.15`). Turning it on is its own gate, with its own assays.
+  - D3: M2's direction cue is the brood odour. It is now on by default (`broodOdour`, `broodClimb`, `ja-k4k.15.5`, PRD §77), so M2 climbs the existing field; only M2's own assays gate it.
+  - D4: with `deliveryLane` on, does a relay carrier follow its explicit destination (`ja-g7nz`, PRD §87) or the brood odour?
 - **Still to measure:** whether `portReach` alone ends `ja-rvli`; `LEG` and `PICK_LOAD` (design, no measured values).
 - **Still to read:** how harvesters feed larvae from the seed chambers; Pielström & Roces 2013 in full; Howard & Tschinkel 1976.
 
