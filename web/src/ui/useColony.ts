@@ -83,7 +83,7 @@ export type View = "above" | "below";
 export const GAME_SPEED = 4;
 /** The top speed the controls offer. */
 export const MAX_SPEED = 8;
-/** The game's fungus: one species, the player's, which spreads like Garden (PRD §50; the other strains are lab presets). */
+/** The game's fungus: one species, the player's, modelled on Metarhizium and played as the Garden strain (PRD §50; the other strains are lab presets). */
 export const GAME_STRAIN = STRAINS.findIndex((s) => s.id === "garden");
 export { landingColony, landingOf } from "./landing.ts";
 
