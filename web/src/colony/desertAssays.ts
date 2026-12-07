@@ -369,7 +369,7 @@ export const desertTrips: Assay = {
 };
 
 /** D5's length: two of the desert ant's days (heatDay, the world day's 20 minutes since review of #531 D1). */
-export const D5_SECONDS = 2 * DEFAULT_DAY.heatDay;
+export const D5_SECONDS = 2 * (DESERT_ANT.params.heatDay ?? DEFAULT_DAY.heatDay);
 
 /**
  * D5 — heat (ja-rf5.5, ja-rf5.12; docs/desert-heat.md, PRD §60.5): the desert ant over two days. Its ground heats toward noon; an ant out heats

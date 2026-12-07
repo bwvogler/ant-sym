@@ -59,3 +59,11 @@ test("the Codex shows a species' own entry once one of its colonies is on the ma
   assert.equal(own(speciesIn(g)), false);
   assert.equal(own([GENERIC_ANT.id, MIX_SPECIES]), true, "the desert ant's entry joins with a desert colony");
 });
+
+test("the desert ant's own day is the world day (owner, review of #531 D1; PRD §107.1)", () => {
+  const { heatDay, heatNight, heatStart } = DESERT_ANT.params;
+  assert.deepEqual(
+    { heatDay, heatNight, heatStart },
+    { heatDay: DEFAULT_DAY.heatDay, heatNight: DEFAULT_DAY.heatNight, heatStart: DEFAULT_DAY.heatStart },
+  );
+});
