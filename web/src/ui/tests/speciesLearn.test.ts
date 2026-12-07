@@ -2,6 +2,7 @@ import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import {
   DESERT_ANT,
+  NEGLECTUS_ANT,
   defineSchema,
   Game,
   GENERIC_ANT,
@@ -119,6 +120,10 @@ test("the field guide leaves out the entries on trails a species doesn't lay: th
   assert.ok(
     ids(DESERT_ANT).includes("desert-ant") && !ids(GENERIC_ANT).includes("desert-ant"),
     "the desert ant's own entry, only in its games (ja-rf5.8)",
+  );
+  assert.ok(
+    ids(NEGLECTUS_ANT).includes("queen-bitten") && !ids(GENERIC_ANT).includes("queen-bitten") && !ids(DESERT_ANT).includes("queen-bitten"),
+    "a queen her own nurses bite: only the garden ant's queens can be shifted (PRD §97)",
   );
   assert.deepEqual(gone, [
     "food-trail",

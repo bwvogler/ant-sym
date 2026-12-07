@@ -2015,13 +2015,6 @@ try {
     "and marked new (N6)",
   );
   check(!/new in the field guide/.test((await learnBtn.getAttribute("title")) ?? ""), "looked at: the badge goes");
-  // A queen her own nurses bite (PRD §97, ja-gb3t.8): her entry is shut until one is bitten, then opens.
-  check((await locked("A queen her own nurses bite").count()) === 1, "a queen her own nurses bite: not yet seen");
-  await cp.evaluate(() => {
-    window.jevAnts.game.colonies[0].queen.harm = 0.1;
-  });
-  await until(async () => (await locked("A queen her own nurses bite").count()) === 0, "a bitten queen opens her entry", 3000, 50);
-  check(true, "a bitten queen opens her entry");
   // Read it anyway, and show every entry.
   await locked("Alarm").getByRole("button", { name: "Read it anyway" }).click();
   check((await locked("Alarm").count()) === 0, "Read it anyway opens one entry");

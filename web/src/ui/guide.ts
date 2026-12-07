@@ -512,6 +512,8 @@ export const GUIDE: GuideEntry[] = [
   },
   {
     id: "queen-bitten",
+    // Only the invasive garden ant's queens can be shifted (Species.queenTurnover, PRD §97): shown only in its games.
+    species: "neglectus",
     title: "A queen her own nurses bite",
     onScreen:
       "When the fungus in a queen shifts her odour far enough from her nest's, the nurses beside her take her for a stranger and bite her. Her nest's badge says '♛ bitten', and a followed nurse beside her says it is biting its queen. A few nurses do it, a bite at a time, and each bite is a tenth of her life; about half of the queens so shifted die within twenty minutes and most within three quarters of an hour, and a queen with almost no nurse beside her can outlive it. If the fungus in her is groomed away, her odour comes back and the biting stops. A dead queen leaves the colony orphaned.",
