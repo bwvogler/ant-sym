@@ -9631,8 +9631,8 @@ Cost: none.
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | default | 0.027 | 0.011 | 15 | 4 | 0.22 | 190 | — | 2,024 | 79 | 53 | 138 |
 | `tipAll` | 0.044 | 0.013 | 20 | 10 | 0.46 | 165 | +0.017 (−0.001 to +0.037): fails | 774 | 40 | 31 | 68 |
-| `tipAll`, `stall` 60 | 0.015 | 0.003 | 5 | 3 | 0.26 | 67 | −0.012 (−0.024 to +0.001): passes | 609 | 30 | 24 | 53 |
-| `tipAll`, `stall` 30 | 0.019 | 0.004 | 5 | 3 | 0.27 | 76 | −0.008 (−0.022 to +0.008): passes | 590 | 30 | 23 | 52 |
+| `tipAll`, `stall` 60 (`stallYoung` 1) | 0.015 | 0.003 | 5 | 3 | 0.26 | 67 | −0.012 (−0.024 to +0.001): passes | 609 | 30 | 24 | 53 |
+| `tipAll`, `stall` 30 (`stallYoung` 1) | 0.019 | 0.004 | 5 | 3 | 0.27 | 76 | −0.008 (−0.022 to +0.008): passes | 590 | 30 | 23 | 52 |
 | `tipAll`, `stall` 60, `stallYoung` 0 | 0.001 | 0.000 | 0 | 0 | 0.04 | 6 | −0.026 (−0.035 to −0.018): passes | 518 | 24 | 23 | 42 |
 
 Medians are over 80 seeds; the paired difference is over 79 (seed 29 has no `tipAll` soil loads, `ja-ksqx.6.23`).
@@ -9640,6 +9640,7 @@ Medians are over 80 seeds; the paired difference is over 79 (seed 29 has no `tip
 - **The nest:** about a quarter to a third of the default's tunnel (518–609 against 2,024 cells) and loops (24–30 against 79), less than half its dead ends, and under half its islands. Chamber cells are 137–142 against 164, and the nest goes less deep (56 against 75 rows).
 - **The best is `stall` 60, `stallYoung` 0:** no seed over 0.05, a worst of 0.04, at most 6 loads held over 120 s at once, and the thinnest net. Filling fresh cells did not slow digging (699 cells dug against 738 with `stallYoung` 1). **Not yet the default:** whether to turn on `tipAll` and the stall rule is the owner's call (`ja-ksqx.6.16`).
 - **Not run:** sizes 300 and 600; longer runs (a runaway would show as dead ends or tunnel growing without bound); the whole game (`npm run exp`).
+- **Which trigger does the work** (review of #536, seed 52, `stall` 60): 60 of 76 stalled fills came from the wall releases (`NO_GAIN`), 16 from the time held, which is why `stall` 30 and 60 score alike. `noGain` is reset per trip, not per load, so a release counted on an earlier load can trigger a fill (one of the 76). Whether to keep only the wall-release trigger is open (`ja-ksqx.6.26`).
 
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 

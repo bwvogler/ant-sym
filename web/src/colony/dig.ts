@@ -65,7 +65,8 @@ export function backfill(self: Colony, i: number, cx: number, cy: number, enemy 
   const home = self.ph.fields.home;
   const food = self.ph.fields.food;
   const bf = self.params.backfill;
-  // Stalled with its load (ja-ksqx.6.26): any dead end beside it will do, however busy it smells.
+  // Stalled with its load (ja-ksqx.6.26): any dead end beside it will do, however busy it smells. Not when it
+  // fills to wall out enemies (enemy): that is defence, judged by its own rules, not a lost carrier unloading.
   const stalled = bf.stall > 0 && !enemy && (self.since[i] >= bf.stall || self.noGain[i] >= NO_GAIN);
   for (let d = 0; d < 6; d++) {
     const tx = stepX(cx, cy, d);

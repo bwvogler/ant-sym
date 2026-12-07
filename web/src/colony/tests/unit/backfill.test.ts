@@ -4,6 +4,7 @@ import { BACKFILL, besideRefill, chooseDig, Colony, DIG_FACE, GLANCE, refilled, 
 import { CELL, cellOf, centreX, centreY, nx, ny } from "../../hex.ts";
 import { fillCell, mulberry32, OPEN, rockAt, SOIL, worldFromArrays, type WorldMap } from "../../world.ts";
 import { nestAt, put } from "../hexmaps.ts";
+import { NO_GAIN } from "../../tuning.ts";
 
 // Leaf-cutter backfill (MR 12): unused space judged against the path, stale branches filled from the tip,
 // fresh pellets drawing more. Hand-made maps, with scent laid by hand and held still (no evaporation or spread).
@@ -396,4 +397,21 @@ test("a stalled carrier (backfill.stall) fills a dead end beside it however busy
   assert.equal(rockAt(held, 12, 5), SOIL, "stalled: filled");
   assert.equal(c.soilFilled, 1);
   assert.ok(joined(held, 16, 6, 3, 6), "the way home stays open");
+});
+
+test("a carrier stalled by NO_GAIN wall releases fills too, and stallYoung 1 spares a fresh cell while 0 fills it (ja-ksqx.6.26)", () => {
+  const busy = (_x: number, y: number) => (y === 6 ? 1 : 0.8);
+  const walled = build([[12, 5]]);
+  const w = carrierOn(walled, busy, 2, { backfill: { ...BACKFILL, stall: 60 } });
+  w.noGain[0] = NO_GAIN; // NO_GAIN releases from a wall, 10 s into a 60 s stall
+  run(w);
+  assert.equal(rockAt(walled, 12, 5), SOIL, "stalled by its walls: filled");
+  const young = build([[12, 5]]);
+  young.dugAt.set(12, 5, 0);
+  run(carrierOn(young, busy, 2, { backfill: { ...BACKFILL, stall: 5 } }));
+  assert.equal(rockAt(young, 12, 5), OPEN, "stallYoung 1: a fresh cell is spared");
+  const fresh = build([[12, 5]]);
+  fresh.dugAt.set(12, 5, 0);
+  run(carrierOn(fresh, busy, 2, { backfill: { ...BACKFILL, stall: 5, stallYoung: 0 } }));
+  assert.equal(rockAt(fresh, 12, 5), SOIL, "stallYoung 0: filled");
 });
