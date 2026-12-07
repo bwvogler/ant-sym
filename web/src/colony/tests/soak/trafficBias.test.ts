@@ -44,3 +44,32 @@ test("with the bias on, the tips' side choices read the ants and some are decide
   assert.ok(count.trafficLeans >= 1, `${count.trafficLeans} of them decided by the ants`);
   assert.ok(count.trafficLeans <= count.sideChoices);
 });
+
+test("a mark reaches the tips with the traffic bias off, and no mark (or a removed one) is the game as before (ja-xolq.4.2)", () => {
+  const play = (mark: "none" | "set" | "removed") => {
+    const g = new Game(
+      generateOneWorld(3, { plane: { size: { w: 160, h: 100 } } }),
+      { autoFound: false, fungus: { hyphae: true, flow: true, trafficBias: "off" } },
+      gameRng(3),
+      [{ antCount: 120 }, { antCount: 120 }],
+    );
+    g.land(0, GARDEN, { evolve: true });
+    if (mark === "set") g.fungus.setMark(0, (x, y) => 1 / (1 + Math.hypot(x - 150, y - 50)));
+    if (mark === "removed") {
+      g.fungus.setMark(0, (x, y) => 1 / (1 + Math.hypot(x - 150, y - 50)));
+      g.fungus.setMark(0, null);
+    }
+    while (g.time < 60) g.tick(1 / 30);
+    return g.fungus.hyphaeOn(0)!;
+  };
+  const none = play("none");
+  const removed = play("removed");
+  const set = play("set");
+  assert.equal(none.markChoices, 0, "no mark: no reading");
+  assert.equal(none.tropismChoices, 0, "traffic bias off: no traffic reading either");
+  assert.equal(removed.markChoices, 0, "a removed mark is not read");
+  assert.deepEqual([...removed.parent.keys()].sort(), [...none.parent.keys()].sort(), "a removed mark leaves the game as it was");
+  assert.ok(set.markChoices > 0, `${set.markChoices} grow steps had a mark reading with the traffic bias off`);
+  assert.ok(set.markVeers > 0, `${set.markVeers} of them veered toward the mark`);
+  assert.equal(set.tropismChoices, 0, "the traffic counters stay at zero");
+});
