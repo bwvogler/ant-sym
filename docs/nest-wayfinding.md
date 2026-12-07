@@ -56,7 +56,7 @@ The bead proposed a third fix: an ant stores places on its way in, and a lost ca
 ## The mechanic
 
 Cheapest first; each behind a setting whose "off" is today's game bit for bit.
-1. **Tried, not kept: soil carriers stop reading the royal chamber's marks** (`soilSigns` 0). Home scent alone led them in tunnels. Over 40 seeds (nest lab, 200 workers, 30 minutes) the share of soil loads over 120 s did not move: mean 0.030 against 0.029 with default digging, 0.046 against 0.049 with the tip rule, 0.040 against 0.042 with all three gate changes (PRD §103). The code is commit 2228f0b6 on PR #529's branch.
+1. **Tried, not kept: soil carriers stop reading the royal chamber's marks** (`soilSigns` 0). Home scent alone led them in tunnels. Over 40 seeds (nest lab, 200 workers, 30 minutes) the share of soil loads over 120 s did not move: mean 0.030 against 0.029 with default digging, 0.046 against 0.049 with the tip rule, 0.040 against 0.042 with all three gate changes (PRD §103). The code is commit 2228f0b6 on PR #530's branch.
 2. **The entrance's floor mark.** Ants coming in from the surface lay an "entrance" mark fading with time since the hole; soil and corpse carriers read it as returners read their chamber's marks. It uses the existing floor-marks row (Heyman 2017: the entrance has its own signature). It adds a mark channel, so it needs memory and a speed check. Steering only: no Jev cost.
 3. **A lost carrier backfills where it stands.** Past `NO_GAIN`, it puts its pellet into the dead end it is in (Pielström & Roces 2013; Tschinkel et al. 2015, with a **design** trigger). It also refills dead ends. Steering only.
 
