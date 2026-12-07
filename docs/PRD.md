@@ -9903,3 +9903,30 @@ Reach 3 and life 30 s are the defaults, with reach 6 as a second arm (a tip cros
 **Owner decisions (proposed in the note, each a bead):** the gate and price (`.4.7`); the reach and life (`.4.8`); precedence over the traffic lean (`.4.9`); attract only or repel too (`.4.10`); which targets ship after assay A (`.4.4`).
 
 **Build order.** `ja-xolq.4.1` research gaps; `.4.2` the mark cue behind a setting, off bit-exact → `.4.3` assay A → `.4.4` owner review → `.4.5` the upgrade, the mark and its picture → `.4.6` Codex and Learn; `.4.11` cost note and `.4.12` e2e after `.4.5`.
+
+### 108.1 Assay A: an oracle's mark moves nothing a price-matched control does not (ja-xolq.4.3, 2026-12-07)
+
+`scripts/lab/progression.mjs --evolve --hyphae --seconds 150 --lean <arm>`, one world, the Unite aim, the default buying order, no upgrade for the mark. From the start, one mark at a time, every 30 s when the mycelium holds the cost plus one mass: a disc `--lean-reach` cells wide fading over 30 s, centred reach−1 cells from the tip nearest the target, set through `Fungus.setMark` (every 4th cell). Targets are oracle ones: `rival` is colony 1's hole; `litter` is the nearest cell of rich litter to any tip (it reads the map, as no player could unaided). The cost is 1 mass a mark (4 hypha cells). `price` pays the same mass at the same times and marks nothing; `none` is the plain game. Seeds 1-10 on all six arms; seeds 11-20 on the controls and the two reach-6 arms. Means over seeds; "worst" is the slowest seed.
+
+| arm (seeds 1-10) | quarter mean / worst | queen mean / worst | rival's first, mean (seeds never) | reads → turns |
+|---|---|---|---|---|
+| none | 47.7 / 65 s | 68.5 / 81 s | 79.0 s (1) | 0 |
+| price | 50.0 / 58 s | 67.1 / 78 s | 85.9 s (3) | 0 |
+| rival, reach 3 | 48.9 / 53 s | 66.2 / 76 s | 91.5 s (2) | 3659 → 25 |
+| rival, reach 6 | 49.4 / 60 s | 66.5 / 76 s | 90.8 s (2) | 3601 → 86 |
+| litter, reach 3 | 49.6 / 58 s | 65.3 / 78 s | 95.1 s (2) | 3921 → 16 |
+| litter, reach 6 | 50.4 / 61 s | 67.4 / 81 s | 96.4 s (1) | 4207 → 75 |
+
+| arm (seeds 11-20) | quarter mean / worst | queen mean / worst | rival's first, mean (seeds never) | reads → turns |
+|---|---|---|---|---|
+| none | 45.1 / 56 s | 65.3 / 77 s | 77.8 s (2) | 0 |
+| price | 48.6 / 61 s | 67.9 / 83 s | 91.2 s (1) | 0 |
+| rival, reach 6 | 49.0 / 63 s | 68.1 / 77 s | 87.6 s (2) | 3754 → 77 |
+| litter, reach 6 | 49.8 / 77 s | 66.9 / 89 s | 76.1 s (2) | 2951 → 73 |
+
+- **A mark turns 0.4 % to 2 % of the grow steps where it is read** (16 to 86 turns in about 4,000 reads over ten seeds). Reach 6 turns three to five times as many as reach 3, as the tip crosses more of the disc; neither turns many, which is the §88 finding again (a tip seldom has a choice, and the mark is read on every 4th cell only).
+- **No arm separates from `price`, and `price` itself moves the game a few seconds** (the quarter's mean 47.7 to 50.0 s, the rival's first 79.0 to 85.9 s on 1-10): the mass the mark costs is as large an effect as the mark. Read against `price`, not `none`. On seeds 1-10 every mark arm is within 1-2 s of `price` on the quarter and queen means, and the rival's first infection is later than `price`'s on every arm but one (91.5, 90.8, 95.1, 96.4 s against 85.9 s) with one to three seeds never reaching it on each. On 11-20 `rival` reach 6 is 48.6 → 49.0 s on the quarter and `litter` reach 6 has the worst seed in the set, 77 s against 61 s (and mass 567 against 775).
+- **Why nothing moves:** the game's chapters (a quarter at about 50 s, the queen at about 67 s) are won by hosts carrying spores, before the web is large enough to steer. The mark acts on hyphae; it cannot hurry the part of the game that ants decide. The one effect that shows is on the web itself: `litter` reach 6 on seeds 1-10 holds 875 mass and 2,894 cells against `price`'s 832 and 2,692 (about +4 %), which seeds 11-20 do not repeat (567 mass; 1,917 cells), so it is noise at this length.
+- **What this does not show:** 150 s only (a mark may matter in a long game, as the litter draw-down does); an oracle that places one disc every 30 s, not a player; the targets are not the ones a player would choose (the nearest ant traffic, `ants`, was not run, as it would add to a lean the game already has); the mark's effect on where the web goes, as against when the game's chapters come, is not measured here.
+
+**Reading for the owner (`ja-xolq.4.4`).** The mark as built is a weak lever on pace: it neither speeds the progression nor, on these seeds, slows it past what its price does. If it ships, it ships as a choice of where the web grows (a picture and a place), not as a faster game; its price then has to be small, since the price alone is as large as the mark's effect. The open question is whether that is worth a verb.

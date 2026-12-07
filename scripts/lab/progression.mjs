@@ -563,8 +563,10 @@ if (isMainThread) {
   const { hexDistance } = await import("../../web/src/colony/hex.ts");
   const { litterAt } = await import("../../web/src/colony/litter.ts");
   const lean = { last: -1e9, casts: 0, first: -1, spent: 0, disc: null };
-  if (leanKind && !["none", "price", "rival", "litter"].includes(leanKind)) throw new Error(`--lean: none, price, rival or litter, not ${leanKind}`);
-  if (leanKind && !(workerData.leanReach > 0 && workerData.leanLife > 0 && workerData.leanCost >= 0)) throw new Error("--lean-reach, --lean-life > 0 and --lean-cost >= 0");
+  if (leanKind && !["none", "price", "rival", "litter"].includes(leanKind))
+    throw new Error(`--lean: none, price, rival or litter, not ${leanKind}`);
+  if (leanKind && !(workerData.leanReach > 0 && workerData.leanLife > 0 && workerData.leanCost >= 0))
+    throw new Error("--lean-reach, --lean-life > 0 and --lean-cost >= 0");
   // --lastwalk with the upgrade nowhere in the order: after everything else.
   if (workerData.lastwalk && !queue.includes("lastwalk")) queue.push("lastwalk");
   for (let k = 0; g.time < seconds; k++) {
@@ -716,10 +718,14 @@ if (isMainThread) {
             lean.disc = { cx, cy, t0: g.time };
             const R = workerData.leanReach;
             const life = workerData.leanLife;
-            g.fungus.setMark(0, (x, y) => {
-              const d = hexDistance(Math.round(lean.disc.cx), Math.round(lean.disc.cy), x, y);
-              return Math.max(0, 1 - d / R) * Math.max(0, 1 - (g.time - lean.disc.t0) / life);
-            }, 4);
+            g.fungus.setMark(
+              0,
+              (x, y) => {
+                const d = hexDistance(Math.round(lean.disc.cx), Math.round(lean.disc.cy), x, y);
+                return Math.max(0, 1 - d / R) * Math.max(0, 1 - (g.time - lean.disc.t0) / life);
+              },
+              4,
+            );
           }
           lean.last = g.time;
           lean.casts++;
@@ -796,7 +802,14 @@ if (isMainThread) {
   }
   if (leanKind) {
     const h = g.fungus.hyphaeOn(0);
-    r.lean = { kind: leanKind, casts: lean.casts, first: lean.first, spent: lean.spent, choices: h?.markChoices ?? 0, veers: h?.markVeers ?? 0 };
+    r.lean = {
+      kind: leanKind,
+      casts: lean.casts,
+      first: lean.first,
+      spent: lean.spent,
+      choices: h?.markChoices ?? 0,
+      veers: h?.markVeers ?? 0,
+    };
   }
   if (feverKind) r.fever = { kind: feverKind, ...fever, losses: g.colonies.map((c) => c.losses) };
   if (workerData.lastwalk) {
