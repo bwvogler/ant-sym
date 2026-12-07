@@ -21,7 +21,8 @@ export type Cue =
   | "mutation"
   | "lastWalk"
   | "commit"
-  | "fever";
+  | "fever"
+  | "queenBitten";
 
 /** Each guide entry's cue, and what to look for, said on its locked card. codex.test holds every guide entry here. */
 export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
@@ -64,6 +65,7 @@ export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
   "last-walk": { cue: "lastWalk", hint: "your first host taken for its last walk" },
   commit: { cue: "commit", hint: "Commit kept" },
   fever: { cue: "fever", hint: "Fever kept" },
+  "queen-bitten": { cue: "queenBitten", hint: "a queen her own nurses bite" },
 };
 
 /**
@@ -113,6 +115,8 @@ export function cues(colonies: readonly Colony[], g: CodexNumbers): Set<Cue> {
   if (g.commit) out.add("commit");
   if (g.fever) out.add("fever");
   for (const c of colonies) {
+    // A queen her own nurses have bitten (PRD §97): the fungus is in her (her odour shifts with her load), so it senses it.
+    if ((c.queen?.harm ?? 0) > 0) out.add("queenBitten");
     for (let i = 0; i < c.n; i++) {
       if (!c.alive[i] || c.load[i]! < INFECTED) continue;
       out.add("host");

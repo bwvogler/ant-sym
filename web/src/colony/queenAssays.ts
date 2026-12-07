@@ -11,7 +11,7 @@
 import { type Colony } from "./colony.ts";
 import { Game } from "./game.ts";
 import { CELL, cellOf, hexDistance } from "./hex.ts";
-import { GAME_ODOUR_AXES, odourDistance, queenBand, queenStrangerAt } from "./recognition.ts";
+import { bitesQueen, GAME_ODOUR_AXES, odourDistance, queenBand } from "./recognition.ts";
 import { generateOneWorld } from "./oneWorld.ts";
 import { BITE_HARM } from "./tuning.ts";
 import { TOLERANCE } from "./vocab.ts";
@@ -210,11 +210,7 @@ export function biters(c: Colony): number {
   const qy = CELL[1]!;
   const key = queenBand(c);
   let n = 0;
-  for (let i = 0; i < c.n; i++) {
-    if (!c.alive[i] || c.layer[i] !== c.home || c.estrange[i] > 0) continue;
-    c.antCell(i);
-    if (hexDistance(qx, qy, CELL[0]!, CELL[1]!) <= 1 && queenStrangerAt(c, i, key)) n++;
-  }
+  for (let i = 0; i < c.n; i++) if (bitesQueen(c, i, qx, qy, key)) n++;
   return n;
 }
 

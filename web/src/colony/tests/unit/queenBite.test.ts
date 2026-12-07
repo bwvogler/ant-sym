@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Game, gameRng, generateOneWorld } from "../../index.ts";
 import { QUEEN_BITE } from "../../vocab.ts";
 import { atQueen, biters } from "../../queenAssays.ts";
+import { bitingQueen } from "../../recognition.ts";
 
 // The bite (ja-gb3t.4, docs/odour-execution.md §2, PRD §97): nurses beside a queen whose odour the fungus has shifted bite her, each bite a tenth of her life.
 
@@ -146,4 +147,16 @@ test("she dies on the tenth bite, not the eleventh (ten bites of a tenth sum to 
   }
   assert.equal(c.queen!.alive, false);
   assert.ok(Math.abs(c.queen!.harm! - 1) < 1e-9, `harm ${c.queen!.harm}: the tenth bite killed her`);
+});
+
+test("the ant card's read: an ant beside a shifted queen bites her exactly when the bite's own test says so (ja-gb3t.8)", () => {
+  const g = game();
+  const c = g.colonies[0]!;
+  run(g, 20);
+  const beside = () => [...Array(c.n).keys()].filter((i) => bitingQueen(c, i));
+  assert.deepEqual(beside(), [], "her odour is her nest's: nobody bites");
+  c.queen!.shift = 1;
+  assert.equal(beside().length, biters(c), "the card and the assay count the same ants");
+  c.queen!.alive = false;
+  assert.deepEqual(beside(), [], "a dead queen is bitten by nobody");
 });
