@@ -801,6 +801,18 @@ export class Fungus {
     return !!L && (L.sporeCells.size > 0 || (this.#hyphae[layer]?.parent.size ?? 0) > 0);
   }
 
+  /** Map `layer`'s mark, if any (ja-xolq.4.2): not saved yet (the lab sets it; the player's mark is ja-xolq.4.5). */
+  readonly #marks: ({ at: (x: number, y: number) => number; every: number } | null)[] = [];
+
+  /**
+   * Put a mark on map `layer`, or take it off with null (ja-xolq.4.2, docs/growth-brush.md): `at` is its strength at a cell, 0 to 1,
+   * and tips there lean toward the stronger side on every `every`-th cell they grow (default 4, as the traffic lean). A lab hook for
+   * the assays (`scripts/lab/progression.mjs --lean`); nothing in the game sets one, so a game is as before bit for bit.
+   */
+  setMark(layer: number, at: ((x: number, y: number) => number) | null, every = 4): void {
+    this.#marks[layer] = at ? { at, every } : null;
+  }
+
   /** Map `layer`'s hyphae (params.hyphae), for the renderer and the assays: read only; null where none has rooted. */
   hyphaeOn(layer: number): Hyphae | null {
     return this.#hyphae[layer] ?? null;
@@ -820,6 +832,12 @@ export class Fungus {
         return t === OPEN ? "open" : t === SOIL ? "soil" : "rock";
       },
     };
+    // A mark (ja-xolq.4.2) is the lab's or the player's, not the ants': set before the traffic reading's early return, so it works with the bias off.
+    const mark = this.#marks[layer];
+    if (mark) {
+      ground.mark = mark.at;
+      ground.markEvery = mark.every;
+    }
     const { trafficBias: bias, trafficRadius: r } = this.params;
     const grids = this.#seen?.[layer];
     if (bias === "off" || !grids) return ground;
