@@ -9848,3 +9848,19 @@ So with this aim no kind reliably brings the first host in the rival colony soon
 - **P1 holds exactly with the fade:** the quarter and the queen are identical on all ten seeds (worst 55 s and 88 s); the game opens in the morning and the first quarter comes long before the sun stands high.
 - **The fade moves the later game a little, both ways:** spores burn faster at noon and last the night, so the web on a seed takes another path. At 1200 s seed 4's web is 40,357 cells against 67,354 and seed 2's 5,643 against 3,756; at 2700 s the seven seeds' sum is 4 % larger. No seed's web runs away: the webs at 2700 s are the size they were at 1200 s on the seeds both lengths have (seed 3: 41,615 and 41,687; seed 5: 11,054 and 11,354), as the floor of §93 keeps them.
 - **Reading:** a 20-minute day costs the early game nothing and leaves the long game bounded. What the player gets is the clock and the night's wash; the fade is a small world process on top. A behaviour that answers the night (a sense read by a lane or a response) is the next step, and its own bead (`ja-xolq.14.13`).
+
+### 107.1 The desert ant's own day is the world day (owner, 2026-12-07; review of #531 D1, option c; ja-xolq.18)
+
+The review of #531 found the page's desert ant under the 1200 s sky while its assays played its own 600 s day. The owner chose one day everywhere: `desertAnt.ts` takes `heatDay`, `heatNight` and `heatStart` from `DEFAULT_DAY`, and D5 runs two of these days (2400 s). The design numbers of the heat (noon 52 °C, the sun high from 0.2, the body's 30 s) are unchanged.
+
+D-series on one world, the desert ant, seeds 1-10: main [47829335281](https://github.com/bwvogler/ant-sym/actions/runs/47829335281) against the branch [47829352408](https://github.com/bwvogler/ant-sym/actions/runs/47829352408).
+
+| assay | passes, main (600 s day) | passes, branch (1200 s day) |
+|---|---|---|
+| D1 no trail | 10 | 10 |
+| D2 invitation | 9 | 9 |
+| D2c Razin's chamber | 10 | 10 (identical) |
+| D3, D4 | 0 | 0 (failing on main too) |
+| D5 heat | 9 (seed 4: ratio 17.2 but too few pickups) | **10** |
+
+D5 over the ten seeds, main → branch: ants out at noon 26-38 → 32-57; in the low sun 1.9-6.4 → 1.6-3.9; the noon-to-low-sun ratio 5.4-17.2 → 11.5-24.4; out at night (setting out) 0 → 0, out at all 0.3-1.6 → 0.25-1.3; heat deaths 0 → 0; the fewest pickups on a seed 0 → 3. On the longer day the desert ant's pattern is sharper, not weaker: a longer noon holds more of them out under the high sun, and the low sun of dawn and dusk is a smaller share of it. (The review's two page-style seeds at 2400 s, `share of ant-ticks out` 0.091 → 0.052 and 0.173 → 0.139, read the whole day and night together, so the longer night lowers them; D5 reads noon against the low sun.)
