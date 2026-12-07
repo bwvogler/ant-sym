@@ -418,6 +418,8 @@ export class Colony {
   onPupaDie: ((b: BroodItem) => void) | null = null;
   /** pupae the fungus killed (`pupaInfection`) */
   pupaeKilled = 0;
+  /** pupae its nurses destroyed for the fungus in them (`pupaCull`) */
+  pupaeCulled = 0;
   /** the slot the last ant born took (spawnHome), so a hatching pupa's load can follow it */
   lastBorn = -1;
   /**

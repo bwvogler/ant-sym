@@ -56,6 +56,18 @@ export const T_PUPA = 20;
  */
 export const PUPA_DEATH = 0.08;
 
+/**
+ * Brood immunity (ja-gb3t.6; owner, 2026-12-07: by the pupa's load, not by days; worker pupae only). The cue a worker pupa gives off is its load (Pull et
+ * al. 2018: infected pupae's cuticular hydrocarbons rose, and unpacking rose with the dose, hazard ratios 18, 53 and 111 for low, medium and high): a
+ * nurse beside it perceives it from `PUPA_CUE` (the fungus's INFECTED, 0.05) and unpacks it by a chance a second, `PUPA_CULL` per nurse at a full cue
+ * (× its load), up to `PUPA_NURSES` of them (a pair unpacked about half the pupae in 4 hours and groups of three cut sporulation, Pull 2018; a game
+ * day is 7-10 s, so about half within 2 s). Design numbers, set by the N2 assay. Queen pupae are never culled: they did not send the signal (Dawson et
+ * al. 2025). A destroyed pupa sporulates nothing (Pull: pupae after destructive disinfection infected none).
+ */
+export const PUPA_CUE = 0.05;
+export const PUPA_CULL = 1.5;
+export const PUPA_NURSES = 3;
+
 /** At most one egg this often (seconds), while there is food and room. */
 export const LAY_INTERVAL = 0.5;
 

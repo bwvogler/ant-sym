@@ -12,8 +12,11 @@ import { centreX, centreY } from "../../hex.ts";
 
 const BLOOM = STRAINS.findIndex((s) => s.id === "bloom");
 
+// The invasive garden ant sets both pupaInfection and pupaCull (neglectus.ts); these tests are the infection alone, so the cull is off in them.
 const game = (on: boolean) =>
-  new Game(generateOneWorld(1), { species: NEGLECTUS_ANT }, gameRng(1), [{ antCount: 60, colony: on ? { pupaInfection: true } : {} }]);
+  new Game(generateOneWorld(1), { species: NEGLECTUS_ANT }, gameRng(1), [
+    { antCount: 60, colony: on ? { pupaInfection: true, pupaCull: 0 } : { pupaInfection: false } },
+  ]);
 
 /** Plays g until a pupa lies in the nest (at most 200 s), and returns it. */
 function firstPupa(g: Game): BroodItem {

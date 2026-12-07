@@ -49,7 +49,7 @@ export * from "./nestMetrics.ts";
 export * from "./queenAssays.ts";
 import { BUILDER_ASSAYS } from "./builderAssays.ts";
 import { desertChamber, desertFirstFind, desertHeat, desertInvitation, desertNoTrail, desertTrips } from "./desertAssays.ts";
-import { neglectusDisinfection, neglectusImmunisation, neglectusTolerance } from "./neglectusAssays.ts";
+import { neglectusDisinfection, neglectusImmunisation, neglectusProtection, neglectusTolerance } from "./neglectusAssays.ts";
 import { queenBaseline, queenBite, queenRoyalDrift } from "./queenAssays.ts";
 import { forage1, game1, gameRoyalDelivery, gameRoyalRecovery, lockstep1, memory1, route1, search1, searchTight1 } from "./oneAssays.ts";
 
@@ -1719,6 +1719,7 @@ export const ONE_ASSAYS: Assay[] = [
   desertHeat,
   neglectusImmunisation,
   neglectusDisinfection,
+  neglectusProtection,
   neglectusTolerance,
   queenBaseline,
   queenRoyalDrift,

@@ -182,12 +182,44 @@ export function n2Score(t: N2Tally): Record<string, number> {
   return { ...t, pending: t.infected - known, sporulated: known > 0 ? t.killed / known : NaN };
 }
 
+/** Follows the pupae of a colony tick by tick (N2's two arms): each pupa once, and how it ends. */
+function pupaTracker(): { tally: N2Tally; tick: (c: Colony) => void } {
+  const tally: N2Tally = { infected: 0, killed: 0, hatchedInfected: 0, culled: 0 };
+  const seen = new Map<BroodItem, boolean>(); // each pupa followed, and whether it ever carried a load
+  return {
+    tally,
+    tick(c) {
+      const now = new Set<BroodItem>();
+      for (const b of c.brood.items) {
+        if (b.stage !== PUPA) continue;
+        now.add(b);
+        const sick = (b.load ?? 0) >= INFECTED;
+        const was = seen.get(b);
+        if (!was && sick) tally.infected++;
+        seen.set(b, (was ?? false) || sick);
+      }
+      // A followed infected pupa gone: killed, culled, or else it hatched (a pupa does not starve). Counted here, so a pupa that died with a load
+      // under INFECTED (not infected, and it does not sporulate) is not counted as killed (review of #535, N1).
+      for (const [b, sick] of seen)
+        if (!now.has(b)) {
+          if (sick) {
+            if (b.fate === "killed") tally.killed++;
+            else if (b.fate === "culled") tally.culled++;
+            else tally.hatchedInfected++;
+          }
+          seen.delete(b);
+        }
+    },
+  };
+}
+
 /**
  * N2 — destructive disinfection (Pull et al. 2018, *L. neglectus* and *Metarhizium*, full text). The invasive garden ant, its pupae catching the fungus
- * (`pupaInfection`, ja-gb3t.6). At N2_EXPOSE_AT the cells round the first pupa lying in the nest are dusted with Bloom's spores (the game's *Metarhizium*);
- * for N2_READ_AFTER s it follows every pupa: how many caught it, how many it killed (they sporulate in the nest), how many hatched carrying it, how many
- * nurses culled. Pull: unpacking cut sporulation by about 95 %; with workers that cannot unpack, 65 % of exposed pupae grew the fungus by day 5, 93 %
- * with no workers (Tragust et al. 2013's data). Before the cull this is the baseline the cull is measured against.
+ * (`pupaInfection`) and its nurses culling the sick ones (`pupaCull`, ja-gb3t.6). At N2_EXPOSE_AT the cells round the first pupa lying in the nest are
+ * dusted with Bloom's spores (the game's *Metarhizium*); for N2_READ_AFTER s it follows every pupa: how many caught it, how many it killed (they
+ * sporulate in the nest), how many hatched carrying it, how many its nurses culled. Pull: unpacking cut sporulation by about 95 %; with workers that
+ * cannot unpack, 65 % of exposed pupae grew the fungus by day 5, 93 % with no workers (Tragust et al. 2013's data). `--set colony.pupaCull=0` is the
+ * baseline the cull is measured against. The dust infects the whole colony (review of #535, D1), so N2P is the arm that shows what the cull protects.
  */
 export const neglectusDisinfection: Assay = {
   id: "n2",
@@ -196,36 +228,13 @@ export const neglectusDisinfection: Assay = {
     "the cull cuts the share of infected pupae that sporulate by about 95 % (Pull et al. 2018, full text); without it, about 65 % with workers present (Tragust et al. 2013's data)",
   seconds: N2_EXPOSE_AT + N2_READ_AFTER,
   spec: (seed): RunSpec => {
-    const t: N2Tally = { infected: 0, killed: 0, hatchedInfected: 0, culled: 0 };
-    const seen = new Map<BroodItem, boolean>(); // each pupa followed, and whether it ever carried a load
+    const track = pupaTracker();
     const probe: Probe = {
       tick(game) {
-        if (game.time < N2_EXPOSE_AT) return;
-        const c = game.colonies[0]!;
-        const now = new Set<BroodItem>();
-        for (const b of c.brood.items) {
-          if (b.stage !== PUPA) continue;
-          now.add(b);
-          const sick = (b.load ?? 0) >= INFECTED;
-          const was = seen.get(b);
-          if (was === undefined && sick) t.infected++;
-          else if (was === false && sick) t.infected++;
-          seen.set(b, (was ?? false) || sick);
-        }
-        // A followed infected pupa gone: killed, culled, or else it hatched (a pupa does not starve). Counted here, so a pupa that died with a
-        // load under INFECTED (not infected, and it does not sporulate) is not counted as killed (review of #535, N1).
-        for (const [b, sick] of seen)
-          if (!now.has(b)) {
-            if (sick) {
-              if (b.fate === "killed") t.killed++;
-              else if (b.fate === "culled") t.culled++;
-              else t.hatchedInfected++;
-            }
-            seen.delete(b);
-          }
+        if (game.time >= N2_EXPOSE_AT) track.tick(game.colonies[0]!);
       },
       summary() {
-        return n2Score(t);
+        return n2Score(track.tally);
       },
     };
     return {
@@ -233,7 +242,7 @@ export const neglectusDisinfection: Assay = {
       seconds: N2_EXPOSE_AT + N2_READ_AFTER,
       map: (s) => generateOneWorld(s),
       game: { species: NEGLECTUS_ANT },
-      colonies: [{ antCount: 60, colony: { pupaInfection: true } }],
+      colonies: [{ antCount: 60 }],
       events: [
         {
           at: N2_EXPOSE_AT,
@@ -243,6 +252,70 @@ export const neglectusDisinfection: Assay = {
             const b = c.brood.items.find((x) => x.stage === PUPA && x.held < 0) ?? c.brood.items.find((x) => x.held < 0);
             if (!b) return;
             g.fungus.paint([], centreX(b.x, b.y), centreY(b.y), N2_RADIUS, N2_SPORES, 0, BLOOM, c.home);
+          },
+        },
+      ],
+      probes: [probe],
+    };
+  },
+  score: () => ({}),
+};
+
+/** N2P: the load each exposed pupa is given at the exposure (a heavy dose: design), and the most pupae exposed. */
+export const N2P_LOAD = 0.4;
+export const N2P_PUPAE = 8;
+
+/**
+ * N2P — what the cull protects (Pull et al. 2018: sporulating pupal corpses lethally infected 42 % of the ants that met them, pupae after destructive
+ * disinfection none). The same colony as N2, but the exposure is the pupae's alone: at N2_EXPOSE_AT up to N2P_PUPAE pupae lying in the nest are given
+ * a load directly, no spores laid, so the only fungus in the colony is theirs. Read N2_READ_AFTER s later: `workersInfected`, the living ants carrying a
+ * load (≥ INFECTED), and their share `workersShare`, with the pupae's tally. `--set colony.pupaCull=0` is the baseline; the cull should leave fewer.
+ */
+export const neglectusProtection: Assay = {
+  id: "n2p",
+  title: "N2P what the cull protects: workers infected after only some pupae were (one world, the invasive garden ant)",
+  target:
+    "the cull leaves fewer workers infected than none (Pull et al. 2018: sporulating pupal corpses lethally infected 42 % of the ants that met them, destroyed pupae none)",
+  seconds: N2_EXPOSE_AT + N2_READ_AFTER,
+  spec: (seed): RunSpec => {
+    const track = pupaTracker();
+    const probe: Probe = {
+      tick(game) {
+        if (game.time >= N2_EXPOSE_AT) track.tick(game.colonies[0]!);
+      },
+      summary(game) {
+        const c = game.colonies[0]!;
+        let alive = 0;
+        let sick = 0;
+        for (let i = 0; i < c.n; i++)
+          if (c.alive[i]) {
+            alive++;
+            if (c.load[i]! >= INFECTED) sick++;
+          }
+        return { ...n2Score(track.tally), workersInfected: sick, workersShare: alive ? sick / alive : NaN };
+      },
+    };
+    return {
+      seed,
+      seconds: N2_EXPOSE_AT + N2_READ_AFTER,
+      map: (s) => generateOneWorld(s),
+      game: { species: NEGLECTUS_ANT },
+      colonies: [{ antCount: 60 }],
+      events: [
+        {
+          at: N2_EXPOSE_AT,
+          kind: "call",
+          run: (g: Game) => {
+            const c = g.colonies[0]!;
+            let n = 0;
+            for (const b of c.brood.items) {
+              if (b.stage !== PUPA || b.held >= 0 || n >= N2P_PUPAE) continue;
+              b.load = N2P_LOAD;
+              b.strain = BLOOM;
+              n++;
+            }
+            // The fungus steps only while it has a host or spores: a pupa given a load by hand is one from now (as N1's dose).
+            g.fungus.hosts = Math.max(1, g.fungus.hosts);
           },
         },
       ],
