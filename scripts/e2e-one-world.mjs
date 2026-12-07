@@ -305,7 +305,7 @@ try {
   check((await page.evaluate(() => window.jevAnts.game.landed.colony)) === 1, "and the fungus lands there");
   check((await page.evaluate(() => window.jevAnts.view())) === "above", "a one-world game opens above");
   check((await page.getByRole("button", { name: "above", exact: true }).getAttribute("aria-pressed")) === "true", "the switch shows above");
-  check((await page.getByLabel("sun", { exact: true }).count()) === 0, "a generic game has no sun in the HUD (it has no day)");
+  check((await page.getByLabel("sun", { exact: true }).count()) > 0, "every world has a day (PRD §107): the HUD shows the sun");
   const canvas = page.locator("canvas").first();
   check(/click the line to look below/.test((await canvas.getAttribute("aria-label")) ?? ""), "the field's label is the top view's");
   await sleep(1500); // mid-game

@@ -15,8 +15,8 @@ import { DT } from "../builders.ts";
 // version is gone: an ant's choice must come from what it senses.
 
 const SPECS = [{ antCount: 8 }, { antCount: 8 }];
-const NOON = 140; // the sun stands highest at f = 1/3 of the day (600 s, a game opens 60 s after sunrise)
-const NIGHT = 400; // f = 2/3 + 1/9: the middle of the night
+const NOON = DEFAULT_DAY.heatDay / 3 - DEFAULT_DAY.heatStart; // the sun stands highest at f = 1/3 of the day (a game opens heatStart s after sunrise)
+const NIGHT = (7 / 9) * DEFAULT_DAY.heatDay - DEFAULT_DAY.heatStart; // f = 2/3 + 1/9: the middle of the night
 
 test("the sun's mean height over a day is a third, so a noon fade of 4 averages the flat 2", () => {
   const p = { ...DEFAULT_COLONY, ...DEFAULT_DAY };

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_DAY, DESERT_ANT, Game, GENERIC_ANT } from "../../colony/index.ts";
+import { DEFAULT_DAY, DEFAULT_NIGHT, DESERT_ANT, Game, GENERIC_ANT } from "../../colony/index.ts";
 import { guideFor, speciesIn } from "../guide.ts";
 import { MIX_SHARE, MIX_SPECIES } from "../mixWorld.ts";
 import { DEFAULT_COLONY_CONTROLS, applyPatch, buildGame, startControls, startsNewGame } from "../useColony.ts";
@@ -9,16 +9,20 @@ import { DEFAULT_COLONY_CONTROLS, applyPatch, buildGame, startControls, startsNe
 
 const base = { species: "generic", seed: 4, antCount: 20, rival: true, generation: 0, world: "endless" as const };
 
-test("a mixed setting builds the endless game with the mix and one world day; without it the game is the one-species game", () => {
+test("a mixed setting builds the endless game with the mix; every world, mixed or not, has the one world day and its night rule (PRD §107)", () => {
   void DESERT_ANT;
   const mixed = buildGame({ ...base, mix: MIX_SPECIES });
   assert.deepEqual(mixed.params.mix, { species: MIX_SPECIES, share: MIX_SHARE });
   assert.deepEqual(mixed.params.day, DEFAULT_DAY);
   const plain = buildGame(base);
   assert.equal(plain.params.mix, undefined);
-  assert.equal(plain.params.day, undefined);
-  assert.equal(plain.colonies[0]!.params.heatDay, 0, "no sky without the mix");
-  assert.equal(mixed.colonies[0]!.params.heatDay, DEFAULT_DAY.heatDay, "one sky with it");
+  for (const g of [plain, mixed, buildGame({ ...base, world: "bounded" })]) {
+    assert.deepEqual(g.params.day, DEFAULT_DAY);
+    assert.deepEqual(g.params.night, DEFAULT_NIGHT);
+    assert.equal(g.colonies[0]!.params.heatDay, DEFAULT_DAY.heatDay, "one sky in every world");
+    assert.equal(g.colonies[0]!.params.heatBody, false, "the generic ant takes no heat from it");
+  }
+  assert.equal(DEFAULT_DAY.heatDay, 1200, "a 20-minute day (owner, 2026-12-07)");
 });
 
 test("the bounded world has no wild sites, so a mix there is ignored", () => {

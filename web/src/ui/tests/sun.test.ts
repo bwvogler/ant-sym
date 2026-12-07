@@ -15,3 +15,10 @@ test("the sun chip follows the day: high and hottest at noon, down and cool at n
   assert.equal(sunChip(P, night), `sun down · ${P.heatDawn} °C`);
   assert.notEqual(sunChip(P, 0), sunChip(P, noon), "it changes as the game runs");
 });
+
+test("a species with no body heat sees the sun and is told no heat (PRD §107: the generic ant under the world day)", () => {
+  const cool = { ...P, heatBody: false };
+  const noon = light / 2 - P.heatStart;
+  assert.equal(sunChip(cool, noon), "sun high");
+  assert.equal(sunChip(cool, noon, true), "high");
+});
