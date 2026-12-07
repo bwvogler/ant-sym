@@ -9625,6 +9625,23 @@ Cost: none.
 - The cost is in the tail, not the typical nest: the medians match (0.013 against 0.011), but `tipAll` has 10 seeds over 0.10 against 4, and a worst of 0.46. The thin net leaves some colonies with one long route and no way round a stall.
 - What it buys is still large: under half the tunnel (775 against 2,024 cells), half the loops, and 40 % fewer dead ends. That is the nest the owner asked for. The next step is a fix for the tail that keeps the thin net: a stalled carrier drops its pellet into the dead end it stands in (research: [nest-wayfinding](nest-wayfinding.md), item 3; `ja-ksqx.6.26`), judged by this criterion against the default.
 
+**The stalled carrier fills a dead end (`backfill.stall`, `ja-ksqx.6.26`): `tipAll` with it passes, in every form tried.** The trigger is a load held `stall` seconds, or `NO_GAIN` releases from a wall that brought the carrier no nearer home. The carrier then fills a dead end beside it, skipping only the "smells unused" test. `stallYoung` 0 also lets it fill cells dug in the last `young` seconds. The setting is off by default (0) and bit-exact: goldens unchanged, unit tier passing. Research: [nest-wayfinding](nest-wayfinding.md) item 3; the trigger is **design**. Runs 47829150925 (seeds 1–40) and 47829155593 (41–80), 200 workers, 30 minutes, `experiments/nest-lab/stall.json`.
+
+| arm | mean | median | over 0.05 | over 0.10 | worst | most held at once, worst seed | paired against the default (95 %) | tunnel cells | loops | dead ends | islands |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| default | 0.027 | 0.011 | 15 | 4 | 0.22 | 190 | — | 2,024 | 79 | 53 | 138 |
+| `tipAll` | 0.044 | 0.013 | 20 | 10 | 0.46 | 165 | +0.017 (−0.001 to +0.037): fails | 774 | 40 | 31 | 68 |
+| `tipAll`, `stall` 60 (`stallYoung` 1) | 0.015 | 0.003 | 5 | 3 | 0.26 | 67 | −0.012 (−0.024 to +0.001): passes | 609 | 30 | 24 | 53 |
+| `tipAll`, `stall` 30 (`stallYoung` 1) | 0.019 | 0.004 | 5 | 3 | 0.27 | 76 | −0.008 (−0.022 to +0.008): passes | 590 | 30 | 23 | 52 |
+| `tipAll`, `stall` 60, `stallYoung` 0 | 0.001 | 0.000 | 0 | 0 | 0.04 | 6 | −0.026 (−0.035 to −0.018): passes | 518 | 24 | 23 | 42 |
+
+Medians are over 80 seeds; the paired difference is over 79 (seed 29 has no `tipAll` soil loads, `ja-ksqx.6.23`).
+- **Nothing gamed:** in every stall arm, population (596 against 594) and births (415 against 413) match the default. Stored food is higher (18,400–19,700 against 17,500), floor per worker is the same (0.095 against 0.093), and no cell is cut off. The fills are real dead ends refilled: 66–121 cells against `tipAll`'s 8. Soil brought out falls to 576–658 cells against `tipAll`'s 848, because part of it now goes back into the nest, as in *Pogonomyrmex badius* (Tschinkel et al. 2015).
+- **The nest:** about a quarter to a third of the default's tunnel (518–609 against 2,024 cells) and loops (24–30 against 79), less than half its dead ends, and under half its islands. Chamber cells are 137–142 against 164, and the nest goes less deep (56 against 75 rows).
+- **The best is `stall` 60, `stallYoung` 0:** no seed over 0.05, a worst of 0.04, at most 6 loads held over 120 s at once, and the thinnest net. Filling fresh cells did not slow digging (699 cells dug against 738 with `stallYoung` 1). **Not yet the default:** whether to turn on `tipAll` and the stall rule is the owner's call (`ja-ksqx.6.16`).
+- **Not run:** sizes 300 and 600; longer runs (a runaway would show as dead ends or tunnel growing without bound); the whole game (`npm run exp`).
+- **Which trigger does the work** (review of #536, seed 52, `stall` 60): 60 of 76 stalled fills came from the wall releases (`NO_GAIN`), 16 from the time held, which is why `stall` 30 and 60 score alike. `noGain` is reset per trip, not per load, so a release counted on an earlier load can trigger a fill (one of the 76). Whether to keep only the wall-release trigger is open (`ja-ksqx.6.26`).
+
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
 **Problem.** Today a colonised corpse puts out its spores the moment it is rooted (`CORPSE.spores` at `CORPSE.rate`, no wait, no choice of moment). The campaign's first direct verb after the Last walk (`docs/campaign.md`) was "Sporulate here: burst a patch's or cadaver's spores now, by the player's choice".
