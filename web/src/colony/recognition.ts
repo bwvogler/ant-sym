@@ -73,7 +73,7 @@ export const STRANGER_EPS = 1e-6;
  */
 export function queenStrangerTo(c: Colony, i: number): boolean {
   if (!c.queen?.alive) return false;
-  return bandStrangerTo(c, i, queenBand(c));
+  return queenStrangerAt(c, i, queenBand(c));
 }
 
 /** The band key (`bandKey`) the queen's odour is in: what an ant reads her by. Once for a colony's step, then `bandStrangerTo` for each ant. */
@@ -85,6 +85,15 @@ export function queenBand(c: Colony): number {
 /** Whether ant i takes the odour in band `key` for a stranger: the band's centre further from its own odour than its own tolerance + STRANGER_EPS. */
 export function bandStrangerTo(c: Colony, i: number, key: number): boolean {
   return keyDistance(key, c.odourAxes, c.odour, i * c.odourAxes, c.odourW) > c.tolerance[i]! + STRANGER_EPS;
+}
+
+/**
+ * Whether ant i takes the queen, her odour in band `key` (`queenBand`), for a stranger: as `bandStrangerTo`, but by `params.queenTolerance` where the species
+ * sets one (its nestmates never take each other for strangers, yet the queen's odour is judged), else by the ant's own tolerance.
+ */
+export function queenStrangerAt(c: Colony, i: number, key: number): boolean {
+  const tol = c.params.queenTolerance ?? c.tolerance[i]!;
+  return keyDistance(key, c.odourAxes, c.odour, i * c.odourAxes, c.odourW) > tol + STRANGER_EPS;
 }
 
 /**

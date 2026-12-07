@@ -1,14 +1,14 @@
 // How the Mutations drawer groups the upgrades into branches, and when it is wide enough to draw them as a tree (ja-52ui).
 
 import { useSyncExternalStore } from "react";
-import { upgrade, UPGRADES } from "../colony/index.ts";
+import { EVOLUTION_FLAGS, upgrade, UPGRADES } from "../colony/index.ts";
 
 /** The drawer's branches, in the order drawn: every upgrade is in one (a test pins it). */
 export const BRANCHES: readonly { name: string; ids: readonly string[] }[] = [
   { name: "Body", ids: ["infectivity", "persistence", "evasion"] },
   { name: "Mycelium and spores", ids: ["mycelium", "lichen", "knots", "foci", "fruiting", "stalks", "commit"] },
   { name: "Reach", ids: ["stealth", "recognition", "trails", "senses", "royal"] },
-  { name: "Acts on others", ids: ["weapon", "lastwalk", "fever", "crown"] },
+  { name: "Acts on others", ids: ["weapon", "lastwalk", "fever", "queenshift", "crown"] },
 ];
 
 /**
@@ -17,7 +17,10 @@ export const BRANCHES: readonly { name: string; ids: readonly string[] }[] = [
  * upgrade and what it needs.
  */
 export function tierOf(id: string, level: number): number {
-  const before: [string, number][] = (upgrade(id).needs[level - 1] ?? []).map((n) => [n.id, n.level]);
+  // A species flag a need names is no level: it adds no tier.
+  const before: [string, number][] = (upgrade(id).needs[level - 1] ?? [])
+    .filter((n) => !EVOLUTION_FLAGS.includes(n.id))
+    .map((n) => [n.id, n.level]);
   if (level > 1) before.push([id, level - 1]);
   return before.length ? 1 + Math.max(...before.map(([i, l]) => tierOf(i, l))) : 0;
 }

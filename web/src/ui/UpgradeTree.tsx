@@ -4,7 +4,7 @@
 // pool has one price, and the drawer's header shows it beside the mutations in hand in that pool (PRD §85 M3).
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { UPGRADES, canKeep, unmet, upgrade, type Pools, type Upgrade } from "../colony/index.ts";
+import { EVOLUTION_FLAGS, UPGRADES, canKeep, unmet, upgrade, type Pools, type Upgrade } from "../colony/index.ts";
 import Tip from "./Tip.tsx";
 import { NextBody, UpgradeBody } from "./UpgradeTips.tsx";
 import { needText } from "./upgradeText.ts";
@@ -31,7 +31,8 @@ interface Props {
 const links = UPGRADES.flatMap((u) =>
   u.steps.slice(1).flatMap((_, j) => {
     const k = j + 1;
-    const from: [string, number][] = (u.needs[j] ?? []).map((n) => [n.id, n.level]);
+    // A species flag a need names is no level and has no box: no edge from it.
+    const from: [string, number][] = (u.needs[j] ?? []).filter((n) => !EVOLUTION_FLAGS.includes(n.id)).map((n) => [n.id, n.level]);
     if (k > 1) from.push([u.id, k - 1]);
     return from.map(([id, level]) => ({ id, level, toId: u.id, toLevel: k }));
   }),

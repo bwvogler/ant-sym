@@ -39,7 +39,9 @@ export const FUNGUS_LEGEND = legendOf(FUNGAL_SCHEMA, {
   // What the fungus answers with: the scales, then each lever by what it does.
   outro:
     "Answer one level per lever. Scored -2..+2: 0 as is, below damped, above boosted. Scored 0..2: 0 none, 1 some, 2 strong. Scored 0..1: 0 off, 1 on. Levers: " +
-    LEVERS.map((v) => `${v.id}: ${v.brief}.`).join(" ") +
+    LEVERS.filter((v) => !v.extra)
+      .map((v) => `${v.id}: ${v.brief}.`)
+      .join(" ") +
     " aim is what you want: follow it.",
 });
 
@@ -62,7 +64,12 @@ export function leverQuestions(id: string, asked: readonly string[]): JevRequest
   const out: JevRequest["questions"] = {};
   for (const lever of LEVERS)
     if (asked.includes(lever.id))
-      out[`${id}_${lever.id}`] = { type: "score", instructions: `${lever.id} in \`${id}\``, criteria: scale(lever) };
+      out[`${id}_${lever.id}`] = {
+        type: "score",
+        // An extra lever is in no legend, so its question says what it is.
+        instructions: `${lever.id} in \`${id}\`${lever.extra ? `: ${lever.brief}` : ""}`,
+        criteria: scale(lever),
+      };
   return out;
 }
 
@@ -108,7 +115,9 @@ export function validLevels(key: string, answer: string): boolean {
  * nest's disc on a top-down map; the one world keeps the name so they play without being re-shipped.
  */
 export function fungusContext(aim: string): string {
-  const words = LEVERS.map((v) => `${v.id}:${v.brief}:${scale(v).join("/")}`).join("\n");
+  const words = LEVERS.filter((v) => !v.extra)
+    .map((v) => `${v.id}:${v.brief}:${scale(v).join("/")}`)
+    .join("\n");
   return `fungus-v${FUNGUS_BRAIN_VERSION}-side-${hash(FUNGUS_LEGEND + JSON.stringify(leverQuestions("h0", ["food"])) + words + "\u0000" + aim.trim())}`;
 }
 

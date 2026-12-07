@@ -16,7 +16,7 @@ import {
   type FungalPlace,
   type FungalTouch,
 } from "./fungalPolicy.ts";
-import { BODY, Evolution, MUTATION, type EvolutionSave } from "./evolution.ts";
+import { BODY, Evolution, MUTATION, QUEEN_TURNOVER, type EvolutionSave } from "./evolution.ts";
 import {
   compose,
   decodeLevels,
@@ -593,10 +593,23 @@ export class Fungus {
   set menu(menu: Iterable<string>) {
     // On the top-down maps there are no chambers or queen: floor marks and crown would do nothing (review of nest slice 8).
     const nest = this.hasNest;
-    const next = new Set([...menu].filter((id) => nest || !NEST_ONLY.has(id)));
+    const next = new Set([...menu].filter((id) => (nest || !NEST_ONLY.has(id)) && (this.#queenTurnover || id !== "queenOdour")));
     if (next.size === this.#menu.size && [...next].every((id) => this.#menu.has(id))) return; // the same levers: Jev's queue stands
     this.#menu = next;
     this.#menuSeq++;
+  }
+  #queenTurnover = false;
+  /**
+   * The species has a queen-turnover story (Species.queenTurnover, owner 2026-12-07): `queenOdour` may be on its menu and its upgrade kept (docs/odour-execution.md).
+   * Set by the Game from the species; setting it re-applies the menu filter.
+   */
+  get queenTurnover(): boolean {
+    return this.#queenTurnover;
+  }
+  set queenTurnover(v: boolean) {
+    this.#queenTurnover = v;
+    this.#evolution?.setFlag(QUEEN_TURNOVER, v ? 1 : 0);
+    this.menu = this.#menu;
   }
   /** Whether any of its maps has a nest underground (chambers, a queen): the side view's, one world's curtain. */
   get hasNest(): boolean {
@@ -1161,6 +1174,7 @@ export class Fungus {
     if (q.load === 0) {
       q.show = 1;
       q.signal = 1;
+      q.shift = 0;
       return false;
     }
     const p = this.params;
@@ -1181,6 +1195,8 @@ export class Fungus {
     const v = compose(this.held(this.choose(sit, q.strain), q.strain), this.#menu);
     q.show = v.show;
     q.signal = 1 + (v.queenSignal - 1) * nl;
+    // Her odour moved from the nest's, by the lever at the load she carries (the odour weapon's rule for a host: full at a high load).
+    q.shift = v.queenOdour * Math.min(1, nl / HIGH_LOAD);
     return true;
   }
 
@@ -2066,6 +2082,7 @@ export class Fungus {
     s.decay = t.decay;
     this.#evade = 1 - t.evasion;
     this.#reach = e.reach();
+    e.setFlag(QUEEN_TURNOVER, this.#queenTurnover ? 1 : 0);
   }
 
   /** The local rule with the player's settings. */

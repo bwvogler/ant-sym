@@ -31,6 +31,11 @@
 
 import { LEVERS, type Reach } from "./levers.ts";
 
+/** A need that is a fact about the species, not an upgrade: its key is in the levels the Fungus hands the Evolution (`setFlag`), 1 when the species has it. */
+export const QUEEN_TURNOVER = "species:queenTurnover";
+/** The species flags a need may name. */
+export const EVOLUTION_FLAGS: readonly string[] = [QUEEN_TURNOVER];
+
 /** A level of another upgrade that must be kept first. */
 export interface Need {
   id: string;
@@ -141,7 +146,7 @@ export function pathTo(levels: Readonly<Record<string, number>>, id: string): st
   const at: Record<string, number> = { ...levels };
   const out: string[] = [];
   const go = (x: string) => {
-    for (const n of upgrade(x).needs[at[x] ?? 0] ?? []) while ((at[n.id] ?? 0) < n.level) go(n.id);
+    for (const n of upgrade(x).needs[at[x] ?? 0] ?? []) if (!EVOLUTION_FLAGS.includes(n.id)) while ((at[n.id] ?? 0) < n.level) go(n.id);
     out.push(x);
     at[x] = (at[x] ?? 0) + 1;
   };
@@ -350,6 +355,25 @@ export const UPGRADES: readonly Upgrade[] = [
     reach: [0, 1, 2],
     nest: true,
   },
+  // The queen's own odour (docs/odour-execution.md, PRD §97, ja-gb3t.5; owner 2026-11-30: after the other scent laying, 2026-12-07: only a species
+  // with a queen-turnover story): a third step after Queen's odour, kept only once its signal and scent levels are, in a species whose flag says so.
+  {
+    id: "queenshift",
+    kind: "reach",
+    name: "Queen odour shift",
+    blurb:
+      "whether the fungus in the queen can move her odour from her nest's, so her own nurses take her for a stranger (queen odour): only once it is on the menu",
+    steps: ["held off", "free"],
+    needs: [
+      [
+        { id: "royal", level: 2 },
+        { id: QUEEN_TURNOVER, level: 1 },
+      ],
+    ],
+    levers: ["queenOdour"],
+    reach: [0, 1],
+    nest: true,
+  },
   // The lethal levers (ja-lo8.16): on or off, so reach 0 holds one off and 1 frees it. The menu chip is the player's
   // permission; the upgrade is the fungus's power to act on it. Until then a lethal lever on the menu runs as is.
   {
@@ -479,6 +503,11 @@ export class Evolution {
   /** The level chosen of upgrade `id` (0: as the fungus starts). */
   level(id: string): number {
     return this.#levels[id] ?? 0;
+  }
+
+  /** A fact about the species a need may name (EVOLUTION_FLAGS): the Fungus sets it each time the evolution is attached or loaded; it is no upgrade and not saved. */
+  setFlag(id: string, value: number): void {
+    this.#levels[id] = value;
   }
 
   /** The mass one unit of spores costs: BODY's, or EARNED's when the fungus is hungry. */
@@ -647,7 +676,7 @@ export class Evolution {
       growth: this.growth,
       spent: this.spent,
       rate: this.rate,
-      levels: { ...this.#levels },
+      levels: Object.fromEntries(UPGRADES.map((u) => [u.id, this.#levels[u.id] ?? 0])),
       // The free pool's share, only once there is one: an evolution that never grew on the ground saves as it did with one pool.
       ...(this.ground > 0 ? { ground: this.ground } : {}),
       ...(this.spentFree > 0 ? { spentFree: this.spentFree } : {}),
@@ -684,7 +713,8 @@ for (const u of UPGRADES)
  * of reach. Throws on the first fault; run on UPGRADES at load.
  */
 export function checkTree(upgrades: readonly Upgrade[]): void {
-  const levels: Record<string, number> = {};
+  // A species flag a need names is taken as held: the tree is checked for a species that has it.
+  const levels: Record<string, number> = Object.fromEntries(EVOLUTION_FLAGS.map((f) => [f, 1]));
   const unmetIn = (id: string) => {
     const u = upgrades.find((x) => x.id === id)!;
     return (u.needs[levels[id] ?? 0] ?? []).filter((n) => (levels[n.id] ?? 0) < n.level);
@@ -695,6 +725,7 @@ export function checkTree(upgrades: readonly Upgrade[]): void {
       throw new Error(`evolution: ${u.id} lists needs for ${u.needs.length} levels, not ${u.steps.length - 1}`);
     for (const ns of u.needs)
       for (const n of ns) {
+        if (EVOLUTION_FLAGS.includes(n.id)) continue;
         const v = upgrades.find((x) => x.id === n.id);
         if (!v || n.id === u.id || n.level < 1 || n.level >= v.steps.length)
           throw new Error(`evolution: ${u.id} needs no such level ${n.id} ${n.level}`);

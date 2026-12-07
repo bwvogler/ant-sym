@@ -9,6 +9,7 @@ import {
   type Stance,
   type Unity,
   UPGRADES,
+  EVOLUTION_FLAGS,
 } from "../colony/index.ts";
 import { landingOf } from "./landing.ts";
 import { colonyName } from "./names.ts";
@@ -108,7 +109,8 @@ function evolutionStats(game: Game): EvolutionStats | null {
     mutations: Math.floor(e.mutations),
     pools: { ants: Math.floor(e.pools.ants), free: Math.floor(e.pools.free) },
     perMinute: 60 * e.rate,
-    levels: Object.fromEntries(UPGRADES.map((u) => [u.id, e.level(u.id)])),
+    // The upgrades' levels, and the species flags a need may name (the tree reads both: ui/upgradeFog.ts).
+    levels: Object.fromEntries([...UPGRADES.map((u) => u.id), ...EVOLUTION_FLAGS].map((id) => [id, e.level(id)])),
   };
 }
 

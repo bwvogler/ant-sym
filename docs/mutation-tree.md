@@ -35,6 +35,7 @@ Within one upgrade, levels still go in order. A level not listed below needs onl
 | Stealth·hidden | Fruiting·thick | a choice between spreading and hiding comes early, then joins |
 | Royal·one step | Recognition·the full range | the queen's levers sit at the end of the odour branches |
 | Royal·the full range | Trails·the full range | |
+| Queen odour shift | Queen's odour·the full range, and a species with a queen-turnover story | the queen's own odour moves only after the other scent laying (owner, 2026-11-30), and only where workers are known to kill their own queens (owner, 2026-12-07; docs/odour-execution.md, PRD §97) |
 | Odour weapon | Infectivity·strong | the lethal levers come late |
 | Last walk·a host's last walk | Infectivity·strong | the fungus takes one dying host and it dies where it goes: lethal, so late (docs/last-walk.md, PRD §99; owner 2026-11-28; ants' pool). It needed a stalk too until the play measure (PRD §99.5): Stalks early cost three seeds more than 10 % and added nothing to the verb. A verb, not a policy lever: no menu chip |
 | Fever·one host at a time | Recognition·one step | the player bends one host's sense of strangers, the food trail or alarm to the strongest level the fungus reaches, for a few seconds, paid from its load (docs/fever.md, PRD §106; option (a), review of #522 S6: Recognition 1 so no kind's reach is none once kept; ants' pool). A verb, not a policy lever: no menu chip. Design: no paper shows a fungus aimed |

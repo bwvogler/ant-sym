@@ -585,6 +585,8 @@ export class Game {
       this.layers,
       this.params.night ? { ...this.params.fungus, sunNoon: this.params.night.sunNoon } : this.params.fungus,
     );
+    // A species with a queen-turnover story may have the queen-odour lever on its menu (owner, 2026-12-07).
+    this.fungus.queenTurnover = this.params.species.queenTurnover === true;
     // A species whose finders invite starts with rouse on its menu (owner, review of #202 D2).
     if (this.#speciesParams().invitePace ?? 0) this.fungus.menu = menuFor(DEFAULT_MENU, true);
     // A plane tip that comes to a hole crosses down it (ja-2bw.14).

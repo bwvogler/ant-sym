@@ -33,6 +33,13 @@ export interface Species {
    */
   neverStranger?: boolean;
   /**
+   * A queen-turnover story (owner, 2026-12-07; docs/odour-execution.md, PRD §97): workers of the species are known to kill their own queens (fire ants,
+   * Argentine ants), so the fungus may shift a queen's odour there (the lever `queenOdour`, and the upgrade `queenshift`). Absent: the lever is not on
+   * its menu and its upgrade cannot be kept. *L. neglectus* has it by analogy with the Argentine ant (many queens, one supercolony): DESIGN, no source shows
+   * queen execution in it. Where nestmates never take each other for strangers (`neverStranger`), the queen is judged by `params.queenTolerance` instead.
+   */
+  queenTurnover?: boolean;
+  /**
    * The words the species asks Jev under, by lane (vocab.ts LaneWords: legend, criteria, version), so its answers are cached under its own
    * contexts (the lane rows take them as their `lane` argument). The fungus's lane has none yet (its words by host come with the fungus levers,
    * ja-rf5.7). A lane absent here is one the species does not have. The rows' `lane` argument is not that: absent there it means the generic ant's words, so a caller checks `lanes.mode` before it asks.
