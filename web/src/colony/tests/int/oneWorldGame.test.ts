@@ -389,7 +389,8 @@ test("one world: the landing is on the plane by the hole, its spores dose only t
   // The nest's levers are offered: one world always has a nest.
   assert.ok(g.fungus.hasNest);
   g.fungus.menu = NEST_ONLY;
-  assert.deepEqual([...g.fungus.menu].sort(), [...NEST_ONLY].sort());
+  // Every nest lever but the queen-odour one: this game's species has no queen-turnover story, so that lever is not on its menu (PRD §97).
+  assert.deepEqual([...g.fungus.menu].sort(), [...NEST_ONLY].filter((id) => id !== "queenOdour").sort());
 });
 
 test("one world: food and ants are conserved over 90 s, and no ant underground is ever on the surface rows", () => {
