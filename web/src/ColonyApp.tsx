@@ -570,10 +570,12 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                         {/* Only where the species has its own guide entry (review of #194, N2). */}
                         {ownEntry && <Help to={{ tab: "guide", id: ownEntry }} label={game.params.species.name.toLowerCase()} />}
                       </span>
-                      {/* On a phone, short (owner, review of #194 D1). */}
-                      <span className="px-1.5 font-mono text-[12px] text-fg-2 tabular-nums sm:hidden" aria-label="sun, short">
-                        <Sun params={game.colonies[0]!.params} short />
-                      </span>
+                      {/* On a phone, short (owner, review of #194 D1), and only for a species with body heat: the bar has no room for it in every world (PRD §107), where the night's wash on the map shows the day. */}
+                      {game.colonies[0]!.params.heatBody && (
+                        <span className="px-1.5 font-mono text-[12px] text-fg-2 tabular-nums sm:hidden" aria-label="sun, short">
+                          <Sun params={game.colonies[0]!.params} short />
+                        </span>
+                      )}
                     </>
                   )}
                   <SlowBadge playing={controls.playing} speed={controls.speed} wide />
