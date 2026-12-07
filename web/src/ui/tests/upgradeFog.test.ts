@@ -1,10 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { UPGRADES, unmet } from "../../colony/index.ts";
+import { EVOLUTION_FLAGS, QUEEN_TURNOVER, UPGRADES, unmet } from "../../colony/index.ts";
 import { levelsShown, revealedTo, rowsShown, shown } from "../upgradeFog.ts";
 import { ANTS_TIP, FREE_TIP, MUTATION_TIP } from "../upgradeText.ts";
 
-const none = Object.fromEntries(UPGRADES.map((u) => [u.id, 0]));
+// A species that has every flag a need may name (the queen-turnover one): the whole tree can be reached.
+const none: Record<string, number> = {
+  ...Object.fromEntries(UPGRADES.map((u) => [u.id, 0])),
+  ...Object.fromEntries(EVOLUTION_FLAGS.map((f) => [f, 1])),
+};
 
 /** Every level the fog shows at these levels, as "id:k". */
 const shownSet = (levels: Record<string, number>) =>
@@ -77,4 +81,14 @@ test("what the tree draws: under the fog the shown levels and the rows that have
   // keeping a root's level shows the next one and nothing else of that upgrade
   assert.deepEqual(levelsShown({ ...none, persistence: 1 }, "persistence", 2, true), [1, 2]);
   assert.ok(rowsShown({ ...none, persistence: 1 }, ids, lastOf, true).includes("evasion"), "its dependant now has a row");
+});
+
+test("a species without a queen-turnover story never sees the queen odour shift, however far along the tree it is", () => {
+  const without = { ...none, [QUEEN_TURNOVER]: 0 };
+  const far = { ...without, recognition: 2, trails: 2, royal: 2 };
+  assert.ok(unmet(far, "queenshift").length > 0, "its flag is missing");
+  assert.ok(!shownSet(far).includes("queenshift:1"), "so it is not shown");
+  const has = { ...far, [QUEEN_TURNOVER]: 1 };
+  assert.deepEqual(unmet(has, "queenshift"), [], "with the flag it is only the queen's own levels that gate it");
+  assert.ok(shownSet(has).includes("queenshift:1"), "and then it is shown");
 });

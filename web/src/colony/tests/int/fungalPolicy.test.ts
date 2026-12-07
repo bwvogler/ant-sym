@@ -80,6 +80,7 @@ test("the presets are the old interventions' levers exactly, so the local rule p
     cull: { estrange: 1 },
     muddle: { marks: 0.3, swap: 1 },
     crown: { regicide: 1 },
+    queenodour: { queenOdour: 1 },
     dormant: { show: DORMANT_SHOW },
   };
   for (const p of PRESETS) assert.deepEqual(compose(p.levels), { ...AS_IS, ...was[p.id] }, p.id);
@@ -338,7 +339,16 @@ test("the fungus lane's request: the aim, a score per lever on the menu for each
   assert.equal(state.ants, undefined, "no ant in the fungus's request");
   assert.equal(state.doctrine, undefined, "and no colony doctrine");
   assert.deepEqual(state.hosts.h1, sit({ touch: "foreigner", arousal: "fighting" }));
-  for (const lever of LEVERS) assert.ok(FUNGUS_LEGEND.includes(`${lever.id}: ${lever.brief}`), `the legend explains ${lever.id}`);
+  // An extra lever (queenOdour) is in no legend, so that every other game keeps its words: its own question says what it is (fungusBrain.leverQuestions).
+  for (const lever of LEVERS.filter((v) => !v.extra))
+    assert.ok(FUNGUS_LEGEND.includes(`${lever.id}: ${lever.brief}`), `the legend explains ${lever.id}`);
+  for (const lever of LEVERS.filter((v) => v.extra)) {
+    assert.ok(!FUNGUS_LEGEND.includes(`${lever.id}:`), `the legend leaves out the extra lever ${lever.id}`);
+    assert.ok(
+      (leverQuestions("h1", [lever.id])[`h1_${lever.id}`] as { instructions: string }).instructions.includes(lever.brief),
+      `its question says what ${lever.id} is`,
+    );
+  }
   assert.deepEqual(
     Object.keys(req.questions).filter((k) => k.startsWith("h1_")),
     ["h1_alarmLaid", "h1_calm"].sort((a, b) => LEVERS.findIndex((v) => `h1_${v.id}` === a) - LEVERS.findIndex((v) => `h1_${v.id}` === b)),

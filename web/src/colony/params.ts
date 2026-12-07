@@ -635,6 +635,11 @@ export interface ColonyParams {
    */
   queenBite: number;
   /**
+   * The tolerance her nurses judge the queen's odour by, in place of their own (`Colony.tolerance[i]`): absent, their own. A species whose nestmates never
+   * take each other for strangers (*L. neglectus*, `neverStranger`) sets it, or no queen could ever be a stranger to her colony (docs/odour-execution.md).
+   */
+  queenTolerance?: number;
+  /**
    * How much each odour axis counts in the distance this colony's ants measure (S3 of docs/odour-space.md, PRD §91): d = sqrt(sum w_k (a_k − b_k)^2), one weight
    * per axis, each from 0 to 1 (recognition.ts checkOdourWeights says why not more), at least one above 0. Absent: every axis counts fully, the distance the
    * game ran before S3, bit for bit. A weight override in a spec's `colony` is NOT inherited by daughters: a founded colony is built from the species' weights.

@@ -4,6 +4,7 @@
 // fails when an upgrade, a level or a lever has no explanation.
 import {
   ANTS_START,
+  EVOLUTION_FLAGS,
   DIGEST,
   KNOT,
   LEVERS,
@@ -75,6 +76,8 @@ const WHY: Record<string, string> = {
     "Real Metarhizium does not burst: a cadaver outgrows a day or more after death, in warm, wet air, and a dry spell cuts what it makes. Nobody has shown the fungus choosing when, so this is borrowed, a design. Once kept, a corpse it has colonised is held for a short while (it puts nothing out), then waits for you to open it where ants are passing. If you do not, it opens by itself after a while with only half its spores. It costs nothing, and you can open one only every little while.",
   lichen:
     "A free-pool upgrade, after the borer. Scarce alga films lie on rock beside open ground, and a few wild lichens. A hypha that reaches one takes the alga: its rock cell becomes lichen, which then spreads over the rock from its rim. Not built yet: what lichen gives (light, soil from rock) comes in later steps.",
+  queenshift:
+    "Off until you turn it on, and only in a species whose workers are known to kill their own queens (here the invasive garden ant, by analogy with the Argentine ant: a design licence, no study shows a fungus doing it). Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. It moves the queen's own odour away from her nest's: once far enough, nurses beside her take her for a stranger and bite her, a few of them, over minutes. Only where there is a nest, and only after the queen's own signal and scent levels.",
   crown:
     "Off until you turn it on. Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. Without both a host runs as is. Only where there is a nest.",
 };
@@ -167,6 +170,7 @@ export const UPGRADE_IDS_WITH_WHY: readonly string[] = Object.keys(WHY);
 
 /** A level another needs, in words: "Persistence: clears slowly". */
 export function needText(n: Need): string {
+  if (EVOLUTION_FLAGS.includes(n.id)) return "a species whose queens are replaced";
   const u = upgrade(n.id);
   return `${u.name}: ${u.steps[n.level]}`;
 }

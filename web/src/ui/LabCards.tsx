@@ -676,7 +676,7 @@ export function LeverChips({
   // Levers on channels the game's species lacks have no scent to bend (ja-fnd.5.11): greyed, and their tip says why (ja-fnd.5.12); an
   // invite lever (rouse) is inert where the species' finders invite no one (ja-rf5.18).
   const first = game.colonies[0]!.params;
-  const inert = new Set(inertLevers(first.channelSet, first.invitePace > 0));
+  const inert = new Set(inertLevers(first.channelSet, first.invitePace > 0, game.fungus.queenTurnover));
   // What the fungus has kept and whether it has a nest change with play, outside the stats.
   const reach = useGameRead(() => game.fungus.evolution?.reach() ?? null, sameRecord);
   const hasNest = useGameRead(() => game.fungus.hasNest);
@@ -705,7 +705,9 @@ export function LeverChips({
                     : nothing
                       ? v.invite
                         ? `${v.blurb}. Nothing to bend: this species' finders invite no one out.`
-                        : `${v.blurb}. Nothing to bend: this species lays and reads none of its scent.`
+                        : v.id === "queenOdour"
+                          ? `${v.blurb}. Not for this species: no one has seen its workers kill their own queen (the invasive garden ant, by analogy with the Argentine ant, is the one that has it).`
+                          : `${v.blurb}. Nothing to bend: this species lays and reads none of its scent.`
                       : heldOff
                         ? `${v.blurb}. Held off until your fungus keeps the ${upgradeFor(v.id)?.name ?? ""} upgrade (Mutations).`
                         : v.blurb

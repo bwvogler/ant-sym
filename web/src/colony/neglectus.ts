@@ -6,7 +6,7 @@ import { COLONY_LEGEND, MODE_CRITERIA } from "./colonyBrain.ts";
 import { localPolicy } from "./localRules.ts";
 import { localResponses } from "./responses.ts";
 import { SPECIES, type Species } from "./species.ts";
-import type { LaneWords, Mode, Policy } from "./vocab.ts";
+import { TOLERANCE, type LaneWords, type Mode, type Policy } from "./vocab.ts";
 
 /**
  * Its tolerance: one supercolony (owner, 2026-11-15). Within one *L. neglectus* population nests don't fight at all, and nestmates are
@@ -37,8 +37,10 @@ export const neglectusPolicy: Policy = (s) => {
 export const NEGLECTUS_ANT: Species = {
   id: "neglectus",
   name: "Invasive garden ant",
-  params: { tolerance: NEGLECTUS_TOLERANCE },
+  // The queen is judged by the ordinary tolerance: a supercolony's nestmates never take each other for strangers, but the queen's odour is another cue (docs/odour-execution.md).
+  params: { tolerance: NEGLECTUS_TOLERANCE, queenTolerance: TOLERANCE },
   neverStranger: true,
+  queenTurnover: true,
   responses: localResponses,
   lanes: { mode: NEGLECTUS_MODE_WORDS },
   policy: neglectusPolicy,
