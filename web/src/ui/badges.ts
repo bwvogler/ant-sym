@@ -9,7 +9,7 @@ export interface NestBadge {
   name: string;
   /** the share of its living ants carrying the fungus, or null while none does */
   infected: number | null;
-  /** its queen: clean, carrying the fungus, bitten by her own nurses (her odour shifted: PRD §97), or dead; null for a colony without one */
+  /** its queen: clean, carrying the fungus, bitten by her own nurses while her odour is shifted (PRD §97), or dead; null for a colony without one */
   queen: "clean" | "infected" | "bitten" | "lost" | null;
 }
 
@@ -19,7 +19,16 @@ export function nestBadge(c: Colony, k: number, fungus: Fungus): NestBadge {
   return {
     name: colonyName(k),
     infected: infected > 0 && living > 0 ? infected / living : null,
-    queen: q === null ? null : !q.alive ? "lost" : (q.harm ?? 0) > 0 ? "bitten" : q.load >= INFECTED ? "infected" : "clean",
+    queen:
+      q === null
+        ? null
+        : !q.alive
+          ? "lost"
+          : (q.harm ?? 0) > 0 && (q.shift ?? 0) > 0
+            ? "bitten"
+            : q.load >= INFECTED
+              ? "infected"
+              : "clean",
   };
 }
 
