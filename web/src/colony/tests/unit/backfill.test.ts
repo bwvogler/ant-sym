@@ -381,3 +381,19 @@ test("refilled and besideRefill take the hold they are given: a cell filled 100 
   assert.equal(besideRefill(map, 19, 6, 100, 600), true, "a neighbour of the filled cell");
   assert.equal(besideRefill(map, 19, 6, 100, 50), false);
 });
+
+test("a stalled carrier (backfill.stall) fills a dead end beside it however busy it smells; off, or not yet stalled, it leaves it (ja-ksqx.6.26)", () => {
+  const busy = (_x: number, y: number) => (y === 6 ? 1 : 0.8); // the side cell about as busy as the path: in use
+  const off = build([[12, 5]]);
+  run(carrierOn(off, busy));
+  assert.equal(rockAt(off, 12, 5), OPEN, "stall off: in use, left");
+  const fresh = build([[12, 5]]);
+  run(carrierOn(fresh, busy, 2, { backfill: { ...BACKFILL, stall: 60 } }));
+  assert.equal(rockAt(fresh, 12, 5), OPEN, "10 s into its load, under stall: not stalled yet");
+  const held = build([[12, 5]]);
+  const c = carrierOn(held, busy, 2, { backfill: { ...BACKFILL, stall: 5 } });
+  run(c);
+  assert.equal(rockAt(held, 12, 5), SOIL, "stalled: filled");
+  assert.equal(c.soilFilled, 1);
+  assert.ok(joined(held, 16, 6, 3, 6), "the way home stays open");
+});
