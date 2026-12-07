@@ -563,7 +563,7 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                         title={
                           game.colonies[0]!.params.heatBody
                             ? "The sun as the desert ants see it (out under a high sun, in when it is low or down), and the ground's heat"
-                            : `The sun as the ants see it: a day is ${Math.round(game.colonies[0]!.params.heatDay / 60)} minutes, the last third night`
+                            : `The sun as the ants see it: a day is ${Math.round(game.colonies[0]!.params.heatDay / 60)} minutes, the last ${Math.round((game.colonies[0]!.params.heatNight * game.colonies[0]!.params.heatDay) / 60)} of them night`
                         }
                       >
                         <Sun params={game.colonies[0]!.params} />

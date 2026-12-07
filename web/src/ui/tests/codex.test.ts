@@ -50,6 +50,11 @@ test("the game's numbers: a death, the odours drawing together, a mutation to ke
   const g = buildGame({ species: "generic", seed: 3, antCount: 30, rival: true, generation: 0 });
   assert.deepEqual([...cues(g.colonies, calm)], ["start"], "a new game: no host, nothing else");
   assert.ok(cues(g.colonies, { ...calm, deaths: 1 }).has("death"));
+  // A queen her own nurses have bitten (PRD §97, ja-gb3t.8).
+  const q = g.colonies[0]!.queen!;
+  q.harm = 0.1;
+  assert.ok(cues(g.colonies, calm).has("queenBitten"), "a bitten queen opens her entry");
+  q.harm = 0;
   assert.ok(cues(g.colonies, { ...calm, unityGap: UNITY_SEEN }).has("unity"));
   assert.ok(!cues(g.colonies, { ...calm, unityGap: UNITY_SEEN + 0.01 }).has("unity"));
   assert.ok(cues(g.colonies, { ...calm, mutations: 1 }).has("mutation"));

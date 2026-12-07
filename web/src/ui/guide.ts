@@ -333,7 +333,7 @@ export const GUIDE: GuideEntry[] = [
     realAnts:
       "Real parasites change what an ant perceives, gives off and can do, not its plans. Rickia makes its hosts carry more of one alkane, and they are attacked less by strangers. Ophiocordyceps hosts lose their daily rhythm and communicate less. Grooming off Metarhizium passes low doses that immunise nestmates.",
     inGame:
-      "The fungus never chooses for an ant: each ant's policy decides from what it senses, and the fungus bends those senses and what the ant gives off (see [[fungus-senses|what the fungus senses]]). The game's fungus spreads like Garden (after the leafcutter's garden): its hosts carry its own odour. Two more strains exist in the code for experiments: Lockpick (after Rickia) hides and calms, and Bloom (after Metarhizium) spreads fast and is groomed off. Nothing in the game lays them.",
+      "The fungus never chooses for an ant: each ant's policy decides from what it senses, and the fungus bends those senses and what the ant gives off (see [[fungus-senses|what the fungus senses]]). The game's fungus is modelled on Metarhizium, a soil fungus that kills insects; the strain you play is Garden (named after the leafcutter's garden), whose hosts carry its own odour, a trait taken from the leafcutter's garden, not from Metarhizium. Two more strains exist in the code for experiments: Lockpick (after Rickia) hides and calms, and Bloom spreads fast and is groomed off, as Metarhizium is by grooming ants. Nothing in the game lays them.",
     sources: [
       { note: "fungus-policy", anchor: "3-what-real-parasites-do-to-ants", label: "What real parasites do to ants" },
       {
@@ -488,7 +488,7 @@ export const GUIDE: GuideEntry[] = [
     realAnts:
       "Fungi that infect ants do change what they sense, but over days and for good. Ants of Myrmica scabrinodis carrying the fungus Rickia fight ants and queens of other colonies less, and take a wider range of odours for their own; the infection is chronic, and when it starts to show is not measured. Carpenter ants infected by Ophiocordyceps forage worse early on (from a paper's summary only) and, near death, leave the trails healthy ants keep to and wander alone. The fungus in this game is modelled on Metarhizium: its infected ants were not found to smell different, and they were more aggressive to strangers, not calmer (both from a paper's summary only). No study found has measured how a sick ant answers alarm. The quickest shown change, in a bee and a termite, takes hours, and none is shown to wear off.",
     inGame:
-      "The game shrinks a day to about seven to ten seconds, so the changes the papers show take a second or two at the quickest and twenty or thirty seconds for Metarhizium; a host's senses already bend that way as its load grows. A fever is the game's idea: it puts that change on one host for a few seconds, as strong as that host's load allows, then lets it go, which no fungus is shown to do. Blurring strangers rests on Rickia, and losing the trail on Ophiocordyceps; clinging to the trail and hushing alarm are designs (no ant is shown to cling to a trail, and the one study of aggression went the other way). Measured in the game with a fever cast every twelve seconds on the host nearest the rival's nest, not aimed, against hosts that only paid the price, no kind reached the rival colony reliably sooner (measured when a fever bent at full strength, before it was scaled by load): losing the trail and clinging to it were each sooner on 11 of 20 seeds. What a player's aim adds is not measured. Like the [[last-walk|Last walk]], it acts on one host you choose. Fever needs Recognition.",
+      "The game shrinks a day to about seven to ten seconds, so the changes the papers show take a second or two at the quickest and twenty or thirty seconds for Metarhizium; a host's senses already bend that way as its load grows. A fever is the game's idea: it puts that change on one host for a few seconds, as strong as that host's load allows, then lets it go, which no fungus is shown to do. Blurring strangers rests on Rickia, and losing the trail on Ophiocordyceps; clinging to the trail and hushing alarm are designs (no ant is shown to cling to a trail, and the one study of aggression went the other way). Measured in the game with a fever cast every twelve seconds on the host nearest the rival's nest, not aimed, against hosts that only paid the price, no kind reached the rival colony reliably sooner (measured when a fever bent at full strength, before it was scaled by load): losing the trail and clinging to it were each sooner on 11 of 20 seeds. Aimed at a host with a rival ant close by, no kind was reliably sooner either: losing the trail and clinging to it reached the rival on the one seed where the colonies barely meet and were as often later elsewhere, and blurring strangers and hushing alarm changed the time on no seed (on two seeds no fever had been cast yet). Like the [[last-walk|Last walk]], it acts on one host you choose. Fever needs Recognition.",
     sources: [
       {
         note: "fever",
@@ -508,6 +508,31 @@ export const GUIDE: GuideEntry[] = [
         label: "Alarm and aggression",
       },
       { note: "fever", anchor: "4-how-fast-hours-at-the-quickest-never-seconds-never-reversed", label: "How fast" },
+    ],
+  },
+  {
+    id: "queen-bitten",
+    // Only the invasive garden ant's queens can be shifted (Species.queenTurnover, PRD §97): shown only in its games.
+    species: "neglectus",
+    title: "A queen her own nurses bite",
+    onScreen:
+      "When the fungus in a queen shifts her odour far enough from her nest's, the nurses beside her take her for a stranger and bite her. Her nest's badge says '♛ bitten', and a followed nurse beside her says it is biting its queen. A few nurses do it, a bite at a time, and each bite is a tenth of her life; about half of the queens so shifted die within twenty minutes and most within three quarters of an hour, and a queen with almost no nurse beside her can outlive it. If the fungus in her is groomed away, her odour comes back and the biting stops. A dead queen leaves the colony orphaned.",
+    realAnts:
+      "Workers do kill their own queens by how they smell. In fire ants with many queens, workers kill the queens that lack one gene variant, by a signal thought to be on the queen's cuticle; in the Argentine ant, workers are said to kill most of their queens each spring, and the queens that live differ a little in the waxes on their bodies. A few workers, even one, bite, pull and sting a fire-ant queen; how long it takes was not measured. No study found shows a fungus changing a queen's smell so that her own workers kill her: that part is this game's idea.",
+    inGame:
+      "Only the invasive garden ant has it, by analogy with the Argentine ant (both live as one great colony with many queens): the queen-odour lever on the menu, and the Queen odour shift upgrade, which comes after Queen's odour. The fungus shifts her odour in step with the load she carries. Her nurses judge her by the ordinary tolerance, though they never take each other for strangers. The bite is a fixed chance a second for each nurse beside her, a rule that stands in for the ants' own choice.",
+    sources: [
+      {
+        note: "odour-execution",
+        anchor: "1-workers-do-kill-a-queen-on-a-cuticle-cue-and-it-is-a-mismatch-test",
+        label: "Queens killed by a cuticle cue",
+      },
+      {
+        note: "odour-execution",
+        anchor: "2-a-few-workers-do-it-quickly-by-biting-no-time-to-death-was-measured",
+        label: "A few workers, by biting",
+      },
+      { note: "odour-execution", anchor: "what-was-not-found", label: "What was not found" },
     ],
   },
   {

@@ -2,6 +2,7 @@ import { decode, encode, fillLike } from "./save.ts";
 import type { CountGrid } from "./battle.ts";
 import { BLOCK_BITS, CHUNK, CHUNK_BITS, ChunkLayer } from "./chunks.ts";
 import { CURTAIN, PLANE, type Colony } from "./colony.ts";
+import { PUPA } from "./brood.ts";
 import {
   DEFAULT_RULE,
   HIGH_LOAD,
@@ -531,6 +532,8 @@ export class Fungus {
   #sporeSpots: (number[] | null)[] = [];
   /** each map's corpses the fungus grows out of (ja-2bw.7): cell (hyphae.ts cellKey) → free spores still to put out there; 0 once spent (it is not colonised again) */
   #corpses: Map<number, number>[];
+  /** a pupa's body for #royalLoad (ja-gb3t.6), reused: a pupa has no resistance of its own */
+  readonly #pupa = { x: 0, y: 0, load: 0, strain: 0, resist: 0 };
   /** the fungus's lichen on the plane (layer 0), made by contact with an alga on rock (lichen.ts, ja-vlla.11.3); null until the first */
   #lichen: Lichen | null = null;
   /** seconds since each colonised corpse was colonised (stalks, ja-2bw.10), by map and cell */
@@ -1065,6 +1068,24 @@ export class Fungus {
       if (this.#stepQueen(L, c, k, grids, dt, rec, evolving)) hosts++;
       // Alates (ja-lo8.9) pick it up from the nestmates they pass as they wait and walk out; it does nothing in them yet.
       for (const al of c.alates) this.#royalLoad(L, al, 1, k, grids, dt, false, evolving, this.params.groomers);
+      // Pupae (ja-gb3t.6; owner, 2026-12-07: the same rule as an ant's), where the species has it: one lying in the nest takes load from the spores
+      // on its cell and from the infected ants beside it, less what its nurses groom off. Not in the load grid, so it infects no ant by contact: its
+      // corpse does, if it dies of it (nestLife, PUPA_DEATH). One a nurse holds waits until it is put down. A pupa is not a host (not in `hosts`):
+      // with no infected ant and no spores the fungus stops stepping and a pupa's load holds while nestLife still draws its death, as an alate's
+      // holds (accepted: review of #535, N2; the dust that infected it is gone too).
+      if (c.params.pupaInfection) {
+        const body = this.#pupa;
+        for (const b of c.brood.items) {
+          if (b.stage !== PUPA || b.held >= 0) continue;
+          body.x = centreX(b.x, b.y);
+          body.y = centreY(b.y);
+          body.load = b.load ?? 0;
+          body.strain = b.strain ?? 0;
+          if (this.#royalLoad(L, body, 1, k, grids, dt, false, evolving, this.params.groomers) < 0 && body.load === 0) continue;
+          b.load = body.load;
+          b.strain = body.strain;
+        }
+      }
     });
 
     // Spores taken, then the ground fades.

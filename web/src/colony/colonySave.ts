@@ -78,6 +78,8 @@ export const COLONY_SKIP: ReadonlySet<string> = new Set([
   "responses",
   "onBury",
   "onDie",
+  "onPupaDie",
+  "lastBorn", // set and read within one hatching (spawnHome, nestLife)
   "enemies",
   "foreign",
   "friends",

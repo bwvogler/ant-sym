@@ -95,6 +95,7 @@ test("what a colony saves: its public properties in `fields`, COLONY_STATE in `p
     "plumeEpoch",
     "plumeFood",
     "portTrips",
+    "pupaeKilled",
     "queen",
     "raidScouts",
     "raidable",

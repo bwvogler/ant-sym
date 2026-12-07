@@ -2,7 +2,7 @@ import { decode, encode } from "./save.ts";
 import { BLOCK_BITS, ChunkLayer } from "./chunks.ts";
 import { TOLERANCE } from "./vocab.ts";
 import type { Colony, Layer } from "./colony.ts";
-import { CELL, cellOf, discOffsets } from "./hex.ts";
+import { CELL, cellOf, discOffsets, hexDistance } from "./hex.ts";
 import { clampCol, clampRow, hash01, inBounds, type Bounds } from "./world.ts";
 
 // Recognition, pure (ja-t4d.3, docs/fungus-policy.md §4.B). Who is an enemy
@@ -94,6 +94,25 @@ export function bandStrangerTo(c: Colony, i: number, key: number): boolean {
 export function queenStrangerAt(c: Colony, i: number, key: number): boolean {
   const tol = c.params.queenTolerance ?? c.tolerance[i]!;
   return keyDistance(key, c.odourAxes, c.odour, i * c.odourAxes, c.odourW) > tol + STRANGER_EPS;
+}
+
+/**
+ * Whether ant i of colony c bites its queen when it may (ja-gb3t.4): alive on its home layer, not itself a stranger to its colony (the odour weapon's
+ * host does not judge her), within one cell of her (her cell `qx`, `qy`), and taking her, in band `key` (`queenBand`), for a stranger. The one test the
+ * bite (nestWork.ts), the assay `q3` and the ant card read. It does not check that her odour is shifted: the callers do, once.
+ */
+export function bitesQueen(c: Colony, i: number, qx: number, qy: number, key: number): boolean {
+  if (!c.alive[i] || c.layer[i] !== c.home || c.estrange[i]! > 0) return false;
+  c.antCell(i);
+  return hexDistance(qx, qy, CELL[0]!, CELL[1]!) <= 1 && queenStrangerAt(c, i, key);
+}
+
+/** Whether ant i of colony c is biting its living queen now: her odour shifted by the fungus, and `bitesQueen` (for the ant card). */
+export function bitingQueen(c: Colony, i: number): boolean {
+  const q = c.queen;
+  if (!q?.alive || (q.shift ?? 0) <= 0) return false;
+  cellOf(q.x, q.y);
+  return bitesQueen(c, i, CELL[0]!, CELL[1]!, queenBand(c));
 }
 
 /**

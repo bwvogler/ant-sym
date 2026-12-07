@@ -117,7 +117,7 @@ Taken by the agent under the owner's standing instruction (2026-12-05: "use your
 
 ## Open questions
 
-- Whether any kind beats the price-only control (assay A), and by how much; which, if any, to drop.
+- Whether any kind beats the price-only control. Assay A (cast nearest the rival's hole) and assay B (aimed at a host with a rival ant within 6 cells, seeds 1-20, PRD §106) found none reliably sooner to the rival colony: lost and trail rescue the one seed where the colonies barely meet and are as often later elsewhere; strangers and hush leave the time unchanged on every seed. Which to drop is the owner's (`ja-xolq.3.13`).
 - `FEVER.length`, `cost`, `load` and `cooldown` are design guesses until A.
 - Whether the queen can be fevered (a queen's levers differ, `hosts: "queen"`; the first build allows workers only).
 - The owner's review of D1–D5.

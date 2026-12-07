@@ -35,6 +35,12 @@ export interface BroodItem {
   cue: number;
   /** laid by a queen founding alone (ja-lo8.10): it ecloses as a nanitic, who forages from the start (NANITIC_AGE: a share MIDDLE of the lifespan) */
   nanitic: boolean;
+  /** the fungus's load in it, 0..1 (a pupa, with `pupaInfection`: ja-gb3t.6); absent, none */
+  load?: number;
+  /** the strain of that load */
+  strain?: number;
+  /** why it left the brood, when not by hatching (set as it goes; ja-gb3t.6): killed by the fungus, or culled by nurses */
+  fate?: "killed" | "culled";
 }
 
 export class Brood {

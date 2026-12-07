@@ -49,12 +49,14 @@
 // most fungus) and steers it at that site every tick of its walk, to ask how far a directed host could carry the fungus before deciding whether the player's point is worth building.
 // --mix desert[:share] (with --endless; ja-xolq.14.2, docs/species-mix.md) wakes that share (default 0.5) of the wild sites as a second species, in its own odour region; --day gives
 // the game a world day and night (GameParams.day, DEFAULT_DAY). The seed's line then adds `  species: …`, the woken colonies, their ants, hosts and fight losses by species.
-// --night (with --mix and --day; ja-xolq.14.9, docs/species-mix.md §2.5) adds the night rule (GameParams.night, DEFAULT_NIGHT): spores on the plane fading with the sun's height (the trail rule it first had was removed, PRD §101.4).
+// --day and --night also work without --mix (PRD §107: the one-species game under the world day, as the page plays it). --night (with --day; ja-xolq.14.9, docs/species-mix.md §2.5) adds the night rule (GameParams.night, DEFAULT_NIGHT): spores on the plane fading with the sun's height (the trail rule it first had was removed, PRD §101.4).
 // --sun sets how many times faster spores fade on one world's sunlit plane (FungusParams.sun, ja-6ip); unset, the default.
 // --fever <none|price|strangers|lost|trail|hush> plays the Fever verb by a cue-free rule (assay A, ja-xolq.3.2, docs/fever.md, PRD §106): from the start
 // (no upgrade bought: Game.fever with force, the cooldown kept by the script), every FEVER.cooldown seconds the eligible host on the plane nearest colony 1's
 // hole is fevered with that kind (a kind the fungus's reach leaves inert is refused, as on the page, and tried again a second later). `price` picks the same host
 // and takes FEVER.cost of its load with nothing bent: the price-matched control. `none` never casts (the plain game). The seed's line then adds the casts and the losses.
+// --fever-aim contact[:R] (assay B, ja-xolq.3.11) aims as a player watching where colonies meet might: the eligible host with a colony-1 ant nearest it, cast only
+// when that ant is within R cells (default 6, design); no host that near, no cast that second. The default `hole` is assay A's rule.
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -104,6 +106,7 @@ if (isMainThread) {
     nohold: flag("nohold"),
     lastwalk: opt("lastwalk", null),
     fever: opt("fever", null),
+    feverAim: opt("fever-aim", "hole"),
     endless: flag("endless"),
     mix: opt("mix", null),
     day: flag("day"),
@@ -625,13 +628,25 @@ if (isMainThread) {
     if (feverKind && feverKind !== "none" && k % 30 === 0 && g.time - fever.last >= FEVER.cooldown && g.colonies[1]) {
       // The eligible host on the plane nearest colony 1's hole, in any awake colony but colony 1.
       const hole = g.colonies[1].layers[PLANE].nest;
+      const [aim, aimR] = String(workerData.feverAim).split(":");
+      if (aim !== "contact" && aim !== "hole") throw new Error(`--fever-aim: hole or contact[:R], not ${workerData.feverAim}`);
+      const reach = aim === "contact" ? Number(aimR ?? 6) : Infinity;
+      if (!(reach > 0)) throw new Error(`--fever-aim contact:R needs R > 0 cells, not ${aimR}`);
+      const rival = g.colonies[1];
+      const rivals = [];
+      if (aim === "contact") for (let j = 0; j < rival.n; j++) if (rival.alive[j] && rival.layer[j] === PLANE) rivals.push(j);
       let best = null;
       for (let q = 0; q < g.colonies.length; q++) {
         if (q === 1 || g.isFrozen(q)) continue;
         const c = g.colonies[q];
         for (let i = 0; i < c.n; i++) {
           if (c.layer[i] !== PLANE || g.whyNotFever(q, i, feverKind === "price" ? "lost" : feverKind, true) !== null) continue;
-          const d = Math.hypot(c.x[i] - hole.x, c.y[i] - hole.y);
+          let d;
+          if (aim === "contact") {
+            d = Infinity;
+            for (const j of rivals) d = Math.min(d, Math.hypot(c.x[i] - rival.x[j], c.y[i] - rival.y[j]));
+            if (d > reach) continue;
+          } else d = Math.hypot(c.x[i] - hole.x, c.y[i] - hole.y);
           if (!best || d < best.d) best = { q, i, d };
         }
       }

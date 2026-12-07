@@ -473,6 +473,20 @@ test("over a voxel mesh the alates draw again, and the heat over it is faded wit
     dark.rec.log.includes("globalAlpha = 0.15") && dark.rec.log.includes("fillStyle = #000"),
     "the night's wash, faded with the mesh",
   );
+  // A species with no body heat (the generic ant under the world day, PRD §107; review of #531, S1): no warm wash by day, the night's wash only.
+  const cool = { ...params, heatBody: false };
+  const coolAt = (t: number) => {
+    const s = setup({ voxel: { alpha: 0.5, renderer: "voxel-webgl" }, colony: { params: cool, time: t, sky: t }, world: null });
+    voxelStage(s.fs);
+    return s.rec.log;
+  };
+  assert.ok(!coolAt(50).includes("fillStyle = #warn") && !coolAt(50).includes("fillStyle = #000"), "no wash by day without body heat");
+  const coolNight = coolAt(night);
+  assert.ok(!coolNight.includes("fillStyle = #warn"), "no warm wash at night either");
+  assert.ok(
+    coolNight.includes("globalAlpha = 0.15") && coolNight.includes("fillStyle = #000"),
+    "the night's wash in every world, over the mesh",
+  );
   const bare = run(0);
   assert.equal(drawn, 0, "no mesh, no second draw");
   assert.equal(bare.rec.log.filter((l) => l.startsWith("fillRect(")).length, 0);

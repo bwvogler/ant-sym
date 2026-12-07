@@ -55,10 +55,11 @@ import {
   T_EGG,
   T_LARVA,
   T_PUPA,
+  PUPA_DEATH,
 } from "./tuning.ts";
 import { ENEMY, EXPLORE, FIGHT, FOLLOW, RETURN } from "./vocab.ts";
 import { restFetches } from "./tunnel.ts";
-import { queenBand, queenStrangerAt } from "./recognition.ts";
+import { bitesQueen, queenBand } from "./recognition.ts";
 import { isSky, rockAt, OPEN } from "./world.ts";
 import { climbOut } from "./homing.ts";
 import { around, touch, perceivedPlace } from "./sense.ts";
@@ -488,15 +489,13 @@ export function nestLife(col: Colony, dt: number): void {
       if (strangers >= ENEMY && col.rng() < 1 - Math.exp(-QUEEN_FIGHT * strangers * dt)) q.alive = false;
     }
     // Her own colony turns on her (docs/odour-execution.md §2, PRD §97, ja-gb3t.4): while the fungus has shifted her odour, a nurse beside her that takes
-    // her for a stranger (the ants' own test, `queenStrangerAt`) bites her by a chance a second; each bite is a tenth of her life. A host the colony itself
+    // her for a stranger (the ants' own test, `bitesQueen`) bites her by a chance a second; each bite is a tenth of her life. A host the colony itself
     // takes for a stranger (the odour weapon's) does not judge her. Nothing runs, and nothing is drawn, until her odour is shifted.
     if (p.queenBite > 0 && (q.shift ?? 0) > 0 && q.alive) {
       const key = queenBand(col);
       const bite = 1 - Math.exp(-p.queenBite * dt);
       for (let i = 0; i < col.n && q.alive; i++) {
-        if (!col.alive[i] || col.layer[i] !== col.home || col.estrange[i] > 0) continue;
-        col.antCell(i);
-        if (hexDistance(qx, qy, CELL[0]!, CELL[1]!) > 1 || !queenStrangerAt(col, i, key)) continue;
+        if (!bitesQueen(col, i, qx, qy, key)) continue;
         if (col.rng() < bite) {
           q.harm = (q.harm ?? 0) + BITE_HARM;
           if (q.harm >= 1 - 1e-9) q.alive = false;
@@ -577,6 +576,18 @@ export function nestLife(col: Colony, dt: number): void {
   for (let k = col.brood.items.length - 1; k >= 0; k--) {
     const b = col.brood.items[k] as BroodItem;
     b.t += dt;
+    // Killed by the fungus in it (`pupaInfection`, ja-gb3t.6), by a chance a second with its load: only a pupa carries a load, and only while
+    // the setting is on, so nothing is drawn otherwise. One a nurse holds dies once it is put down, so no nurse is left holding nothing.
+    const sick = b.load ?? 0;
+    if (sick > 0 && b.held < 0 && col.rng() < 1 - Math.exp(-PUPA_DEATH * sick * dt)) {
+      b.fate = "killed";
+      if (b.chamber >= 0) ch.list[b.chamber]!.brood--;
+      col.eaten += 1 + b.fed;
+      col.pupaeKilled++;
+      col.onPupaDie?.(b);
+      col.brood.items.splice(k, 1);
+      continue;
+    }
     if (b.stage === EGG && b.t >= T_EGG) {
       b.stage = LARVA;
       b.t = 0;
@@ -634,6 +645,17 @@ export function nestLife(col: Colony, dt: number): void {
     ) {
       if (b.chamber >= 0) ch.list[b.chamber]!.brood--;
       col.brood.items.splice(k, 1);
+      // It hatches carrying the fungus it caught as a pupa (ja-gb3t.6): a worker is a host, an alate carries it out.
+      if ((b.load ?? 0) > 0) {
+        const body = b.caste === GYNE ? col.alates[col.alates.length - 1] : undefined;
+        if (body) {
+          body.load = b.load!;
+          body.strain = b.strain ?? 0;
+        } else if (b.caste !== GYNE && col.lastBorn >= 0) {
+          col.load[col.lastBorn] = b.load!;
+          col.strain[col.lastBorn] = b.strain ?? 0;
+        }
+      }
       if (b.caste !== GYNE) {
         col.founding = false; // her first worker: the colony feeds its brood from now on
         if (!b.nanitic) col.incipient = false; // the first her workers reared: the queen nurses no more
