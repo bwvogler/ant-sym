@@ -8847,14 +8847,14 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 
 | `PUPA_CULL` | seeds 1-10 | seeds 11-20 |
 |---|---|---|
-| 0 (off) | 0.63 | 0.66 |
+| 0 (off) | 0.67 | 0.66 |
 | 1 | 0.01 (0.06) | 0.03 (0.13) |
 | **1.5** | **0.00 (0.08)** | **0.00 (0.05)** |
 | 2 | 0.00 (0.07) | 0.02 (0.06) |
 
 The median cut is past Pull's 95 % (0.65 to at most 0.03). The slow gate holds the median over seeds 1-10 at 0.0325 or less and the worst seed at 0.15 or less, and the baseline median at 0.4 or more. The worst seed keeps a few deaths: a pupa that catches a heavy dose and dies before a nurse beside it notices, or one with no nurse beside it.
 
-**N2P, what the cull protects (`neglectusProtection`, id `n2p`).** The owner (2026-12-07) kept the dust run and asked for a pupa-only arm (review of #535, D1): at 90 s up to 8 pupae lying in the nest are given a load of 0.4 directly, no spores laid, and 180 s later the living ants carrying a load are counted. Without the cull (`--set colony.pupaCull=0`) **9 of 20 seeds end with an epidemic** (65 to 84 workers infected, the other 11 with 1 to 3: the hatched carriers); with it **1 of 20** does (seed 20: 61), and the others have 0 or 1. So the cull keeps the colony from an epidemic its own pupae start, which is what Pull measured (sporulating pupal corpses lethally infected 42 % of the ants that met them; destroyed pupae none). The slow gate holds seeds 2, 3, 5 and 8 (epidemics without the cull) at a worker share above 0.5 without it and below 0.1 with it.
+**N2P, what the cull protects (`neglectusProtection`, id `n2p`).** The owner (2026-12-07) kept the dust run and asked for a pupa-only arm (review of #535, D1): at 90 s up to 8 pupae lying in the nest are given a load of 0.4 directly, no spores laid, and 180 s later the living ants carrying a load are counted. Without the cull (`--set colony.pupaCull=0`) **8 of 20 seeds end with an epidemic** (seeds 2, 3, 5, 8, 13, 15, 16, 19: 65 to 84 workers infected; the other 12 with 1 to 3: the hatched carriers); with it **1 of 20** does (seed 20: 61), and the others have 0 or 1. So the cull keeps the colony from an epidemic its own pupae start, which is what Pull measured (sporulating pupal corpses lethally infected 42 % of the ants that met them; destroyed pupae none). The slow gate counts the epidemic seeds over 1-20: at least 5 without the cull and at most 2 with it (an epidemic is a worker share above 0.5; the outcome is two-valued, 1-3 workers or 65-84, so no seed is named: review of #538, N3).
 
 **Checks:** the fast golden masters pass bit-exact (no golden plays the invasive garden ant), the unit tier (1585) and `int/save.test` pass, `tests/int/pupaCull.test.ts` (the species has both and no other does; a loaded worker pupa is culled, sporulates nothing and leaves the chambers' brood counts right; under the cue, a gyne pupa and `pupaCull` 0 cull none) with three mutations caught (the gyne guard, the cue, the fate). The infection tests of the first PR now set `pupaCull` 0, as they test the infection alone. No situation, legend or question changed: $0/h, nothing re-shipped.
 

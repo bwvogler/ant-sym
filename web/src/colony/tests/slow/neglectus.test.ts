@@ -25,7 +25,7 @@ test(
   },
 );
 
-// N2 (ja-gb3t.6, PRD §97): without the cull a median 63 % of infected pupae of known fate sporulate (seeds 1-20); with it (PUPA_CULL 1.5) a median 0 and a
+// N2 (ja-gb3t.6, PRD §97): without the cull a median 67 % of infected pupae of known fate sporulate (seeds 1-20); with it (PUPA_CULL 1.5) a median 0 and a
 // worst seed 0.08, Pull et al. 2018's cut of about 95 % (3 % of 65 %) on the median.
 test("N2 infected pupae are destroyed before they sporulate", () => {
   const share = (seeds: number[], pupaCull?: number) =>
@@ -41,16 +41,18 @@ test("N2 infected pupae are destroyed before they sporulate", () => {
   assert.ok(Math.max(...cull) <= 0.15, `with the cull, the worst seed: ${Math.max(...cull)}`);
 });
 
-// N2P: what the cull protects. Without it, seeds 2, 3, 5 and 8 end with most workers infected (65-80 of 60+ ants, the sporulating corpses and hatched
-// carriers of an epidemic: Pull's 42 %); with it, none does.
+// N2P: what the cull protects. Without it, 8 of seeds 1-20 end with most workers infected (65-84 of 60+ ants: the sporulating corpses and hatched carriers
+// of an epidemic, Pull's 42 %); with it, 1. The outcome is two-valued, so the gate counts epidemic seeds rather than naming them (review of #538, N3).
 test("N2P the cull keeps workers from being infected by pupae that were", () => {
-  const share = (seed: number, pupaCull?: number) => {
-    return runAssay(neglectusProtection, seed, pupaCull === undefined ? {} : { colony: { pupaCull } }).metrics.workersShare!;
-  };
-  for (const seed of [2, 3, 5, 8]) {
-    assert.ok(share(seed, 0) > 0.5, `seed ${seed} without the cull: ${share(seed, 0)}`);
-    assert.ok(share(seed) < 0.1, `seed ${seed} with the cull: ${share(seed)}`);
-  }
+  const seeds = Array.from({ length: 20 }, (_, i) => i + 1);
+  const epidemics = (pupaCull?: number) =>
+    seeds.filter(
+      (seed) => runAssay(neglectusProtection, seed, pupaCull === undefined ? {} : { colony: { pupaCull } }).metrics.workersShare! > 0.5,
+    ).length;
+  const without = epidemics(0);
+  const withCull = epidemics();
+  assert.ok(without >= 5, `epidemic seeds without the cull: ${without} of 20`);
+  assert.ok(withCull <= 2, `epidemic seeds with the cull: ${withCull} of 20`);
 });
 
 test(
