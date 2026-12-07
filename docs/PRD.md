@@ -9778,4 +9778,21 @@ So assay A shows no kind that reliably helps the fungus reach a second colony wh
 - The desert ant's own 600 s day (`desertAnt.ts`) is kept for a game with no world day (its assays, `desertAssays.ts`); on the page it lives under the 1200 s sky.
 - `progression.yml`: `mix: day` or `mix: night` alone gives the one-species game the world day (`--day`), or the day and the fade (`--day --night`, as the page plays).
 
-**Assays** (`progression.yml`, endless, seeds 1-10, 2700 s): none [47736908279](https://github.com/bwvogler/ant-sym/actions/runs/47736908279) (code `26f1636a`; the arm has no day, so the later commits do not touch it), day [47743579534](https://github.com/bwvogler/ant-sym/actions/runs/47743579534) and day and fade [47743589259](https://github.com/bwvogler/ant-sym/actions/runs/47743589259) (code `2ca881e1`). Target: P1 (time to a quarter and to the queen, worst seed) not worse by more than 10 %, and the long game still bounded. Results below when read.
+**Assays** (`progression.yml`, endless, no Last walk, seeds 1-10). Three arms: no day, the day alone (`mix: day`), the day and the fade (`mix: night`, as the page plays).
+- 1200 s (one night, 680-1080 s), all ten seeds: none [47747249370](https://github.com/bwvogler/ant-sym/actions/runs/47747249370), day [47747261903](https://github.com/bwvogler/ant-sym/actions/runs/47747261903), day and fade [47747274572](https://github.com/bwvogler/ant-sym/actions/runs/47747274572) (code `b7303ece`).
+- 2700 s (two nights): none [47736908279](https://github.com/bwvogler/ant-sym/actions/runs/47736908279) (code `26f1636a`; no day, so the later commits do not touch it), day [47743579534](https://github.com/bwvogler/ant-sym/actions/runs/47743579534), day and fade [47743589259](https://github.com/bwvogler/ant-sym/actions/runs/47743589259) (code `2ca881e1`). A runner stops at 60 minutes: seeds 1, 4 and 7 (none) and 7 (day) did not finish, so the table compares the seven seeds every arm has (2, 3, 5, 6, 8, 9, 10).
+
+| | none | day | day and fade |
+|---|---|---|---|
+| quarter, worst seed (1200 s, 10 seeds) | 55 s | 55 s | 55 s |
+| queen, worst seed | 88 s | 88 s | 88 s |
+| hyphae at 1200 s, sum of 10 seeds | 159,065 | 159,065 | 134,733 (−15 %) |
+| hyphae at 2700 s, sum of 7 seeds | 75,345 | 75,345 | 78,127 (+4 %) |
+| largest web at 2700 s | 41,687 (seed 3) | 41,687 | 41,575 |
+| wild colonies woken, 2700 s, 7 seeds | 28 | 28 | 29 |
+| mutations earned, 2700 s, 7 seeds | 299,393 | 299,393 | 288,935 (−3.5 %) |
+
+- **The day alone changes nothing:** every seed is identical to the no-day game on every column at both lengths. No generic ant's choice reads the sky (§101.4: the sense is set and unread), so the sky by itself is the page's clock and wash, not a change of play. This is the check that the world day adds no hidden rule.
+- **P1 holds exactly with the fade:** the quarter and the queen are identical on all ten seeds (worst 55 s and 88 s); the game opens in the morning and the first quarter comes long before the sun stands high.
+- **The fade moves the later game a little, both ways:** spores burn faster at noon and last the night, so the web on a seed takes another path. At 1200 s seed 4's web is 40,357 cells against 67,354 and seed 2's 5,643 against 3,756; at 2700 s the seven seeds' sum is 4 % larger. No seed's web runs away: the webs at 2700 s are the size they were at 1200 s on the seeds both lengths have (seed 3: 41,615 and 41,687; seed 5: 11,054 and 11,354), as the floor of §93 keeps them.
+- **Reading:** a 20-minute day costs the early game nothing and leaves the long game bounded. What the player gets is the clock and the night's wash; the fade is a small world process on top. A behaviour that answers the night (a sense read by a lane or a response) is the next step, and its own bead (`ja-xolq.14.13`).
