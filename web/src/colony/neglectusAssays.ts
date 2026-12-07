@@ -1,13 +1,16 @@
 // The invasive garden ant's assays (ja-e668.2, docs/lasius-neglectus.md "The mechanic", PRD §64.2), on the harness (harness.ts). ONE_ASSAYS
 // lists them (experiment.ts). Landed before the species (no behaviour change): today they measure the generic ant, the baseline. N2
-// (destructive disinfection) and N4 (budding) have nothing to measure yet (the game's brood carries no fungus; a colony never buds): they come
-// with their mechanics (ja-e668.5, ja-e668.6), and tests/slow/neglectus.test.ts holds them as todos.
+// (destructive disinfection) measures the invasive garden ant's pupae catching the fungus (ja-gb3t.6) and waits for the nurses' cull; N4
+// (budding) has nothing to measure yet (a colony never buds: ja-e668.6). tests/slow/neglectus.test.ts holds them as todos.
 
 import { type Colony, PLANE } from "./colony.ts";
 import { INFECTED, STRAINS } from "./fungus.ts";
 import { Game } from "./game.ts";
+import { centreX, centreY } from "./hex.ts";
 import { binCentre, binOf, GAME_ODOUR_AXES } from "./recognition.ts";
 import { generateOneWorld } from "./oneWorld.ts";
+import { NEGLECTUS_ANT } from "./neglectus.ts";
+import { PUPA, type BroodItem } from "./brood.ts";
 
 import { type Assay, type Probe, type RunSpec } from "./harness.ts";
 
@@ -141,6 +144,101 @@ export const neglectusImmunisation: Assay = {
             c.strain[exposed] = BLOOM;
             // The fungus steps only while it has a host or spores: a dose set by hand is a host from now.
             g.fungus.hosts = Math.max(1, g.fungus.hosts);
+          },
+        },
+      ],
+      probes: [probe],
+    };
+  },
+  score: () => ({}),
+};
+
+/** N2: when the brood chamber is dusted with spores, how long after it the pupae are read, and the spores laid (Pull et al. 2018 exposed pupae to conidia; design). */
+export const N2_EXPOSE_AT = 90;
+export const N2_READ_AFTER = 180;
+export const N2_SPORES = 3;
+/** N2: the radius (world units) of the dusting round the first pupa lying in the nest. */
+export const N2_RADIUS = 2;
+
+/** What N2 counts of the pupae it follows: those lying in the nest at the dusting and every pupa after it. */
+export interface N2Tally {
+  /** pupae that ever carried a load of INFECTED or more */
+  infected: number;
+  /** pupae the fungus killed (PUPA_DEATH): they sporulate where they lie, a Bloom strain's */
+  killed: number;
+  /** infected pupae that hatched first, as workers carrying the fungus */
+  hatchedInfected: number;
+  /** infected pupae culled by nurses (none until the cull, ja-gb3t.6) */
+  culled: number;
+}
+
+/** N2's summary: the counts, and the share of infected pupae that sporulated (`sporulated`, NaN with none infected): what the cull must cut by about 95 %. */
+export function n2Score(t: N2Tally): Record<string, number> {
+  return { ...t, sporulated: t.infected > 0 ? t.killed / t.infected : NaN };
+}
+
+/**
+ * N2 — destructive disinfection (Pull et al. 2018, *L. neglectus* and *Metarhizium*, full text). The invasive garden ant, its pupae catching the fungus
+ * (`pupaInfection`, ja-gb3t.6). At N2_EXPOSE_AT the cells round the first pupa lying in the nest are dusted with Bloom's spores (the game's *Metarhizium*);
+ * for N2_READ_AFTER s it follows every pupa: how many caught it, how many it killed (they sporulate in the nest), how many hatched carrying it, how many
+ * nurses culled. Pull: unpacking cut sporulation by about 95 %; with workers that cannot unpack, 65 % of exposed pupae grew the fungus by day 5, 93 %
+ * with no workers (Tragust et al. 2013's data). Before the cull this is the baseline the cull is measured against.
+ */
+export const neglectusDisinfection: Assay = {
+  id: "n2",
+  title: "N2 destructive disinfection: how many infected pupae sporulate in the nest (one world, the invasive garden ant)",
+  target:
+    "the cull cuts the share of infected pupae that sporulate by about 95 % (Pull et al. 2018, full text); without it, about 65 % with workers present (Tragust et al. 2013's data)",
+  seconds: N2_EXPOSE_AT + N2_READ_AFTER,
+  spec: (seed): RunSpec => {
+    const t: N2Tally = { infected: 0, killed: 0, hatchedInfected: 0, culled: 0 };
+    const seen = new Map<BroodItem, boolean>(); // each pupa followed, and whether it ever carried a load
+    let killedBefore = 0;
+    let culledBefore = 0;
+    const probe: Probe = {
+      tick(game) {
+        if (game.time < N2_EXPOSE_AT) return;
+        const c = game.colonies[0]!;
+        const now = new Set<BroodItem>();
+        for (const b of c.brood.items) {
+          if (b.stage !== PUPA) continue;
+          now.add(b);
+          const sick = (b.load ?? 0) >= INFECTED;
+          const was = seen.get(b);
+          if (was === undefined && sick) t.infected++;
+          else if (was === false && sick) t.infected++;
+          seen.set(b, (was ?? false) || sick);
+        }
+        // A followed pupa gone, and not killed or culled: it hatched (a pupa does not starve).
+        for (const [b, sick] of seen)
+          if (!now.has(b)) {
+            if (sick && b.fate === undefined) t.hatchedInfected++;
+            seen.delete(b);
+          }
+        t.killed = c.pupaeKilled - killedBefore;
+        t.culled = ((c as unknown as { pupaeCulled?: number }).pupaeCulled ?? 0) - culledBefore;
+      },
+      summary() {
+        return n2Score(t);
+      },
+    };
+    return {
+      seed,
+      seconds: N2_EXPOSE_AT + N2_READ_AFTER,
+      map: (s) => generateOneWorld(s),
+      game: { species: NEGLECTUS_ANT },
+      colonies: [{ antCount: 60, colony: { pupaInfection: true } }],
+      events: [
+        {
+          at: N2_EXPOSE_AT,
+          kind: "call",
+          run: (g: Game) => {
+            const c = g.colonies[0]!;
+            killedBefore = c.pupaeKilled;
+            culledBefore = (c as unknown as { pupaeCulled?: number }).pupaeCulled ?? 0;
+            const b = c.brood.items.find((x) => x.stage === PUPA && x.held < 0) ?? c.brood.items.find((x) => x.held < 0);
+            if (!b) return;
+            g.fungus.paint([], centreX(b.x, b.y), centreY(b.y), N2_RADIUS, N2_SPORES, 0, BLOOM, c.home);
           },
         },
       ],

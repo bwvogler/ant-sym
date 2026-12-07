@@ -4,7 +4,7 @@ import { leaveRate } from "./invite.ts";
 import { type AntArrays, makeAntArrays, NO_KEY } from "./ants.ts";
 import type { OutField } from "./homing.ts";
 import { type Channel, type Mark, Pheromones } from "./pheromone.ts";
-import { Brood } from "./brood.ts";
+import { Brood, type BroodItem } from "./brood.ts";
 export { isFed, LARVA_FOOD } from "./brood.ts";
 import { type Chamber, CHAMBER_HEIGHT, type Chambers } from "./chambers.ts";
 import { heatStep } from "./heat.ts";
@@ -414,6 +414,12 @@ export class Colony {
   readonly midden = new Map<number, number>();
   /** called with each corpse as it is put on the midden (the game: a sporulating strain's spores there), and the layer it lies on (absent: layer 0) */
   onBury: ((k: Corpse, layer?: number) => void) | null = null;
+  /** called with a pupa the fungus killed (`pupaInfection`, ja-gb3t.6), on the home layer, before it is dropped: the game sporulates it where it lies */
+  onPupaDie: ((b: BroodItem) => void) | null = null;
+  /** pupae the fungus killed (`pupaInfection`) */
+  pupaeKilled = 0;
+  /** the slot the last ant born took (spawnHome), so a hatching pupa's load can follow it */
+  lastBorn = -1;
   /**
    * called as ant i dies, with the layer and cell it dies on, before its slot is cleared (its load and strain still
    * read): the game's fungus grows out of a host dead on the plane, where no corpse is kept (ja-2bw.7, owner 2026-11-12)

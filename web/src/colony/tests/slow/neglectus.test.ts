@@ -1,9 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { N3_DISTANCES, N3_TRIALS, classN3, neglectusImmunisation, neglectusTolerance, runAssay } from "../../experiment.ts";
+import {
+  N3_DISTANCES,
+  N3_TRIALS,
+  classN3,
+  neglectusDisinfection,
+  neglectusImmunisation,
+  neglectusTolerance,
+  runAssay,
+} from "../../experiment.ts";
 
 // The invasive garden ant's assays (ja-e668.2, PRD §64.2): landed before the species, so today they measure the generic ant, which fails
-// each. N2 and N4 have no assay yet: the game's brood carries no fungus and no colony buds; each comes with its mechanic.
+// each. N2 measures the pupae catching the fungus (ja-gb3t.6) and waits for the nurses' cull; N4 has no assay yet: no colony buds.
 
 test(
   "N1 a sick nestmate's fungus spreads thin through its nestmates",
@@ -16,9 +24,17 @@ test(
   },
 );
 
-test("N2 infected pupae are destroyed before they sporulate", { todo: "ja-e668.5: the game's brood carries no fungus yet" }, () => {
-  assert.fail("no assay until brood can carry the fungus (ja-e668.5)");
-});
+// Without the cull a median 65 % of infected pupae sporulate (PUPA_DEATH 0.1, seeds 1-20, PRD §97); Pull et al. 2018's cut of about 95 % leaves 3 %.
+test(
+  "N2 infected pupae are destroyed before they sporulate",
+  { todo: "ja-gb3t.6: pupae catch the fungus, nurses do not cull them yet (about 65 % of infected pupae sporulate, seeds 1-20)" },
+  () => {
+    for (const seed of [1, 2]) {
+      const m = runAssay(neglectusDisinfection, seed).metrics;
+      assert.ok(m.sporulated! <= 0.65 * 0.05, `seed ${seed}: sporulated ${m.sporulated}, culled ${m.culled}`);
+    }
+  },
+);
 
 test(
   "N3 colonies fight in proportion to how unalike they smell: most distances mixed over their trials, rising with distance",

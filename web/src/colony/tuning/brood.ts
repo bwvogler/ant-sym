@@ -48,6 +48,14 @@ export const T_LARVA = 20;
 
 export const T_PUPA = 20;
 
+/**
+ * The chance a second a pupa dies of the fungus in it, at a full load (× its load; ja-gb3t.6, `pupaInfection`): design. *Metarhizium* kills a pupa it
+ * grows in and its corpse sporulates (Pull et al. 2018); the game's fungus kills no worker by load, so this is the one body it kills. A chance and
+ * not a threshold: pupal loads level off near one value (the spores they lie on against their nurses' grooming), so a threshold killed every one
+ * or none (N2: at 0.7, 97 % of infected pupae died; at 0.9, none). Set by the N2 assay.
+ */
+export const PUPA_DEATH = 0.1;
+
 /** At most one egg this often (seconds), while there is food and room. */
 export const LAY_INTERVAL = 0.5;
 
