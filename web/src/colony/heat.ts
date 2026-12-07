@@ -13,7 +13,8 @@ export type DayParams = Pick<ColonyParams, "heatDay" | "heatNight" | "heatStart"
 /**
  * The world day every page game has (owner, 2026-12-07: "every world has a day", ja-xolq.16, PRD §107): 1200 s, so the night (the last third, about 7 minutes) is a
  * phase the player feels. A game opens two minutes after sunrise, the same tenth of the day as the 600 s day's one minute, so the opening sun stands as high as it did
- * (a minute in, the desert ants waited about 40 s for it). The desert ant's own day (desertAnt.ts, PRD §60.5) stays 600 s in a game with no world day (its assays).
+ * (a minute in, the desert ants waited about 40 s for it). The desert ant's own day (desertAnt.ts, PRD §60.5) is this one too (owner, review of #531 D1), so its assays
+ * and the page play the same day.
  */
 export const DEFAULT_DAY: DayParams = { heatDay: 1200, heatNight: 1 / 3, heatStart: 120, heatDawn: 25, heatNoon: 52, heatSunHigh: 0.2 };
 

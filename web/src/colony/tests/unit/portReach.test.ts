@@ -6,7 +6,7 @@ import { CELL, cellOf, centreX, centreY } from "../../hex.ts";
 import { digCell, OPEN, rockAt } from "../../world.ts";
 import { oneColony, broodChamber } from "../builders.ts";
 
-// The pick-up reach (portReach, ja-ukac.3, docs/relay-transport.md, PRD §108): how far from a stocked store an idle ant can
+// The pick-up reach (portReach, ja-ukac.3, docs/relay-transport.md, PRD §109): how far from a stocked store an idle ant can
 // start a carry. 0 is today's two cells (PORT_REACH), bit for bit. Seed 2's small one world, colony 0's nest in the curtain.
 
 /** One ant, a four-cell store of 20 food off the nest chamber's far wall, and a brood chamber with a larva owed food. Returns a cell 3 from the store. */

@@ -8,7 +8,7 @@ import { generateOneWorld } from "../../oneWorld.ts";
 import type { ColonyParams } from "../../params.ts";
 
 // heatStep on its own (ja-pgdg, review of #190 N3): each ant's body heat and what it does to the ant, one step at a time. The soak
-// tests play whole days (desertHeat.test.ts, about 50 s) and only checked `diedHot > 0` and the sun's reading; these fix the step's two
+// tests play whole days (desertHeatDay, desertHeatNight and desertHeatNoon, 30-45 s each) and only checked `diedHot > 0` and the sun's reading; these fix the step's two
 // effects (feeling hot, dying of it) without playing a game. dt = 0 leaves the body's heat where the test put it, so the flag and the
 // death are read alone.
 

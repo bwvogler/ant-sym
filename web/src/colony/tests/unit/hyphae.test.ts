@@ -1337,6 +1337,93 @@ test("a branch does not lean into a blocked side: with the busier side rock, tra
   assert.equal(branch.heading, turn(E, 1), "the branch goes to the open side");
 });
 
+test("a mark: on its every-nth cell a growing tip grows toward the side with the stronger mark than straight ahead; never otherwise (ja-xolq.4.2)", () => {
+  const cell = (k: number) => [nx(10, 10, turn(E, k)), ny(10, turn(E, k))] as const;
+  const key = (c: readonly [number, number]) => cellKey(c[0], c[1]);
+  const marked =
+    (c: readonly [number, number], n = 0.8) =>
+    (x: number, y: number) =>
+      x === c[0] && y === c[1] ? n : 0;
+  const grown = (mark: Ground["mark"], markEvery: number | undefined, run = 0) => {
+    const g: Ground = { topsoil: true, kind: () => "open", mark, markEvery };
+    const h = new Hyphae();
+    h.root(10, 10, E);
+    h.tips[0]!.run = run;
+    stepTips(h, g, 0, { free: 1e9, tips: 1 }, () => "grow");
+    return { h, cells: [...h.parent.keys()] };
+  };
+  assert.ok(grown(marked(cell(-1)), 1).cells.includes(key(cell(-1))), "left marked: grows left");
+  assert.ok(grown(marked(cell(1)), 1).cells.includes(key(cell(1))), "right marked: grows right");
+  const veered = grown(marked(cell(-1)), 1).h;
+  assert.deepEqual([veered.markChoices, veered.markVeers, veered.tropismChoices, veered.tropisms], [1, 1, 0, 0], "counts the mark only");
+  assert.ok(grown(marked(cell(-1)), 3, 0).cells.includes(key(cell(0))), "run 0 of every 3: straight");
+  assert.ok(grown(marked(cell(-1)), 3, 2).cells.includes(key(cell(-1))), "run 2 of every 3: leans");
+  assert.ok(grown(marked(cell(-1)), 0).cells.includes(key(cell(0))), "markEvery 0: straight");
+  assert.ok(grown(marked(cell(-1)), undefined).cells.includes(key(cell(0))), "no markEvery: straight");
+  assert.ok(grown(undefined, 1).cells.includes(key(cell(0))), "no mark: straight");
+  assert.equal(grown(undefined, 1).h.markChoices, 0, "no mark: no reading counted");
+});
+
+test("a mark needs a strictly stronger open side: strong ahead, equal sides and a rock side all grow straight (ja-xolq.4.2)", () => {
+  const cell = (k: number) => [nx(10, 10, turn(E, k)), ny(10, turn(E, k))] as const;
+  const key = (c: readonly [number, number]) => cellKey(c[0], c[1]);
+  const at =
+    (...m: [readonly [number, number], number][]) =>
+    (x: number, y: number) =>
+      m.find(([c]) => c[0] === x && c[1] === y)?.[1] ?? 0;
+  const run = (mark: Ground["mark"], rock?: number) => {
+    const g: Ground = { topsoil: true, kind: (x, y) => (cellKey(x, y) === rock ? "rock" : "open"), mark, markEvery: 1 };
+    const h = new Hyphae();
+    h.root(10, 10, E);
+    h.tips[0]!.run = 0;
+    stepTips(h, g, 0, { free: 1e9, tips: 1 }, () => "grow");
+    return [...h.parent.keys()];
+  };
+  assert.ok(run(at([cell(0), 0.9], [cell(-1), 0.4])).includes(key(cell(0))), "ahead stronger than the side");
+  assert.ok(run(at([cell(-1), 0.4], [cell(1), 0.4])).includes(key(cell(0))), "equal sides");
+  const tie = run(at([cell(0), 0.4], [cell(-1), 0.4]));
+  assert.ok(tie.includes(key(cell(0))) && !tie.includes(key(cell(-1))), "a side only as strong as ahead: straight");
+  assert.equal(run(at([cell(-1), 0.9])).length, 2, "a veer is the step: the root and one cell grown, not two");
+  const left = run(at([cell(-1), 0.9]), key(cell(-1)));
+  assert.ok(left.includes(key(cell(0))) && !left.includes(key(cell(-1))), "rock side: straight, not into rock");
+  // No mass for the step: nothing grows, so nothing veers.
+  const g: Ground = { topsoil: true, kind: () => "open", mark: at([cell(-1), 0.9]), markEvery: 1 };
+  const h = new Hyphae();
+  h.root(10, 10, E);
+  h.tips[0]!.run = 0;
+  stepTips(h, g, 0, { free: 0, tips: 1 }, () => "grow");
+  assert.equal(h.markVeers, 0, "no mass: no veer");
+});
+
+test("a mark is read before the traffic and needs none: both on, the mark's side wins; with no traffic reading it still leans (ja-xolq.4.2)", () => {
+  const cell = (k: number) => [nx(10, 10, turn(E, k)), ny(10, turn(E, k))] as const;
+  const key = (c: readonly [number, number]) => cellKey(c[0], c[1]);
+  const at = (c: readonly [number, number], n: number) => (x: number, y: number) => (x === c[0] && y === c[1] ? n : 0);
+  const grown = (traffic: Ground["traffic"]) => {
+    const g: Ground = { topsoil: true, kind: () => "open", traffic, tropism: 1, mark: at(cell(1), 0.8), markEvery: 1 };
+    const h = new Hyphae();
+    h.root(10, 10, E);
+    h.tips[0]!.run = 0;
+    stepTips(h, g, 0, { free: 1e9, tips: 1 }, () => "grow");
+    return { h, cells: [...h.parent.keys()] };
+  };
+  const both = grown(at(cell(-1), 9));
+  assert.ok(both.cells.includes(key(cell(1))) && !both.cells.includes(key(cell(-1))), "the mark's right side, not the busy left");
+  assert.deepEqual([both.h.markVeers, both.h.tropisms], [1, 0], "the mark turned it; the traffic did not get a say");
+  const fallthrough = (() => {
+    const g: Ground = { topsoil: true, kind: () => "open", traffic: at(cell(1), 9), tropism: 1, mark: at(cell(0), 0.8), markEvery: 1 };
+    const h = new Hyphae();
+    h.root(10, 10, E);
+    h.tips[0]!.run = 0;
+    stepTips(h, g, 0, { free: 1e9, tips: 1 }, () => "grow");
+    return h;
+  })();
+  assert.deepEqual([fallthrough.markVeers, fallthrough.tropisms], [0, 1], "a mark that leaves the tip alone leaves the traffic its say");
+  const alone = grown(undefined);
+  assert.ok(alone.cells.includes(key(cell(1))), "no traffic reading: the mark still leans");
+  assert.deepEqual([alone.h.markVeers, alone.h.tropismChoices], [1, 0]);
+});
+
 test("a tropism needs a strictly busier open side: busy ahead, equal sides and a rock side all grow straight", () => {
   const cell = (k: number) => [nx(10, 10, turn(E, k)), ny(10, turn(E, k))] as const;
   const key = (c: readonly [number, number]) => cellKey(c[0], c[1]);

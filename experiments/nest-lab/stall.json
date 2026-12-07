@@ -1,0 +1,23 @@
+{
+  "variants": {
+    "tipAll": { "colony": { "digging": { "through": 0, "tip": 1, "widen": 1, "newChamber": 0.12, "roomyDig": 0.03 } } },
+    "tipAllStall60": {
+      "colony": {
+        "digging": { "through": 0, "tip": 1, "widen": 1, "newChamber": 0.12, "roomyDig": 0.03 },
+        "backfill": { "stall": 60 }
+      }
+    },
+    "tipAllStall30": {
+      "colony": {
+        "digging": { "through": 0, "tip": 1, "widen": 1, "newChamber": 0.12, "roomyDig": 0.03 },
+        "backfill": { "stall": 30 }
+      }
+    },
+    "tipAllStall60Young": {
+      "colony": {
+        "digging": { "through": 0, "tip": 1, "widen": 1, "newChamber": 0.12, "roomyDig": 0.03 },
+        "backfill": { "stall": 60, "stallYoung": 0 }
+      }
+    }
+  }
+}

@@ -1420,7 +1420,7 @@ function starvedProbe(): Probe {
 }
 
 /**
- * The porters' supply (ja-ukac.2, docs/relay-transport.md, PRD §108): how many carries start a minute and how many are
+ * The porters' supply (ja-ukac.2, docs/relay-transport.md, PRD §109): how many carries start a minute and how many are
  * put down, from 300 s on, and the mean number of idle ants within `portReach` (PORT_REACH by default) of a stocked store or reception (an ant
  * that could start a carry: underground, exploring, empty-jawed), sampled every 30 s. Reads the game, draws nothing.
  * `pickupsPerMin` counts every carry started, forager hand-ons (`becomePorter`) as well as store pick-ups; on `larvae` they

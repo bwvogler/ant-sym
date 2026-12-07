@@ -457,7 +457,8 @@ test("the fungus's save holds every private field it declares, or the field is d
   // menuSeq counts menu changes for readers caching the menu (ja-d87): a load sets the menu, which bumps it.
   // queenTurnover is the species' (Species.queenTurnover): the Game sets it on a new Fungus, so a load has it already (PRD §97).
   const derived = ["reach", "evade", "listed", "menuSeq", "queenTurnover"];
-  const scratch = ["made", "nb", "pupa", "seen", "sporeSpots"];
+  // marks: the player's growth marks (ja-xolq.4.2); nothing in the game sets one yet, and ja-xolq.4.5 saves them when it does.
+  const scratch = ["made", "marks", "nb", "pupa", "seen", "sporeSpots"];
   // The lichen (ja-vlla.11.3) is saved as `lichen` (with `elapsed` inside it) only once the fungus has kept the upgrade, so a game without it saves as it always has (the goldens hash the save).
   // The corpses opened under Commit, and when the player last opened one, are saved (`corpseOpened`, `openedAgo`) only once a corpse has been opened (PRD §104), for the same reason.
   // The litter drawn down and its clock (PRD §93, ja-a2no.10) are saved only once a hungry fungus on litter has drawn some.

@@ -904,6 +904,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
       "A plan for the fungus to bend one host's senses for a few seconds: zombie-ant fungus hosts forage worse early in infection and wander off the trail late, Beauveria hosts forage worse too, their smell genes shift both ways at the end, and a non-lethal fungus, Rickia, makes Myrmica fight strangers less; no study tested an infected ant's response to alarm, Metarhizium made one carpenter ant more aggressive, and no change is shown within minutes or to wear off, so the seconds are a design licence.",
   },
   {
+    note: "growth-brush",
+    title: "Growth brush: marking where the tips lean",
+    covers:
+      "A plan for the player to mark ground that the fungus's tips lean toward: tips of some fungi turn on a nutrient or acidity gradient, decided at the tip and over a very short range (an Aspergillus in a channel a tenth of a millimetre wide; Trichoderma toward root compounds), and a mycelium showed no preference before a bait was added; no study found shows Metarhizium or Beauveria steering toward anything, only germinating and switching genes on near roots, so the target is a design and the mark is short-ranged, fading and paid for from the fungus's mass. Not built.",
+  },
+  {
     note: "finding-colonies",
     title: "Finding a colony you have not reached",
     covers:

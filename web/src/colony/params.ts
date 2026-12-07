@@ -27,6 +27,12 @@ import { DIG_ALONE, DIG_CROWD, FORK, START, START_HUG } from "./tuning/dig.ts";
  * filled in the last pelletTau seconds or so. A carrier takes a stale way at a fork with chance enterStale, until
  * staleSearch seconds into its trip home. A filled cell is not dug again for `hold` seconds (see refilled), and a cell
  * dug in the last `young` seconds is not filled.
+ *
+ * A stalled carrier (`stall` seconds into its load, or after NO_GAIN releases from a wall that brought it no nearer
+ * home) fills a dead end beside it however busy it smells: soil is dropped and handled on in stages, not carried
+ * to the surface in one trip (Pielström & Roces 2013; Tschinkel et al. 2015; docs/nest-wayfinding.md item 3, a
+ * design trigger). `stallYoung` 1 still spares cells dug in the last `young` seconds, 0 fills those too.
+ * `stall` 0 is off (ja-ksqx.6.26).
  */
 export const BACKFILL = Object.freeze({
   after: 2.5,
@@ -38,6 +44,8 @@ export const BACKFILL = Object.freeze({
   maxOpen: 5,
   hold: 600,
   young: 200,
+  stall: 0,
+  stallYoung: 1,
 } as const);
 
 /**
@@ -479,7 +487,7 @@ export interface ColonyParams {
    */
   cropFeed: number;
   /**
-   * ja-ukac.3 (docs/relay-transport.md, PRD §108), an ablation: cells from a stocked store or reception within which an
+   * ja-ukac.3 (docs/relay-transport.md, PRD §109), an ablation: cells from a stocked store or reception within which an
    * idle ant can start a carry (nestWork.ts port). 0 = today's PORT_REACH (2 cells). Measures whether starting carries, not
    * delivering them, limits the larvae's food; not a mechanic.
    */
