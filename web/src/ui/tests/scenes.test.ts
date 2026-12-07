@@ -39,7 +39,8 @@ const middle =
 const antOn = (g: Game, layer: number) => {
   const col = g.colonies[0]!;
   let i = 0;
-  while (!(col.alive[i] && col.layer[i] === layer)) i++;
+  while (i < col.n && !(col.alive[i] && col.layer[i] === layer)) i++;
+  if (i >= col.n) throw new Error(`no live ant of colony 0 on layer ${layer}`);
   return { k: 0, i, gen: col.gen[i]!, x: col.x[i]!, y: col.y[i]! };
 };
 const atAnt =

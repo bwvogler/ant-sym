@@ -9818,7 +9818,38 @@ Time (s) to the first host in the rival colony ("never": not in 600 s):
 
 So with this aim no kind reliably brings the first host in the rival colony sooner; lost and trail rescue the one seed where the colonies barely meet and are as often later elsewhere. Strangers and hush do not move this measure at all. The decision on which kinds stay is the owner's (`ja-xolq.3.13`).
 
-## 107. Growth brush: a short-range, fading, priced mark the tips lean toward (design, ja-xolq.4, 2026-12-07)
+## 107. Every world has a day (ja-xolq.16, 2026-12-07)
+
+**Decided (owner, 2026-12-07):** "I want every world to have a day. We are advancing to one long multi-species game." The day is **longer than 10 minutes so the night is a felt phase**: 1200 s (20 min), the last third night (about 7 min), a game opening two minutes after sunrise (the same tenth of the day as the 600 s day's one minute: at one minute the desert ants waited about 40 s for a high sun, and the scenes' desert ant was never out), so the first night falls at 680-1080 s and a 45-minute game sees two (680-1080 s, 1880-2280 s). The length is a play rhythm (design; Minecraft's day is 20 min, Terraria's 24), not the biological time scale: the fungus's clocks (latency, Fever) still shrink a real day to seconds.
+
+**Built:**
+- `heat.ts` `DEFAULT_DAY`: `heatDay` 600 → 1200 and `heatStart` 60 → 120: the world day of every page game (and of a mixed one).
+- `buildGame` (useColony.ts) gives every page world `GameParams.day` and `GameParams.night`, the one sky of §100.6 and the spore fade of §101 (spores on the plane fade `1 + 3 × sunHeight` times, a daily mean of 2 like the flat rate). Before, only a mixed world had a day and none had the fade; §101's open question (a start-screen choice, or part of the mixed world) is answered by the owner's decision: every world.
+- Every ant's `sun` sense (§101.4) is now live everywhere; no lane keys on it but the desert ant's mode lane, so **no lane's cost moves** (the desert ant's questions are the same `sun` values on a longer day).
+- The page: the night's dark wash in every world; the warm noon wash only for a species with body heat (the desert ant), since nothing else feels the ground's heat.
+- The desert ant's own 600 s day (`desertAnt.ts`) is kept for a game with no world day (its assays, `desertAssays.ts`); on the page it lives under the 1200 s sky.
+- `progression.yml`: `mix: day` or `mix: night` alone gives the one-species game the world day (`--day`), or the day and the fade (`--day --night`, as the page plays).
+
+**Assays** (`progression.yml`, endless, no Last walk, seeds 1-10). Three arms: no day, the day alone (`mix: day`), the day and the fade (`mix: night`, as the page plays).
+- 1200 s (one night, 680-1080 s), all ten seeds: none [47747249370](https://github.com/bwvogler/ant-sym/actions/runs/47747249370), day [47747261903](https://github.com/bwvogler/ant-sym/actions/runs/47747261903), day and fade [47747274572](https://github.com/bwvogler/ant-sym/actions/runs/47747274572) (code `b7303ece`).
+- 2700 s (two nights): none [47736908279](https://github.com/bwvogler/ant-sym/actions/runs/47736908279) (code `26f1636a`; no day, so the later commits do not touch it), day [47743579534](https://github.com/bwvogler/ant-sym/actions/runs/47743579534), day and fade [47743589259](https://github.com/bwvogler/ant-sym/actions/runs/47743589259) (code `2ca881e1`). A runner stops at 60 minutes: seeds 1, 4 and 7 (none) and 7 (day) did not finish, so the table compares the seven seeds every arm has (2, 3, 5, 6, 8, 9, 10).
+
+| | none | day | day and fade |
+|---|---|---|---|
+| quarter, worst seed (1200 s, 10 seeds) | 55 s | 55 s | 55 s |
+| queen, worst seed | 88 s | 88 s | 88 s |
+| hyphae at 1200 s, sum of 10 seeds | 159,065 | 159,065 | 134,733 (−15 %) |
+| hyphae at 2700 s, sum of 7 seeds | 75,345 | 75,345 | 78,127 (+4 %) |
+| largest web at 2700 s | 41,687 (seed 3) | 41,687 | 41,575 |
+| wild colonies woken, 2700 s, 7 seeds | 28 | 28 | 29 |
+| mutations earned, 2700 s, 7 seeds | 299,393 | 299,393 | 288,935 (−3.5 %) |
+
+- **The day alone changes nothing:** every seed is identical to the no-day game on every column at both lengths. No generic ant's choice reads the sky (§101.4: the sense is set and unread), so the sky by itself is the page's clock and wash, not a change of play. This is the check that the world day adds no hidden rule.
+- **P1 holds exactly with the fade:** the quarter and the queen are identical on all ten seeds (worst 55 s and 88 s); the game opens in the morning and the first quarter comes long before the sun stands high.
+- **The fade moves the later game a little, both ways:** spores burn faster at noon and last the night, so the web on a seed takes another path. At 1200 s seed 4's web is 40,357 cells against 67,354 and seed 2's 5,643 against 3,756; at 2700 s the seven seeds' sum is 4 % larger. No seed's web runs away: the webs at 2700 s are the size they were at 1200 s on the seeds both lengths have (seed 3: 41,615 and 41,687; seed 5: 11,054 and 11,354), as the floor of §93 keeps them.
+- **Reading:** a 20-minute day costs the early game nothing and leaves the long game bounded. What the player gets is the clock and the night's wash; the fade is a small world process on top. A behaviour that answers the night (a sense read by a lane or a response) is the next step, and its own bead (`ja-xolq.14.13`).
+
+## 108. Growth brush: a short-range, fading, priced mark the tips lean toward (design, ja-xolq.4, 2026-12-07)
 
 **Problem.** The campaign's fourth direct verb (`docs/campaign.md`): the player marks ground and the hyphal tips lean toward it, as one more input beside ant traffic (§88). Today a tip leans only toward ants, on every 4th cell it grows (`trafficTropism`); the player's only say in where the mycelium goes is the aim in words. The old free spore brush was removed because one drag skipped the progression (§50.15), so this mark must be priced.
 
@@ -9826,15 +9857,15 @@ So with this aim no kind reliably brings the first host in the rival colony soon
 - Tips of some fungi turn on a gradient, decided at the tip: *Aspergillus nidulans* turns toward acid pH and away from ammonium and nitrate in a channel 100 µm wide (Yamamoto et al. 2024, full text); *Trichoderma atroviride* grows toward root compounds (Moreno-Ruiz et al. 2020, ABS) and two *Trichoderma* species chose a prey "at a distance" (Stange et al. 2024, ABS; distance not read).
 - **No paper shows *Metarhizium* or *Beauveria* steering toward anything.** What is measured is germination in root exudate, genes switched on beside roots, and persistence near roots (Hu & St. Leger 2002; Pava-Ripoll 2011; Fang & St. Leger 2010; all ABS).
 - Contact is the best-proven cue (Held et al. 2019, full text); a mycelium showed no direction preference before a bait was added and moved to it above a size (Fukasawa et al. 2020, full text). The nearest real counterpart of "the player marks a place" is a researcher's bait.
-- No hydrotropism or hyphal CO₂ tropism was found; tip speed in microfluidic channels is 1-4 µm a minute (Hopke et al. 2021, full text).
+- No hydrotropism or hyphal CO₂ tropism was found; tip speed in microfluidic channels is 1-4 µm a minute in the abstract and from under 1 to 6 in the body, none of the species an insect killer (Hopke et al. 2021, full text).
 
-**Mechanic (proposed).** A mark: one at a time, a disc of `MARK.reach` cells (3 to 6, design), strongest at its centre, fading over `MARK.length` s (30 to 60, design). The cue is the mark's strength on the three cells a growing tip could enter; the response is §88's tropism with the mark as the cue: on every `N`-th cell a tip that answers `grow` turns one step toward the stronger side, if it beats straight ahead, has the mass and the cell is open. No new answer, no situation field, no legend change. Priced: an upgrade `lean` in the free pool needing Mycelium 1, and a mark costs mass (a few hypha cells' worth, design), so that leaning toward bare ground (litter 0.02 against 0.25 a hypha cell, §93) is a loss and toward a rich patch pays. Off (no mark) equals main bit for bit.
+**Mechanic (proposed).** A mark: one at a time, a disc of `MARK.reach` cells (3 to 6, design), strongest at its centre, fading over `MARK.length` s (30 to 60, design). The cue is the mark's strength on the three cells a growing tip could enter; the response is §88's tropism with the mark as the cue: on every `N`-th cell a tip that answers `grow` turns one step toward the stronger side, if it beats straight ahead, has the mass and the cell is open. No new answer, no situation field, no legend change. Priced: an upgrade `lean` in the free pool needing Mycelium 1, and a mark costs mass (a few hypha cells' worth, design), so that a lean has a cost: a hypha cell costs 0.25 and bare ground gives it 0.1 at a borer and 0.2 at a web (the digest floor, §93), so crossing poor ground nets -0.15 or -0.05 a cell, against a rich patch's 1.5 × a hashed 0.5-1.5; the mark's own price is paid wherever it goes. Off (no mark) equals main bit for bit.
 
-**Why through the tropism.** §88's ablation: tips seldom have a choice (603 of 658 steps grow), so only an override of `grow` shows; the traffic tropism took the worst quarter on seeds 1-10 from 350 s to 192-219 s and left the median alone, and broke T3's 25 % bound on three seeds. That is the number to watch here too.
+**Why through the tropism.** §88's ablation: tips seldom have a choice (603 of 658 steps grow), so only an override of `grow` shows; the traffic tropism's first arms took the worst quarter on seeds 1-10 from 350 s to 192-219 s and left the median alone; re-taken on main `96832d41` (after #320) no seed was slower and T3's 25 % bound broke on seed 20 only. That is the number to watch here too.
 
-**Assays and targets.** Cue-free first (Last walk's and Fever's lesson). (A) `progression.mjs --lean <none|price|litter|rival|ants>`: one mark at a time from the start, no upgrade bought, placed by a lab rule that reads what a player could see; `price` pays the mass and marks nothing; seeds 1-10 then 11-20 by the worst seed. P1 time to a quarter (no seed more than 10 % slower than the plain game; none more than 25 % faster), time to the first host in the rival, hyphae cells and mass held at 600 s, flowers, the share of tip steps veering to the mark. A target that beats price on no measure on any seed is a drop candidate. (B) Unit tests of the rule and bit-exact goldens (`ja-xolq.4.2`).
+**Assays and targets.** Cue-free first (Last walk's and Fever's lesson). (A) `scripts/lab/progression.mjs --lean <none|price|litter|rival|ants>`: one mark at a time from the start, no upgrade bought, placed by a lab rule that reads what a player could see; `price` pays the mass and marks nothing; seeds 1-10 then 11-20 by the worst seed. P1 time to a quarter (no seed more than 10 % slower than the plain game; none more than 25 % faster), time to the first host in the rival, hyphae cells and mass held at 600 s, flowers, the share of tip steps veering to the mark. A target that beats price on no measure on any seed is a drop candidate. (B) Unit tests of the rule and bit-exact goldens (`ja-xolq.4.2`).
 
-**Cost.** Steering only: no Jev lane, situation field or legend change; the growth lane's 96 situations are unchanged. **$0/h added**; cached games spend nothing (to confirm, `ja-xolq.4.11`).
+Reach 3 and life 30 s are the defaults, with reach 6 as a second arm (a tip crossing a 3-cell disc gets one or two of the every-4th-cell checks); the mark is read first and does not inherit the traffic gate. **Cost.** Steering only: no Jev lane, situation field or legend change; the growth lane's 96 situations are unchanged. **$0/h added**; cached games spend nothing (to confirm, `ja-xolq.4.11`).
 
 **Owner decisions (proposed in the note, each a bead):** the gate and price (`.4.7`); the reach and life (`.4.8`); precedence over the traffic lean (`.4.9`); attract only or repel too (`.4.10`); which targets ship after assay A (`.4.4`).
 

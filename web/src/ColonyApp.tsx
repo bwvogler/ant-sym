@@ -554,22 +554,28 @@ function Page({ colony }: { colony: ReturnType<typeof useColony> }) {
                 <>
                   <IconButton icon="search" label={`Commands (${MOD_K})`} onClick={() => setPalette(true)} className="max-sm:hidden" />
                   <SimClock className="px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden" />
-                  {/* A species with a day (the desert ant, ja-rf5.8): the sun as its ants see it, and the ground's heat now. */}
+                  {/* Every world's day (ja-rf5.8, PRD §107): the sun as the ants see it, and the ground's heat for a species with body heat. */}
                   {game.colonies[0]!.params.heatDay > 0 && (
                     <>
                       <span
                         className="flex items-center gap-1 px-2 font-mono text-[13px] text-fg-2 tabular-nums max-sm:hidden"
                         aria-label="sun"
-                        title="The sun as the desert ants see it (out under a high sun, in when it is low or down), and the ground's heat"
+                        title={
+                          game.colonies[0]!.params.heatBody
+                            ? "The sun as the desert ants see it (out under a high sun, in when it is low or down), and the ground's heat"
+                            : `The sun as the ants see it: a day is ${Math.round(game.colonies[0]!.params.heatDay / 60)} minutes, the last ${Math.round((game.colonies[0]!.params.heatNight * game.colonies[0]!.params.heatDay) / 60)} of them night`
+                        }
                       >
                         <Sun params={game.colonies[0]!.params} />
                         {/* Only where the species has its own guide entry (review of #194, N2). */}
                         {ownEntry && <Help to={{ tab: "guide", id: ownEntry }} label={game.params.species.name.toLowerCase()} />}
                       </span>
-                      {/* On a phone, short (owner, review of #194 D1). */}
-                      <span className="px-1.5 font-mono text-[12px] text-fg-2 tabular-nums sm:hidden" aria-label="sun, short">
-                        <Sun params={game.colonies[0]!.params} short />
-                      </span>
+                      {/* On a phone, short (owner, review of #194 D1), and only for a species with body heat: the bar has no room for it in every world (PRD §107), where the night's wash on the map shows the day. */}
+                      {game.colonies[0]!.params.heatBody && (
+                        <span className="px-1.5 font-mono text-[12px] text-fg-2 tabular-nums sm:hidden" aria-label="sun, short">
+                          <Sun params={game.colonies[0]!.params} short />
+                        </span>
+                      )}
                     </>
                   )}
                   <SlowBadge playing={controls.playing} speed={controls.speed} wide />
@@ -830,7 +836,7 @@ function SimClock({ className }: { className: string }) {
   );
 }
 
-/** The sun as the species' ants see it (the desert ant's day), and the ground's heat now. */
+/** The sun as the species' ants see it (every world's day, PRD §107), and the ground's heat now for a species with body heat. */
 function Sun({ params, short = false }: { params: ColonyParams; short?: boolean }) {
   return <>{sunChip(params, useStats(simTime), short)}</>;
 }

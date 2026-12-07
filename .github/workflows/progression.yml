@@ -102,7 +102,7 @@ on:
         type: boolean
         default: false
       mix:
-        description: "With endless: wake this share of wild sites as a second species, e.g. desert or desert:0.5, and give the game a world day and night (--mix --day, PRD §97); desert:0.5:noday leaves the day off, desert:0.5:night adds the night rules"
+        description: "With endless: wake this share of wild sites as a second species, e.g. desert or desert:0.5, and give the game a world day and night (--mix --day, PRD §97); desert:0.5:noday leaves the day off, desert:0.5:night adds the night rules. Alone, day or night gives the one-species game the world day (--day; night adds the spore fade, --day --night: as the page plays, PRD §107)"
         type: string
         default: ""
 
@@ -178,6 +178,8 @@ jobs:
           [ "$ENDLESS" = "true" ] && args="$args --endless"
           case "$MIX" in
             "") ;;
+            day) args="$args --day" ;;
+            night) args="$args --day --night" ;;
             *:noday) args="$args --mix ${MIX%:noday}" ;;
             *:night) args="$args --mix ${MIX%:night} --day --night" ;;
             *) args="$args --mix $MIX --day" ;;
