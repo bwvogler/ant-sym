@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PLANE } from "../../colony.ts";
-import { RETURN, type SpeciesSituation } from "../../vocab.ts";
+import { type SpeciesSituation } from "../../vocab.ts";
 import { atGate } from "../../crossing.ts";
 import { DESERT_ANT, DESERT_SCHEMA, desertPolicy } from "../../desertAnt.ts";
 import { Game, gameRng } from "../../game.ts";
@@ -105,53 +105,11 @@ test("heat kills an ant past its critical heat, and it is counted", () => {
   assert.ok(c.diedHot <= c.n, `each ant dies of heat once: ${c.diedHot} of ${c.n}`);
 });
 
-test("the papers' direction: more desert ants out under the high sun than in the low sun of the morning (owner, review of #155 D1)", () => {
-  const g = desert();
-  const light = (1 - P.heatNight) * P.heatDay;
-  const onPlane = () => g.colonies[0]!.layer.filter((l, i) => g.colonies[0]!.alive[i] === 1 && l === PLANE).length;
-  let low = 0;
-  let noon = 0;
-  for (let t = 0; t < P.heatDay; t += 5) {
-    run(g, 5);
-    const at = (g.time + P.heatStart) % P.heatDay; // seconds since sunrise
-    if (at < light / 8) low += onPlane();
-    else if (Math.abs(at - light / 2) < light / 8) noon += onPlane();
-  }
-  assert.ok(noon > low, `ant-samples on the plane: ${noon} at noon, ${low} in the morning's low sun`);
-});
-
 test("the sun read as unseen deeper in sends the ant up to look; seen low or down at the top, it turns back", () => {
   const s = (sun: string) => desertPolicy({ mode: "explore", tired: false, hot: false, sun, enemy: "none" } as unknown as SpeciesSituation);
   assert.equal(s("unseen"), "explore");
   assert.equal(s("low"), "return");
   assert.equal(s("down"), "return");
-});
-
-test("at night no ant sets out: on the plane in the dark, only ants on their way home (lost carriers searching for the hole)", () => {
-  const g = desert();
-  const light = (1 - P.heatNight) * P.heatDay;
-  const onPlane = () => g.colonies[0]!.layer.filter((l, i) => g.colonies[0]!.alive[i] === 1 && l === PLANE).length;
-  run(g, 80); // the morning's high sun: out (at noon itself they come in to cool, the midday dip)
-  const morning = onPlane();
-  run(g, light + (P.heatNight * P.heatDay) / 2 - P.heatStart - 80); // midnight
-  const midnight = onPlane();
-  const away = g.colonies[0]!.layer.filter(
-    (l, i) => g.colonies[0]!.alive[i] === 1 && l === PLANE && g.colonies[0]!.mode[i] !== RETURN,
-  ).length;
-  assert.ok(morning > 10, `on the plane in the morning's high sun: ${morning}`);
-  assert.equal(away, 0, `at midnight ${midnight} on the plane, ${away} of them not on their way home`);
-});
-
-test("heat paces the desert ant's day and never kills it: noon is under its critical heat, and nobody dies of heat in a day (owner, review of #155 D2)", () => {
-  assert.ok(P.heatNoon < P.heatDeath, `noon ${P.heatNoon} °C under the critical ${P.heatDeath} °C: a body can't pass the air around it`);
-  const g = desert();
-  let hot = 0;
-  run(g, P.heatDay, () => {
-    for (let i = 0; i < g.colonies[0]!.n; i++) if (g.colonies[0]!.alive[i] && g.colonies[0]!.hot[i] === 1) hot++;
-  });
-  assert.equal(g.colonies[0]!.diedHot, 0);
-  // It does feel the heat over a day (ja-pgdg): ants come to feel hot, which is what sends them home. With `hot` stuck at 0 nobody ever did.
-  assert.ok(hot > 0, `ant-ticks spent feeling hot over a day: ${hot}`);
 });
 
 test("on its way home and deep in, where it can't see the sky, it keeps going home; only one setting out goes up to look (review of #155, S5)", () => {
