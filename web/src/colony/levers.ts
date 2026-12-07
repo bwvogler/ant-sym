@@ -51,6 +51,8 @@ export interface Levers {
   queenSignal: number;
   /** how strongly the host perceives the queen's scent it and its nestmates carry (ja-lo8.9): damped, nurses take her signal for faint and rear new queens (docs/new-queens.md §4) */
   queenScent: number;
+  /** how far a queen's odour is moved from her nest's, 0 to 1 (docs/odour-execution.md, ja-gb3t.5): far enough, her own nurses take her for a stranger and bite her */
+  queenOdour: number;
 }
 
 /** The world as it is. */
@@ -74,6 +76,7 @@ export const AS_IS: Levers = {
   show: 1,
   queenSignal: 1,
   queenScent: 1,
+  queenOdour: 0,
 };
 
 export type LeverKind = "perceive" | "emit" | "lethal";
@@ -98,6 +101,11 @@ export interface Lever {
   nest?: boolean;
   /** which hosts it means something in: workers (the default), a queen, or both */
   hosts?: "workers" | "queen" | "both";
+  /**
+   * An extra lever (queenOdour): on the menu only of a species that has it, and so kept out of the fungus's legend and its cache context, which stay the words of
+   * every other game and so keep the answers shipped for them. Where it is asked, its own question says what it is (fungusBrain.leverQuestions).
+   */
+  extra?: boolean;
   /** the pheromone channels it acts on (ja-fnd.5.11): on a species that lacks all of them it does nothing (inertLevers) */
   channels?: readonly Channel[];
   /** it acts only on a species whose finders invite (invitePace > 0: the desert ant); inert on one that doesn't (ja-rf5.18) */
@@ -293,11 +301,26 @@ export const LEVERS: readonly Lever[] = [
     nest: true,
     hosts: "queen",
   },
+  // Off unless the player turns them on (the kind is still tagged "lethal": it starts off the menu and is held off until its upgrade).
+  {
+    id: "queenOdour",
+    kind: "lethal",
+    name: "queen odour",
+    blurb:
+      "how far the fungus in the queen moves her odour from her nest's: far enough, her own nurses take her for a stranger and bite her",
+    brief: "in a queen: moves her odour from her nest's (her nurses may then bite her)",
+    words: ["as is", "shifted"],
+    values: five("queenOdour", [0, 1]),
+    asIs: 0,
+    nest: true,
+    hosts: "queen",
+    extra: true,
+  },
   // Lethal: off unless the player turns them on.
   {
     id: "weapon",
     kind: "lethal",
-    name: "odour weapon",
+    name: "odour shift",
     blurb: "the host smells like nobody's: its own colony and the others take it for a stranger and kill it",
     brief: "it smells like nobody's: its own colony kills it",
     words: ["off", "on"],
@@ -307,7 +330,7 @@ export const LEVERS: readonly Lever[] = [
   {
     id: "crown",
     kind: "lethal",
-    name: "crown",
+    name: "queen and brood",
     blurb: "the host kills the queen and the brood it tends: the colony is orphaned",
     brief: "it kills the queen and brood it tends",
     words: ["off", "on"],
@@ -441,15 +464,22 @@ export const PRESETS: readonly Preset[] = [
   {
     id: "cull",
     name: "cull",
-    blurb: "its host smells like nobody's: its own colony and the rival's both take it for a stranger (lethal)",
+    blurb: "its host smells like nobody's: its own colony and the rival's both take it for a stranger",
     levels: { weapon: 1 },
   },
   { id: "muddle", name: "muddle", blurb: "its host misreads its nest: brood smells like store; it gets lost inside", levels: { marks: 0 } },
   {
     id: "crown",
     name: "crown",
-    blurb: "its host kills the queen and brood it touches: the colony is orphaned (lethal)",
+    blurb: "its host kills the queen and brood it touches: the colony is orphaned",
     levels: { crown: 1 },
+  },
+  {
+    id: "queenodour",
+    name: "queen odour",
+    blurb:
+      "in a queen: moves her odour from her nest's, so her nurses take her for a stranger and bite her (needs the lever on the menu and its upgrade kept)",
+    levels: { queenOdour: 1 },
   },
 ];
 
@@ -501,10 +531,14 @@ export function leverFor(v: Lever, queen: boolean): boolean {
 
 /**
  * The levers that do nothing on a species with only these channels (ja-fnd.5.11): every channel a lever acts on is one the species lacks, so
- * there is no scent for it to bend. The Fungus panel can grey them (ja-fnd.5.12). null: the generic ant, which has every channel: none.
+ * there is no scent for it to bend. The Fungus panel can grey them (ja-fnd.5.12). null: the generic ant, which has every channel: none. Also the
+ * queen-odour lever, where the species has no queen-turnover story (`queenTurnover` false: Species.queenTurnover; the default says it has).
  */
-export function inertLevers(has: readonly Channel[] | null, invites = false): string[] {
+export function inertLevers(has: readonly Channel[] | null, invites = false, queenTurnover = true): string[] {
   return LEVERS.filter(
-    (v) => (v.invite && !invites) || (has !== null && v.channels !== undefined && v.channels.every((ch) => !has.includes(ch))),
+    (v) =>
+      (v.invite && !invites) ||
+      (v.id === "queenOdour" && !queenTurnover) ||
+      (has !== null && v.channels !== undefined && v.channels.every((ch) => !has.includes(ch))),
   ).map((v) => v.id);
 }

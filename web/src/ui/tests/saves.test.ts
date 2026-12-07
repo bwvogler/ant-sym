@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AUTOSAVE, describe, memorySaves, newestReadable, readable, record } from "../saves.ts";
-import { Game, generateWorld, mulberry32, OPEN_WORLD, generateOneWorld } from "../../colony/index.ts";
+import { AUTOSAVE, describe, loadFailure, memorySaves, newestReadable, readable, record } from "../saves.ts";
+import { Game, mulberry32, generateOneWorld } from "../../colony/index.ts";
 
 /** A small one-world game: the page plays one world only (PRD §55), so only its saves are offered. */
 const small = (seed: number) =>
-  new Game(generateOneWorld(seed, { plane: { size: { w: 120, h: 80 } } }), { antCount: 30, rivalAnts: 30 }, mulberry32(seed));
+  new Game(generateOneWorld(seed, { plane: { size: { w: 120, h: 80 } } }), {}, mulberry32(seed), [{ antCount: 30 }, { antCount: 30 }]);
 
 test("save records: a slot each, newest first, the game's own save inside, and a line to show for each", async () => {
   const store = memorySaves();
@@ -52,12 +52,18 @@ test("a save from another version is listed but never offered or loaded: Continu
 });
 
 test("a save from a single map (the side view or the open surface) is listed but never offered: the page plays one world (PRD §55)", () => {
-  const g = new Game(generateWorld(4, { ...OPEN_WORLD, size: { w: 120, h: 80 } }), { antCount: 30, rivalAnts: 30 }, mulberry32(4));
+  // No Game can make one now: a single map's save is a one-world save without its `world` (what a record from before S2 holds).
+  const { world: _world, ...single } = small(4).save();
   const settings = { species: "generic", seed: 4, antCount: 30, rival: true, generation: 0 };
   const player = { aim: { id: "unite", text: "One colony." }, doctrines: [], menu: [], hide: false, cull: false };
-  const flat = { ...record(AUTOSAVE, settings, player, g.save(), "1. land"), savedAt: 2000 };
+  const flat = { ...record(AUTOSAVE, settings, player, single as unknown as ReturnType<Game["save"]>, "1. land"), savedAt: 2000 };
   const one = { ...record(1, settings, player, small(4).save(), "1. land"), savedAt: 1000 };
   assert.equal(readable(flat), false);
+  assert.throws(
+    () => small(4).load(single as unknown as ReturnType<Game["save"]>),
+    /one map/,
+    "and Game.load refuses it rather than misreading it",
+  );
   assert.equal(newestReadable([flat, one]), one, "Continue skips it for the newest one-world save");
 });
 
@@ -78,4 +84,45 @@ test("a record of another species than the page plays is listed, not loaded", ()
     true,
     "the desert ant is playable now",
   );
+});
+
+test("a one-axis game's save loaded into a four-axis game is refused with a message about the odour space, not the error's own words (review of #445, N3)", () => {
+  const settings = { species: "generic", seed: 4, antCount: 30, rival: true, generation: 0 };
+  const player = { aim: { id: "unite", text: "One colony." }, doctrines: [], menu: [], hide: false, cull: false };
+  const one = new Game(generateOneWorld(4, { plane: { size: { w: 120, h: 80 } } }), { recognition: { odourAxes: 1 } }, mulberry32(4), [
+    { antCount: 30 },
+    { antCount: 30 },
+  ]);
+  const r = { ...record(1, settings, player, one.save(), "1. land"), savedAt: 1000 };
+  assert.equal(readable(r), true, "the version is the same, so the save is listed and Continue offers it");
+  let thrown: unknown;
+  try {
+    small(4).load(r.game);
+  } catch (e) {
+    thrown = e;
+  }
+  assert.ok(thrown instanceof Error, "and the load refuses it");
+  const said = loadFailure(thrown);
+  assert.match(said, /different odour space/);
+  assert.match(said, /1 odour axis; this game's colonies smell in 4/);
+  assert.doesNotMatch(said, /recognition of|Error|save:/, "none of the code's own words");
+});
+
+test("what the page says of a refused load: odour space, version, or the error's words for anything else", () => {
+  assert.match(
+    loadFailure(new Error("save: recognition of 4 odour axes, this game has 1")),
+    /4 odour axes; this game's colonies smell in 1/,
+  );
+  assert.match(loadFailure(new Error("recognition: a colony with 2 odour axes in a game of 4")), /different odour space \(2 odour axes/);
+  assert.match(
+    loadFailure(new Error("odour weights: 4 given, the game has 2 odour axes")),
+    /4 odour axes; this game's colonies smell in 2/,
+    "a weighted save of another axis count",
+  );
+  assert.match(loadFailure(new Error("save: version 12, this game reads 16")), /another version of the game/);
+  assert.equal(
+    loadFailure(new Error("save: something new")),
+    "That save couldn't be loaded (save: something new); this is a fresh game of its world.",
+  );
+  assert.match(loadFailure("a string"), /\(a string\)/);
 });

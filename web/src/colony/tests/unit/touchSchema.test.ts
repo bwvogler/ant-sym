@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { RESPONSE_HOOKS, RESPONSE_LEGEND, responseKey } from "../../colonyBrain.ts";
-import { ITEMS, QUALITY, WHERE, touchKey, touchSchemaOf, type Touch } from "../../responses.ts";
+import { RESPONSE_HOOKS, RESPONSE_LEGEND, packResponseRequest, responseKey } from "../../colonyBrain.ts";
+import { ITEMS, QUALITY, TOUCH_SCHEMA, WHERE, touchKey, touchSchemaOf, type Touch } from "../../responses.ts";
 import { MODES, STANCES } from "../../vocab.ts";
 
 // The response lanes' cache keys and legend (ja-fnd.5.6): Touch on a schema must leave every key and the legend byte for
@@ -12,11 +12,13 @@ import { MODES, STANCES } from "../../vocab.ts";
 const touchKeyByHand = (t: Touch) =>
   `${t.mode}|${t.carrying}|${t.porter ? "porter" : "-"}|${t.digging ? "digging" : "-"}|${t.place}|${t.offered}|${t.enemy ? "enemy" : "clear"}|${t.stance}${t.quality === "fair" ? "" : `|${t.quality}`}`;
 const responseKeyByHand = (hook: string, t: Touch) =>
-  hook === "contact"
-    ? `${touchKeyByHand(t)}|alarm:${t.alarm}|odds:${t.odds}`
-    : hook === "leave"
-      ? `${touchKeyByHand(t)}|${t.mode === "fight" ? `raid:${t.raid}` : `returns:${t.returns}|crowd:${t.crowd}`}`
-      : touchKeyByHand(t);
+  hook === "carry"
+    ? `deliveryTarget:${t.deliveryTarget}|deliveryPlace:${t.deliveryPlace}|deliveryAttempt:${t.deliveryAttempt}|${touchKeyByHand(t)}`
+    : hook === "contact"
+      ? `${touchKeyByHand(t)}|alarm:${t.alarm}|odds:${t.odds}`
+      : hook === "leave"
+        ? `${touchKeyByHand(t)}|${t.mode === "fight" ? `raid:${t.raid}` : `returns:${t.returns}|crowd:${t.crowd}`}`
+        : touchKeyByHand(t);
 
 const LEVELS = ["none", "faint", "strong"] as const;
 const ODDS = ["none", "outnumbered", "even", "outnumbering"] as const;
@@ -51,6 +53,10 @@ function* touches(): Generator<Touch> {
                       returns: RETURNS[(k >> 2) % 3]!,
                       raid: LEVELS[(k >> 3) % 3]!,
                       crowd: CROWD[(k >> 1) % 2]!,
+                      sun: "unseen",
+                      deliveryAttempt: "none",
+                      deliveryTarget: "none",
+                      deliveryPlace: "none",
                     };
                   }
 }
@@ -83,13 +89,24 @@ test("contact's and leave's keys read every value of the fields only they are se
 
 // As schema.test.ts pins the other legends: a change to a byte is a change to every cached response's context.
 test("the response legend is byte for byte the one written whole", () => {
-  assert.equal(RESPONSE_LEGEND.length, 3793);
+  assert.equal(RESPONSE_LEGEND.length, 4401);
   assert.equal(
     createHash("sha256").update(RESPONSE_LEGEND).digest("hex"),
-    "be493b05e04ffc784421b91d1d47b1aeaa4d2defe8b86c518242168ef3bb0430",
+    "51019120fcd9c8a9318dae28edcca08f8ef7df7d18a47968dfdf948f50043a2d",
   );
 });
 
 test("a lane's key over a field Touch doesn't have does not build (review of #199, N4)", () => {
   assert.throws(() => touchSchemaOf(["mode", "smell" as keyof Touch]), /no field "smell"/);
+});
+
+test("a request carries only fields the legend describes: no Touch field leaks into what Jev is sent (the sun sense did, once: +0.5 % on the response lanes)", () => {
+  const described = new Set(TOUCH_SCHEMA.fields.map((f) => String(f?.name)));
+  const t = { ...touches().next().value!, sun: "down" } as Touch;
+  for (const hook of RESPONSE_HOOKS) {
+    const req = packResponseRequest(hook, [{ id: "s0", situation: t }], "Gather food.");
+    const sent = Object.keys((req.state as { ants: Record<string, object> }).ants.s0!);
+    for (const name of sent) assert.ok(described.has(name), `${hook}: "${name}" is sent but the legend does not describe it`);
+    assert.ok(!sent.includes("sun"), `${hook}: the sun is not sent`);
+  }
 });

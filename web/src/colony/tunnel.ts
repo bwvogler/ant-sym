@@ -1,5 +1,6 @@
 // Walking a tunnel (docs/refactor.md S3.3): an ant underground steers along the walls, widens a crowded chamber, and goes for food, brood or the way out. Moved out of class Colony as functions over the colony, verbatim but for `this` becoming `col`.
 
+import { localDelivery, DELIVERY_SEARCH, DELIVERY_TRAVEL } from "./deliveryAction.ts";
 import type { Colony } from "./colony.ts";
 import { NO_KEY } from "./ants.ts";
 import { type Chamber } from "./chambers.ts";
@@ -13,6 +14,7 @@ import {
   flipDue,
   gauss,
   handOnWall,
+  nestmatesNear,
   refilled,
   startable,
   tunnel,
@@ -21,27 +23,15 @@ import {
 } from "./grid.ts";
 import { CELL, DIR_ANGLE, centreX, centreY, dirOf, hexDistance, nx as stepX, ny as stepY } from "./hex.ts";
 import { ADULT_BEG_BELOW, NEED_FETCH, THETA_OLD } from "./hunger.ts";
-import {
-  BROOD_PULL,
-  CHAMBER_DEPTH,
-  CHAMBER_MIN_DEPTH,
-  FORK,
-  GROUND_LOOK,
-  MIDDEN_CROWD,
-  MIDDEN_SCALE,
-  NEW_CHAMBER,
-  ROOMY_DIG,
-  SIGN_WEIGHT,
-  START_HUG,
-  TUNNEL_STALL,
-  WIDEN,
-  WIDEN_DEPTH,
-} from "./tuning.ts";
+import { GROUND_LOOK, MIDDEN_CROWD, MIDDEN_SCALE, SIGN_WEIGHT, TUNNEL_STALL } from "./tuning.ts";
 import { crust } from "./dig.ts";
 import { EXPLORE, FAINT, FIGHT, FOLLOW, RETURN } from "./vocab.ts";
 import { AIR, OPEN, SOIL, isSky, markFork, rockAt, takeFork, tunnelHeading, type Nest } from "./world.ts";
 import { believe, climbOut, destMark, holeMetric, searchOn, targetHole, towardHole } from "./homing.ts";
 import { around } from "./sense.ts";
+
+// Scratch for one synchronous local route decision; never persisted per ant.
+const deliveryWeights = new Float64Array(6);
 
 /**
  * The chance a raider about to step onto a cell of the raided colony's midden (mark v there) turns back. A lone scout
@@ -110,7 +100,7 @@ export function restFetches(col: Colony, i: number, mode: number, cx: number, cy
   return (
     col.params.restFetch > 0 &&
     mode === RETURN && // its one caller (port) asks only for ants not exploring: this keeps it to returners
-    col.queen !== null &&
+    col.housed &&
     !col.carrying[i] &&
     !col.pellet[i] &&
     !col.broodHeld[i] &&
@@ -146,12 +136,14 @@ export function upOut(col: Colony, cx: number, cy: number): number {
  * that touched soil a moment ago keeps its hand on a chamber's wall too (see hug).
  */
 export function walkTunnel(col: Colony, i: number, mode: number, step: number): boolean {
+  const delivering = mode === RETURN && localDelivery(col, i);
   const { map } = col;
   const x = col.x[i];
   const y = col.y[i];
   col.antCell(i);
   const hx = CELL[0];
   const hy = CELL[1];
+  col.meet(i, hx, hy, step);
   // A target that isn't this cell or a neighbour is stale (from before a detour, say): decide afresh.
   // So is one that has been filled since (backfill), unless it is an explorer's face to dig: a cell it
   // chose to dig (digAim set), not one it was walking to, and not one put back moments ago (see refilled).
@@ -169,20 +161,19 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
   const packed = cellKey(hx, hy);
   // Homing on the ground line (side view) goes cell by cell to the hole wherever the walkway is, one cell
   // thick or two (on the mound's slopes, where it is no tunnel and steering freely wandered off round them).
-  const carryingOut = mode === RETURN && col.pellet[i] === 1 && col.entrance !== null && !Number.isNaN(col.spoilTo[i]);
   // Raiding in the side view (slice 7): out of its own nest, along the ground to the rival's hole, cell by cell.
-  const raiding = mode === FIGHT && col.entrance !== null && col.stanceOf(i) === "raid" && col.raidTarget !== null;
+  const raiding = mode === FIGHT && !col.onPlane && col.stanceOf(i) === "raid" && col.raidTarget !== null;
   const onSky = isSky(map, fresh ? hx : col.gx[i], fresh ? hy : col.gy[i]);
   // Homing underground with the hole still its goal: in at another hole than its own (see homeGoal). It climbs back out.
-  const climbing = mode === RETURN && col.entrance !== null && !onSky && col.goalKind[i] === 1 && col.pellet[i] === 0;
-  const groundHome = carryingOut || climbing || ((mode === RETURN || raiding) && col.entrance !== null && onSky);
-  if (fresh && !hugging && !groundHome && col.noTunnel[i] === packed) {
+  const climbing = mode === RETURN && !col.onPlane && !onSky && col.goalKind[i] === 1 && col.pellet[i] === 0;
+  const groundHome = climbing || ((mode === RETURN || raiding) && !col.onPlane && onSky);
+  if (fresh && !hugging && !groundHome && !delivering && col.noTunnel[i] === packed) {
     col.gx[i] = NO_CELL; // looked here already: open ground
     return false;
   }
   const cx = fresh ? hx : col.gx[i];
   const cy = fresh ? hy : col.gy[i];
-  if (!groundHome && !tunnel(map, cx, cy)) {
+  if (!groundHome && !delivering && !tunnel(map, cx, cy)) {
     if (hugging) return hug(col, i, cx, cy, fresh);
     col.gx[i] = NO_CELL;
     if (fresh) col.noTunnel[i] = packed;
@@ -191,14 +182,7 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
   col.noTunnel[i] = NO_KEY;
   let dir = fresh ? dirOf(col.heading[i]) : col.gdir[i];
   const ent = col.entrance;
-  if (carryingOut) {
-    // Carrying a pellet out (side view): up to the hole if it is still in the shaft, then on along the ground away
-    // from it to where it drops it (away from the hole from inside the shaft is down it).
-    const inShaft = !isSky(map, cx, cy) && !(cx === col.entranceCol && cy === col.entranceRow);
-    const best = inShaft ? towardHole(col, cx, cy, false) : awayFromHole(col, cx, cy, col.spoilSide[i]);
-    if (best < 0) col.spoilTo[i] = Math.min(0, col.spoilTo[i]); // the map's edge, or nowhere farther: it drops it here (one carried back to the midden walks on: undertake)
-    dir = best < 0 ? handOnWall(map, cx, cy, dir, -col.hand[i]) : best;
-  } else if (raiding) {
+  if (raiding) {
     const t = col.raidTarget as Nest;
     let best: number;
     if (isSky(map, cx, cy)) {
@@ -269,24 +253,50 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
     // trail only where there are none.
     const signs = mode === RETURN && col.entrance && !isSky(map, cx, cy) ? col.ph.fields[destMark(col, i)] : null;
     const signGain = SIGN_WEIGHT * col.gainHome[i] * col.gainMarks[i]; // the fungus's home and marks levers bend road signs
-    const byVector = mode === RETURN && col.stallT[i] > TUNNEL_STALL;
+    const byVector = mode === RETURN && !delivering && col.stallT[i] > TUNNEL_STALL;
     const hx = col.goalX - centreX(cx, cy);
     const hy = col.goalY - centreY(cy);
     let best = -1;
     let bestV = byVector ? -Infinity : 0;
-    for (const turn of [0, 1, -1, 2, -2]) {
+    let total = 0;
+    if (delivering && !fresh) deliveryWeights.fill(0);
+    // A chosen role can lie behind after redirection. The ordinary homing
+    // rule avoids retracing. Reconsider the reverse cue on a fresh step (a new
+    // goal or invalidated target), not after every cell: that can bounce forever.
+    for (const turn of delivering && fresh ? [0, 1, -1, 2, -2, 3] : [0, 1, -1, 2, -2]) {
       const d = (dir + turn + 6) % 6;
       const tx = stepX(cx, cy, d);
       const ty = stepY(cy, d);
       if (!walkable(map, tx, ty)) continue;
       const v = byVector
         ? Math.cos(DIR_ANGLE[d]) * hx + Math.sin(DIR_ANGLE[d]) * hy
-        : (signs ? signs.get(tx, ty) * signGain : 0) + field.get(tx, ty);
-      if (v > bestV) {
-        bestV = v;
+        : (signs ? signs.get(tx, ty) * signGain : 0) + (delivering ? 0 : field.get(tx, ty));
+      // A continuing route samples local cues rather than locking into a
+      // deterministic three-cell maximum. Turn weighting favours continuing
+      // forward but still permits sharp bends (design; docs/delivery-actions.md).
+      const score = delivering && !fresh ? (v * (1 + Math.cos((turn * Math.PI) / 3))) / 2 : v;
+      if (delivering && !fresh) {
+        deliveryWeights[d] = score > 0 ? score * score : 0;
+        total += deliveryWeights[d];
+      }
+      if (score > bestV) {
+        bestV = score;
         best = d;
       }
     }
+    // One draw at a new continuing cell choice; never on a retained target,
+    // a fresh goal, an unmarked search or the default route.
+    if (delivering && !fresh && total > 0) {
+      let draw = col.rng() * total;
+      for (let d = 0; d < 6; d++) {
+        draw -= deliveryWeights[d];
+        if (deliveryWeights[d] > 0 && draw < 0) {
+          best = d;
+          break;
+        }
+      }
+    }
+    if (delivering) col.deliveryState[i] = best < 0 ? DELIVERY_SEARCH : DELIVERY_TRAVEL;
     dir = best < 0 ? handOnWall(map, cx, cy, dir, -col.hand[i]) : best;
   } else if (mode === EXPLORE && ent && isSky(map, cx, cy)) {
     // On the ground line (side view) an explorer walks on along the ground the way it is going, turning back only
@@ -311,7 +321,7 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
     col.digAim[i] = NaN;
   } else if (
     mode === EXPLORE &&
-    col.queen &&
+    col.housed &&
     !col.carrying[i] &&
     !col.pellet[i] &&
     !col.broodHeld[i] &&
@@ -325,7 +335,7 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
     col.digAim[i] = NaN;
   } else if (
     mode === EXPLORE &&
-    col.queen &&
+    col.housed &&
     (col.band(i) === 0 || col.reverts(i)) &&
     !isSky(map, cx, cy) &&
     toBrood(col, cx, cy, dir) >= 0
@@ -349,10 +359,10 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
     )
       next = (dir + 3) % 6;
     // A digger in the side view's nest, crowded: it builds chambers.
-    const builds = mode === EXPLORE && col.entrance !== null && col.mayDig(cx, cy) && col.digs(i) && !col.forageDigs(i) && col.crowded();
+    const builds = mode === EXPLORE && !col.onPlane && col.mayDig(cx, cy) && col.digs(i) && !col.forageDigs(i) && col.needsRoom(i);
     const chamberHere = builds ? (map.chambers?.at(cx, cy) ?? -1) : -1;
     // In a chamber still narrow enough to walk like a tunnel (a new one, a cell or two): widen it along its floor.
-    const widen = chamberHere >= 0 && col.rng() < WIDEN ? widenWay(col, cx, cy, dir) : -1;
+    const widen = chamberHere >= 0 && col.rng() < col.params.digging.widen ? widenWay(col, cx, cy, dir) : -1;
     const start = widen < 0 && builds ? newChamberWay(col, cx, cy) : -1;
     if (widen >= 0) {
       dir = widen;
@@ -371,7 +381,7 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
       let aim = (Number.isNaN(run) ? DIR_ANGLE[dir] : run) + gauss(col.rng) * col.params.tunnelDrift;
       // A fork is a Y: this arm 60° to one side, the other 60° to the other, dug by the next digger to pass.
       let forkSide = 0;
-      if (col.rng() < FORK) {
+      if (col.rng() < col.params.digging.fork) {
         forkSide = col.rng() < 0.5 ? -1 : 1;
         aim += forkSide * (Math.PI / 3);
       }
@@ -380,15 +390,26 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
       let dug =
         !col.mayDig(cx, cy) || !col.digs(i) || besideRefill(map, cx, cy, col.time, col.params.backfill.hold)
           ? -1
-          : chooseDig(map, cx, cy, aim, col.rng(), col.time, col.params.backfill.hold);
+          : chooseDig(
+              map,
+              cx,
+              cy,
+              aim,
+              col.rng(),
+              col.time,
+              col.params.backfill.hold,
+              col.params.digging.through !== 0,
+              col.params.digging.tip !== 0,
+            );
       // Digging is social: the more nestmates round it, the likelier an ant is to dig (and, as the nest
       // grows roomy and they spread out, the less). That is how real colonies stop excavating once
       // they have room (Rasse & Deneubourg 2001); a lone ant at a far tunnel's end still digs now and then.
       // A forager on a foraging dig digs on alone and whatever the room (ja-16rp): its tunnels run out to the soil's food.
       const foraging = col.forageDigs(i);
-      if (dug >= 0 && !foraging && col.friends && col.rng() > digChance(col.friends, cx, cy)) dug = -1;
+      if (dug >= 0 && !foraging && col.friends && (col.faceFull(cx, cy) || col.rng() > digChance(col.friends, cx, cy, col.params.digging)))
+        dug = -1;
       // A roomy nest (the side view's chambers have floor enough) barely digs on (ja-wii: digging stops with room).
-      if (dug >= 0 && !foraging && !col.crowded() && col.rng() > ROOMY_DIG) dug = -1;
+      if (dug >= 0 && !foraging && !col.needsRoom(i) && col.rng() > col.params.digging.roomyDig) dug = -1;
       // The other arm two ways round from the way actually dug, on the other side: never next to it, so both
       // stay a tunnel's end (taken from the aim, a dithered dig put the two arms side by side about 1 fork in 8).
       // It carries on at the mirrored heading, drift and all, so its run wanders like any tunnel's.
@@ -409,7 +430,8 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
         fork &&
         (!col.digs(i) ||
           (!col.forageDigs(i) &&
-            ((col.friends && col.rng() > digChance(col.friends, cx, cy)) || (!col.crowded() && col.rng() > ROOMY_DIG))))
+            ((col.friends && (col.faceFull(cx, cy) || col.rng() > digChance(col.friends, cx, cy, col.params.digging))) ||
+              (!col.needsRoom(i) && col.rng() > col.params.digging.roomyDig))))
       ) {
         markFork(map, cx, cy, fork.dir, fork.aim);
         fd = -1;
@@ -446,9 +468,9 @@ export function hug(col: Colony, i: number, cx: number, cy: number, fresh: boole
   const wallDir = (dir + side + 6) % 6; // the wall cell ahead on the hand side
   const wx = stepX(cx, cy, wallDir);
   const wy = stepY(cy, wallDir);
-  const crowded = col.crowded();
+  const crowded = col.needsRoom(i);
   const here = map.chambers?.at(cx, cy) ?? -1;
-  const brood = here >= 0 ? map.chambers!.list[here]!.brood : 0;
+  const brood = col.broodHere(i, here);
   const widen =
     !fresh &&
     here >= 0 &&
@@ -456,7 +478,7 @@ export function hug(col: Colony, i: number, cx: number, cy: number, fresh: boole
     col.mayDig(cx, cy) &&
     col.digs(i) &&
     !col.forageDigs(i) &&
-    col.rng() < WIDEN * (1 + BROOD_PULL * Math.min(brood, 10))
+    col.rng() < col.params.digging.widen * (1 + col.params.digging.broodPull * Math.min(brood, 10))
       ? widenWay(col, cx, cy, wallDir)
       : -1;
   if (widen >= 0) {
@@ -467,8 +489,8 @@ export function hug(col: Colony, i: number, cx: number, cy: number, fresh: boole
   } else if (
     !fresh &&
     rockAt(map, wx, wy) === SOIL &&
-    col.rng() < START_HUG &&
-    (crowded || col.rng() < ROOMY_DIG) &&
+    col.rng() < col.params.digging.startHug &&
+    (crowded || col.rng() < col.params.digging.roomyDig) &&
     col.mayDig(cx, cy) &&
     col.digs(i) &&
     startable(map, wx, wy, wallDir) &&
@@ -503,8 +525,9 @@ export function widenWay(col: Colony, cx: number, cy: number, prefer: number): n
   if (id < 0) return -1;
   const c = ch.list[id]!;
   if (c.colony !== col.params.nest) return -1;
+  col.scriptedReads.widenDepth++;
   // Chambers near the top are widened most (traffic: every forager passes them), so the nest is top-heavy (Tschinkel).
-  if (col.rng() > Math.exp(-Math.max(0, c.floorRow - col.soilTop(cx)) / WIDEN_DEPTH)) return -1;
+  if (col.rng() > Math.exp(-Math.max(0, c.floorRow - col.soilTop(cx)) / col.params.digging.widenDepth)) return -1;
   for (let k = 0; k < 6; k++) {
     const d = (prefer + (k & 1 ? (k + 1) >> 1 : -(k >> 1)) + 6) % 6; // the preferred way, then alternately either side of it
     if (chamberFace(col, stepX(cx, cy, d), stepY(cy, d), c)) return d;
@@ -513,13 +536,11 @@ export function widenWay(col: Colony, cx: number, cy: number, prefer: number): n
 }
 
 /**
- * Whether soil cell (x, y) is a face an explorer may dig for chamber `c` (null: a new chamber): soil, not the mound's
- * loose soil nor the crust, not put back lately (refilled: dug at, it glances off), and a place a chamber cell may be (chamberSpot).
+ * Whether soil cell (x, y) is a face an explorer may dig for chamber `c` (null: a new chamber): soil, not the crust, not put back lately (refilled: dug at, it glances off), and a place a chamber cell may be (chamberSpot).
  */
 export function chamberFace(col: Colony, x: number, y: number, c: Chamber | null): boolean {
   return (
     rockAt(col.map, x, y) === SOIL &&
-    col.map.loose?.get(x, y) !== 1 &&
     !crust(col, x, y) &&
     !refilled(col.map, x, y, col.time, col.params.backfill.hold) &&
     col.chamberSpot(c, x, y)
@@ -530,12 +551,29 @@ export function chamberFace(col: Colony, x: number, y: number, c: Chamber | null
  * An explorer in a tunnel of the side view's nest, crowded: start a new chamber sideways off it, here? Likelier near
  * the top (exp(−depth / CHAMBER_DEPTH)), and only CHAMBER_GAP + depth × CHAMBER_GAP_GROWTH rows from the colony's
  * nearest chamber round it, so they come out top-heavy with the gaps growing with depth (Tschinkel). The way, or −1.
+ * With SENSE_START on (S2b, PRD §103) neither is read: a quiet wall (few nestmates within two cells; any wall if the
+ * colony has no friends grid) starts one, likelier where brood is smelt.
  */
 export function newChamberWay(col: Colony, cx: number, cy: number): number {
   const ch = col.map.chambers;
   if (!ch || isSky(col.map, cx, cy) || ch.at(cx, cy) >= 0) return -1;
+  const ss = col.params.senseStart;
+  if (ss.on) {
+    // Sensed (S2b): a quiet wall, likelier where brood is smelt; no depth chance and no gap read from the chamber table.
+    if (!ss.deafQuiet && col.friends && nestmatesNear(col.friends, cx, cy) > ss.quiet) return -1;
+    const smelt =
+      ss.deafBrood || !col.ph.has("broodOdour")
+        ? 0
+        : Math.min(10, Math.max(0, col.ph.read("broodOdour", centreX(cx, cy), centreY(cy))) / ss.per);
+    if (col.rng() > ss.chance * (1 + ss.brood * smelt)) return -1;
+    const way = col.rng() < 0.5 ? 0 : 3;
+    for (const d of [way, 3 - way]) if (chamberFace(col, stepX(cx, cy, d), stepY(cy, d), null)) return d;
+    return -1;
+  }
   const depth = cy - col.soilTop(cx);
-  if (depth < CHAMBER_MIN_DEPTH || col.rng() > NEW_CHAMBER * Math.exp(-depth / CHAMBER_DEPTH)) return -1;
+  col.scriptedReads.chamberDepth++;
+  const dg = col.params.digging;
+  if (depth < dg.chamberMinDepth || col.rng() > dg.newChamber * Math.exp(-depth / dg.chamberDepth)) return -1;
   if (!col.chamberRoom(cx, cy, depth)) return -1;
   const first = col.rng() < 0.5 ? 0 : 3; // east or west, along the row
   for (const d of [first, 3 - first]) if (chamberFace(col, stepX(cx, cy, d), stepY(cy, d), null)) return d;
@@ -572,22 +610,4 @@ export function groundHand(col: Colony, cx: number, cy: number, dir: number, sid
     if (ok(d)) return d;
   }
   return dir;
-}
-
-/** The side view: the way from cell (cx, cy) to an open neighbour farther from the hole on `side`, on the ground if it can, or −1. */
-export function awayFromHole(col: Colony, cx: number, cy: number, side: number): number {
-  const ex = (col.entrance as Nest).x;
-  let best = -1;
-  let bestV = side * (centreX(cx, cy) - ex) + 1e-6;
-  for (let d = 0; d < 6; d++) {
-    const tx = stepX(cx, cy, d);
-    const ty = stepY(cy, d);
-    if (rockAt(col.map, tx, ty) !== OPEN) continue;
-    const v = side * (centreX(tx, ty) - ex) + (isSky(col.map, tx, ty) ? 0.25 : 0); // up out of the hole onto the ground first
-    if (v > bestV) {
-      bestV = v;
-      best = d;
-    }
-  }
-  return best;
 }

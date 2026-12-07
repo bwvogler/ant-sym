@@ -1,6 +1,21 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ESCAPE_LAYER, useEscape } from "./escape.ts";
 import { FLOAT, IconButton } from "./kit.tsx";
-import { ago, clearNotices, clearToasts, markNoticesRead, noticeLog, setNoticesOpen, subscribeToasts, unreadNotices } from "./toasts.ts";
+import {
+  ago,
+  clearNotices,
+  clearToasts,
+  markNoticesRead,
+  NOTICE_LEVEL_LABEL,
+  NOTICE_LEVELS,
+  noticeLog,
+  setNoticeLevel,
+  setNoticesOpen,
+  subscribeToasts,
+  unreadNotices,
+  useNoticeLevel,
+} from "./toasts.ts";
+import Segmented from "./Segmented.tsx";
 
 // The bell at the top right (owner, 2026-11-15; ja-mvo9.5's notification stack): every notice raised this visit, newest
 // first, so a toast swiped away can be read later. A badge counts those not yet seen; opening the list marks them seen.
@@ -10,6 +25,7 @@ const DOT = { info: "bg-fg-3", warn: "bg-warn", good: "bg-accent" } as const;
 export default function Notices() {
   const log = useSyncExternalStore(subscribeToasts, noticeLog, noticeLog);
   const unread = useSyncExternalStore(subscribeToasts, unreadNotices, unreadNotices);
+  const level = useNoticeLevel();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   // Re-read "how long ago" now and then while the list is open.
@@ -19,28 +35,28 @@ export default function Notices() {
     if (!open) return;
     markNoticesRead();
     const timer = setInterval(() => tick((n) => n + 1), 30_000);
-    // Escape closes it (first, so a drawer under it stays open), and so does a press anywhere outside it.
-    const key = (e: KeyboardEvent) => {
-      // One Escape closes one thing: not this under a dialog opened over it (the palette, the shortcuts sheet).
-      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setOpen(false);
-    };
+    // A press anywhere outside it closes it, as Escape does (below).
     const press = (e: Event) => {
       if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
     };
-    window.addEventListener("keydown", key, true);
     window.addEventListener("pointerdown", press, true);
     return () => {
       clearInterval(timer);
       // What the list showed has been read: none of it comes back onto the field for a fresh 7 s (review of #219, N5).
       clearToasts();
       setNoticesOpen(false);
-      window.removeEventListener("keydown", key, true);
       window.removeEventListener("pointerdown", press, true);
     };
   }, [open]);
+  // Escape closes it, first, so a drawer under it stays open: a popover layer of the Escape manager (escape.ts), under a dialog opened over it.
+  useEscape(
+    ESCAPE_LAYER.popover,
+    () => {
+      setOpen(false);
+      return true;
+    },
+    open,
+  );
   // New notices while it is open are seen at once.
   useEffect(() => {
     if (open && unread) markNoticesRead();
@@ -74,6 +90,26 @@ export default function Notices() {
               </button>
             )}
           </div>
+          <div className="border-b border-line px-3 py-2">
+            <Segmented
+              label="notices over the map"
+              className="text-xs"
+              fill
+              options={NOTICE_LEVELS.map((l) => ({
+                key: l,
+                label: NOTICE_LEVEL_LABEL[l],
+                on: level === l,
+                onPick: () => setNoticeLevel(l),
+              }))}
+            />
+            <p className="mt-1 text-[11px] text-fg-3">
+              {level === "all"
+                ? "Every notice floats over the map for a few seconds."
+                : level === "important"
+                  ? "Only warnings and the game's end float over the map. The rest wait here."
+                  : "Nothing floats over the map. Notices wait here, and the bell counts them."}
+            </p>
+          </div>
           {log.length === 0 ? (
             <p className="px-3 py-4 text-sm text-fg-3">Nothing yet. Notices you swipe away wait here.</p>
           ) : (
@@ -83,6 +119,9 @@ export default function Notices() {
                   <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[n.tone]}`} />
                   <span className="min-w-0 flex-1">
                     {n.text}
+                    {n.count > 1 && (
+                      <span className="ml-1.5 rounded-full bg-fg/10 px-1.5 text-xs font-medium tabular-nums">×{n.count}</span>
+                    )}
                     <span className="block text-[11px] text-fg-3">{ago(n.at)}</span>
                   </span>
                 </li>

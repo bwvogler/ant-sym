@@ -1,4 +1,5 @@
 // Steer (docs/refactor.md S3.4): the fourth stage of an ant's step in tick. The heading it walks this step: homing to where it believes its goal is (its vector, the hole, a pellet up the shaft, trails, walls, backfill and stale tunnels), following a trail, fighting or raiding, exploring and digging; then fleeing, alarm, the trail it lays, the wait at home, and the last stretch into its hole. Moved out of Colony.tick verbatim but for `this` becoming `col`; the heading goes to the next stages through the step record.
+import { localDelivery } from "./deliveryAction.ts";
 import { NO_KEY } from "./ants.ts";
 import type { Colony, HoleCell } from "./colony.ts";
 import { backfill, enterStale, staleStep } from "./dig.ts";
@@ -18,14 +19,23 @@ import {
   NO_GAIN,
   SEARCH_STALL,
   TUNNEL_STALL,
-  WAIT_RIM,
   WALL_LOST,
 } from "./tuning.ts";
 import { fetches, walkTunnel } from "./tunnel.ts";
-import { EXPLORE, FAINT, FIGHT, FOLLOW, PLANE, RETURN } from "./vocab.ts";
+import { EXPLORE, FAINT, FIGHT, FOLLOW, PLANE, RETURN, STEER_NEUTRAL, steerLevel } from "./vocab.ts";
 import { isSky, OPEN, rockAt } from "./world.ts";
-import { mill, onMLine, siteAim } from "./plane.ts";
+import { mill, nearFind, onMLine, siteAim } from "./plane.ts";
 import type { Channel } from "./pheromone.ts";
+
+/**
+ * The steering weights' effects (ja-ykmu; docs/steering.md "The mechanic"), by level −1, 0, +1: `search` scales random
+ * turning by params.searchSpan (× at −1, tight: loops close round where it is; ÷ at +1, wide: straight and ranging); `trail` scales a follower's turn up the food trail; `home`, `vector` and `nestmates` add a turn of their own (away at −1,
+ * toward at +1) at these shares of the turn rate. `memory` +1 lets the last find lead over the food trail; −1 leaves it unused.
+ */
+export const TRAIL_MUL = [0, 1, 2] as const;
+export const HOME_W = 0.5;
+export const VECTOR_W = 0.3;
+export const NEST_W = 0.5;
 
 const STORE_MARKS: readonly Channel[] = ["store"];
 const BROOD_ODOUR: readonly Channel[] = ["broodOdour"];
@@ -51,7 +61,6 @@ export function steer(col: Colony, i: number, s: AntStep): void {
   const home = s.home;
   const a = s.a;
   const dt = s.dt;
-  const gate = s.gate;
   const rgate = s.rgate;
   let h = s.h;
   const fl = s.fl;
@@ -75,18 +84,27 @@ export function steer(col: Colony, i: number, s: AntStep): void {
   const prevMode = s.prevMode;
   const item = s.item;
   const resp = s.resp;
-  const waiting = s.waiting;
   const fleeFrom = s.fleeFrom;
+  const delivering = localDelivery(col, i);
   // Homing steers for where the ant believes the goal is (its drifting home vector), not for the goal itself.
   // A pellet carrier is taking soil up and out: it climbs (gravity), and up the shaft is the hole, so no vector.
   // (Steering it by a drifted one left carriers surfacing off target and dropping spoil in pits beside the hole.)
   // (On one world's plane a loose pellet taken home to backfill homes by its vector, as any returner there.)
-  if (mode === RETURN && (!pellet || (col.line !== null && col.cur === PLANE && col.soil[i] === SOIL_FILL))) nest = believe(col, i, goal);
-  col.goalX = nest.x;
-  col.goalY = nest.y;
+  if (mode === RETURN && !delivering && (!pellet || (col.line !== null && col.cur === PLANE && col.soil[i] === SOIL_FILL)))
+    nest = believe(col, i, goal);
+  col.goalX = delivering ? col.x[i] : nest.x;
+  col.goalY = delivering ? col.y[i] : nest.y;
   col.holeX = goal === col.entrance ? nest.x : (col.entrance?.x ?? 0);
   // Steer by mode. An explorer at a soil face keeps its heading while it digs.
   const noise = (rng() - 0.5) * 2 * dt;
+  // Steering weights (ja-ykmu): an empty-jawed ant out exploring or following on one world's plane steers by the weights its
+  // steer policy gave it. None (STEER_NEUTRAL, always so with steerLane 0) leaves every term below as it was, bit for bit.
+  const sc = col.steerNear[i] !== col.steerCode[i] && nearFind(col, i) ? col.steerNear[i] : col.steerCode[i];
+  const steered =
+    sc !== STEER_NEUTRAL && (mode === EXPLORE || mode === FOLLOW) && !carrying && !pellet && col.line !== null && col.cur === PLANE;
+  const sl = steered ? steerLevel(sc, 0) : 0;
+  // tight (−1) turns more, wide (+1) less: the questions say "low: tight loops", "high: straight and ranging" (it was the other way round until PRD §82 round 6)
+  const sm = sl === 0 ? 1 : sl < 0 ? p.searchSpan : 1 / p.searchSpan;
   const detouring = col.detour[i] > 0;
   if (mode !== EXPLORE) col.digT[i] = 0;
   if (mode !== EXPLORE || pellet) col.hugT[i] = 0;
@@ -97,6 +115,8 @@ export function steer(col: Colony, i: number, s: AntStep): void {
     col.chamberCell[i] = NO_KEY; // a face aimed at as an explorer: stale once it does something else (review of slice 2)
   }
   const digging = col.digT[i] > 0;
+  // Its last find leads over the food trail (the `memory` weight at +1), unless food itself is in sight.
+  const memoryLead = steered && steerLevel(sc, 1) === 1 && !Number.isNaN(col.foodX[i]) && Math.max(fl, ff, fr) < SEEN && !digging;
   if (mode !== RETURN) {
     col.wall[i] = 0;
     col.mx[i] = NaN;
@@ -110,6 +130,9 @@ export function steer(col: Colony, i: number, s: AntStep): void {
     // Out on its heading; a bump turned it (in moveDig, where the step is blocked), and while it wanders after one, it wanders.
     if (detouring) h += noise * p.wander;
     else h = turnToward(h, col.spoilA[i], p.turnRate * dt) + noise * p.wander * 0.25;
+  } else if (mode === RETURN && delivering) {
+    if (walkTunnel(col, i, RETURN, p.speed * dt)) h = col.towardTarget(i);
+    else h += noise * p.wander;
   } else if (mode === RETURN) {
     // Homing uses only what an ant has: its home vector (path integration: real ants count steps
     // against a sky compass), its antennae, and touch. A straight line home walks into the same
@@ -154,14 +177,7 @@ export function steer(col: Colony, i: number, s: AntStep): void {
     let tl = 0;
     let tf = 0;
     let tr = 0;
-    if (
-      p.homeTrail > 0 &&
-      carrying &&
-      col.entrance === null &&
-      !detouring &&
-      Math.max(fl, ff, fr) >= FAINT &&
-      Math.max(fl, ff, fr) < SEEN
-    ) {
+    if (p.homeTrail > 0 && carrying && col.onPlane && !detouring && Math.max(fl, ff, fr) >= FAINT && Math.max(fl, ff, fr) < SEEN) {
       const agrees = (b: number) => Math.cos(b - toNest) >= Math.cos(p.homeTrailCone);
       tl = agrees(h - a) ? fl : 0;
       tf = agrees(h) ? ff : 0;
@@ -189,7 +205,7 @@ export function steer(col: Colony, i: number, s: AntStep): void {
       col.enteredCell(i);
     const lx = CELL[0];
     const ly = CELL[1];
-    if (look && backfill(col, i, lx, ly)) {
+    if (look && backfill(col, i, lx, ly, toEnemy !== null)) {
       // Dropped its pellet into unused space beside it: the trip is done; turned round, it is asked afresh next tick.
       h += Math.PI;
       col.gx[i] = NO_CELL;
@@ -347,6 +363,11 @@ export function steer(col: Colony, i: number, s: AntStep): void {
         if (col.wall[i] !== 0) h = col.towardTarget(i);
       }
     }
+  } else if (memoryLead) {
+    // Memory over the trail (Grüter, Czaczkes & Ratnieks 2011): back to where it found food, as site fidelity steers.
+    // This comes before the explorer's plume branches below (food, aphid) on purpose: with the weight at +1 a remembering ant keeps to its
+    // find over a smelled plume too, unless food is in sight (SEEN). Only with steering on (review of #259, N1).
+    h = turnToward(h, siteAim(col, i), p.turnRate * dt) + noise * p.wander * 0.25 * sm;
   } else if (mode === FOLLOW && col.staysIn(i)) {
     // An inside worker (zoned by age) doesn't follow a food trail: it leads out, where it may not go. It explores.
     if (walkTunnel(col, i, EXPLORE, p.speed * dt)) h = col.towardTarget(i);
@@ -356,7 +377,7 @@ export function steer(col: Colony, i: number, s: AntStep): void {
     else {
       // "No entry" ahead (behaviour MR 3): the food scent it marks counts for less. Read only where some was laid, and
       // only outside (a top-down map, or the side view's ground), where food trails lead to food.
-      const outside = col.entrance === null || !col.under[i];
+      const outside = col.onPlane || !col.under[i];
       let gl = fl;
       let gf = ff;
       let gr = fr;
@@ -376,11 +397,14 @@ export function steer(col: Colony, i: number, s: AntStep): void {
       // Top-down maps only. In the side view's chambers food scent leads to stores and brood, and a chance turn there
       // kept porters from the food (the hour-long economy test: no porter trips, larvae starved); on its ground line,
       // where trails don't fork, it still halved the colony's births (PRD §45.3).
+      // The `trail` weight scales the turn up the trail (×1 unweighted, so main's arithmetic is unchanged); `search`, the noise.
+      const tm = steered ? TRAIL_MUL[steerLevel(sc, 2) + 1] : 1;
       h +=
-        (p.followChoice > 0 && col.entrance === null
-          ? choose(gl, gf, gr, p.turnRate * dt, p.followChoice, rng)
-          : climb(gl, gf, gr, p.turnRate * dt)) +
-        noise * p.wander * 0.25;
+        tm *
+          (p.followChoice > 0 && col.onPlane
+            ? choose(gl, gf, gr, p.turnRate * dt, p.followChoice, rng)
+            : climb(gl, gf, gr, p.turnRate * dt)) +
+        noise * p.wander * 0.25 * sm;
       // The trail ends here, strong, falling away all round, and no food in sight: the patch is spent. Mark it "no entry" (Robinson et al. 2005).
       if (p.noEntryAvoid > 0 && !carrying && outside && Math.max(fl, ff, fr) < SEEN) {
         col.antCell(i);
@@ -393,12 +417,7 @@ export function steer(col: Colony, i: number, s: AntStep): void {
           const lay = resp.noEntry(touch(col, i, toEnemy !== null, mode, item));
           if (lay > 0) {
             col.antCell(i);
-            ph.depositCell(
-              "noEntry",
-              CELL[0],
-              CELL[1],
-              p.deposit * (col.entrance === null ? p.foodTrailTop : 1) * lay * dt * NO_ENTRY_RATE,
-            );
+            ph.depositCell("noEntry", CELL[0], CELL[1], p.deposit * (col.onPlane ? p.foodTrailPlane : 1) * lay * dt * NO_ENTRY_RATE);
           }
         }
       }
@@ -407,7 +426,7 @@ export function steer(col: Colony, i: number, s: AntStep): void {
     // A calm ant (the fungus's cue) does not charge.
     // A raider in the side view walks on to the raided nest, cell by cell, past the alarm of fights behind it: steering
     // freely up the alarm left raiders in the pits by the rival's mound, 12–13 columns short of its hole (none got in).
-    const sideRaid = col.stanceOf(i) === "raid" && col.raidTarget !== null && col.entrance !== null;
+    const sideRaid = col.stanceOf(i) === "raid" && col.raidTarget !== null && !col.onPlane;
     if (toEnemy !== null) h = turnToward(h, toEnemy, p.turnRate * dt * 2 * (1 - col.calm[i]));
     else if (Math.max(al, af, ar) >= FAINT && !sideRaid) h += climb(al, af, ar, p.turnRate * dt);
     else if (sideRaid && ((col.detour[i] = 0), walkTunnel(col, i, FIGHT, p.speed * dt))) h = col.towardTarget(i);
@@ -442,47 +461,31 @@ export function steer(col: Colony, i: number, s: AntStep): void {
         const read = (b: number) => m.read("midden", x + Math.cos(b) * d, y + Math.sin(b) * d);
         h += avoid(read(h - a), read(h), read(h + a), p.turnRate * dt * MIDDEN_AVOID);
       }
-    } else if (!rgate && col.stance === "raid" && col.raidTarget && !detouring) {
-      // At the rival hole's coordinates: the side view, or raidGate 0 (review of #41: an ant not recruited, put in FIGHT by Jev's
-      // mode lane or a contact, walked here on a top-down map).
-      const t = col.raidTarget;
-      h = turnToward(h, Math.atan2(t.y - col.y[i], t.x - col.x[i]), p.turnRate * dt * 0.5) + noise * p.wander * 0.25;
-      // The rival's midden marks its ground: raiders shy from it (Pogonomyrmex badius; slice 7).
-      const m = col.raidMarks;
-      if (m) {
-        const x = col.x[i];
-        const y = col.y[i];
-        const d = p.sensorDistance;
-        const read = (a: number) => m.read("midden", x + Math.cos(a) * d, y + Math.sin(a) * d);
-        h += avoid(read(h - p.sensorAngle), read(h), read(h + p.sensorAngle), p.turnRate * dt * MIDDEN_AVOID);
-      }
     } else h += noise * p.wander;
   } else if (!digging) {
     const seen = Math.max(fl, ff, fr) >= SEEN;
     // Food in sight, unless soil stands between (it touched soil a moment ago): then keep a hand on the wall.
     if (seen && !(col.hugT[i] > 0)) h += climb(fl, ff, fr, p.turnRate * dt);
     else if (walkTunnel(col, i, EXPLORE, p.speed * dt)) h = col.towardTarget(i);
-    else if (p.restFetch > 0 && col.queen && col.under[i] && !carrying && !pellet && !col.broodHeld[i] && fetches(col, i)) {
+    else if (p.restFetch > 0 && col.housed && col.under[i] && !carrying && !pellet && !col.broodHeld[i] && fetches(col, i)) {
       // Fetching in a chamber (ja-4rfr): toward the stores' marks its antennae meet (as toFood in a tunnel), through
       // open ground; none in reach, it searches the nest (it is not leaving: a hungry old forager headed for the hole).
       const l = marksAt(col, i, h - a, STORE_MARKS);
       const f = marksAt(col, i, h, STORE_MARKS);
       const r = marksAt(col, i, h + a, STORE_MARKS);
       h += Math.max(l, f, r) >= FAINT ? climb(l, f, r, p.turnRate * dt) : noise * p.wander;
-    } else if ((col.band(i) === 0 || col.reverts(i)) && col.under[i] && (p.broodClimb > 0 || col.queen?.alive)) {
-      if (p.broodClimb > 0) {
-        // A young ant in a chamber keeps to the brood by its odour (ja-k4k.15, docs/brood-odour.md): it climbs it at its
-        // antennae through open ground, and searches where it smells none. Not the queen's position, nor the royal and
-        // brood floor marks every ant lays (#192: they led the young off the brood).
-        const l = marksAt(col, i, h - a, BROOD_ODOUR);
-        const f = marksAt(col, i, h, BROOD_ODOUR);
-        const r = marksAt(col, i, h + a, BROOD_ODOUR);
-        h += Math.max(l, f, r) >= FAINT ? climb(l, f, r, p.turnRate * dt * p.broodClimb) + noise * p.wander * 0.5 : noise * p.wander;
-      } else {
-        // Off (broodClimb 0): to the queen's position, the scripted rule this replaces (ja-k4k.2.1).
-        const q = col.queen!;
-        h = turnToward(h, Math.atan2(q.y - col.y[i], q.x - col.x[i]), p.turnRate * dt * 0.3) + noise * p.wander * 0.5;
-      }
+    } else if ((col.band(i) === 0 || col.reverts(i)) && col.under[i]) {
+      // A young ant in a chamber keeps to the brood by its odour (ja-k4k.15, docs/brood-odour.md): it climbs it at its
+      // antennae through open ground, and searches where it smells none. Not the queen's position (ja-k4k.2.1: no ant can
+      // read it), nor the royal and brood floor marks every ant lays (#192: they led the young off the brood).
+      const l = marksAt(col, i, h - a, BROOD_ODOUR);
+      const f = marksAt(col, i, h, BROOD_ODOUR);
+      const r = marksAt(col, i, h + a, BROOD_ODOUR);
+      // Not where the cell is already full of nestmates (ja-k4k.15.6, docs/nurse-crowding.md): bodies limit the heap; it
+      // wanders on instead.
+      cellOf(col.x[i], col.y[i]);
+      const full = p.broodCrowd > 0 && col.friends !== null && col.friends.get(CELL[0], CELL[1]) - 1 >= p.broodCrowd;
+      h += !full && Math.max(l, f, r) >= FAINT ? climb(l, f, r, p.turnRate * dt * p.broodClimb) + noise * p.wander * 0.5 : noise * p.wander;
     } else if (col.entrance && col.outbound(i) && col.under[i])
       // An old forager in a chamber: at the hole's position (ja-k4k.2.2). Aimed where its drifting nest vector puts the
       // hole instead, a few units off, it pressed on the wall beside the chamber's way out (#192: economy.test collapsed).
@@ -490,7 +493,7 @@ export function steer(col: Colony, i: number, s: AntStep): void {
     else if (
       p.foodPlume > 0 &&
       !carrying &&
-      (col.entrance === null || (col.line !== null && col.cur === PLANE)) &&
+      (col.onPlane || (col.line !== null && col.cur === PLANE)) &&
       col.smellsFood(i, h, a, p.turnRate * dt)
     )
       h += col.plumeTurn + noise * p.wander * 0.25;
@@ -499,27 +502,61 @@ export function steer(col: Colony, i: number, s: AntStep): void {
       p.aphidPlume > 0 &&
       !carrying &&
       col.aphidOdour?.dist &&
-      (col.entrance === null || (col.line !== null && col.cur === PLANE)) &&
+      (col.onPlane || (col.line !== null && col.cur === PLANE)) &&
       col.smellsAphids(i, h, a, p.turnRate * dt)
     )
       h += col.plumeTurn + noise * p.wander * 0.25;
-    else if (p.siteFidelity > 0 && col.line !== null && col.cur === PLANE && !Number.isNaN(col.foodX[i]))
-      h = turnToward(h, siteAim(col, i), p.turnRate * dt) + noise * p.wander * 0.25;
-    else h += noise * p.wander;
+    else if (
+      p.siteFidelity > 0 &&
+      col.line !== null &&
+      col.cur === PLANE &&
+      !Number.isNaN(col.foodX[i]) &&
+      !(steered && steerLevel(sc, 1) === -1)
+    )
+      h = turnToward(h, siteAim(col, i), p.turnRate * dt) + noise * p.wander * 0.25 * sm;
+    else h += noise * p.wander * sm;
+  }
+  if (steered) {
+    // The design weights (the Lab's; docs/steering.md): each adds a turn of its own only when not neutral.
+    const homeW = steerLevel(sc, 3);
+    if (homeW !== 0) h += homeW > 0 ? climb(hl, hf, hr, p.turnRate * dt * HOME_W) : avoid(hl, hf, hr, p.turnRate * dt * HOME_W);
+    const vectorW = steerLevel(sc, 4);
+    if (vectorW !== 0) {
+      // Toward where its own drifting vector says home is (a leash), or away from it.
+      const b = believe(col, i, goal);
+      const toward = Math.atan2(b.y - col.y[i], b.x - col.x[i]);
+      h = turnToward(h, vectorW > 0 ? toward : toward + Math.PI, p.turnRate * dt * VECTOR_W);
+    }
+    const matesW = steerLevel(sc, 5);
+    const mates = col.nestmates;
+    if (matesW !== 0 && mates) {
+      // Nestmates its sensors reach, left, ahead and right (the colony's own occupancy, by contact): gather or spread.
+      const x = col.x[i];
+      const y = col.y[i];
+      const d = p.sensorDistance;
+      const at = (b: number): number => {
+        cellOf(x + Math.cos(b) * d, y + Math.sin(b) * d);
+        return mates.get(CELL[0], CELL[1]);
+      };
+      const ml = at(h - a);
+      const mf = at(h);
+      const mr = at(h + a);
+      h += matesW > 0 ? climb(ml, mf, mr, p.turnRate * dt * NEST_W) : avoid(ml, mf, mr, p.turnRate * dt * NEST_W);
+    }
   }
   // Fleeing (behaviour MR 4): straight away from the strangers while they are in reach (then it resumes). Homing alone, the
   // fleeing ant often walked along them, or toward them, and died: G′ seed 2, 1,127 of the dead were fleeing.
-  if (fleeFrom !== null && (col.entrance === null || !col.under[i])) h = turnToward(h, fleeFrom + Math.PI, p.turnRate * dt * 2);
+  if (fleeFrom !== null && (col.onPlane || !col.under[i])) h = turnToward(h, fleeFrom + Math.PI, p.turnRate * dt * 2);
   // Smelling alarm: the alarmGain response says how hard to shy from it (locally: every mode but fighting, unless digging).
   if (Math.max(al, af, ar) >= FAINT) {
     const gain = resp.alarmGain(touch(col, i, toEnemy !== null, mode, item));
     // On the side view's ground line a carrier can't go round alarm, only turn back: it carries on home through it.
     // Shying, carriers turned back from fights at their own hole and held their food (G seeds 4, 8: raids, 3 held).
-    const noWayRound = carrying && col.entrance !== null && !col.under[i];
+    const noWayRound = carrying && !col.onPlane && !col.under[i];
     if (gain > 0 && !noWayRound) h += avoid(al, af, ar, p.turnRate * p.alarmAvoid * gain * dt);
     // A faint alarm draws it: top-down only. In the side view the drawn explorers crowded the tunnels and the ground
     // line round the nest's fights (G seeds 1–20: 15/20 against 18/20 without the pull).
-    else if (gain < 0 && col.entrance === null) h += climb(al, af, ar, p.turnRate * p.alarmDraw * -gain * dt);
+    else if (gain < 0 && col.onPlane) h += climb(al, af, ar, p.turnRate * p.alarmDraw * -gain * dt);
   }
 
   // Lay trail: walking out marks the way home, carrying food marks the way to it; a pellet carrier lays none, and
@@ -533,7 +570,7 @@ export function steer(col: Colony, i: number, s: AntStep): void {
   if (trail !== "none") {
     const laid =
       p.deposit *
-      (trail === "food" && col.entrance === null ? p.foodTrailTop : 1) *
+      (trail === "food" && col.onPlane ? p.foodTrailPlane : 1) *
       resp.trailRate(tt) *
       Math.exp(-col.since[i] / p.depositDecay) *
       dt *
@@ -555,15 +592,6 @@ export function steer(col: Colony, i: number, s: AntStep): void {
     );
   }
 
-  // Waiting at home (behaviour MR 5) it stays in, milling as far as the nest's rim, where foragers come home: past
-  // WAIT_RIM of the radius it turns back in. Wandering out of the nest, it was asked its mode, and the mode policy
-  // sent it out exploring with nothing coming in; kept to half the radius, it never met a carrier, who puts its food
-  // down on reaching the rim, so only scouts went out.
-  if (waiting && gate) {
-    const dx = home.x - col.x[i];
-    const dy = home.y - col.y[i];
-    if (dx * dx + dy * dy > WAIT_RIM * WAIT_RIM * home.r * home.r) h = Math.atan2(dy, dx);
-  }
   // One world: going in, within the disc round its hole, it makes straight for the hole's cell. Steering for the
   // nest's centre at the turn rate, it circled the hole it was over.
   if (col.inbound(i, mode)) {

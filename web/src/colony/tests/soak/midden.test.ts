@@ -8,16 +8,16 @@ import { curtainHole, own, planeHole, smallOne } from "../builders.ts";
 
 // Nest slice 7 (docs/nest-and-home.md §3.7): the dead lie where they fall until an undertaker (middle-aged) carries
 // them out to the midden past the mound's edge; the midden marks the colony's ground, and raiders shy from it. On one world
-// the carrying out, the ring and the shying are soak/oneWorldMound's and int/oneWorldMoundGates' (S2.3c). The raid tests set
-// the colony's raid stance, which goes with the strategist (ja-fnd.3.3.2).
+// the carrying out, the ring and the shying are soak/oneWorldMound's and int/oneWorldMoundGates' (S2.3c). The raid tests make the rival's ants
+// raiders by their own stance (`recruited`).
 
 const middleAged = (c: Colony) => {
   for (let i = 0; i < c.n; i++) c.age[i] = ((YOUNG + MIDDLE) / 2) * LIFESPAN;
 };
 
 test("an undertaker that dies leaves the corpse it carried lying; the unclaimed dead rot", () => {
-  const g = new Game(smallOne(2), { antCount: 150, rival: false }, mulberry32(4));
-  const c = g.player;
+  const g = new Game(smallOne(2), {}, mulberry32(4), [{ antCount: 150 }]);
+  const c = g.colonies[0]!;
   const hole = curtainHole(own(c));
   middleAged(c);
   for (let k = 0; k < 30 * 30; k++) g.tick(1 / 30);
@@ -51,11 +51,10 @@ const onRivalSide = (c: Colony, i: number, rival: Colony) => {
 let raid: { young: number; atHole: number; longest: number; raiders: number } | undefined;
 const raidOfEveryAge = () => {
   if (raid) return raid;
-  const g = new Game(smallOne(1), { antCount: 150, rivalAnts: 150 }, mulberry32(1));
+  const g = new Game(smallOne(1), {}, mulberry32(1), [{ antCount: 150 }, { antCount: 150 }]);
   const [a, b] = g.colonies as [Colony, Colony];
   // Ages as a new colony has them (0 to half a lifespan, Colony's constructor): about a third young, every band present.
   for (let k = 0; k < 30 * 30; k++) g.tick(1 / 30);
-  b.bindPolicy("stance", () => "raid");
   const h = b.holeCells[b.params.nest] as HoleCell;
   let young = 0;
   let atHole = 0;
@@ -64,9 +63,9 @@ const raidOfEveryAge = () => {
   let longest = 0;
   for (let k = 0; k < 30 * 60; k++) {
     g.tick(1 / 30);
-    b.stance = "raid";
     for (let i = 0; i < b.n; i++) {
       if (!b.alive[i]) continue;
+      b.recruited[i] = 1; // each ant a raider by its own stance (the rival raids in force)
       if (b.band(i) !== 0) {
         if (k % 30 === 0 && onRivalSide(b, i, a)) raiders++;
         continue;
@@ -110,16 +109,15 @@ test(
     // ever got into a nest that had one. Now the turn-back falls with the raiders around (a scout shies, a raid presses on).
     // On one world the midden is a ring off the mound (soak/oneWorldMound), laid by the colony's own dead; in this run the rival
     // has none (no dead in 90 s), so this reads only the way in. The midden half waits for ja-utdq (review of #247, S3).
-    const g = new Game(smallOne(1), { antCount: 150, rivalAnts: 150 }, mulberry32(1));
+    const g = new Game(smallOne(1), {}, mulberry32(1), [{ antCount: 150 }, { antCount: 150 }]);
     const [a, b] = g.colonies as [Colony, Colony];
     middleAged(b);
     for (let k = 0; k < 30 * 30; k++) g.tick(1 / 30);
-    b.bindPolicy("stance", () => "raid");
     const under = curtainHole(a.holeCells[a.params.nest] as HoleCell);
     let inRival = 0;
     for (let k = 0; k < 30 * 60; k++) {
       g.tick(1 / 30);
-      b.stance = "raid";
+      for (let i = 0; i < b.n; i++) if (b.alive[i]) b.recruited[i] = 1; // each ant a raider by its own stance
       if (k % 30) continue;
       let n = 0;
       for (let i = 0; i < b.n; i++) if (b.alive[i] && b.layer[i] === CURTAIN && Math.abs(b.x[i]! - under.x) < 30) n++;

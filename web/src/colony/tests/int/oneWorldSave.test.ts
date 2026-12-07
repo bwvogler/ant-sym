@@ -7,7 +7,7 @@ import { centreX, centreY } from "../../hex.ts";
 import { CRUST, generateOneWorld, growWorld } from "../../oneWorld.ts";
 import type { Flight } from "../../royal.ts";
 import { hashGame } from "../saveHash.ts";
-import { DT, run } from "../builders.ts";
+import { DT, run, stageFight } from "../builders.ts";
 
 // One-world saves (U4b, ja-lp4.4.2; docs/one-world.md §4): run, save, load into a game built afresh from the same seed
 // and options, run on. The result must hash as the unbroken run on both layers: the plane, the curtain as dug and grown,
@@ -18,9 +18,12 @@ const GARDEN = STRAINS.findIndex((s) => s.id === "garden");
 
 /** Seed 7's small plane (160 × 100): two nests well inside it, quick to run. */
 const small = (ants = 60, autoFound = true): Game =>
-  new Game(generateOneWorld(7, { plane: { size: { w: 160, h: 100 } } }), { antCount: ants, rivalAnts: ants, autoFound }, gameRng(7));
+  new Game(generateOneWorld(7, { plane: { size: { w: 160, h: 100 } } }), { autoFound }, gameRng(7), [
+    { antCount: ants },
+    { antCount: ants },
+  ]);
 /** Seed 1's default plane, where a founding beyond V₀ fits (the line grows at V₀: the curtain's x0 falls). */
-const big = (autoFound = true): Game => new Game(generateOneWorld(1), { antCount: 40, rivalAnts: 40, autoFound }, gameRng(1));
+const big = (autoFound = true): Game => new Game(generateOneWorld(1), { autoFound }, gameRng(1), [{ antCount: 40 }, { antCount: 40 }]);
 
 const copy = (s: GameSave): GameSave => JSON.parse(JSON.stringify(s)) as GameSave;
 
@@ -42,10 +45,11 @@ function restore(saved: GameSave, make: () => Game): Game {
   return g;
 }
 
-/** Spores in the curtain, a few rows down colony c's shaft (the fungus's second map), below the gate (ja-web: the foragers held at the top of the shaft took up spores painted there before the save). */
+/** Spores in the curtain, a few rows down colony c's shaft (the fungus's second map), below the gate (ja-web: the foragers held at the top of the shaft took up spores painted there before the save).
+ * Nine rows down: with piErrorLaw 1 the ants passing six rows down took up the last of them by 30 s (the odometer law left 2). */
 function sporesBelow(g: Game, c: Colony): void {
   const h = c.holeCells[c.params.nest]!;
-  g.fungus.paint([], centreX(h.col, CRUST + 6), centreY(CRUST + 6), 2, 3, 0, GARDEN, CURTAIN);
+  g.fungus.paint([], centreX(h.col, CRUST + 9), centreY(CRUST + 9), 2, 3, 0, GARDEN, CURTAIN);
 }
 
 /**
@@ -68,10 +72,10 @@ test("one world: a save runs on exactly as the unbroken game: the plane with its
   const make = () => small();
   const whole = make();
   whole.land(0, GARDEN, { evolve: true });
-  sporesBelow(whole, whole.player);
+  sporesBelow(whole, whole.colonies[0]!);
   run(whole, 30);
   // The midden doesn't fill in a short run: a pile and a corpse on the plane by hand, as the undertakers leave them.
-  const c = whole.player;
+  const c = whole.colonies[0]!;
   const h = c.holeCells[c.params.nest]!;
   c.midden.set(cellKey(h.px + 9, h.py), 2);
   c.corpses.push({ x: centreX(h.px + 7, h.py), y: centreY(h.py), held: -1, died: whole.time, load: 0, strain: 0, layer: PLANE });
@@ -134,11 +138,16 @@ for (const layer of [PLANE, CURTAIN])
   test(`one world: a save on a tick with a fight death on the ${layer === PLANE ? "plane" : "curtain"} runs on exactly`, () => {
     const make = () => small();
     const whole = make();
+    if (layer === PLANE) {
+      // Fights on the plane are rare too (see stageFight): colony 1's ants put on colony 0's.
+      run(whole, 2);
+      stageFight(whole);
+    }
     if (layer === CURTAIN) {
       // Fights underground are rare in a short run: Amber's ants put into Ink's royal chamber, by the queen.
       run(whole, 2);
-      const q = whole.player.queen!;
-      const r = whole.rival!;
+      const q = whole.colonies[0]!.queen!;
+      const r = whole.colonies[1]!;
       let moved = 0;
       for (let i = 0; i < r.n && moved < 8; i++)
         if (r.alive[i] && r.layer[i] === CURTAIN) {

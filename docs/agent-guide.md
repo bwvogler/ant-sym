@@ -7,10 +7,10 @@
 ### The rules
 
 1. **Say what the code can't.** `CLAUDE.md` holds commands an agent wouldn't guess, rules that differ from the defaults, and gotchas that cost someone a day. It does not hold what the code says (a directory tree, what a module does), generic advice ("write clean code"), or anything a formatter or linter enforces.
-2. **Keep it small.** The file loads in every session, so its length comes off the room for the work, and recall drops as context grows. Anthropic's docs target under 200 lines. Ours is held by a test (`ui/tests/agentDocs.test.ts`): at most 200 lines and 12 KB. Lines here run long, so the byte cap is the one that bites. Raise it only by cutting something else.
+2. **Keep it small.** The file loads in every session, so its length comes off the room for the work, and recall drops as context grows. Anthropic's docs target under 200 lines. Ours is held by a test (`ui/tests/agentDocs.test.ts`): at most 200 lines and 9,000 bytes. Lines here run long, so the byte cap is the one that bites. Raise it only by cutting something else.
 3. **Be specific and checkable.** "Run `npm run test:unit` before committing" can be followed and checked; "test your changes" cannot. A new rule names the command, the path or the symbol.
 4. **Plain wording.** Current models follow a plain line; emphasis (IMPORTANT, NEVER) mostly makes them over-apply it. If two lines could contradict, the agent may pick either: resolve it in the file.
-5. **Hard rules are not prose.** A guideline in `CLAUDE.md` may be judged not to apply. What must hold every time is a test, a lint rule or a hook. Examples here: `ui/tests/colonyIndex.test.ts` (imports through the colony's index), `npm run format:check` and the lint rules in CI, the `adding-mechanics` hook (no edits under `web/` or `scripts/` until a plan exists) and the `reviewing-prs` guard (asks before paid or multi-minute runs). A hook guards only where it is loaded: those two work while their skill is active in a session, not in every subagent.
+5. **Hard rules are not prose.** A guideline in `CLAUDE.md` may be judged not to apply. What must hold every time is a test, a lint rule or a hook. Examples here: `ui/tests/colonyIndex.test.ts` (imports through the colony's index), `npm run format:check` and the lint rules in CI, the `adding-mechanics` hook (no edits under `web/` or `scripts/` until a plan exists), the `reviewing-prs` guard (asks before paid or multi-minute runs) and the `slow-dispatch` hook (`.claude/hooks/slow-dispatch.sh`: refuses a `slow.yml` dispatch on a branch with an open PR and points at the `slow-guards` label). A skill's hook guards only where it is loaded: the first two work while their skill is active in a session, not in every subagent; `slow-dispatch` is in `.claude/settings.json`, so it holds in every session.
 6. **Put each thing where it loads when it is needed.**
 
    | What | Where | Loads |
@@ -41,6 +41,8 @@ A skill (`.claude/skills/<name>/SKILL.md`) is a procedure for one kind of task. 
 4. **What must always hold is a hook or a test, not the body** (rule 5, hard rules are not prose). A skill's hooks run in the session that invoked it, not in subagents.
 5. **Evals before the skill, and kept with it** (`<skill>/evals/evals.json`, as in `adding-mechanics`, `reviewing-prs` and `steward`). Write a few scenarios from what Claude gets wrong without the skill, then the least text that fixes them. Trigger lists: about 8 prompts that should load it and 8 that shouldn't. The useful should-nots are near-misses that share words with it but belong elsewhere ("Review PR #57" for `steward`); an obvious miss tests nothing. Run each trigger prompt about three times, and each scenario with the skill and with it moved aside. If Claude passes a scenario without the skill, the text behind it may no longer be needed (rule 8); the source says this mostly of skills that teach a technique, less of workflow skills like these.
 6. **Write it from friction, review it like code** (rule 8, write by hand, from friction). Give each rule the PR or the mistake it came from, as `reviewing-prs/reference/history.md` does.
+
+The skills' own tests: `.claude/skills/adding-mechanics/scripts/test.sh` and `.claude/skills/reviewing-prs/scripts/test.sh` (moved here from CLAUDE.md, ja-fnd.8); the `slow-dispatch` hook's: `.claude/hooks/test.sh`, run in CI by `ui/tests/slowDispatchHook.test.ts`.
 
 ### Sources and how far to trust them
 
@@ -92,3 +94,4 @@ What Prettier (`npm run format`) and oxlint (`npm run lint`) enforce is not repe
 
 ### Reporting
 - Say what you measured and with which command; say what you did not run. "Tests pass" is a count and a tier. A mutation that was not caught is a finding, not something to leave out.
+- Anything you start on GitHub (a workflow dispatch, an assay run, a PR's slow guards by the `slow-guards` label, a rerun of a failed job) gets a link in your next message, so the owner can watch it without asking you (owner, 2026-11-23). Take the link from the tool's own result (`html_url`, `details_url`), never type it: the repo is `bwvogler/ant-sym`, its old name `scalefreegan/jev-ants` (and the wrong guess `jev-ant`) still shows up in old notes, and a link under it is dead. A PR is `https://github.com/bwvogler/ant-sym/pull/<n>`, a run `https://github.com/bwvogler/ant-sym/actions/runs/<id>`.

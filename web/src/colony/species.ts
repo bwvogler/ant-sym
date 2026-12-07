@@ -1,24 +1,50 @@
 import type { Colony, ColonyParams } from "./colony.ts";
-import { MODE_WORDS, STANCE_WORDS } from "./colonyBrain.ts";
+import { MODE_WORDS } from "./colonyBrain.ts";
 import { localResponses, type Responses } from "./responses.ts";
-import type { LaneWords, Mode, Policy, Situation, Stance } from "./vocab.ts";
+import type { LaneWords, Mode, Policy, Situation } from "./vocab.ts";
 
 // A species (docs/species.md, ja-fnd.5.3): what one kind of ant is, as data the Game hands its colonies. Step 1 of the order of work holds
 // the physiology (parameter overrides) and the local rule set; the lane words, undertaking and the names came with the next beads (.2-.4). The Game hands a species' params and responses to its colonies (Colony stays free of the idea). GameParams.species is code, so the save leaves it out until step 3 saves its id. A game has one species (owner, 2026-11-12); mixed worlds are ja-fnd.5.4.
 
+/**
+ * Where a species' colonies smell, in a mixed world (docs/species-mix.md §2.1, ja-xolq.14.3): one odour axis held near `at` (within `spread`), the others free. The
+ * region is placed more than the tolerance from the other species' (a design number: no source measures how far apart species' hydrocarbon profiles are against
+ * a conspecific stranger's), so the other species is always a stranger and one's own kind is a stranger or not as odour distance says, as today.
+ */
+export interface SpeciesOdour {
+  axis: number;
+  at: number;
+  spread: number;
+}
+
 export interface Species {
   id: string;
   name: string;
-  /** Overrides of DEFAULT_COLONY for every colony of the species (speed, patience, maxAnts, deposit rates, per-channel params). Explicit settings of a game (`Sides.colony`) win over it; a founded colony takes `nest`, `odour`, `tolerance` and `antCount` from its founding, and `maxAnts` from the founding, else from here, else from the game's size. */
+  /** Its odour region when it shares a map with another species (a game of one species never reads it) */
+  odour?: SpeciesOdour;
+  /** Overrides of DEFAULT_COLONY for every colony of the species (speed, patience, maxAnts, deposit rates, per-channel params). Explicit settings of a game (a `ColonySpec`'s `colony`) win over it; a founded colony takes `nest`, `odour`, `tolerance` and `antCount` from its founding, and `maxAnts` from the founding, else from here, else from the game's size. */
   params: Partial<ColonyParams>;
   /** The local rule set: what it lays, how it answers contact, leaving, alarm. The generic ant reuses `localResponses` itself (Colony compares its functions by identity). */
   responses: Responses;
   /**
+   * One population: no two odours in the space are ever strangers (L. neglectus, neglectus.ts). The Game then sets the tolerance to the space's diameter,
+   * sqrt(K) for K odour axes (1 with one axis, the `params.tolerance` it names), so a game of more axes keeps one population. With `params.odourWeights` (S3) it is the weighted
+   * diameter, sqrt(sum w), so the species keeps one population on the axes it smells.
+   */
+  neverStranger?: boolean;
+  /**
+   * A queen-turnover story (owner, 2026-12-07; docs/odour-execution.md, PRD §97): workers of the species are known to kill their own queens (fire ants,
+   * Argentine ants), so the fungus may shift a queen's odour there (the lever `queenOdour`, and the upgrade `queenshift`). Absent: the lever is not on
+   * its menu and its upgrade cannot be kept. *L. neglectus* has it by analogy with the Argentine ant (many queens, one supercolony): DESIGN, no source shows
+   * queen execution in it. Where nestmates never take each other for strangers (`neverStranger`), the queen is judged by `params.queenTolerance` instead.
+   */
+  queenTurnover?: boolean;
+  /**
    * The words the species asks Jev under, by lane (vocab.ts LaneWords: legend, criteria, version), so its answers are cached under its own
    * contexts (the lane rows take them as their `lane` argument). The fungus's lane has none yet (its words by host come with the fungus levers,
-   * ja-rf5.7). A lane absent here is one the species does not have. The rows' `lane` argument is not that: absent there it means the generic ant's words, so a caller checks `lanes.stance` before it asks (nothing reads absence yet; the desert ant, ja-rf5.3, is the first without a stance lane, and its wiring does the check).
+   * ja-rf5.7). A lane absent here is one the species does not have. The rows' `lane` argument is not that: absent there it means the generic ant's words, so a caller checks `lanes.mode` before it asks.
    */
-  lanes: { mode?: LaneWords<Mode>; stance?: LaneWords<Stance> };
+  lanes: { mode?: LaneWords<Mode> };
   /**
    * Its local mode rule (ja-fnd.5.9): what its ants do while Jev has no answer, and the rule the client's mode lane stands in with. Absent means
    * the generic `localPolicy`. It should offer only the modes its words allow; a `follow` from a species with none is read as explore anyway
@@ -70,6 +96,6 @@ export const GENERIC_ANT: Species = {
   name: "Ant",
   params: {},
   responses: localResponses,
-  lanes: { mode: MODE_WORDS, stance: STANCE_WORDS },
+  lanes: { mode: MODE_WORDS },
 };
 (SPECIES as Record<string, Species>)[GENERIC_ANT.id] = GENERIC_ANT;

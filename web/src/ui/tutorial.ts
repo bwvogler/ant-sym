@@ -1,6 +1,7 @@
 import { INFECTED, PLANE, type Colony, type Game } from "../colony/index.ts";
 import { landingOf } from "./landing.ts";
 import { colonyName } from "./names.ts";
+import { type KeyStore, persisted } from "./storage.ts";
 
 // The first game's tutorial (ja-7x4, PRD §61): the landing, the first ant the fungus gets into, paused and followed
 // until its nestmates groom it clean, then the aim. A pure machine (no React, no DOM): the page feeds it what the game
@@ -169,6 +170,7 @@ export function cardFor(t: Tutorial, landing = 0): Card {
           "The game is paused. It runs at 1× until an ant picks you up.",
         ],
         next: "Let it play",
+        learn: "fungus",
       };
     case "waiting":
       return {
@@ -186,6 +188,7 @@ export function cardFor(t: Tutorial, landing = 0): Card {
         ],
         next: "Follow it",
         highlight: "load",
+        learn: "jobs",
       };
     case "watch":
       return {
@@ -235,7 +238,7 @@ export function cardFor(t: Tutorial, landing = 0): Card {
         title: "Your aim",
         body: [
           "You don't decide what an ant does. You say what the fungus wants, here, in words; Jev reads them and decides, in each ant you are in, what that ant perceives and what it gives off.",
-          "Pick a preset or write your own. The goal line at the top says what to do next.",
+          "Pick a preset: your own words open later, once the queen is infected. The goal line at the top says what to do next.",
         ],
         next: "Play at 4×",
         highlight: "aim",
@@ -247,17 +250,10 @@ export function cardFor(t: Tutorial, landing = 0): Card {
 
 /** The done flag, in the browser (per viewer). Storage may throw or be gone: then the tutorial just shows again. */
 const KEY = "jev-ants.tutorial";
-export function tutorialDone(store: Pick<Storage, "getItem"> | null): boolean {
-  try {
-    return store?.getItem(KEY) === "done";
-  } catch {
-    return false;
-  }
+const done = (store: Partial<KeyStore> | null) => persisted(KEY, { store: () => store as KeyStore | null });
+export function tutorialDone(store: Pick<KeyStore, "getItem"> | null): boolean {
+  return done(store).get() === "done";
 }
-export function markTutorialDone(store: Pick<Storage, "setItem"> | null): void {
-  try {
-    store?.setItem(KEY, "done");
-  } catch {
-    // private window or blocked storage: nothing to remember it in
-  }
+export function markTutorialDone(store: Pick<KeyStore, "setItem"> | null): void {
+  done(store).set("done"); // private window or blocked storage: nothing to remember it in
 }

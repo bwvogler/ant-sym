@@ -29,7 +29,10 @@ test("every level of every upgrade is explained, in words that carry its number 
   assert.match(fruiting[0]!.line, /^0\.6 % of the mycelium's mass becomes spores/);
   assert.match(fruiting[2]!.line, /^2 % of the mycelium's mass/);
   const mycelium = levelTexts(UPGRADES.find((u) => u.id === "mycelium")!);
-  assert.match(mycelium[1]!.line, /60 units of mycelium/);
+  // A hungry body on litter is not bounded by the capacity (PRD §93), so the lines name the form, not a limit (review of #512, S3).
+  assert.match(mycelium[1]!.line, /Knots can follow/);
+  assert.match(mycelium[2]!.line, /cords/);
+  for (const l of mycelium) assert.doesNotMatch(l.line, /holds up to/);
   const evasion = levelTexts(UPGRADES.find((u) => u.id === "evasion")!);
   assert.match(evasion[1]!.line, /35 %/);
 });
@@ -48,11 +51,12 @@ test("a reach upgrade's tooltip lists every lever it widens, each with its words
     }
     assert.match(t.reachNote ?? "", /costs no tokens/);
   }
-  // Lethal levers are marked so the panel shows them in the danger colour.
+  // Each lever carries its kind, so the panel colours it as every other place does (LeverName), the lethal ones in the danger colour.
   assert.deepEqual(
-    upgradeTip(UPGRADES.find((u) => u.id === "weapon")!).levers.map((l) => l.lethal),
-    [true],
+    upgradeTip(UPGRADES.find((u) => u.id === "weapon")!).levers.map((l) => l.kind),
+    ["lethal"],
   );
+  for (const u of UPGRADES) for (const l of upgradeTip(u).levers) assert.equal(l.kind, LEVERS.find((x) => x.id === l.id)?.kind, l.id);
 });
 
 test("a lethal reach upgrade reads as off or free, a graded one as none, one step or the full range", () => {
@@ -68,13 +72,15 @@ test("a lethal reach upgrade reads as off or free, a graded one as none, one ste
   assert.match(trails[0]!.line, /held at as is/);
 });
 
-test("the next level's tooltip carries its cost and meaning, and is absent at the top", () => {
+test("the next level's tooltip carries its price, its meaning and what it still needs, and is absent at the top", () => {
   const u = UPGRADES.find((x) => x.id === "infectivity")!;
-  const n = nextLevelTip(u, 0)!;
-  assert.equal(n.cost, 3);
+  const n = nextLevelTip(u, {})!;
+  assert.equal(n.cost, 1);
   assert.equal(n.step, "fair");
   assert.match(n.line, /15 %/);
-  assert.equal(nextLevelTip(u, u.steps.length - 1), null);
+  assert.deepEqual(n.needs, []);
+  assert.deepEqual(nextLevelTip(u, { infectivity: 1 })!.needs, ["Persistence: clears slowly"]);
+  assert.equal(nextLevelTip(u, { infectivity: u.steps.length - 1 }), null);
 });
 
 test("a tooltip goes below its anchor, flips above without room, and stays inside the window", () => {
@@ -91,4 +97,25 @@ test("a tooltip goes below its anchor, flips above without room, and stays insid
   // Room nowhere: it is kept inside the window rather than off it.
   const tall = place({ left: 0, top: 300, right: 10, bottom: 320 }, { width: 100, height: 590 }, view);
   assert.equal(tall.top, EDGE);
+});
+
+test("the drawer's branches hold every upgrade once, Infectivity first (ja-52ui)", async () => {
+  const { BRANCHES } = await import("../upgradeBranches.ts");
+  const ids = BRANCHES.flatMap((b) => b.ids);
+  assert.deepEqual([...ids].sort(), UPGRADES.map((u) => u.id).sort());
+  assert.equal(ids[0], "infectivity", "the e2e check opens the first row's next level: Infectivity fair");
+});
+
+test("the tree's tiers, left to right: 7 roots, then 13, 9, 1 and 2 (owner 2026-11-16, ja-52ui.8; Foci and Last walk, tier-2 levels, 2026-11-25 and 28; Commit, tier 2, 2026-12-04; Fever, tier 1 after Recognition, 2026-12-06; Queen odour shift, tier 4 with Crown, 2026-12-07)", async () => {
+  const { tierOf, TIER_COUNT } = await import("../upgradeBranches.ts");
+  const count = new Array(TIER_COUNT).fill(0);
+  for (const u of UPGRADES) for (let k = 1; k < u.steps.length; k++) count[tierOf(u.id, k)]++;
+  assert.deepEqual(count, [7, 13, 9, 1, 2]);
+  assert.equal(tierOf("infectivity", 1), 0, "a root");
+  assert.equal(tierOf("infectivity", 3), 2, "virulent follows strong and Immune evasion: some, a tier each");
+  assert.equal(tierOf("crown", 1), 4, "the last level in the game, after Queen's odour and the Odour shift");
+  assert.equal(tierOf("queenshift", 1), 4, "the queen's own odour: after the queen's signal and scent levels, a species flag adds no tier");
+  for (const u of UPGRADES)
+    for (let k = 2; k < u.steps.length; k++)
+      assert.ok(tierOf(u.id, k) > tierOf(u.id, k - 1), `${u.id}: a level sits right of the one before it`);
 });

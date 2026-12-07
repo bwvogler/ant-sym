@@ -1,6 +1,8 @@
+import { responses } from "../../responses.ts";
 import { test } from "node:test";
 import { CountGrid } from "../../battle.ts";
 import { Game } from "../../game.ts";
+import { DIGGING } from "../../params.ts";
 import assert from "node:assert/strict";
 import {
   avoid,
@@ -13,6 +15,7 @@ import {
   DIG_FACE,
   digChance,
   diggable,
+  tipFace,
   encodeSituation,
   GLANCE,
   FOLLOW_GIVE_UP,
@@ -137,8 +140,8 @@ test("a policy answering nonsense falls back to the plain rule instead of breaki
 
 test("the colony forages on the local rule alone: food comes home within a minute", () => {
   // On one world (S2.3c); that food is conserved is int/oneWorldGame's "food and ants are conserved over 90 s".
-  const g = new Game(smallOne(7), { antCount: 600, rival: false }, mulberry32(101));
-  const c = g.player;
+  const g = new Game(smallOne(7), {}, mulberry32(101), [{ antCount: 600 }]);
+  const c = g.colonies[0]!;
   for (let k = 0; k < 30 * 60; k++) g.tick(1 / 30);
   assert.ok(c.stored > 200, `stored ${c.stored}`);
   const laid = (ch: "food" | "home") => c.layers.reduce((sum, l) => sum + l.ph.total(ch), 0);
@@ -568,6 +571,68 @@ test("tunnel shape rules on hexes: only a tunnel's end (or a wall with open grou
   assert.ok(!tunnelEnd(m, 2, 1), "a tunnel's side wall: two open neighbours (row 1 is odd: (2, 2) and (3, 2))");
   assert.ok(!tunnelEnd(m, 8, 3), "a chamber's flat wall");
   assert.ok(diggable(m, 2, 3, 1), "the wall between tunnel and chamber, entered south-east, open beyond: breaks through");
+  // DIGGING.through 0: only a tunnel's end, never a wall for what lies beyond it.
+  assert.ok(!diggable(m, 2, 3, 1, false), "through off: the wall stands");
+  assert.ok(diggable(m, 5, 2, 0, false), "through off: a tunnel's end is still dug");
+  // A digger at (2, 2) aiming south-east: the wall there is its face, unless through is off (then nothing to dig from this cell).
+  assert.equal(chooseDig(m, 2, 2, Math.PI / 3, 0), 1, "the wall, for the chamber beyond");
+  assert.equal(chooseDig(m, 2, 2, Math.PI / 3, 0, Infinity, undefined, false), -1, "through off: no face");
+  // DIGGING.tip (sensed-digging §7): at a tunnel's tip the face ahead is dug whatever lies beyond it; a face beside the
+  // tunnel it came down, or any face met from a passage, is not. A lone open cell at (6, 2) stands for another passage
+  // one wall beyond the tip at (4, 2).
+  const t = hexMap(["ssssssssssss", "ssssssssssss", ".....s.sssss", "ssssssssssss", "ssssssssssss"]);
+  assert.ok(!diggable(t, 5, 2, 0, false), "through off: the wall between the tip and the passage is no tunnel's end");
+  assert.ok(tipFace(t, 4, 2, 0), "from the tip, east is the face ahead");
+  assert.ok(tipFace(t, 4, 2, 1) && tipFace(t, 4, 2, 5), "and so are the two faces 60° either side of it");
+  assert.ok(!tipFace(t, 4, 2, 2) && !tipFace(t, 4, 2, 4), "a face beside the cell behind lies along the tunnel: not ahead");
+  assert.ok(!tipFace(t, 2, 2, 1), "a passage cell is no tip");
+  // The edge of a wide space: a cell with three or more open neighbours and a face whose two flanks are closed. Without
+  // the dead-end test such a face would be dug out of the blob's side.
+  const blob = hexMap(["ssssssss", "ss...sss", "ss...sss", "ss...sss", "ssssssss"]);
+  let edges = 0;
+  for (let y = 1; y <= 3; y++)
+    for (let x = 2; x <= 4; x++)
+      for (let d = 0; d < 6; d++) {
+        const open = (k: number) => rockAt(blob, nx(x, y, (k + 6) % 6), ny(y, (k + 6) % 6)) === OPEN;
+        if (open(d) || open(d + 1) || open(d - 1)) continue;
+        edges++;
+        assert.ok(!tipFace(blob, x, y, d), `no tip face out of a wide space at (${x}, ${y}) going ${d}`);
+      }
+  assert.ok(edges > 0, "the blob has such faces");
+  const tipAt = at(4, 2);
+  const none = [undefined, 0, Infinity, undefined] as const;
+  assert.notEqual(
+    soilFace(t, tipAt.x, tipAt.y, tipAt.x + 0.6, tipAt.y, 0, ...none, false, false),
+    DIG_FACE,
+    "through off, tip off: the wall stands",
+  );
+  assert.equal(
+    soilFace(t, tipAt.x, tipAt.y, tipAt.x + 0.6, tipAt.y, 0, ...none, false, true),
+    DIG_FACE,
+    "tip on: dug, and the tunnel joins",
+  );
+  assert.notEqual(
+    soilFace(t, tipAt.x, tipAt.y, tipAt.x + 0.6, tipAt.y, Math.PI / 3, ...none, false, true),
+    DIG_FACE,
+    "tip on, the face ahead met at a slant: not dug",
+  );
+  assert.notEqual(
+    chooseDig(t, 4, 2, 0, 0, Infinity, undefined, false, false),
+    0,
+    "a digger at the tip aiming east, tip off: it turns aside (the wall ahead has two open neighbours)",
+  );
+  assert.equal(chooseDig(t, 4, 2, 0, 0, Infinity, undefined, false, true), 0, "tip on: the face ahead");
+  assert.equal(chooseDig(m, 2, 2, Math.PI / 3, 0, Infinity, undefined, false, true), -1, "tip on, in a passage: still no face");
+  const wall = at(2, 2);
+  const below = at(2, 3);
+  const se = Math.atan2(below.y - wall.y, below.x - wall.x);
+  const step = (k: number) => [wall.x + (below.x - wall.x) * k, wall.y + (below.y - wall.y) * k] as const;
+  assert.equal(soilFace(m, ...step(0.4), ...step(0.6), se), DIG_FACE, "met head-on, the wall is a dig face");
+  assert.notEqual(
+    soilFace(m, ...step(0.4), ...step(0.6), se, undefined, 0, Infinity, undefined, false),
+    DIG_FACE,
+    "through off: it is not",
+  );
   assert.ok(startable(m, 9, 3, 5), "a new tunnel north-east out of the chamber, well away from the old one");
   assert.ok(!startable(m, 5, 3, 5), "too close beside the old tunnel's end");
   assert.ok(narrow(m, 2, 2) && narrow(m, 4, 2), "tunnel cells (the end too)");
@@ -717,15 +782,15 @@ test("meander: tunnels from one start wander off in many directions, yet stay on
 test("digChance: a lone ant digs now and then; each nestmate within two cells adds to it, up to always", () => {
   const g = new CountGrid();
   g.add(10, 10); // the ant itself
-  assert.ok(Math.abs(digChance(g, 10, 10) - 0.1) < 1e-9, "alone: 0.1");
+  assert.ok(Math.abs(digChance(g, 10, 10, DIGGING) - 0.1) < 1e-9, "alone: 0.1");
   g.add(11, 10, 3); // three nestmates next to it
-  assert.ok(Math.abs(digChance(g, 10, 10) - 0.6) < 1e-9, "three near: 0.1 + 3/6");
+  assert.ok(Math.abs(digChance(g, 10, 10, DIGGING) - 0.6) < 1e-9, "three near: 0.1 + 3/6");
   g.add(10, 12, 9); // two rows down: still within two steps
-  assert.equal(digChance(g, 10, 10), 1);
+  assert.equal(digChance(g, 10, 10, DIGGING), 1);
   const far = new CountGrid();
   far.add(10, 10);
   far.add(14, 10, 20); // four cells away: not counted
-  assert.ok(Math.abs(digChance(far, 10, 10) - 0.1) < 1e-9);
+  assert.ok(Math.abs(digChance(far, 10, 10, DIGGING) - 0.1) < 1e-9);
 });
 
 test("homing across a dug-out cavern dotted with specks (soil, rock, or both): every carrier gets across, leaving each speck where the way home is open", () => {
@@ -849,6 +914,20 @@ test("backfill: a pellet carrier fills an unused dead end beside its way home, a
   const x0 = c.x[0];
   for (let t = 0; t < 30; t++) c.tick(1 / 30);
   assert.ok(c.x[0] > x0 + 0.5, `it went back out: x ${x0.toFixed(2)} → ${c.x[0].toFixed(2)}`);
+  let offered = false;
+  const refused = run((_, worker) => {
+    worker.responses = responses({
+      drop(t) {
+        assert.equal(t.carrying, "soil");
+        offered = true;
+        return false;
+      },
+    });
+  });
+  assert.equal(offered, true);
+  assert.equal(rockAt(refused.m, 12, 5), OPEN);
+  assert.equal(refused.c.pellet[0], 1);
+  assert.equal(refused.c.soilFilled, 0);
   // Left alone: home scent in it (being dug, or walked), food in it, an ant in it.
   const scented = run((_, k) => k.ph.deposit("home", at(12, 5).x, at(12, 5).y, 1));
   assert.equal(rockAt(scented.m, 12, 5), OPEN, "home scent: in use");

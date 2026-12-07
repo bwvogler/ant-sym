@@ -1,13 +1,16 @@
 // The invasive garden ant's assays (ja-e668.2, docs/lasius-neglectus.md "The mechanic", PRD §64.2), on the harness (harness.ts). ONE_ASSAYS
 // lists them (experiment.ts). Landed before the species (no behaviour change): today they measure the generic ant, the baseline. N2
-// (destructive disinfection) and N4 (budding) have nothing to measure yet (the game's brood carries no fungus; a colony never buds): they come
-// with their mechanics (ja-e668.5, ja-e668.6), and tests/slow/neglectus.test.ts holds them as todos.
+// (destructive disinfection) measures the invasive garden ant's pupae catching the fungus (ja-gb3t.6) and waits for the nurses' cull; N4
+// (budding) has nothing to measure yet (a colony never buds: ja-e668.6). tests/slow/neglectus.test.ts holds them as todos.
 
 import { type Colony, PLANE } from "./colony.ts";
 import { INFECTED, STRAINS } from "./fungus.ts";
 import { Game } from "./game.ts";
-import { binCentre, binOf } from "./recognition.ts";
+import { centreX, centreY } from "./hex.ts";
+import { binCentre, binOf, GAME_ODOUR_AXES } from "./recognition.ts";
 import { generateOneWorld } from "./oneWorld.ts";
+import { NEGLECTUS_ANT } from "./neglectus.ts";
+import { PUPA, type BroodItem } from "./brood.ts";
 
 import { type Assay, type Probe, type RunSpec } from "./harness.ts";
 
@@ -114,7 +117,7 @@ export const neglectusImmunisation: Assay = {
     let read: N1Read | null = null;
     const probe: Probe = {
       tick(game) {
-        const c = game.player;
+        const c = game.colonies[0]!;
         if (exposed < 0) return;
         peak = Math.max(peak, c.load[exposed] ?? 0);
         if (read || game.time < N1_EXPOSE_AT + N1_READ_AFTER - 1e-6) return;
@@ -128,13 +131,13 @@ export const neglectusImmunisation: Assay = {
       seed,
       seconds: N1_EXPOSE_AT + N1_READ_AFTER,
       map: (s) => generateOneWorld(s),
-      game: { antCount: 60, rival: false },
+      colonies: [{ antCount: 60 }],
       events: [
         {
           at: N1_EXPOSE_AT,
           kind: "call",
           run: (g: Game) => {
-            const c = g.player;
+            const c = g.colonies[0]!;
             exposed = insideAnt(c);
             if (exposed < 0) return;
             c.load[exposed] = N1_DOSE;
@@ -150,11 +153,113 @@ export const neglectusImmunisation: Assay = {
   score: () => ({}),
 };
 
+/** N2: when the brood chamber is dusted with spores, how long after it the pupae are read, and the spores laid (Pull et al. 2018 exposed pupae to conidia; design). */
+export const N2_EXPOSE_AT = 90;
+export const N2_READ_AFTER = 180;
+export const N2_SPORES = 3;
+/** N2: the radius (world units) of the dusting round the first pupa lying in the nest. */
+export const N2_RADIUS = 2;
+
+/** What N2 counts of the pupae it follows: those lying in the nest at the dusting and every pupa after it. */
+export interface N2Tally {
+  /** pupae that ever carried a load of INFECTED or more */
+  infected: number;
+  /** infected pupae the fungus killed (PUPA_DEATH): they sporulate where they lie, a Bloom strain's */
+  killed: number;
+  /** infected pupae that hatched first, as workers carrying the fungus */
+  hatchedInfected: number;
+  /** infected pupae culled by nurses (none until the cull, ja-gb3t.6) */
+  culled: number;
+}
+
+/**
+ * N2's summary: the counts, `pending` (infected pupae still pupae at the read) and `sporulated`, the share of infected pupae whose fate is known
+ * (killed, hatched or culled) that the fungus killed, NaN with none known: Tragust's 65 % is a share by day 5, when the exposed pupae's fate is known
+ * (review of #535, S1). The cull must cut it by about 95 %.
+ */
+export function n2Score(t: N2Tally): Record<string, number> {
+  const known = t.killed + t.hatchedInfected + t.culled;
+  return { ...t, pending: t.infected - known, sporulated: known > 0 ? t.killed / known : NaN };
+}
+
+/**
+ * N2 — destructive disinfection (Pull et al. 2018, *L. neglectus* and *Metarhizium*, full text). The invasive garden ant, its pupae catching the fungus
+ * (`pupaInfection`, ja-gb3t.6). At N2_EXPOSE_AT the cells round the first pupa lying in the nest are dusted with Bloom's spores (the game's *Metarhizium*);
+ * for N2_READ_AFTER s it follows every pupa: how many caught it, how many it killed (they sporulate in the nest), how many hatched carrying it, how many
+ * nurses culled. Pull: unpacking cut sporulation by about 95 %; with workers that cannot unpack, 65 % of exposed pupae grew the fungus by day 5, 93 %
+ * with no workers (Tragust et al. 2013's data). Before the cull this is the baseline the cull is measured against.
+ */
+export const neglectusDisinfection: Assay = {
+  id: "n2",
+  title: "N2 destructive disinfection: how many infected pupae sporulate in the nest (one world, the invasive garden ant)",
+  target:
+    "the cull cuts the share of infected pupae that sporulate by about 95 % (Pull et al. 2018, full text); without it, about 65 % with workers present (Tragust et al. 2013's data)",
+  seconds: N2_EXPOSE_AT + N2_READ_AFTER,
+  spec: (seed): RunSpec => {
+    const t: N2Tally = { infected: 0, killed: 0, hatchedInfected: 0, culled: 0 };
+    const seen = new Map<BroodItem, boolean>(); // each pupa followed, and whether it ever carried a load
+    const probe: Probe = {
+      tick(game) {
+        if (game.time < N2_EXPOSE_AT) return;
+        const c = game.colonies[0]!;
+        const now = new Set<BroodItem>();
+        for (const b of c.brood.items) {
+          if (b.stage !== PUPA) continue;
+          now.add(b);
+          const sick = (b.load ?? 0) >= INFECTED;
+          const was = seen.get(b);
+          if (was === undefined && sick) t.infected++;
+          else if (was === false && sick) t.infected++;
+          seen.set(b, (was ?? false) || sick);
+        }
+        // A followed infected pupa gone: killed, culled, or else it hatched (a pupa does not starve). Counted here, so a pupa that died with a
+        // load under INFECTED (not infected, and it does not sporulate) is not counted as killed (review of #535, N1).
+        for (const [b, sick] of seen)
+          if (!now.has(b)) {
+            if (sick) {
+              if (b.fate === "killed") t.killed++;
+              else if (b.fate === "culled") t.culled++;
+              else t.hatchedInfected++;
+            }
+            seen.delete(b);
+          }
+      },
+      summary() {
+        return n2Score(t);
+      },
+    };
+    return {
+      seed,
+      seconds: N2_EXPOSE_AT + N2_READ_AFTER,
+      map: (s) => generateOneWorld(s),
+      game: { species: NEGLECTUS_ANT },
+      colonies: [{ antCount: 60, colony: { pupaInfection: true } }],
+      events: [
+        {
+          at: N2_EXPOSE_AT,
+          kind: "call",
+          run: (g: Game) => {
+            const c = g.colonies[0]!;
+            const b = c.brood.items.find((x) => x.stage === PUPA && x.held < 0) ?? c.brood.items.find((x) => x.held < 0);
+            if (!b) return;
+            g.fungus.paint([], centreX(b.x, b.y), centreY(b.y), N2_RADIUS, N2_SPORES, 0, BLOOM, c.home);
+          },
+        },
+      ],
+      probes: [probe],
+    };
+  },
+  score: () => ({}),
+};
+
 /**
  * N3: the odour distances, in steps of one recognition band (recognition.ts reads odour in 10 bands: review of #228, N2), from alike to twice
  * the generic tolerance (0.35).
  */
 export const N3_DISTANCES = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7] as const;
+/** N3's odours differ along the first axis only, so a distance d is d at any number of axes: the base on every axis, plus d on the first. */
+const n3Odour = (d: number): number[] => Array.from({ length: GAME_ODOUR_AXES }, (_, k) => N3_BASE + (k === 0 ? d : 0));
+
 /** N3: the first colony's odour, a band's centre, so every distance lands on one too. */
 export const N3_BASE = binCentre(binOf(0.2));
 /** N3: trials per distance, each on its own world (owner, review of #228 D1: classed over repeated trials, as Ugelvig's pairs were). */
@@ -240,8 +345,10 @@ export const neglectusTolerance: Assay = {
       seconds: N3_SECONDS,
       // A trial's distances share one world, so they are compared on the same ground; each trial is another world.
       map: () => generateOneWorld(1 + trial),
-      game: { antCount: 60, rivalAnts: 60 },
-      sides: { colony: { odour: N3_BASE }, rival: { odour: N3_BASE + d } },
+      colonies: [
+        { antCount: 60, colony: { odour: n3Odour(0) } },
+        { antCount: 60, colony: { odour: n3Odour(d) } },
+      ],
       probes: [probe],
     };
   },

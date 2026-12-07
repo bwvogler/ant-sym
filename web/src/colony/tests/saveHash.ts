@@ -35,13 +35,16 @@ export function hashGame(g: Game): string {
       view(a);
     }
   };
+  // The odour vectors (nestVec, aimVec) are hashed as the scalars they were at one axis (c.nestOdour, c.odourAim below), and whole beyond it,
+  // so the hash of a one-axis game is the one it had before the odour was a vector.
   const walk = (o: object) => {
-    for (const [, v] of Object.entries(o)) {
+    for (const [k, v] of Object.entries(o)) {
+      if (k === "nestVec" || k === "aimVec") continue;
       if (ArrayBuffer.isView(v)) view(v);
       else if (v instanceof ChunkLayer) layer(v);
     }
   };
-  text([g.time, g.strategyChoices, g.regrown, g.revealed, g.landed, g.founded, g.flights]);
+  text([g.time, g.regrown, g.revealed, g.landed, g.founded, g.flights]);
   g.layers.forEach((m: WorldMap) => {
     text([m.x0, m.size, m.foodLeft, m.foodTotal, m.dug, m.filled, m.moundCells ?? null, m.nests]);
     walk(m);
@@ -69,7 +72,6 @@ export function hashGame(g: Game): string {
       c.losses,
       c.decisions,
       c.larder,
-      c.stance,
       c.queen,
       c.brood.items,
       c.corpses,
@@ -79,12 +81,13 @@ export function hashGame(g: Game): string {
       c.nestOdour,
       c.odourAim,
     ]);
+    if (c.odourAxes > 1) text([c.nestVec, c.aimVec]);
     // Its private fields too, as its save holds them: the hash above sees only what can be read from outside.
     text(c.saveState().private);
   }
   text(g.fungus.saveState());
-  // What the game reads off its occupancy grids and recognition bands (Game.#refresh): unity, and strangers by each nest.
-  text([g.unity(), g.colonies.map((_, k) => g.enemiesNearNest(k))]);
+  // What the game reads off its occupancy grids and recognition bands (Game.#refresh): unity.
+  text([g.unity()]);
   return (h >>> 0).toString(16);
 }
 
@@ -97,7 +100,7 @@ export function gridsFromLiving(g: Game): GameSave["grids"] {
   return {
     counts: g.layers.map((_, l) => g.colonies.map((c) => occupancy(c, new CountGrid(), one ? -1 : l).saveState())),
     bands: g.layers.map((_, l) => {
-      const r = new Recognition();
+      const r = new Recognition({ odourAxes: g.recognition.params.odourAxes });
       r.build(g.colonies, one ? -1 : l);
       return r.saveBands();
     }),

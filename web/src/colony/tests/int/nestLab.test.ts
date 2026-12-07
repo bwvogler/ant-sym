@@ -1,0 +1,71 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { centreX, centreY } from "../../hex.ts";
+import { PLANE } from "../../vocab.ts";
+import { SOIL, rockAt } from "../../world.ts";
+import { CRUST } from "../../oneWorld.ts";
+import { loseFlights, NEST_LAB_WORLD, nestLabGame, runNestLab } from "../../nestLab.ts";
+import type { Probe } from "../../harness.ts";
+
+// The nest lab (nestLab.ts, PRD §98): one colony that stays inside its fence, never founds another, and plays the same game
+// from the same seed. Mutations checked when written: a fence of rock removed (Arena built open) lets ants past the fence
+// within the 3 minutes; loseFlights a no-op leaves the flight held; removing `crowded++` or `roleFor++` (colony.ts, dig.ts) zeroes a scripted.* metric; Date.now() mixed into the piles' stream breaks the replay.
+
+test("the colony's ants on the plane stay inside the fence, and the colony grows", () => {
+  let outside = 0;
+  let farthest = 0;
+  const fence: Probe = {
+    tick(game) {
+      const c = game.colonies[0]!;
+      const h = c.holeCells[c.params.nest]!;
+      const hx = centreX(h.px, h.py);
+      const hy = centreY(h.py);
+      for (let i = 0; i < c.n; i++) {
+        if (!c.alive[i] || c.layer[i] !== PLANE) continue;
+        const d = Math.hypot(c.x[i] - hx, c.y[i] - hy);
+        farthest = Math.max(farthest, d);
+        if (d > NEST_LAB_WORLD.fence + 1) outside++;
+      }
+    },
+    summary: () => ({}),
+  };
+  const r = runNestLab({ seed: 3, workers: 150, minutes: 3, every: 1 }, [fence]);
+  assert.equal(outside, 0, `ants past the fence (farthest ${farthest.toFixed(1)})`);
+  assert.ok(farthest > NEST_LAB_WORLD.fence / 2, `foragers reach the food inside the fence (farthest ${farthest.toFixed(1)})`);
+  assert.ok(r.metrics.population! > 150, `grows: ${r.metrics.population}`);
+  assert.equal(r.snapshots.length, 3, "a snapshot at 1 and 2 minutes and at the end");
+  // The scripted-read counters are the number M2 is judged on: each must fire in a game (a dropped increment would improve
+  // the score for free), and the probe must have seen loads and zoning.
+  for (const k of ["crowded", "chamberRoom", "chamberDepth", "widenDepth", "broodPull", "roleFor", "chamberGoal", "moundReach"])
+    assert.ok(r.metrics[`scripted.${k}`]! > 0, `scripted.${k} = ${r.metrics[`scripted.${k}`]}`);
+  assert.ok(r.metrics.scriptedPerMin! > 1000, `scriptedPerMin ${r.metrics.scriptedPerMin}`);
+  assert.ok(r.metrics.soilLoads! > 0 && r.metrics.foodLoads! > 0, "loads were timed");
+  assert.ok(Number.isFinite(r.metrics.ageDepthR!), `ageDepthR ${r.metrics.ageDepthR}`);
+});
+
+test("a queen that flies is lost: the lab keeps one colony", () => {
+  const g = nestLabGame({ seed: 1, workers: 20, minutes: 1 });
+  assert.equal(g.params.autoFound, false);
+  g.flights.push({ mother: 0, x: 0, y: 0, load: 0, strain: 0, at: 0, food: 0 });
+  loseFlights(g);
+  assert.equal(g.flights.length, 0);
+  assert.equal(g.colonies.length, 1);
+});
+
+test("the same seed plays the same lab game; the ground under the fence is soil to dig", () => {
+  const a = runNestLab({ seed: 2, workers: 80, minutes: 0.5 });
+  const b = runNestLab({ seed: 2, workers: 80, minutes: 0.5 });
+  assert.deepEqual(a.metrics, b.metrics);
+  assert.deepEqual(a.cast, b.cast);
+  const g = nestLabGame({ seed: 2, workers: 1, minutes: 1 });
+  const curtain = g.world.curtain;
+  const hole = g.colonies[0]!.holeCells[0]!.col;
+  let soil = 0;
+  let n = 0;
+  for (let x = hole - NEST_LAB_WORLD.fence; x <= hole + NEST_LAB_WORLD.fence; x++)
+    for (let y = CRUST + 2; y < CRUST + 40; y++) {
+      n++;
+      if (rockAt(curtain, x, y) === SOIL) soil++;
+    }
+  assert.ok(soil / n > 0.6, `soil ${((100 * soil) / n).toFixed(0)} % of the ground under the fence`);
+});

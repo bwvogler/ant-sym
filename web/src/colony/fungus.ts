@@ -1,7 +1,8 @@
 import { decode, encode, fillLike } from "./save.ts";
 import type { CountGrid } from "./battle.ts";
 import { BLOCK_BITS, CHUNK, CHUNK_BITS, ChunkLayer } from "./chunks.ts";
-import { CURTAIN, PLANE, type Colony, type Layer } from "./colony.ts";
+import { CURTAIN, PLANE, type Colony } from "./colony.ts";
+import { PUPA } from "./brood.ts";
 import {
   DEFAULT_RULE,
   HIGH_LOAD,
@@ -16,7 +17,7 @@ import {
   type FungalPlace,
   type FungalTouch,
 } from "./fungalPolicy.ts";
-import { BODY, Evolution, type EvolutionSave } from "./evolution.ts";
+import { BODY, Evolution, MUTATION, QUEEN_TURNOVER, type EvolutionSave } from "./evolution.ts";
 import {
   compose,
   decodeLevels,
@@ -31,9 +32,9 @@ import {
   type Preset,
   type Reach,
 } from "./levers.ts";
-import { binCentre, binOf, STRANGER_EPS, type Recognition } from "./recognition.ts";
-import { CELL, cellOf, centreX, centreY, dirOf, discOffsets, E, keyX, keyY, nx, ny, NW, SE, SW, W } from "./hex.ts";
-import { clampCol, disc, inBounds, OPEN, rockAt, SOIL, type WorldMap } from "./world.ts";
+import { bandDistance, STRANGER_EPS, type Recognition } from "./recognition.ts";
+import { CELL, cellOf, centreX, centreY, dirOf, discOffsets, E, keyX, keyY, nx, ny, NE, NW, SE, SW, W } from "./hex.ts";
+import { clampCol, clampRow, disc, inBounds, OPEN, rockAt, SOIL, type Bounds, type WorldMap } from "./world.ts";
 import {
   cellKey,
   type Ground,
@@ -47,6 +48,10 @@ import {
   stepRound,
   TIP_STEP,
 } from "./hyphae.ts";
+import { sunHeight } from "./heat.ts";
+import { applyFever, type Fever } from "./fever.ts";
+import { Lichen } from "./lichen.ts";
+import { digestAt, LITTER, Litter, litterAt } from "./litter.ts";
 
 // The fungus, pure: the player. It is spores on the ground and load inside ants
 // (docs/fungus-policy.md), and in the game a mycelium where it landed, which
@@ -167,6 +172,11 @@ export interface FungusParams {
    * ×2 and ×4 hold P1 on seeds 1–20 and ×1 does not (seed 9 +12 %); ×2 is the milder of the two (PRD §63.13, ja-19oz)
    */
   sun: number;
+  /**
+   * A world's night rules (heat.ts `NightRules`, docs/species-mix.md §2.5): when above 0 and the game has a day, spores on the sunlit plane fade `1 + (sunNoon − 1) × sunHeight` times
+   * faster than in the dark, in place of the flat `sun`. 0 = off: the flat figure, as ever.
+   */
+  sunNoon: number;
   /** spores a cell holds at most */
   maxSpores: number;
   /** load groomed off per second, per groomer, per unit of a host's visible share */
@@ -205,12 +215,41 @@ export interface FungusParams {
    * shares the body's free mass, as before
    */
   flow: boolean;
+  /**
+   * a hungry fungus (PRD §93, docs/energy.md §7, ja-a2no.4; owner 2026-11-25): a spore costs EARNED.sporeCost of mass, the free
+   * term pays out only EARNED.reserve over a game, and the free pool counts earned mass at EARNED.share; off, as before
+   */
+  hungry: boolean;
+  /**
+   * with hungry, the ground holds litter that hypha lying on it draw down (litter.ts, docs/energy.md §7, PRD §93, ja-a2no.10):
+   * the free term pays only LITTER.start, the ground the rest; off, a hungry fungus lives on its landing reserve as before
+   */
+  litter: boolean;
+  /**
+   * a tip that may turn either way leans toward ants (docs/hyphal-traffic.md, PRD §88, ja-ogph.3), read from the occupancy grids:
+   * "count" takes the side with more ants within `trafficRadius` cells of it, "levels" the side whose neighbourhood has the
+   * higher level of occupied cells (none, one cell, up to a tenth, more); "off" is the alternating choice as before
+   */
+  trafficBias: "off" | "count" | "levels";
+  /** the radius in cells of that neighbourhood */
+  trafficRadius: number;
+  /**
+   * with a traffic bias on, a growing tip leans one turn toward the busier side on every this-many-th cell it grows (a
+   * tropism, ja-ogph.3), if that side has more ants than straight ahead; 0, never
+   */
+  trafficTropism: number;
+  /**
+   * a closed flower of hyphae becomes a patch only once the Foci upgrade is kept (docs/foci.md, PRD §92, ja-icc4.2; owner
+   * 2026-11-25); off, every web does as before (on by default since 2026-11-25)
+   */
+  fociGate: boolean;
 }
 
 export const DEFAULT_FUNGUS: FungusParams = {
   pickup: 0.3,
   sporeDecay: 0.03,
   sun: 2,
+  sunNoon: 0,
   maxSpores: 6,
   grooming: 0.12,
   groomers: 4,
@@ -224,19 +263,80 @@ export const DEFAULT_FUNGUS: FungusParams = {
   hyphae: false,
   // On since 2026-11-14 (owner: turn it on and record the P1 miss, PRD §72.1).
   flow: true,
+  // On since 2026-12-05 (PRD §93; review beads ja-a2no.11, ja-a2no.12): the fungus earns its growth from litter and corpses.
+  // Without fungus-own tech it stays bounded over 45 minutes, where the free term ran away on the seeds that flower.
+  hungry: true,
+  litter: true,
+  // On since 2026-11-23 (owner: turn it on with N = 4, PRD §88): a growing tip leans toward ants on every 4th cell. It shortens
+  // the slowest progression seeds (seed 6: 350 s to 219 s) and leaves the median alone; the side-choice lean it rides on is inert.
+  trafficBias: "count",
+  trafficRadius: 3,
+  trafficTropism: 4,
+  // On since 2026-11-25 (owner: flower patches need the Foci unlock, PRD §92): with the assay's default buy order, which never
+  // buys Foci, no flower forms and every quarter, half and queen time on seeds 1-20 is bit-identical to the ungated game.
+  fociGate: true,
 };
+
+/**
+ * The ants round cell (x, y) within `r` cells, from the step's occupancy grids of every colony (a rival's ants count too, as
+ * in a host's contact), as a number to compare (docs/hyphal-traffic.md, ja-ogph.3): `count` is the ants in all, `levels` the
+ * level of the share of occupied cells in the disc (0 none, 1 one cell, 2 up to a tenth of the cells on the map, 3 more).
+ */
+export function trafficAt(grids: readonly CountGrid[], map: Bounds, bias: "count" | "levels", r: number, x: number, y: number): number {
+  const o = discOffsets(r)[y & 1] as Int16Array;
+  let ants = 0;
+  let occupied = 0;
+  let cells = 0;
+  for (let k = 0; k < o.length; k += 2) {
+    const cx = x + (o[k] as number);
+    const cy = y + (o[k + 1] as number);
+    if (!inBounds(map, cx, cy)) continue;
+    cells++;
+    let n = 0;
+    for (const g of grids) n += g.get(cx, cy);
+    ants += n;
+    if (n > 0) occupied++;
+  }
+  if (bias === "count") return ants;
+  return occupied === 0 ? 0 : occupied === 1 ? 1 : occupied <= 0.1 * cells ? 2 : 3;
+}
 
 /** A host the policy has chosen to keep dormant shows this share of its strain's visibility: lying low is how it hides from grooming. */
 export const DORMANT_SHOW = 0.25;
 
-/** The headings of the tips a landing's hyphae set out on: three, a third of the way round from each other (hex.ts E, SW, NW). */
-const ROOT_HEADINGS = [E, SW, NW];
+/**
+ * The headings of the tips a landing's hyphae set out on: all six ways (hex.ts E, SE, SW, W, NW, NE), so no direction is
+ * forced out and none held back; which of them push is the growth rule's (or the growth lane's) to say, tip by tip (owner,
+ * 2026-11-18). Before, three: a third of the way round from each other.
+ */
+const ROOT_HEADINGS = [E, SE, SW, W, NW, NE];
 /**
  * A corpse the fungus grows out of (ja-2bw.7, docs/hyphal-growth.md §6): the spores it puts out on its cell, free (paid
- * by the cadaver, not the mycelium: Khun et al. 2021 counted about 1.3 × 10⁸ conidia a cadaver; the amount is design),
- * how fast, the mass it adds to the mycelium, and the tips that set out from it (east and west).
+ * by the cadaver, not the mycelium: Khun et al. 2021 counted about 1.3 × 10⁸ conidia a cadaver (a weevil's, not an ant's: no count on an ant cadaver was found, docs/last-walk.md); the amount is design),
+ * how fast, the mass it adds to the mycelium, and the tips that set out from it: one in each of the six hex ways, as at the
+ * landing, so a corpse's hyphae fan out and not only along one line. `headings` is their order when the body's direction
+ * is not known (corpseHeadings says the order when it is).
  */
-export const CORPSE = { spores: 12, rate: 0.2, mass: 1, headings: [E, W] as readonly number[] };
+export const CORPSE = { spores: 12, rate: 0.2, mass: 1, headings: ROOT_HEADINGS as readonly number[] };
+
+/**
+ * The order a corpse's six tips are rooted in (the first rooted steps first and so draws first on the mass): the body's own
+ * axis, snapped to the nearest hex axis, then the other two axes in pairs. The two ways along one axis go in the same order
+ * whichever way the body faced, so turning a cadaver round does not change which tip has priority (PRD §63.2). With no
+ * recorded heading, CORPSE.headings.
+ *
+ * A heading and its reverse are folded to the same half-turn before they are snapped, with a tie rule: a heading on the line
+ * between two axes (straight up or down, 30 degrees off the hex ways) is rounded the same way for both, even when the
+ * stored heading is a Float32 and so a hair off (#288's review: the two orientations of a vertical body gave [2,5] and [1,4]).
+ */
+/** How far past the line between two axes still counts as the far side: well over a Float32's rounding (1e-7), well under a degree. */
+const AXIS_TIE = 1e-4;
+export function corpseHeadings(heading?: number): readonly number[] {
+  if (heading === undefined) return CORPSE.headings;
+  const half = ((heading % Math.PI) + Math.PI) % Math.PI;
+  const axis = Math.floor(half / (Math.PI / 3) + 0.5 + AXIS_TIE) % 3;
+  return [0, 3, 1, 4, 2, 5].map((k) => (axis + k) % 6);
+}
 
 /**
  * Stalks (synnemata, ja-2bw.10, PRD §63.12), by the *Stalks* upgrade's level (none, a stalk, a tall stalk): a colonised
@@ -245,6 +345,18 @@ export const CORPSE = { spores: 12, rate: 0.2, mass: 1, headings: [E, W] as read
  * delays are well inside a lone corpse's 60 s of spores (CORPSE.spores / CORPSE.rate; owner, 2026-11-14).
  */
 export const STALK = { delay: [0, 20, 10], radius: [0, 2, 4] } as const;
+
+/**
+ * Commit (docs/sporulate-here.md, PRD §104; owner, 2026-12-04: "commit, not burst", no price): with the *Commit* upgrade a colonised corpse is held, not open. For `latency` seconds
+ * it puts out nothing (a *Metarhizium* cadaver outgrows a day or more after death: Pull et al. 2018, cited, unverified; a day is 7-10 game seconds, the STALK reading), then waits to
+ * be opened by the player (`Fungus.open`), and past `window` more seconds it opens by itself with only `dry` of its spores (a dry spell cuts a cadaver's yield: Arthurs & Thomas
+ * 2001, abstract). `cooldown` seconds must pass between two openings by the player. All four numbers are design (no paper gives one for an ant cadaver); the shape is the
+ * biology's, and nothing shows *Metarhizium* choosing when or bursting, so the verb is a design licence like the Last walk's. Without the upgrade a corpse is open at once, as before.
+ */
+export const COMMIT = { latency: 10, window: 30, dry: 0.5, cooldown: 20 } as const;
+
+/** Where a colonised corpse stands: `open` (putting its spores out, or none left), `mycosed` (held, not yet ripe) or `ready` (held, ripe: the player may open it). */
+export type CorpseState = "open" | "mycosed" | "ready";
 
 /** How far down the shaft under a hole rootShaft looks for its walls, in rows. */
 const SHAFT_ROWS = 8;
@@ -290,6 +402,14 @@ export class LoadGrid {
   readonly #strain = new ChunkLayer((n) => new Uint8Array(n), 0);
   readonly #blocks = new ChunkLayer((n) => new Float32Array(n), 0);
   #touched: number[] = [];
+
+  /** Free the chunks holding nothing (a game on an endless plane calls this a second: the grid zeroes cells and leaves their chunks, so it grows with the ground it has been over). */
+  trim(): void {
+    this.sum.dropEmpty();
+    this.#top.dropEmpty();
+    this.#strain.dropEmpty();
+    this.#blocks.dropEmpty();
+  }
 
   reset(): void {
     const t = this.#touched;
@@ -383,6 +503,8 @@ export class Fungus {
   readonly strains: Strain[];
   /** the game's fungus evolving (evolution.ts, ja-lo8.12); null in the lab and the tests, where every strain is as listed */
   #evolution: Evolution | null = null;
+  /** The one fever in force (fever.ts, Game.fever), laid over its host's senses after the policy's levels; null: none, the game as it was. */
+  fever: Fever | null = null;
   /** the strains as listed, for putting them back when there is no evolution */
   readonly #listed: readonly Strain[];
   /** how far each lever may go (levers.hold), from the evolution; null: every lever's full range */
@@ -404,19 +526,40 @@ export class Fungus {
   #made = 0;
   /** each map's hyphae (params.hyphae): null until the evolving fungus roots there */
   readonly #hyphae: (Hyphae | null)[];
+  /** the occupancy grids of the step under way, per layer and colony (what a tip's traffic bias reads), the last step's once one has run */
+  #seen: readonly (readonly CountGrid[])[] | null = null;
   /** each map's spore spots: its patch and the dug spots its tips fruited on, refreshed each round of tip steps */
   #sporeSpots: (number[] | null)[] = [];
   /** each map's corpses the fungus grows out of (ja-2bw.7): cell (hyphae.ts cellKey) → free spores still to put out there; 0 once spent (it is not colonised again) */
   #corpses: Map<number, number>[];
+  /** a pupa's body for #royalLoad (ja-gb3t.6), reused: a pupa has no resistance of its own */
+  readonly #pupa = { x: 0, y: 0, load: 0, strain: 0, resist: 0 };
+  /** the fungus's lichen on the plane (layer 0), made by contact with an alga on rock (lichen.ts, ja-vlla.11.3); null until the first */
+  #lichen: Lichen | null = null;
   /** seconds since each colonised corpse was colonised (stalks, ja-2bw.10), by map and cell */
   #corpseAge: Map<number, number>[];
-  /** where hyphae crossed down a hole (ja-tgw9, flow on): the plane cell, and the curtain cells it feeds */
-  #links: { from: number; to: number[] }[] = [];
+  /** the corpses opened under Commit (by map and cell): they put their spores out; the others are held while the upgrade is kept */
+  #corpseOpen: Set<number>[];
+  /** the fungus's clock when the player last opened a corpse (Commit's cooldown); a finite long-ago, as JSON has no -Infinity */
+  #openedAt = -1e9;
+  /** where hyphae crossed down a hole (ja-tgw9, flow on): the plane cell, the curtain cells it feeds, and the curtain (the game's layer; one per line) */
+  #links: { from: number; to: number[]; layer: number }[] = [];
   /**
    * One world (ja-2bw.14): the curtain entrance of the hole at or beside plane cell (x, y), or null: a plane tip that
    * comes to a hole crosses down it into the curtain (rootShaft there) and leaves the plane. Set by the game.
    */
-  crossAt: ((x: number, y: number) => { x: number; y: number } | null) | null = null;
+  crossAt:
+    | ((
+        x: number,
+        y: number,
+      ) => { x: number; y: number; /** the curtain it opens into (default: the first line's) */ layer?: number } | null)
+    | null = null;
+  /** the litter its hyphae have drawn down on the plane (litter.ts, PRD §93); null until the first draw, so a game without it saves as it did */
+  #litter: Litter | null = null;
+  /** seconds since the hyphae last drew from the litter: they draw on each round of tip steps */
+  #litterClock = 0;
+  /** seconds the hyphae have grown, counted on every growth step; saved inside the `lichen` record once there is one, and only stamps `Lichen.first` */
+  #elapsed = 0;
   /** the corpses lying at (x, y) on map `layer` (the midden's), for a hypha that reaches one; set by the game */
   corpseAt: ((layer: number, x: number, y: number) => number) | null = null;
   /** the growth policy (ja-2bw.5): a tip's answer in its situation, or null for the local rule (hyphae.ts localGrowth); set through `bindPolicy` */
@@ -453,10 +596,23 @@ export class Fungus {
   set menu(menu: Iterable<string>) {
     // On the top-down maps there are no chambers or queen: floor marks and crown would do nothing (review of nest slice 8).
     const nest = this.hasNest;
-    const next = new Set([...menu].filter((id) => nest || !NEST_ONLY.has(id)));
+    const next = new Set([...menu].filter((id) => (nest || !NEST_ONLY.has(id)) && (this.#queenTurnover || id !== "queenOdour")));
     if (next.size === this.#menu.size && [...next].every((id) => this.#menu.has(id))) return; // the same levers: Jev's queue stands
     this.#menu = next;
     this.#menuSeq++;
+  }
+  #queenTurnover = false;
+  /**
+   * The species has a queen-turnover story (Species.queenTurnover, owner 2026-12-07): `queenOdour` may be on its menu and its upgrade kept (docs/odour-execution.md).
+   * Set by the Game from the species; setting it re-applies the menu filter.
+   */
+  get queenTurnover(): boolean {
+    return this.#queenTurnover;
+  }
+  set queenTurnover(v: boolean) {
+    this.#queenTurnover = v;
+    this.#evolution?.setFlag(QUEEN_TURNOVER, v ? 1 : 0);
+    this.menu = this.#menu;
   }
   /** Whether any of its maps has a nest underground (chambers, a queen): the side view's, one world's curtain. */
   get hasNest(): boolean {
@@ -466,6 +622,22 @@ export class Fungus {
   #clock = 0;
   /** what #gather read around the ant being stepped */
   readonly #nb = { load: 0, topX: 0, topY: 0, visible: 0, ants: 0, own: 0 };
+
+  /**
+   * The layers left alone: a curtain whose colonies are all asleep (Game.freeze, docs/endless-world.md §6) is not stepped: its ants are not read, its
+   * spores do not fade, its hyphae do not grow. The plane is never in it. Set by the game; empty in every game that freezes nothing.
+   */
+  frozenLayers: ReadonlySet<number> = new Set<number>();
+  /** The hosts among the colonies asleep (Game.freeze): the steps read only the awake colonies' ants, so `hosts` adds these, and the fungus stays active (and steps the thawed ants again) while its only hosts sleep. */
+  hostsAsleep = 0;
+
+  /** Free the chunks the step's load grids hold nothing in (an endless game's housekeeping: they keep every chunk a host has walked over). */
+  trimScratch(): void {
+    for (const L of this.#layers) {
+      L.all.trim();
+      for (const g of L.visible) g.trim();
+    }
+  }
 
   /** On one map, or (one world) on each of `map`'s, the first holding `spores` and `sporeStrain`. */
   constructor(map: WorldMap | readonly WorldMap[], params: Partial<FungusParams> = {}, strains: readonly Strain[] = STRAINS) {
@@ -485,10 +657,35 @@ export class Fungus {
     this.#hyphae = maps.map(() => null);
     this.#corpses = maps.map(() => new Map());
     this.#corpseAge = maps.map(() => new Map());
+    this.#corpseOpen = maps.map(() => new Set());
     this.params = { ...DEFAULT_FUNGUS, ...params };
     this.#listed = strains.map((s) => ({ ...s }));
     this.strains = strains.map((s) => ({ ...s }));
     this.menu = this.#menu; // through the setter: the nest's interventions only where there is a nest
+  }
+
+  /**
+   * A map the world gained after the fungus was made (a line that began mid-game, Game.addLine): its spore layer, hyphae and corpses, empty. Returns its
+   * layer index, the next one: the same as the game's, which keeps its layers in step.
+   */
+  addLayer(map: WorldMap): number {
+    const l = this.#layers.length;
+    this.#layers.push({
+      map,
+      spores: new ChunkLayer((n) => new Float32Array(n), 0),
+      sporeStrain: new ChunkLayer((n) => new Uint8Array(n), 0),
+      sporeCells: new Set<number>(),
+      base: [],
+      all: new LoadGrid(),
+      visible: [],
+      taken: [],
+      shown: 0,
+    });
+    this.#hyphae.push(null);
+    this.#corpses.push(new Map());
+    this.#corpseAge.push(new Map());
+    this.#corpseOpen.push(new Set());
+    return l;
   }
 
   /**
@@ -514,6 +711,96 @@ export class Fungus {
     return out;
   }
 
+  /**
+   * Whether the fungus's body on map `layer` (a cell holding spores, or a hypha) lies within `radius` of each of `points` (world units): one pass over
+   * the body for all of them, for the awake rule (E4.2). The body of a curtain the game has put to sleep is not read: only an awake fungus wakes.
+   */
+  bodyNear(layer: number, points: readonly { x: number; y: number }[], radius: number): boolean[] {
+    const out = points.map(() => false);
+    const L = this.#layers[layer];
+    if (!L || this.frozenLayers.has(layer) || points.length === 0) return out;
+    const r2 = radius * radius;
+    // The body is taken in blocks of BLOCK world units (a block is "body" if any of its cells is), and the points in a coarse grid of cell `radius`, so
+    // a block tests only the points in the nine buckets round it: the pass is the body's blocks times a few hundred tests, however many points there
+    // are (2,462 far piles, a 13.6k-cell fungus: 90 ms as cell against point). A point is near when it is within `radius` of a body block, so the
+    // reach is `radius` to about BLOCK beyond it.
+    const BLOCK = 8;
+    const cell = Math.max(BLOCK, radius);
+    // 2^21 buckets each way (PRD §66 E6.0.2): blocks of 8 over the cellKey range of ±2,097,152 cells are ±262,144, so no two far blocks share a key.
+    const bucket = (bx: number, by: number): number => (by + 0x100000) * 0x200000 + (bx + 0x100000);
+    const buckets = new Map<number, number[]>();
+    points.forEach((p, i) => {
+      const k = bucket(Math.floor(p.x / cell), Math.floor(p.y / cell));
+      const list = buckets.get(k);
+      if (list) list.push(i);
+      else buckets.set(k, [i]);
+    });
+    const blocks = new Set<number>();
+    const note = (key: number): void => {
+      const kx = keyX(key);
+      const ky = keyY(key);
+      blocks.add(bucket(Math.floor(centreX(kx, ky) / BLOCK), Math.floor(centreY(ky) / BLOCK)));
+    };
+    for (const key of L.sporeCells) note(key);
+    const h = this.#hyphae[layer];
+    if (h) for (const key of h.parent.keys()) note(key);
+    let left = points.length;
+    for (const bk of blocks) {
+      const by = Math.floor(bk / 0x200000) - 0x100000;
+      const bx = (bk % 0x200000) - 0x100000;
+      const x0 = bx * BLOCK;
+      const y0 = by * BLOCK;
+      const gx = Math.floor(x0 / cell);
+      const gy = Math.floor(y0 / cell);
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const list = buckets.get(bucket(gx + dx, gy + dy));
+          if (!list) continue;
+          for (const i of list) {
+            if (out[i]) continue;
+            const p = points[i]!;
+            const ex = p.x < x0 ? x0 - p.x : p.x > x0 + BLOCK ? p.x - x0 - BLOCK : 0;
+            const ey = p.y < y0 ? y0 - p.y : p.y > y0 + BLOCK ? p.y - y0 - BLOCK : 0;
+            if (ex * ex + ey * ey <= r2) {
+              out[i] = true;
+              left--;
+            }
+          }
+        }
+      if (left === 0) break;
+    }
+    return out;
+  }
+
+  /**
+   * The squares of side `size` (world units) of map `layer` that hold some of the fungus's body (a spore cell or a hypha), as [column, row] of the
+   * square: for the endless world's feed of wild sites (Game.feedSites), which lists the sites near the body. A curtain the game has put to sleep has none.
+   */
+  bodyBuckets(layer: number, size: number): [number, number][] {
+    const L = this.#layers[layer];
+    if (!L || this.frozenLayers.has(layer)) return [];
+    const seen = new Set<number>();
+    const out: [number, number][] = [];
+    const note = (key: number): void => {
+      const bx = Math.floor(centreX(keyX(key), keyY(key)) / size);
+      const by = Math.floor(centreY(keyY(key)) / size);
+      const k = by * 0x400000 + bx;
+      if (seen.has(k)) return;
+      seen.add(k);
+      out.push([bx, by]);
+    };
+    for (const key of L.sporeCells) note(key);
+    const h = this.#hyphae[layer];
+    if (h) for (const key of h.parent.keys()) note(key);
+    return out;
+  }
+
+  /** Whether the fungus has any body on map `layer` (spores or hyphae), asleep or not. */
+  bodyOn(layer: number): boolean {
+    const L = this.#layers[layer];
+    return !!L && (L.sporeCells.size > 0 || (this.#hyphae[layer]?.parent.size ?? 0) > 0);
+  }
+
   /** Map `layer`'s hyphae (params.hyphae), for the renderer and the assays: read only; null where none has rooted. */
   hyphaeOn(layer: number): Hyphae | null {
     return this.#hyphae[layer] ?? null;
@@ -526,13 +813,19 @@ export class Fungus {
    */
   #ground(layer: number): Ground {
     const map = (this.#layers[layer] as SporeLayer).map;
-    return {
+    const ground: Ground = {
       topsoil: !map.sky,
       kind: (x, y) => {
         const t = rockAt(map, x, y);
         return t === OPEN ? "open" : t === SOIL ? "soil" : "rock";
       },
     };
+    const { trafficBias: bias, trafficRadius: r } = this.params;
+    const grids = this.#seen?.[layer];
+    if (bias === "off" || !grids) return ground;
+    ground.traffic = (x, y) => trafficAt(grids, map, bias, r, x, y);
+    ground.tropism = this.params.trafficTropism;
+    return ground;
   }
 
   /** Whether there is anything for a step to do: spores on the ground or load in any ant. */
@@ -609,9 +902,10 @@ export class Fungus {
   step(colonies: readonly Colony[], grids: readonly CountGrid[], dt: number, rec: Recognition | null = null): void {
     if (!this.active) return;
     this.#made = 0;
+    this.#seen = [grids];
     const hosts = this.#stepLayer(this.#layers[0] as SporeLayer, -1, colonies, grids, dt, rec);
     this.#grow(dt);
-    this.hosts = hosts;
+    this.hosts = hosts + this.hostsAsleep;
   }
 
   /**
@@ -627,12 +921,14 @@ export class Fungus {
   ): void {
     if (!this.active) return;
     this.#made = 0;
+    this.#seen = grids;
     let hosts = 0;
     this.#layers.forEach((L, l) => {
+      if (this.frozenLayers.has(l)) return;
       hosts += this.#stepLayer(L, l, colonies, grids[l] as readonly CountGrid[], dt, recs?.[l] ?? null);
     });
     this.#grow(dt);
-    this.hosts = hosts;
+    this.hosts = hosts + this.hostsAsleep;
   }
 
   /**
@@ -649,7 +945,6 @@ export class Fungus {
   ): number {
     const p = this.params;
     const map = L.map;
-    const { h } = map.size;
     while (L.visible.length < colonies.length) L.visible.push(new LoadGrid());
 
     // Everyone's load before the step: what every ant reads.
@@ -663,7 +958,7 @@ export class Fungus {
         if (!c.alive[i] || l === 0 || (layer >= 0 && c.layer[i] !== layer)) continue;
         c.antCell(i);
         const cx = clampCol(map, CELL[0]);
-        const cy = Math.min(h - 1, Math.max(0, CELL[1]));
+        const cy = clampRow(map, CELL[1]);
         const s = c.strain[i];
         all.add(cx, cy, l, s);
         vis.add(cx, cy, l * this.#shows(c, i, s), s);
@@ -673,7 +968,7 @@ export class Fungus {
       if (q && q.alive && q.load > 0 && (layer < 0 || layer === c.home)) {
         cellOf(q.x, q.y);
         const qx = clampCol(map, CELL[0]);
-        const qy = Math.min(h - 1, Math.max(0, CELL[1]));
+        const qy = clampRow(map, CELL[1]);
         all.add(qx, qy, q.load, q.strain);
         vis.add(qx, qy, q.load * ((this.strains[q.strain] as Strain).visibility * q.show), q.strain);
       }
@@ -691,7 +986,7 @@ export class Fungus {
         if (!c.alive[i] || (layer >= 0 && c.layer[i] !== layer)) continue;
         c.antCell(i);
         const cx = clampCol(map, CELL[0]);
-        const cy = Math.min(h - 1, Math.max(0, CELL[1]));
+        const cy = clampRow(map, CELL[1]);
         const l = c.load[i];
         const ground = L.spores.get(cx, cy);
         const near = all.any(cx - 1, cy - 1, cx + 1, cy + 1);
@@ -749,7 +1044,7 @@ export class Fungus {
           const ns = this.strains[strain] as Strain;
           const sit: FungalSituation = {
             arousal: this.#arousal(c, i),
-            touch: this.#touch(L, c, cx, cy, nb.ants - 1, rec, c.odour[i]),
+            touch: this.#touch(L, c, cx, cy, nb.ants - 1, rec, i),
             place: this.#place(L, layer, colonies, cx, cy),
             task: TASKS[Math.min(2, c.band(i))] ?? "forager",
             carrying: c.carrying[i] ? "food" : c.holdsBrood(i) ? "brood" : "nothing",
@@ -773,6 +1068,24 @@ export class Fungus {
       if (this.#stepQueen(L, c, k, grids, dt, rec, evolving)) hosts++;
       // Alates (ja-lo8.9) pick it up from the nestmates they pass as they wait and walk out; it does nothing in them yet.
       for (const al of c.alates) this.#royalLoad(L, al, 1, k, grids, dt, false, evolving, this.params.groomers);
+      // Pupae (ja-gb3t.6; owner, 2026-12-07: the same rule as an ant's), where the species has it: one lying in the nest takes load from the spores
+      // on its cell and from the infected ants beside it, less what its nurses groom off. Not in the load grid, so it infects no ant by contact: its
+      // corpse does, if it dies of it (nestLife, PUPA_DEATH). One a nurse holds waits until it is put down. A pupa is not a host (not in `hosts`):
+      // with no infected ant and no spores the fungus stops stepping and a pupa's load holds while nestLife still draws its death, as an alate's
+      // holds (accepted: review of #535, N2; the dust that infected it is gone too).
+      if (c.params.pupaInfection) {
+        const body = this.#pupa;
+        for (const b of c.brood.items) {
+          if (b.stage !== PUPA || b.held >= 0) continue;
+          body.x = centreX(b.x, b.y);
+          body.y = centreY(b.y);
+          body.load = b.load ?? 0;
+          body.strain = b.strain ?? 0;
+          if (this.#royalLoad(L, body, 1, k, grids, dt, false, evolving, this.params.groomers) < 0 && body.load === 0) continue;
+          b.load = body.load;
+          b.strain = body.strain;
+        }
+      }
     });
 
     // Spores taken, then the ground fades.
@@ -786,9 +1099,12 @@ export class Fungus {
     // map (layer −1) and in the curtain the soil shades them all. The length test is defensive: a game of one map steps
     // through step() (layer −1); only stepLayers on a fungus of one map would pass layer 0. The `sun !== 1` term only
     // skips work: at 1, burn equals keep.
-    const sunlit = layer === PLANE && this.#layers.length > 1 && p.sun !== 1;
+    // With a world day and night rules the fade follows the sun's height (1 in the dark); else the flat `sun`.
+    const sky = p.sunNoon > 0 ? colonies[0] : undefined;
+    const sun = sky && sky.params.heatDay > 0 ? 1 + (p.sunNoon - 1) * sunHeight(sky.params, sky.sky) : p.sun;
+    const sunlit = layer === PLANE && this.#layers.length > 1 && sun !== 1;
     const keep = Math.exp(-p.sporeDecay * dt);
-    const burn = sunlit ? Math.exp(-p.sporeDecay * p.sun * dt) : keep;
+    const burn = sunlit ? Math.exp(-p.sporeDecay * sun * dt) : keep;
     const shade = sunlit && L.base.length ? new Set(L.base) : null;
     let shown = 0;
     for (const key of L.sporeCells) {
@@ -815,19 +1131,28 @@ export class Fungus {
     const e = this.#evolution;
     if (!e) return;
     const p = this.params;
+    e.hungry = p.hungry;
+    e.litter = p.hungry && p.litter;
+    e.litterStart = LITTER.start;
     const before = e.growth;
+    const earned = e.earned;
+    // The panel's rate counts what the pools earn: a hungry fungus's ground growth counts at EARNED.share, not MUTATION (review of #438, N2).
+    const made = (): number => (e.hungry ? (e.earned - earned) / MUTATION : e.growth - before);
     e.replicate(this.#made);
     if (p.hyphae && this.#hyphae.some((h) => h)) {
       this.#growHyphae(dt, e);
-      e.pace(e.growth - before, dt);
+      e.pace(made(), dt);
       return;
     }
     let cells = 0;
-    for (const L of this.#layers) cells += L.base.length;
+    this.#layers.forEach((L, l) => {
+      if (!this.frozenLayers.has(l)) cells += L.base.length;
+    });
     if (cells) {
       const each = e.grow(dt) / cells;
       let unplaced = 0;
-      for (const L of this.#layers) {
+      for (const [l, L] of this.#layers.entries()) {
+        if (this.frozenLayers.has(l)) continue;
         for (const key of L.base) {
           const x = keyX(key);
           const y = keyY(key);
@@ -842,7 +1167,7 @@ export class Fungus {
       // Spores a full cell can't hold stay mycelium (PR #43 review, N3: they were paid for, then clipped away).
       if (unplaced > 0) e.refund(unplaced);
     }
-    e.pace(e.growth - before, dt);
+    e.pace(made(), dt);
   }
 
   /**
@@ -870,19 +1195,19 @@ export class Fungus {
     if (q.load === 0) {
       q.show = 1;
       q.signal = 1;
+      q.shift = 0;
       return false;
     }
     const p = this.params;
     const nl = q.load;
     const st = this.strains[q.strain] as Strain;
     const nb = this.#nb;
-    const { h } = L.map.size;
     cellOf(q.x, q.y);
     const cx = clampCol(L.map, CELL[0]);
-    const cy = Math.min(h - 1, Math.max(0, CELL[1]));
+    const cy = clampRow(L.map, CELL[1]);
     const sit: FungalSituation = {
       arousal: "calm",
-      touch: this.#touch(L, c, cx, cy, nb.ants, rec, null),
+      touch: this.#touch(L, c, cx, cy, nb.ants, rec, -1),
       place: "queen",
       task: "queen",
       carrying: "nothing",
@@ -891,6 +1216,8 @@ export class Fungus {
     const v = compose(this.held(this.choose(sit, q.strain), q.strain), this.#menu);
     q.show = v.show;
     q.signal = 1 + (v.queenSignal - 1) * nl;
+    // Her odour moved from the nest's, by the lever at the load she carries (the odour weapon's rule for a host: full at a high load).
+    q.shift = v.queenOdour * Math.min(1, nl / HIGH_LOAD);
     return true;
   }
 
@@ -913,10 +1240,9 @@ export class Fungus {
     groomers: number,
   ): number {
     const p = this.params;
-    const { h } = L.map.size;
     cellOf(b.x, b.y);
     const cx = clampCol(L.map, CELL[0]);
-    const cy = Math.min(h - 1, Math.max(0, CELL[1]));
+    const cy = clampRow(L.map, CELL[1]);
     const l = b.load;
     const ground = L.spores.get(cx, cy);
     const near = L.all.any(cx - 1, cy - 1, cx + 1, cy + 1);
@@ -955,16 +1281,16 @@ export class Fungus {
    * there smells of another colony (its odour further from the host colony's than the healthy tolerance: tolerated or
    * not, since whether they fight is arousal's), else a nestmate when any other ant is there, else none. By odour, not
    * by colony (PR #42 review, S4): as odours converge a foreign ant that smells like home reads as a nestmate, and an
-   * estranged nestmate as a foreigner. `others`: the ants around, not counting the host; `own`: the host's own odour
+   * estranged nestmate as a foreigner. `others`: the ants around, not counting the host; `own`: the host's slot
    * (an ant is in the bands it counts; the queen is not), so a host that smells foreign itself does not count itself.
    */
-  #touch(L: SporeLayer, c: Colony, cx: number, cy: number, others: number, rec: Recognition | null, own: number | null): FungalTouch {
+  #touch(L: SporeLayer, c: Colony, cx: number, cy: number, others: number, rec: Recognition | null, own: number): FungalTouch {
     let foreign = 0;
     if (rec) {
       const tol = rec.params.tolerance;
-      rec.look(c.nestOdour, tol);
+      rec.look(c.nestVec, 0, tol, c.odourW);
       foreign = rec.around(cx, cy, L.map, 1, true);
-      if (own !== null && Math.abs(binCentre(binOf(own)) - c.nestOdour) > tol + STRANGER_EPS) foreign -= 1;
+      if (own >= 0 && bandDistance(c.odour, own * c.odourAxes, c.nestVec, 0, c.odourAxes, c.odourW) > tol + STRANGER_EPS) foreign -= 1;
     }
     return foreign > 0.5 ? "foreigner" : others - foreign > 0.5 ? "nestmate" : "none";
   }
@@ -993,8 +1319,8 @@ export class Fungus {
       if (map.sky.get(cx, cy) === 1) return "outside";
       if (ch.at(cx, cy) < 0) return "tunnel";
       for (const o of colonies) {
-        const ph = layer < 0 ? o.ph : (o.layers[layer] as Layer).ph;
-        if (ph.fields.royal && ph.fields.royal.get(cx, cy) >= ROYAL_FELT) return "queen";
+        const ph = layer < 0 ? o.ph : o.layers[layer]?.ph; // a colony of another line has no scent on this curtain
+        if (ph?.fields.royal && ph.fields.royal.get(cx, cy) >= ROYAL_FELT) return "queen";
       }
       return "chamber";
     }
@@ -1158,10 +1484,12 @@ export class Fungus {
       }
     const budget = { free: Math.max(0, e.mass - length * HYPHA_MASS), tips, flow: p.flow };
     // Every map's tips step together, in turns (hyphae.ts stepRound), on the first map's clock.
-    const maps: { h: Hyphae; g: Ground; sinks?: Map<number, number> }[] = [];
+    const maps: { h: Hyphae; g: Ground; sinks?: Map<number, number>; resources?: ReadonlyMap<number, unknown> }[] = [];
     this.#hyphae.forEach((h, l) => {
-      if (h) maps.push({ h, g: this.#ground(l), sinks: l === 0 && p.flow ? this.#sinks() : undefined });
+      if (h && !this.frozenLayers.has(l))
+        maps.push({ h, g: this.#ground(l), sinks: l === 0 && p.flow ? this.#sinks() : undefined, resources: this.#corpses[l] });
     });
+    if (maps.length === 0) return; // every mat there is lies in a frozen curtain
     const clock = maps[0]!.h;
     clock.clock += dt;
     let stepped = false;
@@ -1173,13 +1501,40 @@ export class Fungus {
         budget.tips += p.flow
           ? h.resprout(g, level) +
             h.sproutKnots(g, knots, { free: Infinity, tips: budget.tips }, level, (m, k) => {
-              e.refund(m / BODY.sporeMass);
+              e.refund(m / e.sporeCost);
               h.addLoad(k, m);
             })
-          : h.resprout(g, level, budget) + h.sproutKnots(g, knots, budget, level, (m) => e.refund(m / BODY.sporeMass));
+          : h.resprout(g, level, budget) + h.sproutKnots(g, knots, budget, level, (m) => e.refund(m / e.sporeCost));
       stepRound(maps, level, budget, this.growthPolicy);
+      this.#settle();
       stepped = true;
     }
+    // A hypha beside an alga on rock takes it, and lichen spreads over rock from its rim (lichen.ts, PRD §90).
+    if (e.level("lichen") > 0) {
+      const plane = this.#hyphae[0];
+      if (plane && !this.frozenLayers.has(0)) {
+        const lichen = (this.#lichen ??= new Lichen());
+        const base = (this.#layers[0] as SporeLayer).base[0];
+        if (stepped) lichen.touch(this.map, plane.parent.keys(), base === undefined ? null : keyCell(base), this.#elapsed);
+        lichen.step(this.map, dt);
+      }
+    }
+    // A hungry fungus on litter: each hypha cell draws its cell's litter down, and the mass joins the body (litter.ts, PRD §93).
+    if (e.hungry && e.litter) {
+      this.#litterClock += dt;
+      const plane = this.#hyphae[0];
+      if (stepped && plane && !this.frozenLayers.has(0)) {
+        const lit = (this.#litter ??= new Litter());
+        const base = (this.#layers[0] as SporeLayer).base[0];
+        const cells = (function* () {
+          for (const k of plane.parent.keys()) yield keyCell(k);
+        })();
+        const got = lit.draw(this.map, cells, base === undefined ? null : keyCell(base), this.#litterClock, digestAt(e.level("mycelium")));
+        this.#litterClock = 0;
+        if (got > 0) e.forage(got);
+      }
+    }
+    this.#elapsed += dt;
     // At a web (the Mycelium upgrade's third level, ja-2bw.8): the hyphae feeding many tips thicken into cords, which take
     // CORD_DIGS digs to cut, and dead ends nothing uses fade, freeing their mass (a corpse's cell is kept).
     if (stepped && e.level("mycelium") >= 2)
@@ -1194,7 +1549,7 @@ export class Fungus {
     if (stepped && knots > 0)
       for (const { h } of maps) {
         const stored = h.harden(knots);
-        if (stored > 0) e.lose(stored);
+        if (stored > 0) e.lose(stored, "knot");
       }
     // Hypha the ants have dug through is cut, and the mass it held is lost (ja-2bw.4: the colonies' counterplay).
     if (stepped)
@@ -1212,14 +1567,15 @@ export class Fungus {
         const down = this.crossAt(t.x, t.y);
         if (!down) continue;
         plane.tips = plane.tips.filter((u) => u !== t);
-        const to = this.rootShaft(CURTAIN, down.x, down.y);
-        if (p.flow && to.length > 0) this.#links.push({ from: cellKey(t.x, t.y), to });
+        const layer = down.layer ?? CURTAIN;
+        const to = this.rootShaft(layer, down.x, down.y);
+        if (p.flow && to.length > 0) this.#links.push({ from: cellKey(t.x, t.y), to, layer });
       }
     }
     // A tip that has reached a corpse (the midden's) colonises it.
     if (stepped && this.corpseAt)
       this.#hyphae.forEach((h, l) => {
-        if (!h) return;
+        if (!h || this.frozenLayers.has(l)) return;
         for (const t of h.tips.slice())
           if (!(this.#corpses[l] as Map<number, number>).has(cellKey(t.x, t.y)) && this.corpseAt!(l, t.x, t.y) > 0)
             this.colonise(l, t.x, t.y);
@@ -1227,9 +1583,10 @@ export class Fungus {
     // Knots age, and fruit their store onto a dug cell they touch (their own, dug open, or one beside), paid by the store
     // (ja-2bw.9: microsclerotia sporulate from their own reserves, Paixão et al. 2021). A buried knot keeps its store.
     this.#hyphae.forEach((h, l) => {
-      if (!h || h.knots.size === 0) return;
+      if (!h || h.knots.size === 0 || this.frozenLayers.has(l)) return;
       const L = this.#layers[l] as SporeLayer;
       const g = this.#ground(l);
+      const cost = this.#evolution?.sporeCost ?? BODY.sporeCost;
       for (const [k, knot] of h.knots) {
         knot.age += dt;
         if (knot.store <= 0 || g.topsoil) continue;
@@ -1238,10 +1595,10 @@ export class Fungus {
         for (let d = 0; d < 6 && !at; d++) if (g.kind(nx(x, y, d), ny(y, d)) === "open") at = [nx(x, y, d), ny(y, d)];
         if (!at) continue;
         const v = L.spores.get(at[0], at[1]);
-        const put = Math.max(0, Math.min(knot.store, KNOT.rate * dt, (p.maxSpores - v) * BODY.sporeMass));
+        const put = Math.max(0, Math.min(knot.store, KNOT.rate * dt, (p.maxSpores - v) * cost));
         if (put <= 0) continue;
         knot.store -= put;
-        L.spores.set(at[0], at[1], v + put / BODY.sporeMass);
+        L.spores.set(at[0], at[1], v + put / cost);
         L.sporeStrain.set(at[0], at[1], e.strain);
         L.sporeCells.add(cellKey(at[0], at[1]));
       }
@@ -1249,12 +1606,23 @@ export class Fungus {
     // The corpses fruit, free: paid by the cadaver, not the mycelium. A corpse with a stalk (ja-2bw.10) spreads the same
     // spores over the open cells round it.
     const stalks = e.level("stalks");
+    const commit = e.level("commit") > 0;
     this.#corpses.forEach((corpses, l) => {
+      if (this.frozenLayers.has(l)) return;
       const L = this.#layers[l] as SporeLayer;
       const ages = this.#corpseAge[l] as Map<number, number>;
-      for (const [k, left] of corpses) {
-        ages.set(k, (ages.get(k) ?? 0) + dt);
+      const opened = this.#corpseOpen[l] as Set<number>;
+      for (const [k, held] of corpses) {
+        const age = (ages.get(k) ?? 0) + dt;
+        ages.set(k, age);
+        let left = held;
         if (left <= 0) continue;
+        if (commit && !opened.has(k)) {
+          // Held: nothing out until the player opens it; past the window it opens by itself, thinner (the dry-out).
+          if (age < COMMIT.latency + COMMIT.window) continue;
+          left = held * COMMIT.dry;
+          opened.add(k);
+        }
         const [x, y] = keyCell(k);
         const spend = Math.min(left, CORPSE.rate * dt);
         corpses.set(k, left - spend);
@@ -1272,7 +1640,7 @@ export class Fungus {
     const spots: { L: SporeLayer; cells: number[] }[] = [];
     let cells = 0;
     this.#hyphae.forEach((h, l) => {
-      if (!h) return;
+      if (!h || this.frozenLayers.has(l)) return;
       if (stepped || !this.#sporeSpots[l]) {
         // The patch fruits where it landed (its base), as without hyphae; spread over every dug cell the hyphae reach,
         // the same spores thinned the patch below an infecting dose (6 seeds of 10 took hold against 9, PRD §63.1), so
@@ -1324,26 +1692,36 @@ export class Fungus {
    */
   evolve(strain: number): Evolution {
     this.#evolution ??= new Evolution(Math.max(0, Math.min(this.strains.length - 1, Math.floor(strain))));
+    this.#evolution.hungry = this.params.hungry;
     this.#evolved();
     return this.#evolution;
   }
 
   /**
    * The evolving fungus takes root on the open cells within `radius` of (x, y) (Game.land): its base, which keeps
-   * sporulating at the evolution's `spores` level. Nothing without an evolution.
+   * sporulating at the evolution's `spores` level. With `single`, on the one cell under (x, y) (an infected queen's
+   * founding, owner 2026-11-24: one tile, where the opening landing has a few); `radius` is then ignored (the tips'
+   * first steps are looked for from the one cell). Nothing without an evolution.
    */
-  root(x: number, y: number, radius: number, layer = 0, toward: { x: number; y: number } | null = null): void {
+  root(x: number, y: number, radius: number, layer = 0, toward: { x: number; y: number } | null = null, single = false): void {
     if (!this.#evolution) return;
     const L = this.#layers[layer] as SporeLayer;
     const { map } = L;
     const have = new Set(L.base);
-    disc(map, x, y, radius, (cx, cy) => {
-      if (!rockAt(map, cx, cy) && !have.has(cellKey(cx, cy))) L.base.push(cellKey(cx, cy));
-    });
+    if (single) {
+      cellOf(x, y);
+      const sx = CELL[0];
+      const sy = CELL[1];
+      if (!rockAt(map, sx, sy) && !have.has(cellKey(sx, sy))) L.base.push(cellKey(sx, sy));
+      radius = 0;
+    } else
+      disc(map, x, y, radius, (cx, cy) => {
+        if (!rockAt(map, cx, cy) && !have.has(cellKey(cx, cy))) L.base.push(cellKey(cx, cy));
+      });
     this.#evolution.root();
     if (!this.params.hyphae) return;
-    // As hyphae: the patch is the hyphae's first cells, and three tips set out from its rim, going outward (a weak start):
-    // one heading at `toward` (one world: the hole, ja-2bw.14) and the others a third of the way round each side.
+    // As hyphae: the patch is the hyphae's first cells, and a tip sets out from its rim in each of the six ways, going outward:
+    // the first at `toward` (one world: the hole, ja-2bw.14), then round from it. Which push is the growth answers' to decide.
     const h = (this.#hyphae[layer] ??= new Hyphae());
     for (const key of L.base) {
       h.addCell(keyX(key), keyY(key));
@@ -1354,7 +1732,7 @@ export class Fungus {
     const cy = CELL[1];
     if (rockAt(map, cx, cy)) return;
     const first = toward ? dirOf(Math.atan2(toward.y - y, toward.x - x)) : null;
-    const headings = first === null ? ROOT_HEADINGS : [first, (first + 2) % 6, (first + 4) % 6];
+    const headings = first === null ? ROOT_HEADINGS : ROOT_HEADINGS.map((_, k) => (first + k) % 6);
     for (const d of headings) {
       // Out from the middle along d to the patch's last cell that way.
       let px = cx;
@@ -1384,13 +1762,67 @@ export class Fungus {
     }
   }
 
+  /** patches a closed flower of hyphae has become, over the game (PRD §85, ja-vlla.5) */
+  flowers = 0;
+  /** cells a closed flower has added to a patch that was there already, over the game */
+  spread = 0;
+
+  /**
+   * A flower is a cell outside every patch and its six neighbours, all hyphae (PRD §85, ja-vlla.5; owner 2026-11-23:
+   * anywhere, and one may touch a patch). A cell the hyphae have just grown closes a flower round itself or round any of its six
+   * neighbours. The patch is under the middle cell only (owner 2026-11-24: the first build put it under all seven, which
+   * misread the rule); a neighbour becomes patch later, when it is the middle of a flower of its own. A middle with no
+   * patch cell among its six neighbours is a new patch (the count, room to grow, goes up by one, with no start of its
+   * own: the mass is the hyphae's); a middle beside a patch extends it and the count stays. A flower roots no tips of its
+   * own (owner, 2026-11-23: its cells are hyphae already, and the tips that closed it run on). Layer 0 only, as every
+   * root today. Nothing without an evolution.
+   */
+  #settle(): void {
+    const e = this.#evolution;
+    // Every map's list is emptied, so none grows without bound; only layer 0's is looked at.
+    // The lists are not saved: a cell grown outside the round (a corpse) and not yet taken when a save is made loses its check.
+    const lists = this.#hyphae.map((h) => h?.takeGrown() ?? []);
+    const h = this.#hyphae[0];
+    if (!e || !h) return;
+    // Foci (docs/foci.md): until kept, a closed flower is no patch. The lists are emptied above either way, so none grows.
+    if (this.params.fociGate && e.level("foci") < 1) return;
+    const L = this.#layers[0] as SporeLayer;
+    const base = new Set(L.base);
+    const inPatch = (c: number): boolean => base.has(c) || h.sources.has(c);
+    for (const g of lists[0]!) {
+      const [gx, gy] = keyCell(g);
+      for (let j = -1; j < 6; j++) {
+        const cx = j < 0 ? gx : nx(gx, gy, j);
+        const cy = j < 0 ? gy : ny(gy, j);
+        const cells = [cellKey(cx, cy)];
+        for (let d = 0; d < 6; d++) cells.push(cellKey(nx(cx, cy, d), ny(cy, d)));
+        if (!cells.every((c) => h.parent.has(c))) continue;
+        // The middle is new ground (a patch grows from outside in): a hex centred on a patch's own edge cell is the tips' first steps, not a web.
+        if (inPatch(cells[0]!)) continue;
+        // Only the middle becomes patch (owner 2026-11-24): its six neighbours are hyphae, and each becomes patch when it
+        // is itself the middle of a closed flower. A middle beside a patch's cell extends that patch; any other is a new one.
+        const touches = cells.some((c, i) => i > 0 && inPatch(c));
+        L.base.push(cells[0]!);
+        base.add(cells[0]!);
+        h.sources.add(cells[0]!);
+        if (touches) {
+          this.spread++;
+          continue;
+        }
+        e.settle();
+        this.flowers++;
+      }
+    }
+  }
+
   /**
    * The fungus grows out of a corpse at cell (x, y) on map `layer` (ja-2bw.7, owner 2026-11-12): a new start, whose
    * tips set out from it; the cadaver's substance joins the mycelium (Evolution.feed); and it fruits there for free,
    * CORPSE.spores in all at CORPSE.rate a second, paid by the corpse. Another corpse on a cell already colonised adds its
-   * spores. Nothing without hyphae and an evolving fungus, or on rock.
+   * spores. Nothing without hyphae and an evolving fungus, or on rock. `heading` is the body's direction when it is known
+   * (a death, a burial): its axis is rooted first (corpseHeadings); a tip that reaches a midden's corpses has none.
    */
-  colonise(layer: number, x: number, y: number): void {
+  colonise(layer: number, x: number, y: number, heading?: number): void {
     const e = this.#evolution;
     if (!e || !this.params.hyphae) return;
     const L = this.#layers[layer];
@@ -1404,7 +1836,7 @@ export class Fungus {
     e.feed(CORPSE.mass);
     if (!fresh) return;
     if (!h.has(x, y)) h.addCell(x, y);
-    for (const d of CORPSE.headings) h.root(x, y, d);
+    for (const d of corpseHeadings(heading)) h.root(x, y, d);
     // With flow on, the cadaver's substance enters the hyphae at its own cell (ja-tgw9).
     if (this.params.flow) h.addLoad(k, CORPSE.mass);
   }
@@ -1427,10 +1859,65 @@ export class Fungus {
     return best;
   }
 
+  /** Whether the colonised corpse at `k` on map `layer` is open, held and unripe, or held and ripe (Commit, PRD §104); a cell with no spores left, or with the upgrade not kept, is open. */
+  corpseState(layer: number, k: number): CorpseState {
+    const left = this.#corpses[layer]?.get(k) ?? 0;
+    if (left <= 0 || (this.#evolution?.level("commit") ?? 0) <= 0 || this.#corpseOpen[layer]?.has(k)) return "open";
+    return (this.#corpseAge[layer]?.get(k) ?? 0) >= COMMIT.latency ? "ready" : "mycosed";
+  }
+
+  /** Whether the player may open a corpse now: the cooldown since the last opening has passed (Commit). */
+  get canOpen(): boolean {
+    return (this.#evolution?.level("commit") ?? 0) > 0 && this.#elapsed - this.#openedAt >= COMMIT.cooldown;
+  }
+
+  /**
+   * Open the ripe corpse at cell (x, y) on map `layer`: its spores, all of them, start coming out (PRD §104). False when the upgrade is not kept, the cooldown has not passed, or there is
+   * no ripe held corpse there. The player's lever on the fungus's own effector: it reads no ant sense and costs nothing (the cadaver pays).
+   */
+  open(layer: number, x: number, y: number): boolean {
+    const k = cellKey(x, y);
+    // A frozen layer puts nothing out and its corpses' clocks wait, so opening there would spend the cooldown for nothing.
+    if (this.frozenLayers.has(layer) || !this.canOpen || this.corpseState(layer, k) !== "ready") return false;
+    (this.#corpseOpen[layer] as Set<number>).add(k);
+    this.#openedAt = this.#elapsed;
+    return true;
+  }
+
   /** Map `layer`'s corpses that have a stalk now (ja-2bw.10) and spores left to raise, as cells (hex.ts cellKey): the renderer's. */
   stalksOn(layer: number): number[] {
     const level = this.#evolution?.level("stalks") ?? 0;
-    return [...(this.#corpses[layer] ?? [])].filter(([k, left]) => left > 0 && this.#stalked(layer, k, level)).map(([k]) => k);
+    return [...(this.#corpses[layer] ?? [])]
+      .filter(([k, left]) => left > 0 && this.corpseState(layer, k) === "open" && this.#stalked(layer, k, level))
+      .map(([k]) => k);
+  }
+
+  /** The least litter any non-rock cell gives this fungus's hyphae now (litter.ts DIGEST, by its Mycelium level); 0 when the litter is off. */
+  litterFloor(): number {
+    const p = this.params;
+    return p.hungry && p.litter && this.#evolution ? digestAt(this.#evolution.level("mycelium")) : 0;
+  }
+
+  /**
+   * The litter still on plane cell (x, y) for this fungus (litter.ts, PRD §93), for the renderer: what the ground holds there less
+   * what its hyphae have drawn; 0 when the litter is off, on rock, or drawn down.
+   */
+  litterLeft(x: number, y: number): number {
+    const p = this.params;
+    if (!p.hungry || !p.litter) return 0;
+    const base = (this.#layers[0] as SporeLayer).base[0];
+    const held = litterAt(this.map, x, y, base === undefined ? null : keyCell(base), this.litterFloor());
+    return held <= 0 ? 0 : Math.max(0, held - (this.#litter?.taken.get(cellKey(x, y)) ?? 0));
+  }
+
+  /** The lichen cells on the plane (cellKey), for the renderer and the assays; empty without any. */
+  lichenCells(): ReadonlySet<number> {
+    return this.#lichen?.cells ?? new Set();
+  }
+
+  /** Seconds into the game's growth that the first lichen formed, or null. */
+  get lichenFirst(): number | null {
+    return this.#lichen?.first ?? null;
   }
 
   /** Map `layer`'s corpses the fungus has grown out of, and the free spores each still has (the renderer, the tests). */
@@ -1446,14 +1933,18 @@ export class Fungus {
    */
   #placeMass(e: Evolution): void {
     const plane = this.#hyphae[0];
-    const down = this.#hyphae[CURTAIN];
-    if (plane && down && this.#links.length > 0) {
+    // Each line's curtain is its own mat: the mass that came down its holes goes to its walls, never to another line's.
+    const curtains = [...new Set(this.#links.map((k) => k.layer))].sort((a, b) => a - b);
+    for (const layer of curtains) {
+      const down = this.#hyphae[layer];
+      const links = this.#links.filter((k) => k.layer === layer);
+      if (!plane || !down || links.length === 0) continue;
       // The shaft's walls are one mat too: mass that came down the hole gathers on the wall roots a growing tip leads back to.
       const feeds = down.feedingCells();
-      const walls = [...new Set(this.#links.flatMap(({ to }) => to))].filter((k) => down.parent.has(k));
+      const walls = [...new Set(links.flatMap(({ to }) => to))].filter((k) => down.parent.has(k));
       const outlets = walls.filter((k) => feeds.has(k));
       let came = 0;
-      for (const { from } of this.#links) {
+      for (const { from } of links) {
         came += plane.loads.get(from) ?? 0;
         plane.loads.delete(from);
       }
@@ -1466,7 +1957,7 @@ export class Fungus {
         }
         for (const k of outlets) down.addLoad(k, came / outlets.length);
       } else if (walls.length > 0) for (const k of walls) down.addLoad(k, came / walls.length);
-      else for (const { from } of this.#links) plane.addLoad(from, came / this.#links.length);
+      else for (const { from } of links) plane.addLoad(from, came / links.length);
     }
     let held = 0;
     for (const h of this.#hyphae) if (h) held += h.length * HYPHA_MASS + h.loaded;
@@ -1519,10 +2010,13 @@ export class Fungus {
   /** The plane cells where hyphae crossed down a hole, each weighted by its share of the curtain's tips (flow's sinks). */
   #sinks(): Map<number, number> {
     const out = new Map<number, number>();
-    const down = this.#hyphae[CURTAIN];
-    if (!down || this.#links.length === 0) return out;
-    const w = Math.max(1, down.tips.length / this.#links.length);
-    for (const { from } of this.#links) out.set(from, (out.get(from) ?? 0) + w);
+    for (const layer of new Set(this.#links.map((k) => k.layer))) {
+      const down = this.#hyphae[layer];
+      const links = this.#links.filter((k) => k.layer === layer);
+      if (!down || links.length === 0) continue;
+      const w = Math.max(1, down.tips.length / links.length);
+      for (const { from } of links) out.set(from, (out.get(from) ?? 0) + w);
+    }
     return out;
   }
 
@@ -1609,6 +2103,7 @@ export class Fungus {
     s.decay = t.decay;
     this.#evade = 1 - t.evasion;
     this.#reach = e.reach();
+    e.setFlag(QUEEN_TURNOVER, this.#queenTurnover ? 1 : 0);
   }
 
   /** The local rule with the player's settings. */
@@ -1690,6 +2185,8 @@ export class Fungus {
     c.regicide[i] = v.regicide * l;
     // Hiding is not lerped: a dormant host shows a quarter at any load, as before (DORMANT_SHOW).
     c.show[i] = v.show;
+    const f = this.fever;
+    if (f && f.colony === c && f.i === i) applyFever(c, i, f);
   }
 
   /** How far the fungus is into colony c, and how far c has answered it. */
@@ -1724,11 +2221,24 @@ export class Fungus {
       menu: encode(this.#menu),
       clock: this.#clock,
       evolution: this.#evolution?.save() ?? null,
+      // Only once a flower has become a patch: a game with none saves as it always has (the goldens hash the save).
+      ...(this.flowers ? { flowers: this.flowers } : {}),
+      ...(this.spread ? { spread: this.spread } : {}),
+      ...(this.#lichen ? { lichen: { ...this.#lichen.save(), elapsed: this.#elapsed } } : {}),
+      ...(this.#litter ? { litter: this.#litter.save() } : {}),
+      // The clock runs from the first growth step, before the first draw makes `#litter`: saved whenever it is running (review of #508, S1).
+      ...(this.#litter || this.#litterClock > 0 ? { litterClock: this.#litterClock } : {}),
       base: [...L.base],
       hyphae: this.#hyphae.map((h) => h?.save() ?? null),
       corpses: this.#corpses.map((m) => [...m]),
       corpseAges: this.#corpseAge.map((m) => [...m]),
+      // Only once a corpse has been opened under Commit: a game that never kept it saves as it always has (the goldens hash the save).
+      ...(this.#corpseOpen.some((o) => o.size)
+        ? { corpseOpened: this.#corpseOpen.map((o) => [...o]), openedAgo: this.#elapsed - this.#openedAt }
+        : {}),
       links: this.#links.map(({ from, to }) => [from, ...to]),
+      // The curtain of each link, only when one is not the first line's: a one-line game saves as it always has (the goldens hash the save).
+      ...(this.#links.some((k) => k.layer !== CURTAIN) ? { linkLayers: this.#links.map((k) => k.layer) } : {}),
     };
     // One world (U4b): every other map's spores, their cells and the base there (SPORE_LAYER_STATE), from layer 1 on.
     if (this.#layers.length > 1)
@@ -1754,6 +2264,12 @@ export class Fungus {
     const e = r.evolution as EvolutionSave | null | undefined;
     this.#evolution = e ? Evolution.load(e) : null;
     L.base = [...((r.base as number[] | undefined) ?? [])];
+    this.flowers = (r.flowers as number | undefined) ?? 0;
+    this.spread = (r.spread as number | undefined) ?? 0;
+    this.#litter = r.litter ? Litter.load(r.litter as [number, number][]) : null;
+    this.#litterClock = (r.litterClock as number | undefined) ?? 0;
+    this.#lichen = r.lichen ? Lichen.load(r.lichen as ReturnType<Lichen["save"]>) : null;
+    this.#elapsed = (r.lichen as { elapsed?: number } | undefined)?.elapsed ?? 0;
     const layers = r.layers as Record<string, unknown>[] | undefined;
     if (layers) {
       if (layers.length !== this.#layers.length - 1)
@@ -1782,7 +2298,19 @@ export class Fungus {
       m.clear();
       for (const [k, v] of ages[l] ?? []) m.set(k, v);
     });
-    this.#links = ((r.links as number[][] | undefined) ?? []).map(([from, ...to]) => ({ from: from!, to }));
+    const opened = (r.corpseOpened as number[][] | undefined) ?? [];
+    this.#corpseOpen.forEach((o, l) => {
+      o.clear();
+      for (const k of opened[l] ?? []) o.add(k);
+    });
+    // Saved as how long ago, not as a reading: the clock itself is saved only with a lichen and starts at 0 on a load, so the cooldown is rebuilt against the loaded clock.
+    this.#openedAt = this.#elapsed - ((r.openedAgo as number | undefined) ?? 1e9);
+    const linkLayers = (r.linkLayers as number[] | undefined) ?? [];
+    this.#links = ((r.links as number[][] | undefined) ?? []).map(([from, ...to], i) => ({
+      from: from!,
+      to,
+      layer: linkLayers[i] ?? CURTAIN,
+    }));
     this.#evolved();
   }
 }

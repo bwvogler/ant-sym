@@ -1,7 +1,24 @@
 // The colony's parameters (a step of docs/refactor.md S3, ja-fnd.4.7): what a species or a game sets for a colony, and the defaults. Moved out of colony.ts as they were.
 
 import { DEFAULT_CHANNELS, type Channel, type ChannelParams } from "./pheromone.ts";
-import { TOLERANCE } from "./vocab.ts";
+import { QUEEN_BITE, TOLERANCE } from "./vocab.ts";
+// The two leaf tuning files, not the tuning.ts barrel: tuning/brood.ts imports this module, so the barrel would be a cycle.
+import {
+  BROOD_PULL,
+  CHAMBER_DEPTH,
+  CHAMBER_GAP,
+  CHAMBER_GAP_GROWTH,
+  CHAMBER_MIN_DEPTH,
+  CHAMBER_SPREAD,
+  FLOOR_PER_ANT,
+  NEW_CHAMBER,
+  RECEPTION_ABOVE,
+  ROOMY_DIG,
+  STORE_BELOW,
+  WIDEN,
+  WIDEN_DEPTH,
+} from "./tuning/nest.ts";
+import { DIG_ALONE, DIG_CROWD, FORK, START, START_HUG } from "./tuning/dig.ts";
 
 /**
  * Backfill tuning (frozen; tests and sweeps change it only through ColonyParams.backfill, per colony). A pellet carrier may fill only
@@ -22,6 +39,151 @@ export const BACKFILL = Object.freeze({
   hold: 600,
   young: 200,
 } as const);
+
+/**
+ * The nest-shaping tuning (tuning/nest.ts, tuning/dig.ts: each constant's comment says what it does), as a colony's own
+ * parameters so the nest lab and the assays can sweep them (`--set colony.digging.widen=0.2`, nest-lab.md; PRD §98, ja-ksqx.2).
+ * The values are the constants', so a colony that sets none plays as it always did, bit for bit.
+ */
+export const DIGGING = Object.freeze({
+  /** floor cells a nest keeps per ant underground: below it the nest is crowded and digs */
+  floorPerAnt: FLOOR_PER_ANT,
+  /** an explorer on a chamber's wall widens it, per touch */
+  widen: WIDEN,
+  /** widening's pull to brood: more per brood lying in the chamber, up to 10 */
+  broodPull: BROOD_PULL,
+  /** widening falls off with the chamber's depth below the ground, over this many rows */
+  widenDepth: WIDEN_DEPTH,
+  /** a new chamber starts off a tunnel, per touch, at the ground */
+  newChamber: NEW_CHAMBER,
+  /** and falls off with depth over this many rows */
+  chamberDepth: CHAMBER_DEPTH,
+  /** no chamber starts nearer the ground than this many rows */
+  chamberMinDepth: CHAMBER_MIN_DEPTH,
+  /** the least gap between chambers' floors, in rows, at the ground, and its growth with depth */
+  chamberGap: CHAMBER_GAP,
+  chamberGapGrowth: CHAMBER_GAP_GROWTH,
+  /** columns either side of a chamber that a new one keeps clear */
+  chamberSpread: CHAMBER_SPREAD,
+  /** how much a roomy (not crowded) nest still digs, as a share of a crowded one's */
+  roomyDig: ROOMY_DIG,
+  /** the chance a lone ant digs on, and the nestmates within two cells that bring it to 1 */
+  digAlone: DIG_ALONE,
+  digCrowd: DIG_CROWD,
+  /** a tunnel forks, per cell dug */
+  fork: FORK,
+  /** an explorer facing soil starts to dig, per look */
+  start: START,
+  /** an explorer on a wall starts a tunnel off it, per touch */
+  startHug: START_HUG,
+  /** a new chamber more than this many rows above the royal one is reception; more than storeBelow under it, a store */
+  receptionAbove: RECEPTION_ABOVE,
+  storeBelow: STORE_BELOW,
+  /** 1: a wall with open ground straight beyond it is dug through (as before); 0: only a tunnel's end is dug (grid.ts diggable) */
+  through: 1,
+  /** 1: an ant at a tunnel's tip digs the face ahead whatever lies beyond it (grid.ts tipFace: joining by collision); 0: as before */
+  tip: 0,
+} as const);
+
+/**
+ * S1 of the sensed digging (docs/sensed-digging.md §1, PRD §103, ja-ksqx.6.4): the digging gate from what an ant meets, not from the
+ * colony's head count against its floor (`Colony.crowded`). Off (`on` 0) the colony plays exactly as before, bit for bit. On, each
+ * ant keeps a leaky encounter rate over the cells it walks inside a chamber (nestmates within a cell, and the walls round it), and
+ * reads the nest as needing room when that rate is high: a confined or crowded chamber says dig, a roomy one does not. Every number
+ * is design (no paper measures a per-ant threshold; the cue is after Mallon & Franks 2000's path-crossing area estimate).
+ */
+export const SENSE_DIG = Object.freeze({
+  /** 1: the digging gate reads the ant's own encounter rate (needsRoom); 0: Colony.crowded() as before */
+  on: 0,
+  /** the cells of walking the encounter rate leaks over (a short memory: the last few chambers' worth) */
+  span: 30,
+  /** encounters a cell above which the ant reads the nest as needing room (a nestmate or a wall face counts 1; ants in the lab's chambers meet 3-7, median 5: PRD §103) */
+  roomAbove: 5,
+  /** nestmates within two cells of the face at which it is full and the ant does not dig (saturation); 0: no ceiling */
+  faceFull: 0,
+  /** ablations: 1 = the ant is deaf to that cue (the room cue reads "needs room", the face cue reads "free"), so a run shows the cue does the work */
+  deafRoom: 0,
+  deafFace: 0,
+});
+
+/**
+ * The sensed spoil drop (S4 of the sensed digging, PRD §103, docs/sensed-digging.md §5): off, a carrier's walk out is drawn from
+ * the colony's total soil heaped (`planeMoundReach(heaped)`); on, it walks a short leg and puts the pellet down at the first
+ * ground that is not mound top, so the mound's edge follows from what was heaped. A share go a longer leg first (the relay's
+ * "last carriers", Pielstrom & Roces 2013). The leg lengths and the share are design numbers.
+ */
+export const SENSE_SPOIL = Object.freeze({
+  /** 1: the drop point is read from the ground underfoot; 0: spoilTo from the heap's size as before */
+  on: 0,
+  /** the short leg, in world units from home, before an ant looks for bare ground */
+  leg: 4,
+  /** the long leg of the share that carry on */
+  legFar: 14,
+  /** the share of carriers that go the long leg */
+  share: 0.25,
+  /** ablation: 1 = deaf to spoil underfoot, the ant drops at the end of its leg */
+  deaf: 0,
+});
+
+/**
+ * The sensed brood pull (S2a of the sensed digging, PRD §103, docs/sensed-digging.md §2-3): `hug`'s widening chance is raised by
+ * the brood in the chamber. Off, that is the chamber table's brood count (`Chamber.brood`, a read of a colony-wide table); on,
+ * the ant reads the brood odour field (steer.ts, brood-odour.md) at its own cell, `per` odour to a brood, up to 10 as before.
+ * The odour saturates at 20 on a dense pile (measured, 200 workers, minute 3), so `per` 2 reads the pile's 10 brood. Design.
+ */
+export const SENSE_BROOD = Object.freeze({
+  /** 1: the widening pull reads the brood odour at the ant's cell; 0: the chamber table's brood count as before */
+  on: 0,
+  /** brood odour that counts as one brood in the pull */
+  per: 2,
+  /** ablation: 1 = deaf to brood odour (the pull reads no brood) */
+  deaf: 0,
+});
+
+/**
+ * The sense-manipulation probe (M3, ja-ksqx.3, PRD §103): a share of the colony's ants (the "hosts") read one nest cue wrongly,
+ * as an infected host might if a fungus pulled that signal; no fungus is run. A gain of 1 reads the cue as it is. It acts only on
+ * a sensed cue that is on (senseDig, senseBrood, senseSpoil), never on the scripted rule. `share` 0 is no host.
+ */
+export const PERTURB = Object.freeze({
+  /** the share of ants that are hosts, in steps of 0.001: a fixed hash of the ant's slot, so the same slots in every colony and seed (an ant born into a dead host's slot is a host), and the hosts at a smaller share are among those at a larger one */
+  share: 0,
+  /** × the encounter rate the room gate reads (0: always roomy; 3: crowded at a third of the rate) */
+  room: 1,
+  /** × the brood odour the widening pull reads (0: no brood smelt, 4: a dense pile everywhere) */
+  brood: 1,
+  /** 0: deaf to spoil underfoot (drops at the end of the leg); anything else reads the ground as it is */
+  spoil: 1,
+});
+
+/**
+ * The sensed chamber start (S2b of the sensed digging, PRD §103, docs/sensed-digging.md §3): off, an explorer in a tunnel starts
+ * a chamber by its exact depth (likelier near the top) and only a table-read gap from the colony's other chambers
+ * (`newChamberWay`, `chamberRoom`). On, it starts one where the wall is quiet (few nestmates within two cells: Toffin's buds
+ * form where digging activity has fallen) and likelier where it smells brood (Römer & Roces 2014: the cavity grows round
+ * brought brood). It reads no depth chance and no gap; the minimum depth under the ground and not joining another chamber
+ * (`chamberSpot`) still hold. All numbers are design.
+ */
+export const SENSE_START = Object.freeze({
+  /** 1: a chamber starts from a quiet wall and brood odour; 0: by depth and the chamber table as before */
+  on: 0,
+  /** the chance a step at a quiet tunnel wall, with no brood smelt */
+  chance: 0.004,
+  /** nestmates within two cells at or below which the wall is quiet */
+  quiet: 2,
+  /** × (1 + brood × this) where brood is the odour at the cell, `per` to a brood, up to 10 */
+  brood: 0.5,
+  per: 2,
+  /** ablations: deaf to the quiet wall (any wall will do), deaf to brood odour */
+  deafQuiet: 0,
+  deafBrood: 0,
+});
+
+/** The sensed-gate tuning as a type, each number free to vary (ColonyParams.senseDig). */
+export type SenseDigTuning = { readonly [K in keyof typeof SENSE_DIG]: number };
+
+/** The digging tuning as a type, each number free to vary (ColonyParams.digging). */
+export type DiggingTuning = { readonly [K in keyof typeof DIGGING]: number };
 
 /** The backfill tuning as a type, each number free to vary (ColonyParams.backfill). */
 export type BackfillTuning = { readonly [K in keyof typeof BACKFILL]: number };
@@ -44,6 +206,8 @@ export interface ColonyParams {
   nest: number;
   /** cells per second */
   speed: number;
+  /** Experimental surface retreat speed multiplier for an unladen ant moving away from a sensed threat. */
+  withdrawalSpeed?: number;
   /** how far ahead the three sensors sit, cells */
   sensorDistance: number;
   /** left and right sensors, radians off the heading */
@@ -87,13 +251,34 @@ export interface ColonyParams {
    */
   reroll: number;
   /**
-   * on a top-down map, the food trail's share of `deposit`: 1. (MR 3 first laid a quarter, to keep the trail under the
-   * field's cap; too weak to reach the level at which explorers follow, it left them wandering: review of #37. The cap
-   * is raised instead: foodCapTop.)
+   * How long an ant holds a drawn mode before it draws again: 0, exactly `reroll` seconds; 1, a time drawn from an exponential law
+   * with mean `reroll` (a hazard of dt/reroll a tick: some ants change their mind after a second, others hold for a minute, and
+   * they fall out of step by themselves). Needs `reroll` > 0.
    */
-  foodTrailTop: number;
-  /** on a top-down map, the most food trail a cell holds (behaviour MR 3; the other channels and the side view: MAX_LEVEL 20) */
-  foodCapTop: number;
+  rerollLaw: number;
+  /**
+   * Whether an ant out exploring or following on one world's plane asks the steer policy for its steering weights (
+   * ja-ykmu; docs/steering.md): 0, never (every weight neutral: main's steering bit for bit); 1, at each mode decision.
+   */
+  steerLane: number;
+  /** Permit explicit food destination roles from carry responses; 0 preserves legacy routing. */
+  deliveryLane: number;
+  /** Seconds before carry senses a long local delivery attempt; 0 disables tracking (design). */
+  deliveryReconsider: number;
+  /** Cumulative seconds of refused unloading at eligible sites before a forager releases food for pickup. Zero disables recovery. */
+  dropRefusalLimit: number;
+  /** With steerLane: within this (cells) of where it believes its last find is, an ant steers by its `near` weights (design). */
+  findNear: number;
+  /** With steerLane: how far the `search` weight scales random turning: ÷ this at low (tight), × this at high (wide); 1 = no effect (design). */
+  searchSpan: number;
+  /**
+   * on the plane, the food trail's share of `deposit`: 1. (MR 3 first laid a quarter, to keep the trail under the
+   * field's cap; too weak to reach the level at which explorers follow, it left them wandering: review of #37. The cap
+   * is raised instead: foodCapPlane.)
+   */
+  foodTrailPlane: number;
+  /** on the plane, the most food trail a cell holds (behaviour MR 3; the other channels and the curtain: MAX_LEVEL 20) */
+  foodCapPlane: number;
   /**
    * a food carrier's pull toward the food trail on its way home, top-down (ja-00t): the share of its turning given to the
    * trail where the trail agrees with its home vector, the rest to the vector; 0 = the vector alone (before MR 3)
@@ -138,6 +323,18 @@ export interface ColonyParams {
    * loop's next point (1), or starts the next, wider loop (0: U3b's widening on a stall, as loops).
    */
   searchStall: number;
+  /**
+   * One world's plane (ja-lp4.20, docs/nest-search.md "Sizing the search to the vector's error", PRD §79.2): U3b's spiral
+   * (searchLoops 0) sized by the vector's own error, σ = PI_DRIFT/√2 × piSpan (with piErrorLaw 1, PI_SPAN_GAIN ×
+   * √(piErrorAt × distance out)): its first point this many σ out (at least SEARCH_START), each next quarter turn
+   * searchScaleStep/4 σ further (an even spiral, not 1.6× a turn). The search is wider after a longer trip, by the distance
+   * out (Merkle, Knaden & Wehner 2006; Merkle & Wehner 2010), broader with more uncertainty (Vickerstaff & Merkle 2012); the
+   * multiples are design. Not round a stored place (routeEnd): that search is the spiral's. 0 = U3b's spiral, bit for bit;
+   * 1 the default (owner, 2026-11-16, with piErrorLaw 1).
+   */
+  searchScale: number;
+  /** One world's plane, with searchScale: σ a full turn of the spiral adds to its reach (design) */
+  searchScaleStep: number;
   /**
    * One world's plane (ja-lp4.11, docs/nest-search.md): a searching ant (its vector ran out at no hole) on its own mound
    * smells its colony's hydrocarbons there, strongest at the hole (Sturgis, Greene & Gordon 2011), and walks up them to
@@ -191,6 +388,11 @@ export interface ColonyParams {
    * field) and dies past heatDeath. 0 = no heat (the generic ant: main bit for bit).
    */
   heatDay: number;
+  /**
+   * Whether this colony's ants take the day's heat on their bodies (and die of it). True for every species with a day of its own; a world day
+   * (GameParams.day, docs/species-mix.md, ja-xolq.14.8) gives every colony the sky, and sets this false for a species with no heat (the generic ant).
+   */
+  heatBody: boolean;
   /** the ground's heat at dawn (°C) */
   heatDawn: number;
   /** the ground's heat at noon (°C) */
@@ -277,7 +479,7 @@ export interface ColonyParams {
    */
   cropFeed: number;
   /**
-   * ja-ukac.3 (docs/relay-transport.md, PRD §80), an ablation: cells from a stocked store or reception within which an
+   * ja-ukac.3 (docs/relay-transport.md, PRD §107), an ablation: cells from a stocked store or reception within which an
    * idle ant can start a carry (nestWork.ts port). 0 = today's PORT_REACH (2 cells). Measures whether starting carries, not
    * delivering them, limits the larvae's food; not a mechanic.
    */
@@ -314,6 +516,8 @@ export interface ColonyParams {
    * 2008). Steering only.
    */
   routeEnd: number;
+  /** Consecutive stalled retrace targets before resuming ordinary homing. Zero keeps the existing retrace. */
+  routeStallLimit: number;
   /**
    * One world's plane, with routeMemory (ja-lp4.6.3.1, docs/route-memory.md §5): 1 = an ant walking out in `fight` mode stores its
    * places too, as an explorer does (a fighter that then finds food had no way out to retrace: G1 seed 3); 0 = only exploring and
@@ -326,7 +530,8 @@ export interface ColonyParams {
    * too). 1 = with the square root of the distance out (the farthest the ant has been from its hole this trip, straight):
    * a median miss of PI_MISS_AT × √(piErrorAt × that distance) (Merkle, Knaden & Wehner 2006: 25 % at 5 m, 12 % at 20 m;
    * Heinze, Narendra & Cheung 2018: uncertainty grows like √distance; Merkle & Wehner 2010: by distance out, not how winding
-   * the path was). The same drift draws: the law scales them. Steering, the search's σ and every belief of home read it.
+   * the path was; the √ itself is design). The same drift draws: the law scales them. Steering, the search's σ and every
+   * belief of home read it. 1 the default (owner, 2026-11-16, with searchScale 1).
    */
   piErrorLaw: number;
   /** piErrorLaw 1: the distance out (cells) at which the median miss is PI_MISS_AT of it: 50 cells stand for 5 m (design: the map keeps ratios, docs/ant-communication.md) */
@@ -347,34 +552,60 @@ export interface ColonyParams {
    * weak and patchy: the trail recruits and points the way, and the search does the rest (ja-sf1, review of #44)
    */
   raidOnward: number;
-  /**
-   * on a top-down map, each ant's stance is its own, from what it senses (1, docs/stance.md): raid once recruited, defend while
-   * it senses a threat on home ground, else forage; and raid scouts go out on the `leave` answer "raid". 0: the colony's
-   * strategist chooses one stance for every ant, as on the side view
-   */
-  stanceGate: number;
   /** seconds of threat (alarm smelt, strangers in reach; leaking, THREAT_HALF) that make an ant on home ground defend (docs/stance.md) */
   defendAt: number;
   /** how far from its nest an ant is on home ground: by sight of its hole where it sees it, else by its home vector (world units) */
   homeGround: number;
   /**
    * Brood odour each brood item lying in the nest gives off, a second (ja-k4k.15, docs/brood-odour.md): the young climb it
-   * in a chamber (broodClimb). 0: none laid, the channel stays empty (main bit for bit).
+   * in a chamber (broodClimb). 0: none laid, the channel stays empty.
    */
   broodOdour: number;
   /**
    * A young ant in a chamber climbs brood odour (ja-k4k.15.3, docs/brood-odour.md), turning at turnRate × this; 0: it
-   * turns toward the queen's position instead (the scripted rule it replaces, main bit for bit).
+   * only searches. (It once turned toward the queen's position: a read no ant can make, removed with ja-k4k.2.1.)
    */
   broodClimb: number;
+  /**
+   * A young ant climbing the brood odour stops when this many nestmates or more share its cell (ja-k4k.15.6,
+   * docs/nurse-crowding.md): it wanders to the next cell instead, so the climb can't heap hundreds on a small brood
+   * chamber. Bodies limit it (1 cell ≈ 1 body length); the soft form of a per-cell cap. **Design.** 0: no limit.
+   */
+  broodCrowd: number;
+  /**
+   * The most ants of its colony one cell of the nest holds (ja-k4k.15.7.1, docs/nurse-crowding.md): an ant slows as its cell
+   * fills (CROWD_SLOW_FLOOR) and a step into a full cell is mostly refused and sidestepped (CELL_REFUSE), read from the
+   * contact count `friends`. Bodies limit a cell (1 cell ~ 1 body length, so about 2-3 fit by footprint; the nest is sized for
+   * about 10 a floor cell, so a cap needs more floor). **Design.** Nest only: the plane has no count. 0: no limit.
+   */
+  cellCap: number;
+  /**
+   * Seconds a forager carrying food in the nest searches for its destination's road signs (the reception chamber's, once it has
+   * RECEPTION_MIN cells) before it tries the royal chamber's instead, whose signs run through the whole nest (docs/nurse-crowding.md,
+   * PRD §77.7). Without it a carrier whose destination has no signs where it stands wall-follows for ever: on one-world G1 seed 10
+   * 16 foragers held food over two minutes. Its own timer only. 0: never (the search runs on).
+   */
+  deliveryFallback: number;
+  /**
+   * How a floor mark is laid (nest slice 3, `layMark`). 0: each ant adds to the cell it stands on every tick, up to the field's
+   * cap, so a busy tunnel saturates at the cap whatever its distance from the chamber and the mark gives no slope to follow
+   * (PRD §77.8: on one-world G1 seed 20 at 400 s, 72 porters stood on a mark of 19.95, the chamber's own level, 39-41 steps of tunnel from
+   * the royal chamber). 1: the cell is raised to the ant's own level, the cap fading with the seconds since its last chamber
+   * (`markDecay`), and never beyond it, so a mark records how recently a chamber lay behind and a busy tunnel keeps its slope.
+   * **Design.** On by default (markMax 1, markDecay 6): the sweep and the other assays are in PRD §77.8; markMax 0 is the old rule. Under 1, `deposit`
+   * no longer affects floor marks (it still drives trails and noEntry) and the ant's lay gain (`layGain`, a fungus lever) scales the level it raises a cell to,
+   * capped at the field's maximum, so a gain above 1 only reaches further and one below 1 lowers the mark.
+   */
+  markMax: number;
+  /** Seconds away from its chamber over which a floor mark falls to 1/e of what is laid at it (`layMark`). */
+  markDecay: number;
   /** nestmates round a waiting ant (its cell and the six round it, felt over CROWD_HALF) that make its home "crowded" */
   crowdAt: number;
   /** the rate per second an idle ant at home that smells a strong raid trail is recruited (less on a faint one): raids grow by degrees (docs/stance.md) */
   raidRecruit: number;
   /**
    * the rate per second an ant at home goes out to look for the rival: answering `leave` "raid" (each ant's own stance,
-   * docs/stance.md), or, where the colony's stance is broadcast, on a raid stance with no raid trail under it (a scout: a
-   * spontaneous rate, like `scoutRate`; the rest carry on foraging until a scout's trail reaches them)
+   * docs/stance.md; a scout: a spontaneous rate, like `scoutRate`; the rest carry on foraging until a scout's trail reaches them)
    */
   raidScout: number;
   /**
@@ -397,10 +628,41 @@ export interface ColonyParams {
    * `follow` (a stale answer, a rule that offers it) is read as explore. Its action set, not a choice: the policy chooses among the rest.
    */
   follows: boolean;
-  /** the colony's odour at the start, 0..1 (recognition.ts): the game gives each colony its own */
-  odour: number;
+  /** the colony's odour at the start, 0..1 (recognition.ts): the game gives each colony its own. A number is every axis; a list is one per axis. */
+  odour: number | readonly number[];
+  /** how many numbers an odour is: the game's (RecognitionParams.odourAxes) sets it on every colony it builds; 1 for a colony built alone */
+  odourAxes: number;
   /** odours further apart than this are strangers, as a healthy ant perceives it */
   tolerance: number;
+  /**
+   * The chance a second that a nurse beside the queen bites her while it takes her for a stranger (docs/odour-execution.md §2, ja-gb3t.4); 0 turns
+   * the bite off. It acts only while the fungus has shifted her odour (`Queen.shift` above 0), which nothing does until the queen-odour lever, so a
+   * game is unchanged by it today.
+   */
+  queenBite: number;
+  /**
+   * The tolerance her nurses judge the queen's odour by, in place of their own (`Colony.tolerance[i]`): absent, their own. A species whose nestmates never
+   * take each other for strangers (*L. neglectus*, `neverStranger`) sets it, or no queen could ever be a stranger to her colony (docs/odour-execution.md).
+   */
+  queenTolerance?: number;
+  /**
+   * Whether this colony's pupae catch the fungus (docs/odour-execution.md §3, ja-gb3t.6; owner, 2026-12-07): a pupa takes load from the spores on its
+   * cell and from the infected ants beside it, by the queen's rule (`Fungus` `#royalLoad`), dies of it by a chance with its load (`PUPA_DEATH`) and, of a strain that sporulates, gives
+   * off spores where it lies; one that hatches first is a worker carrying its load. Absent: brood never carries the fungus, as before.
+   */
+  pupaInfection?: boolean;
+  /**
+   * How much each odour axis counts in the distance this colony's ants measure (S3 of docs/odour-space.md, PRD §91): d = sqrt(sum w_k (a_k − b_k)^2), one weight
+   * per axis, each from 0 to 1 (recognition.ts checkOdourWeights says why not more), at least one above 0. Absent: every axis counts fully, the distance the
+   * game ran before S3, bit for bit. A weight override in a spec's `colony` is NOT inherited by daughters: a founded colony is built from the species' weights.
+   * A species' trait (Martin et al. 2008: a few compounds carry recognition): its ants judge strangers on those axes only.
+   */
+  odourWeights?: readonly number[];
+  /**
+   * The learned foe (S4, PRD §91): seconds for a foe memory to halve; absent or 0: this colony's ants learn none and carry none. The game sets it on every colony it builds
+   * from RecognitionParams.foeMemory (design numbers, recognition.ts FOE_*); a colony built alone sets it itself.
+   */
+  foeMemory?: number;
   /** cells round an ant it checks for enemies (the hex disc of this radius) */
   enemyRange: number;
   /** evaporation and spread of the colony's pheromone channels, per channel and field; those left out keep their defaults */
@@ -419,6 +681,18 @@ export interface ColonyParams {
   arrive: "explore" | "follow" | "return";
   /** the backfill tuning (BACKFILL): a test or sweep changes it for the colonies it builds, not for the process */
   backfill: BackfillTuning;
+  /** the nest-shaping tuning (DIGGING): chambers, widening, digging; swept by the nest lab (docs/nest-lab.md) */
+  digging: DiggingTuning;
+  /** the sensed digging gate (SENSE_DIG): off by default; the nest lab sweeps and ablates it */
+  senseDig: SenseDigTuning;
+  /** the sensed spoil drop (SENSE_SPOIL): off by default */
+  senseSpoil: { readonly [K in keyof typeof SENSE_SPOIL]: number };
+  /** the sensed brood pull (SENSE_BROOD): off by default */
+  senseBrood: { readonly [K in keyof typeof SENSE_BROOD]: number };
+  /** the sense-manipulation probe (PERTURB): no host by default */
+  perturb: { readonly [K in keyof typeof PERTURB]: number };
+  /** the sensed chamber start (SENSE_START): off by default */
+  senseStart: { readonly [K in keyof typeof SENSE_START]: number };
   /** how much a tunnel's run drifts per cell dug (radians, standard deviation): the meander. 0 = tunnels run straight. */
   tunnelDrift: number;
 }
@@ -445,10 +719,17 @@ export const DEFAULT_COLONY: ColonyParams = {
   planePatience: 1,
   restTime: 30,
   followChoice: 1,
-  sampleTemp: 1,
+  sampleTemp: 0.5,
   reroll: 10,
-  foodTrailTop: 1,
-  foodCapTop: 80,
+  rerollLaw: 0,
+  steerLane: 0,
+  deliveryLane: 0,
+  deliveryReconsider: 0,
+  dropRefusalLimit: 2,
+  findNear: 8,
+  searchSpan: 1.33,
+  foodTrailPlane: 1,
+  foodCapPlane: 80,
   homeTrail: 0.8,
   homeTrailCone: Math.PI / 2,
   noEntryAvoid: 0,
@@ -460,6 +741,8 @@ export const DEFAULT_COLONY: ColonyParams = {
   searchTurn: GOLDEN_ANGLE,
   searchPetal: Math.PI / 3,
   searchStall: 1,
+  searchScale: 1,
+  searchScaleStep: 0.5,
   moundSmell: 1,
   siteFidelity: 0,
   siteGive: 0,
@@ -468,6 +751,7 @@ export const DEFAULT_COLONY: ColonyParams = {
   tendDefend: 1,
   aphidPrey: 0.05,
   heatDay: 0,
+  heatBody: true,
   heatDawn: 25,
   heatNoon: 52,
   heatNest: 30,
@@ -498,18 +782,23 @@ export const DEFAULT_COLONY: ColonyParams = {
   routeMax: 64,
   routeJoin: 0,
   routeEnd: 1,
+  routeStallLimit: 0,
   routeFight: 0,
-  piErrorLaw: 0,
+  piErrorLaw: 1,
   piErrorAt: 50,
   raidGate: 1,
   raidLay: 1,
   findAt: 0.3,
   raidOnward: 1,
-  stanceGate: 1,
   defendAt: 1,
   homeGround: 10,
-  broodOdour: 0,
-  broodClimb: 0,
+  broodOdour: 1,
+  broodClimb: 1,
+  broodCrowd: 3,
+  cellCap: 0,
+  deliveryFallback: 60,
+  markMax: 1,
+  markDecay: 6,
   crowdAt: 40,
   raidRecruit: 0.1,
   raidScout: 1 / 90,
@@ -521,12 +810,20 @@ export const DEFAULT_COLONY: ColonyParams = {
   middleShare: MIDDLE,
   mortalWithoutQueen: false,
   odour: 0,
+  odourAxes: 1,
   tolerance: TOLERANCE,
+  queenBite: QUEEN_BITE,
   enemyRange: 2,
   channels: Object.freeze({}),
   channelSet: null,
   arrive: "explore",
   backfill: BACKFILL,
+  digging: DIGGING,
+  senseDig: SENSE_DIG,
+  senseSpoil: SENSE_SPOIL,
+  senseBrood: SENSE_BROOD,
+  perturb: PERTURB,
+  senseStart: SENSE_START,
   tunnelDrift: 0.2,
 };
 

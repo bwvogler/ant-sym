@@ -3,26 +3,19 @@
 // Nothing plays before the player's first touch (the context is made in a gesture's handler) or while sound is off.
 
 import type { TrayTool } from "./build.ts";
+import { persisted } from "./storage.ts";
 
 export type Cue = TrayTool | "undo" | "on" | "off";
 
-const SOUND_KEY = "jevants.sound";
+const sound = persisted("jevants.sound");
 
 /** Whether sound is on (per browser; on unless turned off). */
 export function soundOn(): boolean {
-  try {
-    return localStorage.getItem(SOUND_KEY) !== "off";
-  } catch {
-    return true;
-  }
+  return sound.get() !== "off";
 }
 
 export function setSoundOn(on: boolean): void {
-  try {
-    localStorage.setItem(SOUND_KEY, on ? "on" : "off");
-  } catch {
-    // no storage: it stays as it is for this page
-  }
+  sound.set(on ? "on" : "off");
 }
 
 let ctx: AudioContext | null = null;
@@ -86,12 +79,17 @@ export function play(cue: Cue): void {
       tone(a, 500, 700, 0.08, "sine", 0.08);
       break;
     case "dig":
+    case "shovel":
       noise(a, 0.18, 600, "lowpass", 0.35);
       break;
     case "dirt":
       noise(a, 0.22, 300, "lowpass", 0.4);
       tone(a, 120, 60, 0.15, "sine", 0.2);
       break;
+    case "paint":
+      noise(a, 0.25, 3000, "highpass", 0.22);
+      break;
+    case "pick":
     case "rock":
       tone(a, 180, 90, 0.12, "triangle", 0.25);
       break;

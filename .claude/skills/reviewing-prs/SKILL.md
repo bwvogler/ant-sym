@@ -33,7 +33,7 @@ Hooks enforce some of these once the skill is invoked in a session, and stay on 
 - `env -u JEV_API_KEY` on every command that runs the game, tests or scripts. No live Jev calls; spend is real and the owner decides it.
 - Worktrees at **absolute** paths under the scratchpad, with the variable guarded: `W="${S:?}/pr57"`. An empty `$S` once put a worktree at `/r53m`.
 - `npm --prefix "$W/web" ci` in each worktree. Never symlink `node_modules`.
-- **Slow runs are off unless the owner asks**: `npm run test:slow`, 12-minute game runs, G′ over 20 seeds, `side-bench`, `colony-cost --side`, anything multi-minute (`bd memories slow`). List them under "Not re-measured" instead. When the owner does ask for assays over many seeds, `assays.yml` runs them on GitHub (the `running-assays` skill).
+- **Slow runs are off unless the owner asks**: `npm run test:slow`, 12-minute game runs, G′ over 20 seeds, `colony-cost`, anything multi-minute (`bd memories slow`). List them under "Not re-measured" instead. When the owner does ask for assays over many seeds, `assays.yml` runs them on GitHub (the `running-assays` skill).
 - **One CPU-heavy job at a time.** Never run `npm test` beside a helper's runs or a trial merge's tests; parallel load made test files hit the 60 s timeout on #47 and looked like failures.
 - The reviewer commits nothing, pushes nothing, opens no PR, never force-pushes, and never merges unless the owner asks in this session. Never touch the `beads-dolt` or `__dolt_remote_info__` branches.
 - Beads change only through `bd`; `.beads/issues.jsonl` is a local export, not in git. An author may have started you in their own checkout (the `steward` skill): what was already changed there is theirs.
@@ -49,7 +49,7 @@ PR #<n> (<head sha7> on <base>) — <first review | re-review since <sha7>>
 - [ ] 1. Read: body vs diffstat, comments, cited beads, CLAUDE.md rules touched
 - [ ] 2. Merge: merge-check vs main and every open PR; stack base
 - [ ] 3. Route: inline (< ~300 lines) or one helper + my fast checks
-- [ ] 4. Check: fast-checks.sh (tsc, test, lint vs main, build, goldens, versions)
+- [ ] 4. Check: fast-checks.sh (tsc, unit tests, lint vs main, build, goldens, versions)
 - [ ] 5. Verify: mutations, measurements, every blocker re-read in code
 - [ ] 6. Post: one review (COMMENT), body = whole review + footer, inline suggestions for one-liners
 - [ ] 7. Relay: owner summary; decisions → short PR comment + beads
@@ -99,7 +99,7 @@ Pass the base branch and the other open PR numbers from stage 0 (git alone can't
 "${CLAUDE_SKILL_DIR}/scripts/fast-checks.sh" "$W"        # W = the PR head's worktree
 ```
 
-Typecheck, `npm test` pass/fail counts, lint warnings compared with main's count, `vite build`, the goldens and precache diffstat, and a hint when brain or legend files changed without a `*_VERSION` bump. Goldens must be bit-exact unless the PR says why they moved.
+Typecheck, `test:unit` pass/fail counts (the whole suite is CI's: read the PR's check runs), lint warnings compared with main's count, `vite build`, the goldens and precache diffstat, and a hint when brain or legend files changed without a `*_VERSION` bump. Goldens must be bit-exact unless the PR says why they moved.
 
 ## 5. Verify
 

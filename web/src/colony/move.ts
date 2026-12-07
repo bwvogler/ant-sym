@@ -7,7 +7,7 @@ import { cellKey, crossedDir, gauss, NO_CELL, refilled, soilFace, tunnel, wallSi
 import { CELL, cellOf, centreX, centreY, DIR_ANGLE } from "./hex.ts";
 import { touchProbe } from "./sense.ts";
 import type { AntStep } from "./step.ts";
-import { DIG_FACE, DIG_TIME, GLANCE, HUG_TIME, NO_FACE, ROOMY_DIG, START, START_FACE, WALL_LOST, WALL_PROBE } from "./tuning.ts";
+import { CELL_SQUEEZE, DIG_FACE, DIG_TIME, GLANCE, HUG_TIME, NO_FACE, START_FACE, WALL_LOST, WALL_PROBE } from "./tuning.ts";
 import { EXPLORE, RETURN } from "./vocab.ts";
 import { digCell, rockAt, setTunnelHeading, SOIL, OPEN } from "./world.ts";
 import { pointDown } from "./plane.ts";
@@ -29,8 +29,14 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
   // Move; rock or the edge turns the ant back somewhere random.
   // Rounded to float32 first, as stored: checked in float64, 192.999996 is open ground, and stored as
   // 193.0 it would land the ant inside the soil cell beyond, where every step is blocked.
-  const nx = Math.fround(col.x[i] + Math.cos(h) * p.speed * dt);
-  const ny = Math.fround(col.y[i] + Math.sin(h) * p.speed * dt);
+  let speed = p.speed;
+  if (p.withdrawalSpeed !== undefined && col.onPlane && !carrying && !pellet && s.fleeFrom !== null && Math.cos(h - s.fleeFrom) < 0)
+    speed *= p.withdrawalSpeed;
+  // Bodies (ja-k4k.15.7.1, off at cellCap 0): a step into a full cell is refused below.
+  const cap = p.cellCap;
+  const crowd = cap > 0 ? col.friends : null;
+  const nx = Math.fround(col.x[i] + Math.cos(h) * speed * dt);
+  const ny = Math.fround(col.y[i] + Math.sin(h) * speed * dt);
   col.detour[i] = col.detour[i] - dt;
   col.bumps[i] = Math.max(0, col.bumps[i] - dt / 4);
   // The cell the step lands in: open ground (most steps) moves at once, with no more to check.
@@ -49,14 +55,38 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
   }
   let face =
     !landOpen && mode === EXPLORE && !carrying && !pellet
-      ? soilFace(map, col.x[i], col.y[i], nx, ny, h, col.gx[i], col.gy[i], col.time, col.params.backfill.hold)
+      ? soilFace(
+          map,
+          col.x[i],
+          col.y[i],
+          nx,
+          ny,
+          h,
+          col.gx[i],
+          col.gy[i],
+          col.time,
+          col.params.backfill.hold,
+          col.params.digging.through !== 0,
+          col.params.digging.tip !== 0,
+        )
       : NO_FACE;
-  if (face === START_FACE) face = digging || (col.digs(i) && rng() < START * (col.crowded() ? 1 : ROOMY_DIG)) ? DIG_FACE : GLANCE;
+  if (face === START_FACE)
+    face =
+      digging || (col.digs(i) && rng() < col.params.digging.start * (col.needsRoom(i) ? 1 : col.params.digging.roomyDig))
+        ? DIG_FACE
+        : GLANCE;
   // Zoned by age (slice 6): only the middle-aged dig; others meeting a face turn along it.
   else if (face === DIG_FACE && !digging && !col.digs(i)) face = GLANCE;
   // A roomy nest (ja-wii): a tunnel's end met head-on is dug only now and then; turned along the wall otherwise, so the
   // next tick doesn't simply try again.
-  else if (face === DIG_FACE && !digging && Number.isNaN(col.digAim[i]) && map.chambers && !col.crowded() && rng() > ROOMY_DIG)
+  else if (
+    face === DIG_FACE &&
+    !digging &&
+    Number.isNaN(col.digAim[i]) &&
+    map.chambers &&
+    !col.needsRoom(i) &&
+    rng() > col.params.digging.roomyDig
+  )
     face = GLANCE; // (an aimed face passed ROOMY_DIG when it was chosen)
   // A chamber face it aimed at (widening a chamber, or a new one off a tunnel): dug whatever the tunnel rules say,
   // but not soil put back moments ago (see refilled: #17's hold on refilled cells).
@@ -66,19 +96,15 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
       col.chamberCell[i] === cellKey(CELL[0], CELL[1]) &&
       rockAt(map, CELL[0], CELL[1]) === SOIL &&
       col.digs(i) &&
-      col.crowded() &&
+      col.needsRoom(i) &&
       !refilled(map, CELL[0], CELL[1], col.time, col.params.backfill.hold)
     )
       face = DIG_FACE;
   }
   if (face === DIG_FACE && map.sky) {
     cellOf(nx, ny);
-    const looseFace = map.loose?.get(CELL[0], CELL[1]) === 1;
     col.antCell(i);
-    // Loose soil is picked up only by the rules of pickLoose (spreading, backfill), never dug at head-on: explorers on
-    // the ground line chewed the mound and carried it to the hole and out again. (From below it can't be met: the ground
-    // under the mound is crust, see crust. Digging it "from below in a quarter of the time" never ran: review of MR 15.)
-    if (looseFace || !col.mayDig(CELL[0], CELL[1])) face = GLANCE;
+    if (!col.mayDig(CELL[0], CELL[1])) face = GLANCE;
   }
   if (face !== NO_FACE) {
     // Digging: an explorer that meets soil head-on bites at it for DIG_TIME (1–2 s), then the cell
@@ -213,6 +239,24 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
     return true;
   } else {
     col.digT[i] = 0; // the face it was digging opened (another ant dug it), or it turned off it (its aim stays: it is walking up to the face)
+    if (crowd !== null) {
+      // A step into a cell that is full is mostly refused: the ant stays and turns aside (a sidestep), so it does not queue in line.
+      col.antCell(i);
+      const ox = CELL[0];
+      const oy = CELL[1];
+      const there = lx !== ox || ly !== oy ? crowd.get(lx, ly) : 0;
+      // Full: refused. Between the cap and twice it, an ant squeezes in now and then (so none waits for ever); past twice, never.
+      if (there >= cap && (there >= 2 * cap || rng() >= 1 - Math.exp(-CELL_SQUEEZE * dt))) {
+        h += (rng() < 0.5 ? -1 : 1) * (Math.PI / 3 + (rng() * Math.PI) / 3);
+        s.h = h;
+        return false;
+      }
+      // The grid is a tick old: keep it true as ants move, so a cell fills no further than it holds within a tick.
+      if (lx !== ox || ly !== oy) {
+        crowd.add?.(ox, oy, -1);
+        crowd.add?.(lx, ly, 1);
+      }
+    }
     col.x[i] = nx;
     col.y[i] = ny;
     col.cellX[i] = lx;

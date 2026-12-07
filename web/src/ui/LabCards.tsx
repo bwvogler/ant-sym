@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import {
   DOCTRINES,
   LETHAL,
@@ -7,18 +7,29 @@ import {
   NEST_ONLY,
   upgradeFor,
   MET,
-  type Game,
+  Game,
   DEFAULT_RECOGNITION,
   type Journal,
 } from "../colony/index.ts";
+import { colonyOdours } from "./odourLens.ts";
+import { OdourBars, OdourSwatch } from "./OdourBars.tsx";
+import { axesOf, odourSpan } from "./odourScale.ts";
 import { USD_PER_INPUT_TOKEN } from "../../shared/jev.ts";
+import type { KnownColonies } from "./fog/known.ts";
+import { foodView } from "./fog/knownView.ts";
 import Help from "./Help.tsx";
 import { journalLine } from "./journal.ts";
+import { LEVER_KIND, LEVER_KINDS } from "./leverKinds.ts";
 import { colonyName, colonyTone } from "./names.ts";
-import { seg } from "./styles.ts";
-import { MAX_SPEED, type ColonyControls, type ColonyStats, type SideStats } from "./useColony.ts";
-import { TOKENS_PER_SITUATION, type useColonyJev } from "./useColonyJev.ts";
+import { PresetPicker, WordsBox } from "./PolicyEditor.tsx";
+import Segmented from "./Segmented.tsx";
+import { MAX_SPEED, type ColonyControls, type SideStats } from "./useColony.ts";
+import { useJev, useJevSession } from "./jevContext.tsx";
+import { TOKENS_PER_SITUATION, useJevState } from "./useColonyJev.ts";
 import { tokensPerQuestion } from "./prompt.ts";
+import { useFps, useGameRead, useStats } from "./session.ts";
+import { sameRecord, wholeStats } from "./statSelect.ts";
+import { worldSummary } from "./worldText.ts";
 import { Bar, NEAR_CAP, Slider } from "./widgets.tsx";
 import { AUTOSAVE, describe, readable, SLOTS, type SaveRecord } from "./saves.ts";
 
@@ -27,17 +38,12 @@ import { AUTOSAVE, describe, readable, SLOTS, type SaveRecord } from "./saves.ts
 // fungus's menu, each colony's doctrine, the foundings), saved games, debug and the journal. Each shows in its home: a
 // drawer (BareCards: the drawer has the frame) or a tab of Lab mode's workbench.
 
-type Jev = ReturnType<typeof useColonyJev>;
-
 interface Props {
   game: Game;
   controls: ColonyControls;
   update: (patch: Partial<ColonyControls>) => void;
-  stats: ColonyStats | null;
-  fps: number;
   restart: () => void;
   newWorld: () => void;
-  jev: Jev;
   /** the game journal, when ?log= asked for one (ui/journal.ts) */
   journal: Journal | null;
   saves: { list: SaveRecord[]; save: (slot: number) => Promise<void> };
@@ -73,17 +79,21 @@ function Card({ label, title, children, wide = false }: { label: string; title: 
   );
 }
 
-export function Colonies({ stats }: Props) {
-  const share = stats && stats.foodTotal > 0 ? stats.stored / stats.foodTotal : 0;
+export function Colonies({ known }: { known: KnownColonies<SideStats> | null }) {
+  const stats = useStats(wholeStats);
+  // Under the fog the world's food total is not the fungus's to know: the card shows what is stored and no total or share (fog/knownView.ts foodView).
+  const food = stats ? foodView(stats, known) : null;
   return (
     <Card label="colony stats" title="Colonies" wide>
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="min-w-[10rem]">
           <div className="flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-semibold text-fg tabular-nums">{stats ? stats.stored.toLocaleString() : "0"}</span>
-            <span className="text-xs text-fg-3">food home of {stats ? stats.foodTotal.toLocaleString() : "—"}</span>
+            <span className="font-mono text-2xl font-semibold text-fg tabular-nums">{food ? food.stored.toLocaleString() : "0"}</span>
+            <span className="text-xs text-fg-3">
+              {food?.total != null ? `food home of ${food.total.toLocaleString()}` : food ? "food home" : "food home of —"}
+            </span>
           </div>
-          <Bar value={share} />
+          {food?.share != null && <Bar value={food.share} />}
         </div>
         <Stat label="exploring" value={stats ? String(stats.counts.explore) : "—"} />
         <Stat label="following" value={stats ? String(stats.counts.follow) : "—"} />
@@ -117,13 +127,18 @@ export function Colonies({ stats }: Props) {
   );
 }
 
-export function JevCard({ jev }: Props) {
-  const running = jev.state.phase === "running";
-  const run = jev.state.run;
-  const choices = jev.state.hits + jev.state.misses;
+export function JevCard() {
+  const jev = useJevSession();
+  const lock = useJev((s) => s.lock);
+  const resumable = useJev((s) => s.resumable);
+  const backendBudget = useJev((s) => s.backendBudget);
+  const state = useJevState(jev.client);
+  const running = state.phase === "running";
+  const run = state.run;
+  const choices = state.hits + state.misses;
   const perHour = run && run.elapsedSeconds > 5 ? (run.usd / run.elapsedSeconds) * 3600 : null;
   /** today's spend against the server's overall budget (PR #42 review S8) */
-  const budget = jev.budget;
+  const budget = state.run?.budget ?? backendBudget;
   return (
     <Card
       label="colony jev"
@@ -154,8 +169,8 @@ export function JevCard({ jev }: Props) {
             type="button"
             className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
             onClick={jev.start}
-            disabled={!jev.resumable}
-            title={jev.lock ?? undefined}
+            disabled={!resumable}
+            title={lock ?? undefined}
           >
             Resume Jev
           </button>
@@ -171,27 +186,29 @@ export function JevCard({ jev }: Props) {
         <Stat label="this run" value={run ? usd(run.usd) : "—"} />
         <Stat label="avg $ / hour" value={perHour === null ? "—" : `$${perHour.toFixed(3)}`} />
         <Stat label="tokens" value={run ? run.inputTokens.toLocaleString() : "—"} />
-        <Stat label="situations asked" value={String(jev.state.lanes.mode.asked)} />
+        <Stat label="situations asked" value={String(state.lanes.mode.asked)} />
         <Stat
           label="answers cached"
-          value={`${jev.state.lanes.mode.cached} · ${jev.state.stanceLane ? `${jev.state.lanes.stance.cached} stances` : "no stance lane"} · ${jev.state.lanes.fungus.cached} fungus · ${jev.state.lanes.growth.cached} growth`}
+          value={`${state.lanes.mode.cached} · ${state.lanes.fungus.cached} fungus · ${state.lanes.growth.cached} growth`}
         />
-        <Stat label="from cache" value={choices > 0 ? `${Math.round((100 * jev.state.hits) / choices)}%` : "—"} />
+        <Stat label="from cache" value={choices > 0 ? `${Math.round((100 * state.hits) / choices)}%` : "—"} />
         <span className={`ml-auto font-mono text-xs ${running ? "text-accent" : "text-fg-3"}`}>
           {running ? "jev on" : "jev not running · cached answers"}
         </span>
       </div>
-      {jev.lock && <p className="mt-3 rounded-md bg-warn-soft px-3 py-1.5 text-xs text-warn">{jev.lock}</p>}
-      {jev.state.lastError && (
-        <p className="mt-2 truncate rounded-md bg-warn-soft px-3 py-1.5 text-xs text-warn" title={jev.state.lastError}>
-          {jev.state.lastError}
+      {lock && <p className="mt-3 rounded-md bg-warn-soft px-3 py-1.5 text-xs text-warn">{lock}</p>}
+      {state.lastError && (
+        <p className="mt-2 truncate rounded-md bg-warn-soft px-3 py-1.5 text-xs text-warn" title={state.lastError}>
+          {state.lastError}
         </p>
       )}
     </Card>
   );
 }
 
-export function FungusNumbers({ stats }: Props) {
+/** `axes`: how many numbers the game's odour is (odourScale.ts); the nests' gap starts at sqrt of it. */
+export function FungusNumbers({ axes = 1 }: { axes?: number }) {
+  const stats = useStats(wholeStats);
   return (
     <Card
       label="fungus numbers"
@@ -223,9 +240,9 @@ export function FungusNumbers({ stats }: Props) {
           </div>
           <Bar value={stats.unity.score} />
           <p className="mt-1 font-mono text-xs text-fg-3">
-            nests {stats.unity.gap.toFixed(2)} apart in odour · {stats.unity.deathsPerMinute.toFixed(0)} fight deaths/min · quiet{" "}
-            {Math.min(999, Math.floor(stats.unity.quiet))} s · {Math.round(100 * stats.unity.mixing)}% mixed · met{" "}
-            {(100 * stats.unity.met).toFixed(1)}% (needs {100 * MET}%)
+            nests {stats.unity.gap.toFixed(2)} apart in odour{odourSpan(axes) !== 1 ? ` (of ${odourSpan(axes).toFixed(2)} at most)` : ""} ·{" "}
+            {stats.unity.deathsPerMinute.toFixed(0)} fight deaths/min · quiet {Math.min(999, Math.floor(stats.unity.quiet))} s ·{" "}
+            {Math.round(100 * stats.unity.mixing)}% mixed · met {(100 * stats.unity.met).toFixed(1)}% (needs {100 * MET}%)
           </p>
           <p className="mt-1 text-xs text-fg-3">
             One colony when the nests smell alike (within {DEFAULT_RECOGNITION.tolerance}), their ants have met (on average over the last
@@ -238,8 +255,59 @@ export function FungusNumbers({ stats }: Props) {
   );
 }
 
+/**
+ * The odour lens (ja-zg1u.8): every colony's nest odour as the contact sense reads it, its four numbers and the colour the field draws it in, and how
+ * far each is from the others against the tolerance. The Lab's cards are omniscient, like its other numbers.
+ */
+export function OdourCard({ game }: { game: Game }) {
+  const rows = useGameRead(
+    () => {
+      const ks = game.colonies.flatMap((c, k) => (Game.beaten(c) ? [] : [k]));
+      return colonyOdours(game.colonies, ks, game.recognition.params.tolerance);
+    },
+    (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  );
+  const axes = axesOf(game);
+  const tol = game.recognition.params.tolerance;
+  return (
+    <Card
+      label="odour"
+      title={
+        <>
+          Odour, by contact <Help to={{ tab: "guide", id: "strangers" }} label="strangers" />
+        </>
+      }
+    >
+      <p className="mt-2 text-xs text-fg-3">
+        An ant reads another's odour on touch: {axes} numbers, 0 to 1, a stranger when they lie further than {tol} from its own nest's (at
+        most {odourSpan(axes).toFixed(2)} apart). The swatch is the colour the field draws it in.
+      </p>
+      <div className="mt-3 flex flex-col gap-3" aria-label="nest odours">
+        {rows.map((r) => {
+          const nearest = r.gaps.reduce<(typeof r.gaps)[number] | null>((m, g) => (m === null || g.distance < m.distance ? g : m), null);
+          const strangers = r.gaps.filter((g) => g.stranger).length;
+          return (
+            <div key={r.k} className="grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1" data-colony={r.k}>
+              <span className="flex items-center gap-1.5 text-fg">
+                <OdourSwatch values={r.axes.map((a) => a.value)} label={`${colonyName(r.k)}'s colour`} />
+                <span className={colonyTone(r.k)}>{colonyName(r.k)}</span>
+              </span>
+              <OdourBars rows={r.axes} />
+              {nearest && (
+                <p className="col-span-2 font-mono text-xs text-fg-3">
+                  nearest {colonyName(nearest.k)}: {nearest.distance.toFixed(2)} apart ({nearest.stranger ? "strangers" : "alike"},
+                  tolerance {tol.toFixed(2)}) · a stranger to {strangers} of {r.gaps.length}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
 export function World({ game, controls, update, restart, newWorld }: Props) {
-  const { size } = game.map;
   return (
     <Card label="world" title="World">
       <div className="mt-3 flex items-center gap-2">
@@ -268,14 +336,7 @@ export function World({ game, controls, update, restart, newWorld }: Props) {
           Restart
         </button>
       </div>
-      {game.world && (
-        <p className="mt-2 text-xs text-fg-3">
-          One world: the surface, {size.w}×{size.h} cells seen from above (rock, ground and {game.map.foodTotal.toLocaleString()} units of
-          food), and the ground under the line through the holes, {game.world.curtain.size.w}×{game.world.curtain.size.h} cells unrolled
-          below it, where the nests are dug. Above and below (v) are two views of one game. The queen lays eggs while there is food; larvae
-          fed by nurses become new ants.
-        </p>
-      )}
+      <p className="mt-2 text-xs text-fg-3">{worldSummary(game)}</p>
       <label className="mt-2 flex items-center justify-between">
         <span>Two colonies</span>
         <input type="checkbox" checked={controls.rival} onChange={(e) => update({ rival: e.target.checked })} />
@@ -301,33 +362,39 @@ export function World({ game, controls, update, restart, newWorld }: Props) {
       <div className="mt-3 flex items-center justify-between">
         <span className="flex items-center gap-1.5">
           Trails drawn {/* the guide's trail entries are left out for a species that lays no food trail (ja-rf5.11): no link to nowhere */}
-          {game.player.ph.has("food") && <Help to={{ tab: "guide", id: "food-trail" }} label="trails" />}
+          {game.colonies[0]!.ph.has("food") && <Help to={{ tab: "guide", id: "food-trail" }} label="trails" />}
         </span>
-        <div className="flex overflow-hidden rounded-md border border-line text-sm">
-          <button
-            type="button"
-            className={seg(controls.showFoodTrail)}
-            onClick={() => update({ showFoodTrail: !controls.showFoodTrail })}
-            title="Laid by ants carrying food home: it leads to food"
-          >
-            to food
-          </button>
-          <button
-            type="button"
-            className={seg(controls.showHomeTrail)}
-            onClick={() => update({ showHomeTrail: !controls.showHomeTrail })}
-            title="Laid by ants walking out: it leads home"
-          >
-            to home
-          </button>
-        </div>
+        <Segmented
+          label="trails drawn"
+          className="text-sm"
+          options={[
+            {
+              key: "food",
+              label: "to food",
+              on: controls.showFoodTrail,
+              onPick: () => update({ showFoodTrail: !controls.showFoodTrail }),
+              title: "Laid by ants carrying food home: it leads to food",
+            },
+            {
+              key: "home",
+              label: "to home",
+              on: controls.showHomeTrail,
+              onPick: () => update({ showHomeTrail: !controls.showHomeTrail }),
+              title: "Laid by ants walking out: it leads home",
+            },
+          ]}
+        />
       </div>
     </Card>
   );
 }
 
 /** For experiments, not play: the fungus's menu, and each colony's doctrine. */
-export function Lab({ game, controls, update, stats, jev }: Props) {
+export function Lab({ game, controls, update }: Props) {
+  const jev = useJevSession();
+  const lock = useJev((s) => s.lock);
+  const doctrines = useJev((s) => s.doctrines);
+  const stats = useStats(wholeStats);
   // A re-ask costs the game's species' own questions (ja-fnd.5.12, review of #132 S2): its words and fields, not the generic ant's.
   const perSituation = game.params.species.lanes.mode?.schema
     ? tokensPerQuestion("mode", DOCTRINES[0]!.text, game.params.species.lanes.mode)
@@ -341,7 +408,7 @@ export function Lab({ game, controls, update, stats, jev }: Props) {
   const [note, setNote] = useState<{ token: object; text: string | null } | null>(null);
   const foundNote = note && note.token === gameToken ? note.text : null;
   const setFoundNote = (text: string | null) => setNote({ token: gameToken, text });
-  const locked = jev.lock !== null;
+  const locked = lock !== null;
   return (
     <Card label="levers" title="Levers" wide>
       <p className="mt-1 text-xs text-fg-3">
@@ -353,7 +420,7 @@ export function Lab({ game, controls, update, stats, jev }: Props) {
           <span className="flex items-center gap-1.5">
             Levers the fungus may pull <Help to={{ tab: "policy", id: "fungus" }} label="the fungus's policy" />
           </span>
-          <LeverChips game={game} menu={controls.menu} locked={locked} lock={jev.lock} onChange={(menu) => update({ menu })} />
+          <LeverChips game={game} menu={controls.menu} locked={locked} lock={lock} onChange={(menu) => update({ menu })} />
           <label className="mt-2 flex items-center justify-between text-xs">
             <span>Local rule: groomed hosts hide (show a quarter)</span>
             <input type="checkbox" checked={controls.hide} disabled={locked} onChange={(e) => update({ hide: e.target.checked })} />
@@ -376,32 +443,26 @@ export function Lab({ game, controls, update, stats, jev }: Props) {
               Show the colonies' doctrines (lab: in the game they stay closed until you reach a queen)
             </button>
           ) : (
-            jev.doctrines.slice(0, stats ? stats.sides.length : 1).map((d, k) => (
+            doctrines.slice(0, stats ? stats.sides.length : 1).map((d, k) => (
               <div key={k} className="mt-2">
                 <div className="flex items-center justify-between">
                   <span className={colonyTone(k)}>{colonyName(k)}</span>
-                  <div className="flex overflow-hidden rounded-md border border-line text-sm">
-                    {DOCTRINES.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        className={seg(d.id === p.id)}
-                        disabled={locked}
-                        onClick={() => jev.setDoctrine(k, { id: p.id, text: p.text })}
-                      >
-                        {p.name}
-                      </button>
-                    ))}
-                  </div>
+                  <PresetPicker
+                    label={`${colonyName(k)} doctrine presets`}
+                    presets={DOCTRINES}
+                    active={(p) => d.id === p.id}
+                    disabled={locked}
+                    onPick={(p) => jev.setDoctrine(k, { id: p.id, text: p.text })}
+                  />
                 </div>
-                <textarea
-                  className="mt-1 w-full resize-none rounded-md border border-line bg-paper px-2 py-1.5 text-xs text-fg outline-none focus:border-accent disabled:opacity-60"
+                <WordsBox
+                  label={`${colonyName(k)} doctrine`}
+                  className="mt-1 w-full px-2 py-1.5 text-xs"
                   rows={3}
                   value={d.text}
                   disabled={locked}
-                  onChange={(e) => jev.draftDoctrine(k, { id: "custom", text: e.target.value })}
-                  onBlur={(e) => jev.setDoctrine(k, { id: d.id, text: e.target.value })}
-                  aria-label={`${colonyName(k)} doctrine`}
+                  onDraft={(text) => jev.draftDoctrine(k, { id: "custom", text })}
+                  onCommit={(text) => jev.setDoctrine(k, { id: d.id, text })}
                 />
               </div>
             ))
@@ -444,35 +505,28 @@ export function Lab({ game, controls, update, stats, jev }: Props) {
             />
           </div>
         </div>
+        <label className="mt-3 flex items-center justify-between text-xs">
+          <span>Steering weights: explorers and followers ask how tightly to search and whether to go back to their last find</span>
+          <input type="checkbox" checked={controls.steerLane} onChange={(e) => update({ steerLane: e.target.checked })} />
+        </label>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-        {game.world ? (
-          // One world (U4a): a colony may be founded only beyond an end of the line (docs/one-world.md §3).
-          (["start", "end"] as const).map((end) => (
-            <button
-              key={end}
-              type="button"
-              className="rounded-md border border-line px-2 py-1 hover:bg-raised"
-              onClick={() => setFoundNote(foundBeyondEnd(game, end))}
-              title="A new colony of 30 ants, kin of the first (its odour), a flight past this end of the line, where the founding rule allows"
-            >
-              Found beyond {endNest(game, end)}
-            </button>
-          ))
-        ) : (
+        {/* A colony may be founded only beyond an end of the line (docs/one-world.md §3). */}
+        {(["start", "end"] as const).map((end) => (
           <button
+            key={end}
             type="button"
             className="rounded-md border border-line px-2 py-1 hover:bg-raised"
-            onClick={() => foundBetween(game)}
-            title="A new colony of 30 ants, kin of the first (its odour), on the ground a third of the way between the first two nests"
+            onClick={() => setFoundNote(foundBeyondEnd(game, end))}
+            title="A new colony of 30 ants, kin of the first (its odour), a flight past this end of the line, where the founding rule allows"
           >
-            Found a colony between the nests
+            Found beyond {endNest(game, end)}
           </button>
-        )}
+        ))}
         <span className="text-fg-3">{game.colonies.length} colonies. In the game a colony is founded by a new queen (ja-lo8.9).</span>
-        {game.world && foundNote && <span className="text-warn">{foundNote}</span>}
+        {foundNote && <span className="text-warn">{foundNote}</span>}
       </div>
-      {locked && <p className="mt-3 text-xs text-warn">{jev.lock}</p>}
+      {locked && <p className="mt-3 text-xs text-warn">{lock}</p>}
     </Card>
   );
 }
@@ -520,7 +574,9 @@ export function SavedGames({ saves, onLoad, controls }: Props) {
   );
 }
 
-export function Debug({ stats, fps }: Props) {
+export function Debug() {
+  const stats = useStats(wholeStats);
+  const fps = useFps();
   return (
     <Card label="debug" title="Debug">
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-sm text-fg-2">
@@ -535,13 +591,9 @@ export function Debug({ stats, fps }: Props) {
   );
 }
 
-/** The newest journal events, newest first; it reads the journal about twice a second while its tab is open. */
+/** The newest journal events, newest first; it reads the journal again when it has written more, on the loop's stats ticks. */
 export function JournalCard({ journal }: { journal: Journal }) {
-  const [, setWritten] = useState(journal.written);
-  useEffect(() => {
-    const id = setInterval(() => setWritten(journal.written), 500);
-    return () => clearInterval(id);
-  }, [journal]);
+  useGameRead(() => journal.written);
   const shown = journal.events.slice(-200).reverse();
   return (
     <Card label="journal" title="Journal" wide>
@@ -570,7 +622,7 @@ function SideRow({ name, tone, s }: { name: string; tone: string; s: SideStats }
       <dd className="tabular-nums">{s.births.toLocaleString()}</dd>
       <dd
         className={`tabular-nums ${s.queen === "lost" ? "text-err" : ""}`}
-        title="the queen, and brood: eggs / larvae / pupae. A colony whose queen is lost is orphaned: no more eggs; its workers age out. Brood killed by the fungus's crown is counted after a †."
+        title="the queen, and brood: eggs / larvae / pupae. A colony whose queen is lost is orphaned: no more eggs; its workers age out. Brood killed by the fungus (the queen and brood lever) is counted after a †."
       >
         {s.queen === null
           ? "–"
@@ -623,18 +675,22 @@ export function LeverChips({
 }) {
   // Levers on channels the game's species lacks have no scent to bend (ja-fnd.5.11): greyed, and their tip says why (ja-fnd.5.12); an
   // invite lever (rouse) is inert where the species' finders invite no one (ja-rf5.18).
-  const inert = new Set(inertLevers(game.player.params.channelSet, game.player.params.invitePace > 0));
+  const first = game.colonies[0]!.params;
+  const inert = new Set(inertLevers(first.channelSet, first.invitePace > 0, game.fungus.queenTurnover));
+  // What the fungus has kept and whether it has a nest change with play, outside the stats.
+  const reach = useGameRead(() => game.fungus.evolution?.reach() ?? null, sameRecord);
+  const hasNest = useGameRead(() => game.fungus.hasNest);
   return (
     <div className="mt-1 flex flex-col gap-1 text-xs">
-      {(["perceive", "emit", "lethal"] as const).map((kind) => (
+      {LEVER_KINDS.map((kind) => (
         <div key={kind} className="flex flex-wrap items-center gap-1">
-          <span className="w-16 text-fg-3">{kind === "perceive" ? "perceives" : kind === "emit" ? "gives off" : "lethal"}</span>
+          <span className="w-16 text-fg-3">{LEVER_KIND[kind].row}</span>
           {/* the nest's levers (floor marks, crown) only where there is a nest */}
-          {LEVERS.filter((v) => v.kind === kind && (game.fungus.hasNest || !NEST_ONLY.has(v.id))).map((v) => {
+          {LEVERS.filter((v) => v.kind === kind && (hasNest || !NEST_ONLY.has(v.id))).map((v) => {
             const on = menu.includes(v.id);
             const lethal = LETHAL.has(v.id);
             // In the game a lethal lever on the menu does nothing until its upgrade is kept (ja-lo8.16).
-            const heldOff = lethal && game.fungus.evolution?.reach()[v.id] === 0;
+            const heldOff = lethal && reach?.[v.id] === 0;
             const nothing = inert.has(v.id);
             return (
               <button
@@ -642,14 +698,16 @@ export function LeverChips({
                 type="button"
                 aria-pressed={on}
                 disabled={locked}
-                className={`rounded-md border px-2 py-0.5 font-mono ${nothing ? "line-through" : ""} disabled:cursor-not-allowed disabled:opacity-60 ${on ? (lethal ? "border-err bg-err-soft text-err" : "border-accent bg-accent-soft text-accent") : "border-line text-fg-3 hover:bg-raised"}`}
+                className={`rounded-md border px-2 py-0.5 font-mono ${nothing ? "line-through" : ""} disabled:cursor-not-allowed disabled:opacity-60 ${on ? LEVER_KIND[v.kind].chipOn : "border-line text-fg-3 hover:bg-raised"}`}
                 title={
                   locked
                     ? (lock ?? undefined)
                     : nothing
                       ? v.invite
                         ? `${v.blurb}. Nothing to bend: this species' finders invite no one out.`
-                        : `${v.blurb}. Nothing to bend: this species lays and reads none of its scent.`
+                        : v.id === "queenOdour"
+                          ? `${v.blurb}. Not for this species: no one has seen its workers kill their own queen (the invasive garden ant, by analogy with the Argentine ant, is the one that has it).`
+                          : `${v.blurb}. Nothing to bend: this species lays and reads none of its scent.`
                       : heldOff
                         ? `${v.blurb}. Held off until your fungus keeps the ${upgradeFor(v.id)?.name ?? ""} upgrade (Mutations).`
                         : v.blurb
@@ -685,14 +743,4 @@ function foundBeyondEnd(game: Game, end: "start" | "end"): string | null {
   const name = endNest(game, end);
   const r = game.tryFoundBeyond(end);
   return r.ok ? null : `Nothing founded beyond ${name}: ${r.reason}.`;
-}
-
-/** The lab's founding (Game.addColony): 30 ants at the first colony's odour, a third of the way from the first nest to the second. */
-function foundBetween(game: Game): void {
-  const a = game.colonies[0]?.nest;
-  const b = game.colonies[1]?.nest ?? a;
-  if (!a || !b) return;
-  const ea = a.entrance ?? a;
-  const eb = b.entrance ?? b;
-  game.addColony({ x: ea.x + (eb.x - ea.x) / 3, y: ea.y, antCount: 30, odour: game.colonies[0]!.nestOdour });
 }

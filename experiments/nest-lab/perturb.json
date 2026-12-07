@@ -1,0 +1,162 @@
+{
+  "variants": {
+    "allSensed": {
+      "cap": 8,
+      "colony": {
+        "senseDig": {
+          "on": 1
+        },
+        "senseBrood": {
+          "on": 1
+        },
+        "senseSpoil": {
+          "on": 1
+        }
+      }
+    },
+    "roomDeaf30": {
+      "cap": 8,
+      "colony": {
+        "senseDig": {
+          "on": 1
+        },
+        "senseBrood": {
+          "on": 1
+        },
+        "senseSpoil": {
+          "on": 1
+        },
+        "perturb": {
+          "share": 0.3,
+          "room": 0
+        }
+      }
+    },
+    "roomLoud30": {
+      "cap": 8,
+      "colony": {
+        "senseDig": {
+          "on": 1
+        },
+        "senseBrood": {
+          "on": 1
+        },
+        "senseSpoil": {
+          "on": 1
+        },
+        "perturb": {
+          "share": 0.3,
+          "room": 3
+        }
+      }
+    },
+    "roomDeaf100": {
+      "cap": 8,
+      "colony": {
+        "senseDig": {
+          "on": 1
+        },
+        "senseBrood": {
+          "on": 1
+        },
+        "senseSpoil": {
+          "on": 1
+        },
+        "perturb": {
+          "share": 1,
+          "room": 0
+        }
+      }
+    },
+    "roomLoud100": {
+      "cap": 8,
+      "colony": {
+        "senseDig": {
+          "on": 1
+        },
+        "senseBrood": {
+          "on": 1
+        },
+        "senseSpoil": {
+          "on": 1
+        },
+        "perturb": {
+          "share": 1,
+          "room": 3
+        }
+      }
+    },
+    "broodBlind100": {
+      "cap": 8,
+      "colony": {
+        "senseDig": {
+          "on": 1
+        },
+        "senseBrood": {
+          "on": 1
+        },
+        "senseSpoil": {
+          "on": 1
+        },
+        "perturb": {
+          "share": 1,
+          "brood": 0
+        }
+      }
+    },
+    "broodLoud100": {
+      "cap": 8,
+      "colony": {
+        "senseDig": {
+          "on": 1
+        },
+        "senseBrood": {
+          "on": 1
+        },
+        "senseSpoil": {
+          "on": 1
+        },
+        "perturb": {
+          "share": 1,
+          "brood": 4
+        }
+      }
+    },
+    "spoilDeaf30": {
+      "cap": 8,
+      "colony": {
+        "senseDig": {
+          "on": 1
+        },
+        "senseBrood": {
+          "on": 1
+        },
+        "senseSpoil": {
+          "on": 1
+        },
+        "perturb": {
+          "share": 0.3,
+          "spoil": 0
+        }
+      }
+    },
+    "spoilDeaf100": {
+      "cap": 8,
+      "colony": {
+        "senseDig": {
+          "on": 1
+        },
+        "senseBrood": {
+          "on": 1
+        },
+        "senseSpoil": {
+          "on": 1
+        },
+        "perturb": {
+          "share": 1,
+          "spoil": 0
+        }
+      }
+    }
+  }
+}

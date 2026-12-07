@@ -1,10 +1,24 @@
-import { modeSchema, type Mode, type Situation, type Species } from "../colony/index.ts";
+import {
+  AROUSALS,
+  CARRYING,
+  FUNGAL_PLACES,
+  HOMES,
+  MODES,
+  modeSchema,
+  STANCES,
+  TASKS,
+  TOUCHES,
+  TRAILS,
+  type Mode,
+  type Situation,
+  type Species,
+} from "../colony/index.ts";
 
 // The local rules in words, for Lab mode's Policy tab (PolicyTab.tsx). Each mode and
 // stance rule is a row the tab shows ("when …, then …") with the test it
 // stands for; tests/policyText.test.ts walks every situation and checks that
-// the rows, read top to bottom, give exactly what localPolicy and localStance
-// give. So the words can't drift from the code: change a rule there and the
+// the rows, read top to bottom, give exactly what localPolicy
+// gives. So the words can't drift from the code: change a rule there and the
 // test names the row to rewrite here.
 
 export interface RuleRow<S, A extends string> {
@@ -51,7 +65,7 @@ export function byRows<S, A extends string>(rows: readonly RuleRow<S, A>[], othe
 /** The fungus's local rule (fungalPolicy.ts localFungusRule) in words. */
 export const LOCAL_FUNGUS_RULES: string[] = [
   "Groomed, with “groomed hosts hide” on (Lab → Levers): hide the fungus (fungus showing: hidden).",
-  "With “cull” on, a host fighting a foreigner: the odour weapon (lethal; only if it is on the menu and, in the game, your fungus has kept the Odour weapon upgrade).",
+  "With “cull” on, a host fighting a foreigner: the odour shift (only if it is on the menu and, in the game, your fungus has kept the Odour shift upgrade).",
   "Otherwise: what your strain, Garden, does by default: hosts carry the fungus's odour and tolerate strangers a little (blend), as far as your Recognition upgrade reaches. Levers off the menu stay as they are.",
 ];
 
@@ -98,3 +112,24 @@ export function ruleTextAgrees(species: Species): string[] {
   }
   return out;
 }
+
+/** What the generic senses rows say about each mode-lane field, by name: a species' own schema reuses them for the fields it keeps. */
+export const MODE_SENSES: Record<string, [values: string, about: string]> = {
+  mode: [MODES.join(" · "), "what it is doing now"],
+  tired: ["true · false", "it searched long outside without finding food"],
+  foodTrail: [TRAILS.join(" · "), "food scent just ahead"],
+  homeTrail: [HOMES.join(" · "), "home scent ahead on the ground; underground, the chamber it stands in"],
+  alarm: [TRAILS.join(" · "), "alarm scent just ahead"],
+  enemy: ["none · near", "an ant of the other colony within two steps (strangers it touches are the contact response's to answer)"],
+  stance: [STANCES.join(" · "), "the ant's own: defend while it senses a threat near its nest, raid once recruited"],
+};
+
+/** What the fungus senses in an ant, a row per field of FUNGAL_SCHEMA in its order: [name, the values, what it is]. policyText.test.ts keeps the rows in step with the schema. */
+export const FUNGAL_SENSES: [name: string, values: string, about: string][] = [
+  ["arousal", AROUSALS.join(" · "), "the host's arousal: it smells alarm, or strangers are close (amines rise with fighting)"],
+  ["touch", TOUCHES.join(" · "), "who touches its cuticle: a nestmate or an ant of another colony"],
+  ["place", FUNGAL_PLACES.join(" · "), "what is underfoot: open ground, a tunnel, a chamber's floor, the queen's mark"],
+  ["task", TASKS.join(" · "), "its body's stage of life (juvenile hormone tracks task): nurse, inside worker, forager"],
+  ["carrying", CARRYING.join(" · "), "what is in its jaws"],
+  ["groomed", "true · false", "its nestmates are grooming the fungus off it"],
+];

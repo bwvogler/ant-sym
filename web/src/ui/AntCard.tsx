@@ -1,30 +1,46 @@
-import { useEffect, useState } from "react";
 import {
+  deliveryExplanation,
   type Colony,
   MODES,
-  TRAILS,
   type Mode,
-  type Situation,
   INFECTED,
   STRAINS,
   type Fungus,
   pulled,
   UPGRADES,
   decodeFungal,
-  type FungalSituation,
+  decodeSteering,
+  STEER_NEUTRAL,
+  STEER_WEIGHTS,
+  type SteerWeight,
+  type Site,
+  FEVER_KINDS,
+  type FeverKind,
+  bitingQueen,
 } from "../colony/index.ts";
 import { followedColony, sideIndex, type Followed } from "./follow.ts";
+import LeverName from "./LeverName.tsx";
+import { LEVER_KIND } from "./leverKinds.ts";
 import { colonyName, colonyTone } from "./names.ts";
 import Help from "./Help.tsx";
-import { openLearn, type LearnTarget } from "./learn.ts";
-import type { DecidedBy } from "./colonyJev.ts";
+import { situationChips } from "./helpLinks.ts";
+import { openLearn } from "./learn.ts";
+import { cachedActionTrace, type DecidedBy } from "./colonyJev.ts";
+import { useJevSession } from "./jevContext.tsx";
+import type { JevSession } from "./jevSession.ts";
+import { useSimTick } from "./session.ts";
+import { antOdour, distanceText } from "./odourLens.ts";
+import { OdourBars, OdourSwatch } from "./OdourBars.tsx";
+import { SITE_ORDER, SITE_TEXT, type LastWalkState } from "./lastWalk.ts";
+import { FEVER_TEXT, type FeverState } from "./fever.ts";
+import { antCardView } from "./antCardView.ts";
 
 // The followed ant, up close: what it is doing, the situation it was in
 // when it last chose, and who made the choice: Jev's cached answer for
 // that situation under the doctrine, the local rule while Jev has not
 // answered yet, or the local rule. If the fungus is in it, what the fungus
 // runs there and how it bends the ant's senses: the situation shown is the
-// one the ant perceives. Read from the colony's arrays four times a second;
+// one the ant perceives. Read from the colony's arrays about three times a second (useSimTick);
 // the field keeps the camera on the ant.
 
 interface Props {
@@ -32,14 +48,29 @@ interface Props {
   colonies: readonly Colony[];
   fungus: Fungus;
   /** who decided, for an ant of colony k */
-  explain: (s: Situation, k: number) => { mode: Mode; by: DecidedBy; weights?: [Mode, number][] };
-  explainFungus: (s: FungalSituation) => { answer: string; by: DecidedBy };
   onClose: () => void;
   /** the fields the game's species asks about (LaneWords.schema), or the generic ones: the chips show only these (review of #132) */
   fields?: readonly string[];
   /** whether this ant is one of the specimens (PRD §69.5), and the button that pins or unpins it */
   pinned?: boolean;
   onPin?: () => void;
+  /** the Last walk button (PRD §99): what it shows for an ant now, and what pressing it does; absent, no button */
+  lastWalk?: {
+    state: (k: number, i: number) => LastWalkState;
+    take: (k: number, i: number) => void;
+    /** where the host goes (lastWalk.ts SITE_TEXT) and the player's change of it */
+    site: Site;
+    onSite: (site: Site) => void;
+  };
+  /** the Fever control (PRD §106): what it shows for an ant now with the kind chosen, and what pressing it does; absent, no control */
+  fever?: {
+    state: (k: number, i: number) => FeverState;
+    press: (k: number, i: number) => void;
+    kind: FeverKind;
+    onKind: (kind: FeverKind) => void;
+  };
+  /** the Lab is open: the card shows the ant's insides and where its choices came from (PRD §94; antCardView.ts) */
+  full?: boolean;
 }
 
 const BY: Record<DecidedBy, string> = {
@@ -49,23 +80,34 @@ const BY: Record<DecidedBy, string> = {
   local: "the local rule",
 };
 
-export default function AntCard({ followed, colonies, fungus, explain, explainFungus, onClose, fields, pinned = false, onPin }: Props) {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setTick((n) => n + 1), 250);
-    return () => clearInterval(t);
-  }, []);
+export default function AntCard({
+  followed,
+  colonies,
+  fungus,
+  onClose,
+  fields,
+  pinned = false,
+  onPin,
+  full = false,
+  lastWalk,
+  fever,
+}: Props) {
+  const { explain, explainFungus } = useJevSession();
+  useSimTick(250);
   const col = followedColony(colonies, followed);
   const i = followed.i;
   if (!col) return null;
   const mode = MODES[col.mode[i]] as Mode;
   const carrying = col.carrying[i] === 1;
+  // Beside a queen whose odour the fungus has shifted, taking her for a stranger: it bites her (PRD §97). What the ant does, so it shows in play.
+  const biting = bitingQueen(col, i);
   const since = col.since[i];
   // Tiredness is the ant's fatigue (seconds of unsuccessful search, less rest), not its time out (review of #36).
   const fatigue = col.fatigue[i];
   const q = col.lastQuestion(i);
   const k = sideIndex(followed);
   const decided = q && !carrying ? explain(q, k) : null;
+  const show = antCardView(col.load[i]! >= INFECTED, full);
   return (
     <section className="rounded-lg border border-accent/40 bg-panel px-4 py-3 text-sm" aria-label="followed ant">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -74,13 +116,81 @@ export default function AntCard({ followed, colonies, fungus, explain, explainFu
         </h2>
         <span className="font-mono text-xs text-fg-2">
           {mode}
-          {carrying ? " · carrying food" : ""} · out {since.toFixed(0)} s · fatigue {fatigue.toFixed(0)} / {col.params.patience} s
-          {col.queen
-            ? ` · energy ${(col.energy[i] * 100).toFixed(0)} %${col.need[i] >= 0.05 ? ` · feels hunger ${col.need[i].toFixed(2)}` : ""}`
-            : ""}{" "}
-          · at ({col.x[i].toFixed(0)}, {col.y[i].toFixed(0)})
+          {carrying ? " · carrying food" : ""}
+          {biting ? " · biting its queen: she smells like a stranger" : ""}
+          {show.internals && (
+            <>
+              {" "}
+              · out {since.toFixed(0)} s · fatigue {fatigue.toFixed(0)} / {col.params.patience} s
+              {col.queen
+                ? ` · energy ${(col.energy[i] * 100).toFixed(0)} %${col.need[i] >= 0.05 ? ` · feels hunger ${col.need[i].toFixed(2)}` : ""}`
+                : ""}{" "}
+              · at ({col.x[i].toFixed(0)}, {col.y[i].toFixed(0)})
+            </>
+          )}
         </span>
-        <span className="ml-auto flex gap-1.5">
+        <span className="flex w-full flex-wrap gap-1.5 sm:ml-auto sm:w-auto">
+          {(() => {
+            const w = lastWalk?.state(k, i);
+            return w?.show ? (
+              <>
+                <select
+                  className="rounded-md border border-line bg-panel px-1 py-0.5 text-xs text-fg-2"
+                  aria-label="Where a host taken for its last walk goes"
+                  title={SITE_TEXT[lastWalk!.site].hint}
+                  value={lastWalk!.site}
+                  onChange={(e) => lastWalk!.onSite(e.target.value as Site)}
+                >
+                  {SITE_ORDER.map((s) => (
+                    <option key={s} value={s}>
+                      {SITE_TEXT[s].label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="rounded-md border border-line px-2 py-0.5 text-xs whitespace-nowrap text-fg-2 hover:bg-raised aria-disabled:opacity-60"
+                  aria-disabled={w.disabled}
+                  onClick={() => lastWalk?.take(k, i)}
+                  title={w.hint}
+                >
+                  {w.label}
+                </button>
+              </>
+            ) : null;
+          })()}
+          {(() => {
+            const w = fever?.state(k, i);
+            if (!w?.show) return null;
+            return (
+              <>
+                {w.why === null && w.disabled ? null : (
+                  <select
+                    className="rounded-md border border-line bg-panel px-1 py-0.5 text-xs text-fg-2"
+                    aria-label="Which of the host's senses a fever bends"
+                    title={FEVER_TEXT[fever!.kind].hint}
+                    value={fever!.kind}
+                    onChange={(e) => fever!.onKind(e.target.value as FeverKind)}
+                  >
+                    {FEVER_KINDS.map((x) => (
+                      <option key={x} value={x}>
+                        {FEVER_TEXT[x].label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  type="button"
+                  className="rounded-md border border-line px-2 py-0.5 text-xs whitespace-nowrap text-fg-2 hover:bg-raised aria-disabled:opacity-60"
+                  aria-disabled={w.disabled}
+                  onClick={() => fever?.press(k, i)}
+                  title={w.hint}
+                >
+                  {w.label}
+                </button>
+              </>
+            );
+          })()}
           {onPin && (
             <button
               type="button"
@@ -97,24 +207,50 @@ export default function AntCard({ followed, colonies, fungus, explain, explainFu
           </button>
         </span>
       </div>
-      {carrying ? (
-        <p className="mt-2 text-xs text-fg-3">
-          Carrying food home: a mechanic, not a choice. It is asked again once it puts the food down.
-        </p>
+      {(() => {
+        const home = lastWalk?.state(k, i);
+        return home?.show && home.home ? (
+          <p
+            className="mt-2 text-xs text-fg-3"
+            title="The farther from its nest a host is when the fungus takes it for its last walk, the farther the fungus is carried."
+          >
+            {home.home}
+          </p>
+        ) : null;
+      })()}
+      {show.note && <p className="mt-2 text-xs text-fg-3">{show.note}</p>}
+      {show.situation && !carrying && col.params.deliveryLane > 0 && col.deliveryState[i] > 0 && (
+        <p className="mt-2 text-xs text-fg-3">{deliveryExplanation(col, i)}</p>
+      )}
+      {show.internals &&
+        cachedActionTrace(col, i).map(({ hook, choice }) => (
+          <p key={hook} className="mt-1 text-xs text-fg-3">
+            Last cached {hook} decision · {typeof choice === "boolean" ? (choice ? "yes" : "no") : choice}
+          </p>
+        ))}
+      {!show.situation ? null : carrying ? (
+        <p className="mt-2 text-xs text-fg-3">{deliveryExplanation(col, i)}</p>
       ) : q ? (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
           <span className="text-fg-3">last asked:</span>
-          {chips(q, fields).map(([k, v, to]) => (
-            <button
-              key={k}
-              type="button"
-              className="rounded bg-raised px-1.5 py-0.5 font-mono text-fg-2 hover:text-accent hover:underline"
-              onClick={() => openLearn(to)}
-              title={`${to.tab === "policy" ? "Lab" : "Codex"}: ${k}`}
-            >
-              {k} {v}
-            </button>
-          ))}
+          {situationChips(q, fields).map(([k, v, to]) =>
+            // In play a chip that would open the Lab (a policy section) is a plain word: the Lab is opened on purpose, not by a chip (PRD §94).
+            !show.provenance && to.tab === "policy" ? (
+              <span key={k} className="rounded bg-raised px-1.5 py-0.5 font-mono text-fg-2">
+                {k} {v}
+              </span>
+            ) : (
+              <button
+                key={k}
+                type="button"
+                className="rounded bg-raised px-1.5 py-0.5 font-mono text-fg-2 hover:text-accent hover:underline"
+                onClick={() => openLearn(to)}
+                title={`${to.tab === "policy" ? "Lab" : "Codex"}: ${k}`}
+              >
+                {k} {v}
+              </button>
+            ),
+          )}
           <span className="text-fg-3">→</span>
           <span
             className={`rounded bg-accent-soft px-1.5 py-0.5 font-mono text-accent ${decided?.by === "stale" ? "opacity-50" : ""}`}
@@ -122,24 +258,35 @@ export default function AntCard({ followed, colonies, fungus, explain, explainFu
           >
             {mode}
           </span>
-          <span className="text-fg-3">{decided ? `by ${BY[decided.by]}` : ""}</span>
-          {decided?.weights && decided.weights.length > 1 && col.params.sampleTemp > 0 ? (
+          {show.provenance && <span className="text-fg-3">{decided ? `by ${BY[decided.by]}` : ""}</span>}
+          {show.provenance && decided?.weights && decided.weights.length > 1 && col.params.sampleTemp > 0 ? (
             <span className="font-mono text-fg-3" title="Jev's probabilities in this situation: the ant drew its mode from them">
               drawn from {decided.weights.map(([m, p]) => `${m} ${Math.round(p * 100)} %`).join(" · ")}
             </span>
           ) : null}
-          <button
-            type="button"
-            className="text-accent underline-offset-2 hover:underline"
-            onClick={() => openLearn({ tab: "policy", id: "mode" })}
-          >
-            why?
-          </button>
+          {show.provenance &&
+          col.params.steerLane > 0 &&
+          col.steerCode[i] !== STEER_NEUTRAL &&
+          (mode === "explore" || mode === "follow") ? (
+            <span className="font-mono text-fg-3" title="The steering weights its policy gave it: how it weighs each cue out here">
+              steering: {steeringWords(col.steerCode[i])}
+            </span>
+          ) : null}
+          {show.provenance && (
+            <button
+              type="button"
+              className="text-accent underline-offset-2 hover:underline"
+              onClick={() => openLearn({ tab: "policy", id: "mode" })}
+            >
+              why?
+            </button>
+          )}
         </div>
       ) : (
         <p className="mt-2 text-xs text-fg-3">Not asked yet.</p>
       )}
-      <Fungal col={col} i={i} fungus={fungus} explain={explainFungus} />
+      {show.fungal && <Fungal col={col} i={i} fungus={fungus} explain={explainFungus} full={full} />}
+      {col.odourAxes > 1 && <AntOdour col={col} i={i} />}
     </section>
   );
 }
@@ -152,7 +299,19 @@ const FUNGUS_BY: Record<DecidedBy, string> = {
   local: "the strain's default",
 };
 
-function Fungal({ col, i, fungus, explain }: { col: Colony; i: number; fungus: Fungus; explain: Props["explainFungus"] }) {
+function Fungal({
+  col,
+  i,
+  fungus,
+  explain,
+  full,
+}: {
+  col: Colony;
+  i: number;
+  fungus: Fungus;
+  explain: JevSession["explainFungus"];
+  full: boolean;
+}) {
   const load = col.load[i];
   const resist = col.resist[i];
   if (load < INFECTED)
@@ -174,7 +333,7 @@ function Fungal({ col, i, fungus, explain }: { col: Colony; i: number; fungus: F
       {sensed && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
           <span className="text-fg-3">the fungus senses:</span>
-          <Help to={{ tab: "policy", id: "fungus" }} label="what the fungus senses" />
+          <Help to={full ? { tab: "policy", id: "fungus" } : { tab: "guide", id: "fungus-senses" }} label="what the fungus senses" />
           {(
             [
               ["arousal", sensed.arousal],
@@ -199,49 +358,81 @@ function Fungal({ col, i, fungus, explain }: { col: Colony; i: number; fungus: F
             const runs = held[lever.id] ?? level;
             const by = runs === level ? null : UPGRADES.find((u) => u.levers?.includes(lever.id));
             return (
-              <span
+              <LeverName
                 key={lever.id}
-                className={`rounded bg-raised px-1.5 py-0.5 font-mono ${lever.kind === "perceive" ? "text-spore" : lever.kind === "lethal" ? "text-err" : "text-accent"} ${stale ? "opacity-50" : ""}`}
-                title={`${lever.kind === "perceive" ? "what it perceives" : lever.kind === "lethal" ? "lethal" : "what it gives off"}: ${lever.blurb}${by ? `. Its policy wants ${lever.words[level]}; your fungus reaches ${lever.words[runs]}: keep ${by.name} to go further.` : ""}`}
+                kind={lever.kind}
+                className={`rounded bg-raised px-1.5 py-0.5 font-mono ${stale ? "opacity-50" : ""}`}
+                title={`${LEVER_KIND[lever.kind].what}: ${lever.blurb}${by ? `. Its policy wants ${lever.words[level]}; your fungus reaches ${lever.words[runs]}.` : ""}`}
               >
                 {lever.name}: {lever.words[runs]}
                 {by && <span className="text-fg-3"> (wants {lever.words[level]})</span>}
-              </span>
+              </LeverName>
             );
           })}
-          <span className="text-fg-3">by {FUNGUS_BY[decided.by]}</span>
-          <button
-            type="button"
-            className="text-accent underline-offset-2 hover:underline"
-            onClick={() => openLearn({ tab: "policy", id: "fungus" })}
-          >
-            why?
-          </button>
+          {full && (
+            <>
+              <span className="text-fg-3">by {FUNGUS_BY[decided.by]}</span>
+              <button
+                type="button"
+                className="text-accent underline-offset-2 hover:underline"
+                onClick={() => openLearn({ tab: "policy", id: "fungus" })}
+              >
+                why?
+              </button>
+            </>
+          )}
         </div>
       )}
       <p className="mt-1.5 text-xs text-fg-3">
         <span className="text-spore">
           {strain?.name ?? "fungus"} {Math.round(100 * load)}%
         </span>
-        {resist >= 0.05 ? ` · resistance ${resist.toFixed(2)}` : ""} · odour {col.odour[i].toFixed(2)} (its nest {col.nestOdour.toFixed(2)}
-        ). The ant's situation above is what it perceives; its own policy chose.
+        {resist >= 0.05 ? ` · resistance ${resist.toFixed(2)}` : ""}
+        {col.odourAxes === 1 && (
+          <>
+            {" "}
+            · odour {col.odourAt(i).toFixed(2)} (its nest {col.nestOdour.toFixed(2)})
+          </>
+        )}
+        . The ant's situation above is what it perceives; its own policy chose.
       </p>
     </>
   );
 }
 
-/** The situation's fields, each with where it is explained: the Codex's guide, or Lab mode's Policy tab ("mode"). */
-function chips(s: Situation, fields?: readonly string[]): [string, string, LearnTarget][] {
-  const underground = !(TRAILS as readonly string[]).includes(s.homeTrail);
-  // Each chip with the situation field it shows; a species' own schema keeps only its fields (review of #132).
-  const all: [field: string, chip: [string, string, LearnTarget]][] = [
-    ["mode", ["mode", s.mode, { tab: "policy", id: "mode" }]],
-    ["tired", [s.tired ? "tired" : "fresh", "", { tab: "guide", id: "fatigue" }]],
-    ["foodTrail", ["food", s.foodTrail, { tab: "guide", id: "food-trail" }]],
-    ["homeTrail", ["home", s.homeTrail, { tab: "guide", id: underground ? "inside" : "home-trail" }]],
-    ["alarm", ["alarm", s.alarm, { tab: "guide", id: "alarm" }]],
-    ["enemy", ["enemy", s.enemy, { tab: "guide", id: "strangers" }]],
-    ["stance", ["stance", s.stance, { tab: "guide", id: "strangers" }]],
-  ];
-  return all.filter(([field]) => !fields || fields.includes(field)).map(([, chip]) => chip);
+/** What each steering weight's level means, in a few words (ja-ykmu; docs/steering.md). */
+const STEER_WORDS: Record<SteerWeight, [string, string]> = {
+  search: ["searches tight", "ranges wide"],
+  memory: ["ignores its last find", "back to its last find"],
+  trail: ["ignores trails", "holds to trails"],
+  home: ["away from home scent", "near home scent"],
+  vector: ["away from home", "leashed to home"],
+  nestmates: ["spreads out", "gathers"],
+};
+
+/** An ant's non-neutral steering weights, as words. */
+function steeringWords(code: number): string {
+  const s = decodeSteering(code);
+  return STEER_WEIGHTS.filter((w) => s[w] !== 0)
+    .map((w) => STEER_WORDS[w][s[w] < 0 ? 0 : 1])
+    .join(" · ");
+}
+
+/** The followed ant's odour as its neighbours' contact sense reads it: its numbers against its nest's, and the distance against its tolerance. */
+function AntOdour({ col, i }: { col: Colony; i: number }) {
+  const r = antOdour(col, i);
+  return (
+    <div className="mt-2 text-xs text-fg-3" aria-label="the ant's odour">
+      <p className="flex items-center gap-1.5">
+        <OdourSwatch values={r.axes.map((a) => a.value)} label="the ant's colour on the map" />
+        <span>
+          Odour, read by touch <Help to={{ tab: "guide", id: "strangers" }} label="strangers" />
+        </span>
+      </p>
+      <div className="mt-1">
+        <OdourBars rows={r.axes} />
+      </div>
+      <p className="mt-1 font-mono">{distanceText(r, "its nest")}</p>
+    </div>
+  );
 }

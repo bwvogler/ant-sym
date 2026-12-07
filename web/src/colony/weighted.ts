@@ -77,16 +77,45 @@ export function pick(
   temperature = draw?.temperature ?? 1,
 ): string {
   if (!draw || !isWeighted(answer) || !(temperature > 0)) return topOf(answer);
-  const w = weightsOf(answer);
-  if (!w || w.length < 2) return topOf(answer); // a certain answer ("return=1") is not drawn from
-  const scaled = temperature === 1 ? w.map(([, p]) => p) : w.map(([, p]) => p ** (1 / temperature));
-  const total = scaled.reduce((a, b) => a + b, 0);
-  let u = draw() * total;
-  for (let k = 0; k < w.length; k++) {
+  const d = drawable(answer, temperature);
+  if (!d) return topOf(answer); // a certain answer ("return=1") is not drawn from
+  const { choices, scaled } = d;
+  let u = draw() * d.total;
+  for (let k = 0; k < choices.length; k++) {
     u -= scaled[k]!;
-    if (u < 0) return w[k]![0];
+    if (u < 0) return choices[k]!;
   }
-  return w[w.length - 1]![0];
+  return choices[choices.length - 1]!;
+}
+
+/** A weighted answer ready to draw from at one temperature: its options, their weights p^(1/T), and their sum (added in order). */
+interface Drawable {
+  readonly temperature: number;
+  readonly choices: readonly string[];
+  readonly scaled: readonly number[];
+  readonly total: number;
+}
+
+/**
+ * The answers drawn from, parsed once (PRD §95, ja-xsqv.4): every ant in a situation draws from the same answer every step, and parsing
+ * its text each time was a tenth of the page's policy path. A memo of a pure function of the text and the temperature, so it cannot make
+ * one game differ from another; bounded (a Jev run adds answers), dropped whole when full. null: an answer with fewer than two options.
+ */
+const DRAWABLE = new Map<string, Drawable | null>();
+const DRAWABLE_MAX = 4096;
+
+function drawable(answer: string, temperature: number): Drawable | null {
+  const kept = DRAWABLE.get(answer);
+  if (kept !== undefined && (kept === null || kept.temperature === temperature)) return kept;
+  const w = weightsOf(answer);
+  let d: Drawable | null = null;
+  if (w && w.length >= 2) {
+    const scaled = temperature === 1 ? w.map(([, p]) => p) : w.map(([, p]) => p ** (1 / temperature));
+    d = { temperature, choices: w.map(([c]) => c), scaled, total: scaled.reduce((a, b) => a + b, 0) };
+  }
+  if (DRAWABLE.size >= DRAWABLE_MAX) DRAWABLE.clear();
+  DRAWABLE.set(answer, d);
+  return d;
 }
 
 /**
@@ -103,8 +132,20 @@ export interface AntDraw {
 
 /** A uniform in [0, 1) from a string (FNV-1a, then murmur3's finaliser so that near strings land far apart). */
 export function unitOf(text: string): number {
-  let h = 0x811c9dc5;
+  return unitFrom(fnvOn(FNV_START, text));
+}
+
+/** FNV-1a's starting state, for `fnvOn`. */
+export const FNV_START = 0x811c9dc5;
+
+/** FNV-1a's state after `text` from state `h`: hashing "ab" is hashing "b" from the state after "a", so a shared prefix can be hashed once. */
+export function fnvOn(h: number, text: string): number {
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return h;
+}
+
+/** `unitOf`'s uniform from an FNV state: murmur3's finaliser, then [0, 1). unitOf(t) is unitFrom(fnvOn(FNV_START, t)). */
+export function unitFrom(h: number): number {
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -113,6 +154,5 @@ export function unitOf(text: string): number {
 /** `pick` for a response: drawn with the ant's draw for `salt` (once), or with no draw Jev's choice. */
 export function pickFor(answer: string, draw: AntDraw | undefined, salt: string): string {
   if (!draw) return topOf(answer);
-  const one = () => draw(salt);
-  return pick(answer, Object.assign(one, { temperature: draw.temperature }));
+  return pick(answer, () => draw(salt), draw.temperature);
 }

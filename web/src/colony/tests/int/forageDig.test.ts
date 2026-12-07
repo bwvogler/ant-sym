@@ -33,8 +33,8 @@ test("forageDig: alone at a tunnel's dead end in a roomy nest, an ant on a bout 
     while (rockAt(map, sx - 1, sy) === OPEN) sx--;
     for (let k = 1; k <= 6; k++) digCell(map, sx - k, sy);
     // In a Game, so the colony counts its ants round each cell (friends) and digChance applies to an ant without a bout.
-    const g = new Game(w, { antCount: 1, rival: false }, mulberry32(seed), { colony: { forageDig: 120 } });
-    const c = g.player;
+    const g = new Game(w, {}, mulberry32(seed), [{ antCount: 1, colony: { forageDig: 120 } }]);
+    const c = g.colonies[0]!;
     c.putAnt(0, CURTAIN, centreX(sx - 4, sy), centreY(sy));
     c.heading[0] = Math.PI;
     c.mode[0] = EXPLORE;
@@ -58,17 +58,10 @@ test("forageDig: in a crowded nest, ants on a bout build and widen no chamber; m
   // 200 ants crowd the founding nest (crowded()); 30 s. Measured (S2.3c): the middle-aged add 6-7 chamber cells (seeds 1-4), ants on a bout none.
   const run = (bout: boolean, seed: number) => {
     const w = smallOne(2);
-    const c = new Colony(
-      w.curtain,
-      { antCount: 200, maxAnts: 200, forageDig: 120 },
-      mulberry32(seed),
-      (() => "explore") as never,
-      undefined,
-      {
-        plane: w.plane,
-        line: w.line,
-      },
-    );
+    const c = new Colony(w.curtain, { antCount: 200, maxAnts: 200, forageDig: 120 }, mulberry32(seed), (() => "explore") as never, {
+      plane: w.plane,
+      line: w.line,
+    });
     const before = chamberCells(c);
     for (let t = 0; t < 30 * 30; t++) {
       for (let i = 0; i < c.n; i++) {

@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Game } from "../../game.ts";
+import { DEFAULT_COLONY } from "../../params.ts";
 import { localPolicy } from "../../colony.ts";
 import { readMode } from "../../colonyBrain.ts";
 import { mulberry32 } from "../../world.ts";
-import { isWeighted, pick, topOf, weigh, weightedValid, weightsOf } from "../../weighted.ts";
+import { isWeighted, pick, topOf, unitOf as unitOfText, weigh, weightedValid, weightsOf } from "../../weighted.ts";
 import { MODES, type Mode, type Policy } from "../../vocab.ts";
 import { smallOne, ticks } from "../builders.ts";
 
@@ -97,8 +98,8 @@ test("pick draws once by probability, and not at all without a draw, from a bare
   assert.ok(share(0.1) > 0.98, `low temperature: ${share(0.1)}`);
 });
 
-const game = (params: { reroll?: number; sampleTemp?: number } = {}) =>
-  new Game(smallOne(1), { antCount: 40, rivalAnts: 10 }, mulberry32(3), { colony: params });
+const game = (params: { reroll?: number; rerollLaw?: number; sampleTemp?: number } = {}) =>
+  new Game(smallOne(1), {}, mulberry32(3), [{ antCount: 40, colony: params }, { antCount: 10 }]);
 
 /** A policy that answers every situation with the same distribution, drawn from as the page's does. */
 const drawing =
@@ -108,7 +109,7 @@ const drawing =
 
 test("ants of one colony asked the same weighted answer draw different modes, and draw again after `reroll` seconds", () => {
   const g = game({ reroll: 2 });
-  const c = g.player;
+  const c = g.colonies[0]!;
   c.bindPolicy("mode", drawing("explore=0.5,follow=0.5"));
   ticks(g, 3);
   const empty = [...Array(c.params.antCount).keys()].filter((i) => c.alive[i] && !c.carrying[i] && !c.pellet[i]);
@@ -126,7 +127,7 @@ test("an ant draws again on the clock: the same game asks its policy more often 
   const asked = (reroll: number) => {
     const g = game({ reroll });
     let n = 0;
-    g.player.bindPolicy("mode", (_s, draw) => (n++, pick("explore=0.5,follow=0.5", draw) as Mode));
+    g.colonies[0]!.bindPolicy("mode", (_s, draw) => (n++, pick("explore=0.5,follow=0.5", draw) as Mode));
     ticks(g, 5 * 30);
     return n;
   };
@@ -135,9 +136,33 @@ test("an ant draws again on the clock: the same game asks its policy more often 
   assert.ok(on > off * 1.2, `${on} asks with the clock, ${off} without`);
 });
 
+test("the defaults: temperature 0.5 (PRD §68.2), a fixed 10 s hold", () => {
+  assert.equal(DEFAULT_COLONY.sampleTemp, 0.5);
+  assert.equal(DEFAULT_COLONY.reroll, 10);
+  assert.equal(DEFAULT_COLONY.rerollLaw, 0);
+});
+
+test("rerollLaw 1: the clocks differ ant to ant and average `reroll`; rerollLaw 0: every clock is `reroll`", () => {
+  const clocks = (rerollLaw: number): number[] => {
+    const g = game({ reroll: 8, rerollLaw });
+    const c = g.colonies[0]!;
+    c.bindPolicy("mode", drawing("explore=0.5,follow=0.5"));
+    g.tick(1 / 30);
+    return [...Array(c.params.antCount).keys()].filter((i) => c.redraw[i] > 0).map((i) => c.redraw[i]!);
+  };
+  const fixed = clocks(0);
+  assert.ok(fixed.length > 10);
+  for (const v of fixed) assert.ok(Math.abs(v - 8) < 1e-3, `fixed clock ${v}`);
+  const law = clocks(1);
+  assert.ok(law.length > 10);
+  assert.ok(new Set(law.map((v) => v.toFixed(3))).size > law.length / 2, "the clocks are spread out");
+  const mean = law.reduce((a, b) => a + b, 0) / law.length;
+  assert.ok(mean > 8 * 0.5 && mean < 8 * 1.6, `mean ${mean.toFixed(1)} of ${law.length} clocks, about 8`);
+});
+
 test("a policy that never draws leaves every ant without a clock (the local rule's game is unchanged)", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   c.bindPolicy("mode", (s) => localPolicy(s));
   ticks(g, 30);
   for (let i = 0; i < c.params.antCount; i++) assert.equal(c.redraw[i], -1);
@@ -150,4 +175,68 @@ test("the Lab's setChoice reaches every colony, and colonies founded after it", 
   const later = g.colonies[g.addColony({ x: 80, y: 50, antCount: 5, odour: 0.5 })]!;
   assert.deepEqual([later.params.sampleTemp, later.params.reroll], [0.5, 4]);
   assert.equal(later.policyDraw.temperature, 0.5, "the draw a colony hands its policy carries its temperature");
+});
+
+// The policy path's speed-ups (PRD §95, ja-xsqv.4) are the same draws as before, only made once.
+
+test("unitOf is the finaliser over FNV-1a, and FNV can go on from a prefix's state", async () => {
+  const { unitOf, fnvOn, unitFrom, FNV_START } = await import("../../weighted.ts");
+  for (const [a, b] of [
+    ["0.123|7|2", "|4|carry|out,none"],
+    ["", "x"],
+    ["prefix", ""],
+  ] as const) {
+    assert.equal(unitFrom(fnvOn(fnvOn(FNV_START, a), b)), unitOf(a + b), `${a} + ${b}`);
+  }
+});
+
+test("pick draws the same option from a parsed answer as from its text, at any temperature, and a changed temperature is not served stale", () => {
+  const answer = "follow=0.62,explore=0.3,return=0.08";
+  // The draw before the memo, written out: p^(1/T), summed in order, walked down.
+  const byHand = (u: number, T: number) => {
+    const w = weightsOf(answer)!;
+    const s = w.map(([, p]) => (T === 1 ? p : p ** (1 / T)));
+    let x = u * s.reduce((a, b) => a + b, 0);
+    for (let k = 0; k < w.length; k++) if ((x -= s[k]!) < 0) return w[k]![0];
+    return w[w.length - 1]![0];
+  };
+  for (const T of [1, 0.5, 2, 0.5]) {
+    for (let k = 0; k < 50; k++) {
+      const u = k / 50;
+      assert.equal(
+        pick(answer, () => u, T),
+        byHand(u, T),
+        `u ${u}, T ${T}`,
+      );
+    }
+  }
+  assert.equal(
+    pick("return=1", () => 0.9, 1),
+    "return",
+    "a certain answer is its choice",
+  );
+  assert.equal(
+    pick("return=1", () => 0.9, 1),
+    "return",
+    "and still is, from the memo",
+  );
+});
+
+test("an ant's response draw is the hash of the whole string, also after a load sets another salt", () => {
+  const g = new Game(smallOne(4), {}, mulberry32(9), [{ antCount: 30 }]);
+  const c = g.colonies[0]!;
+  const whole = (i: number, salt: string) => {
+    const at = `${c.drawSalt}|${i}|${c.gen[i]}`;
+    const r = c.params.reroll;
+    const epoch = r > 0 ? Math.floor(c.time / r + unitOfText(at)) : 0;
+    return unitOfText(`${at}|${epoch}|${salt}`);
+  };
+  ticks(g, 60);
+  for (const i of [0, 3, 17]) assert.equal(c.antDraw(i)("carry|out"), whole(i, "carry|out"));
+  // A load (or anything) may set another salt: no ant's cached part may outlive it.
+  c.drawSalt = 0.25;
+  for (const i of [0, 3, 17]) assert.equal(c.antDraw(i)("drop|in"), whole(i, "drop|in"));
+  // A new generation in a slot (an ant died and another was born there) is a new part too.
+  c.gen[3]! += 1;
+  assert.equal(c.antDraw(3)("get|out"), whole(3, "get|out"));
 });

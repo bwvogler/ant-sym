@@ -80,6 +80,7 @@ test("the presets are the old interventions' levers exactly, so the local rule p
     cull: { estrange: 1 },
     muddle: { marks: 0.3, swap: 1 },
     crown: { regicide: 1 },
+    queenodour: { queenOdour: 1 },
     dormant: { show: DORMANT_SHOW },
   };
   for (const p of PRESETS) assert.deepEqual(compose(p.levels), { ...AS_IS, ...was[p.id] }, p.id);
@@ -252,11 +253,11 @@ test("groomed: a host among nestmates is groomed whether or not it hides (judged
 
 test("hiding protects a visible strain: Bloom hidden from its groomers keeps more of its load", () => {
   const run = (hide: boolean) => {
-    const g = new Game(smallOne(1), { antCount: 200, rivalAnts: 200 }, mulberry32(5));
+    const g = new Game(smallOne(1), {}, mulberry32(5), [{ antCount: 200 }, { antCount: 200 }]);
     g.fungus.configure({ hide, cull: false }, g.fungus.menu);
-    g.paintSpores(g.player.nest.x, g.player.nest.y, g.player.nest.r + 2, 3, 0.3, ID("bloom"), CURTAIN); // round the royal chamber
+    g.paintSpores(g.colonies[0]!.nest.x, g.colonies[0]!.nest.y, g.colonies[0]!.nest.r + 2, 3, 0.3, ID("bloom"), CURTAIN); // round the royal chamber
     for (let k = 0; k < 30 * 40; k++) g.tick(1 / 30);
-    return g.fungus.census(g.player);
+    return g.fungus.census(g.colonies[0]!);
   };
   const shown = run(false);
   const hidden = run(true);
@@ -319,7 +320,7 @@ test("cull bites from a high load: at 0.7 its own nestmates already take it for 
     const rec = new Recognition();
     rec.step([c], 0.1);
     rec.build([c]);
-    rec.look(c.odour[1], rec.params.tolerance);
+    rec.look(c.odour, 1, rec.params.tolerance);
     assert.ok(rec.around(20, 6, { x0: 0, size: { w: 40, h: 12 } }) >= 1, `load ${l}: odour ${c.odour[0].toFixed(3)} is a stranger's`);
   }
 });
@@ -338,7 +339,16 @@ test("the fungus lane's request: the aim, a score per lever on the menu for each
   assert.equal(state.ants, undefined, "no ant in the fungus's request");
   assert.equal(state.doctrine, undefined, "and no colony doctrine");
   assert.deepEqual(state.hosts.h1, sit({ touch: "foreigner", arousal: "fighting" }));
-  for (const lever of LEVERS) assert.ok(FUNGUS_LEGEND.includes(`${lever.id}: ${lever.brief}`), `the legend explains ${lever.id}`);
+  // An extra lever (queenOdour) is in no legend, so that every other game keeps its words: its own question says what it is (fungusBrain.leverQuestions).
+  for (const lever of LEVERS.filter((v) => !v.extra))
+    assert.ok(FUNGUS_LEGEND.includes(`${lever.id}: ${lever.brief}`), `the legend explains ${lever.id}`);
+  for (const lever of LEVERS.filter((v) => v.extra)) {
+    assert.ok(!FUNGUS_LEGEND.includes(`${lever.id}:`), `the legend leaves out the extra lever ${lever.id}`);
+    assert.ok(
+      (leverQuestions("h1", [lever.id])[`h1_${lever.id}`] as { instructions: string }).instructions.includes(lever.brief),
+      `its question says what ${lever.id} is`,
+    );
+  }
   assert.deepEqual(
     Object.keys(req.questions).filter((k) => k.startsWith("h1_")),
     ["h1_alarmLaid", "h1_calm"].sort((a, b) => LEVERS.findIndex((v) => `h1_${v.id}` === a) - LEVERS.findIndex((v) => `h1_${v.id}` === b)),
@@ -368,10 +378,10 @@ test("the fungus lane's request: the aim, a score per lever on the menu for each
 });
 
 test("hiding holds: with hide on, a groomed host stays hidden instead of flipping every step", () => {
-  const g = new Game(smallOne(1), { antCount: 120, rivalAnts: 120 }, mulberry32(4));
+  const g = new Game(smallOne(1), {}, mulberry32(4), [{ antCount: 120 }, { antCount: 120 }]);
   g.fungus.configure({ hide: true, cull: false }, g.fungus.menu);
-  g.paintSpores(g.player.nest.x, g.player.nest.y, g.player.nest.r + 3, 3, 0.4, ID("garden"), CURTAIN);
-  const c = g.player;
+  g.paintSpores(g.colonies[0]!.nest.x, g.colonies[0]!.nest.y, g.colonies[0]!.nest.r + 3, 3, 0.4, ID("garden"), CURTAIN);
+  const c = g.colonies[0]!;
   const prev = new Int16Array(c.n).fill(-1);
   let flips = 0;
   let steps = 0;

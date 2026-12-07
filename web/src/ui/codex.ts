@@ -1,5 +1,6 @@
-import { type Colony, CURTAIN, INFECTED, PLANE } from "../colony/index.ts";
+import { type Colony, INFECTED, isCurtainLayer, PLANE } from "../colony/index.ts";
 import { ALARM_FULL, ALARM_SHOWN } from "./lens.ts";
+import { type KeyStore, persisted } from "./storage.ts";
 
 // The Codex (PRD §69.4, ja-mvo9.3): the field guide's entries open as the player first sees what each is about, through
 // the hosts the fungus lives in. Pure: `cues` reads the game, `UNLOCK` says which cue opens which entry, and the seen
@@ -7,12 +8,28 @@ import { ALARM_FULL, ALARM_SHOWN } from "./lens.ts";
 
 /** Something the player has now seen, through a host or on the map. */
 export type Cue =
-  "start" | "host" | "hostCarrying" | "hostOut" | "hostBelow" | "hostFighting" | "hostTired" | "alarm" | "death" | "unity" | "mutation";
+  | "start"
+  | "host"
+  | "hostCarrying"
+  | "hostOut"
+  | "hostBelow"
+  | "hostFighting"
+  | "hostTired"
+  | "alarm"
+  | "death"
+  | "unity"
+  | "mutation"
+  | "lastWalk"
+  | "commit"
+  | "fever"
+  | "queenBitten";
 
 /** Each guide entry's cue, and what to look for, said on its locked card. codex.test holds every guide entry here. */
 export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
   fungus: { cue: "start", hint: "open from the start" },
   "fungus-senses": { cue: "start", hint: "open from the start" },
+  aim: { cue: "start", hint: "open from the start" },
+  fog: { cue: "start", hint: "open from the start" },
   "one-world": { cue: "start", hint: "open from the start" },
   "desert-ant": { cue: "start", hint: "open from the start" },
   "mass-flow": { cue: "start", hint: "open from the start" }, // the mycelium grows from the landing
@@ -23,6 +40,7 @@ export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
   "builder-dig": { cue: "start", hint: "open from the start" },
   "builder-rain": { cue: "start", hint: "open from the start" },
   "builder-tweezers": { cue: "start", hint: "open from the start" },
+  "builder-paint": { cue: "start", hint: "open from the start" },
   "builder-noentry": { cue: "start", hint: "open from the start" },
   "builder-aphids": { cue: "start", hint: "open from the start" },
   jobs: { cue: "host", hint: "your first host" },
@@ -44,9 +62,16 @@ export const UNLOCK: Record<string, { cue: Cue; hint: string }> = {
   midden: { cue: "death", hint: "the first ant to die" },
   evolution: { cue: "mutation", hint: "your first mutation to keep" },
   unity: { cue: "unity", hint: "the colonies' odours drawing together" },
+  "last-walk": { cue: "lastWalk", hint: "your first host taken for its last walk" },
+  commit: { cue: "commit", hint: "Commit kept" },
+  fever: { cue: "fever", hint: "Fever kept" },
+  "queen-bitten": { cue: "queenBitten", hint: "a queen her own nurses bite" },
 };
 
-/** The two nests' odours this far apart, or nearer (1 at the start: Unity.gap), counts as drawing together. */
+/**
+ * The two nests' odours this share of the space's span apart, or nearer, counts as drawing together (the gap starts at the span: 1 with one axis, sqrt(K)
+ * with K; ja-zg1u.8): 0.9 of it, which is 0.9 at one axis as it always was.
+ */
 export const UNITY_SEEN = 0.9;
 
 /** The game's numbers the cues read. */
@@ -54,6 +79,12 @@ export interface CodexNumbers {
   deaths: number;
   unityGap: number;
   mutations: number;
+  /** whether the fungus keeps Commit (its entry opens then, as Last walk's opens on its first use); absent: not kept */
+  commit?: boolean;
+  /** whether the fungus keeps Fever (its entry opens then, as Commit's does); absent: not kept */
+  fever?: boolean;
+  /** the widest two odours can be apart (odourScale.ts odourSpan: sqrt of the axes); 1 when not given, the one-axis game's */
+  span?: number;
 }
 
 /**
@@ -63,12 +94,15 @@ export interface CodexNumbers {
  */
 export function codexNumbers(
   st: { sides: readonly { losses: number; population: number }[]; unity: { gap: number }; evolution: { mutations: number } | null } | null,
+  span = 1,
 ): CodexNumbers {
-  if (!st) return { deaths: 0, unityGap: 1, mutations: 0 };
+  // `span` only when it is not 1: a one-axis game's numbers are as they were.
+  if (!st) return { deaths: 0, unityGap: span, mutations: 0, ...(span !== 1 ? { span } : {}) };
   return {
     deaths: st.sides.reduce((n, s) => n + s.losses, 0),
-    unityGap: st.sides.filter((s) => s.population > 0).length >= 2 ? st.unity.gap : 1,
+    unityGap: st.sides.filter((s) => s.population > 0).length >= 2 ? st.unity.gap : span,
     mutations: st.evolution?.mutations ?? 0,
+    ...(span !== 1 ? { span } : {}),
   };
 }
 
@@ -76,20 +110,25 @@ export function codexNumbers(
 export function cues(colonies: readonly Colony[], g: CodexNumbers): Set<Cue> {
   const out = new Set<Cue>(["start"]);
   if (g.deaths > 0) out.add("death");
-  if (g.unityGap <= UNITY_SEEN) out.add("unity");
+  if (g.unityGap <= UNITY_SEEN * (g.span ?? 1)) out.add("unity");
   if (g.mutations > 0) out.add("mutation");
+  if (g.commit) out.add("commit");
+  if (g.fever) out.add("fever");
   for (const c of colonies) {
+    // A queen her own nurses have bitten (PRD §97): the fungus is in her (her odour shifts with her load), so it senses it.
+    if ((c.queen?.harm ?? 0) > 0) out.add("queenBitten");
     for (let i = 0; i < c.n; i++) {
       if (!c.alive[i] || c.load[i]! < INFECTED) continue;
       out.add("host");
       const l = c.layer[i] ?? PLANE;
       if (c.carrying[i] === 1) out.add("hostCarrying");
-      if (l === CURTAIN) out.add("hostBelow");
+      if (isCurtainLayer(l)) out.add("hostBelow");
       else out.add("hostOut");
       // Strangers met, whatever the ant's mode (its own contact, battle.ts: a raid or defence mode is the policy's, and the
       // desert ant's rule never fights): review of #206, S1.
       if (c.foes[i]! > 0) out.add("hostFighting");
       if (c.tired[i]) out.add("hostTired");
+      if (c.taken[i]) out.add("lastWalk"); // a host the fungus has taken (Last walk, PRD §99)
       // Alarm the field would show at the host's cell: a host senses its own cell, so it shows at full sight there.
       if (!out.has("alarm"))
         for (const o of colonies) {
@@ -113,42 +152,103 @@ export function newlyOpen(ids: readonly string[], seen: ReadonlySet<string>, now
 export const listed = (xs: readonly string[]): string =>
   xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 
-type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
+/** The notice for entries that opened: up to three by name, else two and a count ("A, B and 3 more"). */
+export function guideNotice(titles: readonly string[]): string {
+  const said = titles.length <= 3 ? listed(titles) : `${titles.slice(0, 2).join(", ")} and ${titles.length - 2} more`;
+  return `New in the field guide: ${said}. The Codex has it.`;
+}
+
+/** What the notice says of mutations to keep, alone and after the guide's news. */
+export const MUTATION_ALONE = "The fungus has mutations to keep: choose where they go, in the Mutations drawer.";
+export const MUTATION_AFTER = "The fungus also has mutations to keep: choose where they go, in the Mutations drawer.";
+
+/**
+ * The page's news toasts, a few at a time (PRD §94, ja-77si.4, ja-77si.12): what the field guide opens, and that the fungus has mutations to keep, are held
+ * and told as one toast, at most one in `gap` seconds of game time, so a busy minute, and a start, are not a stack of toasts. Every entry still opens, and the
+ * rail's badge counts them all; this is only the notice.
+ */
+export class GuideNotices {
+  #pending: string[] = [];
+  #mutation = false;
+  #at = -Infinity;
+  /** `titleOf` says an entry's title (its id where it has none): what the notice names. */
+  readonly titleOf: (id: string) => string;
+  constructor(titleOf: (id: string) => string = (id) => id) {
+    this.titleOf = titleOf;
+  }
+  /** Hold the ids of entries that just opened. */
+  add(ids: readonly string[]): void {
+    this.#pending.push(...ids);
+  }
+  /** Hold that the fungus has mutations to keep (MutationNotice says when). */
+  addMutation(): void {
+    this.#mutation = true;
+  }
+  /**
+   * The toast due at game time `now` (null: nothing held, a host not yet in (`hosted` false: the first notices wait for one), or one told less than `gap`
+   * seconds ago). Taking it clears what it told: the guide's news, then the mutation line, in one text.
+   */
+  take(now: number, hosted = true, gap = 30): string | null {
+    if (!hosted || (!this.#pending.length && !this.#mutation) || now - this.#at < gap) return null;
+    // The host's own entry first, over everything held: an entry that opened before the host (the evolution one, at landing) does not push it out of the notice.
+    const guide = this.#pending.length ? guideNotice(hostEntryFirst(this.#pending).map(this.titleOf)) : "";
+    const text = this.#mutation ? (guide ? `${guide} ${MUTATION_AFTER}` : MUTATION_ALONE) : guide;
+    this.#pending = [];
+    this.#mutation = false;
+    this.#at = now;
+    return text;
+  }
+}
+
+/** The ids with the entries of the `host` cue first, in their order otherwise: a first host's notice names the host's own entry (review of #460, N2). */
+export const hostEntryFirst = (ids: readonly string[]): string[] => [
+  ...ids.filter((id) => UNLOCK[id]?.cue === "host"),
+  ...ids.filter((id) => UNLOCK[id]?.cue !== "host"),
+];
+
+/**
+ * The mutation notice (PRD §94, ja-77si.4): once each time the fungus has some to keep after it had none, and not before a host is in. A page that finds
+ * mutations to keep when it mounts says nothing for them; one that gets them later (a new game, a load) says it at the first host. Pure, so `node --test` covers it.
+ */
+export class MutationNotice {
+  #noticed: boolean;
+  constructor(startsAffordable: boolean) {
+    this.#noticed = startsAffordable;
+  }
+  /** Whether to tell the player now, given whether any mutation is affordable and whether a host is in. */
+  step(affordable: boolean, hosted: boolean): boolean {
+    if (!affordable) {
+      this.#noticed = false;
+      return false;
+    }
+    if (!hosted || this.#noticed) return false;
+    this.#noticed = true;
+    return true;
+  }
+}
+
 export const SEEN_KEY = "jev-ants:codex-seen";
 export const ALL_KEY = "jev-ants:codex-all";
 
 /** The entries this browser has seen (an empty set where storage is missing, blocked or holds something else). */
-export function loadSeen(storage: () => Storage | null): Set<string> {
+export function loadSeen(storage: () => KeyStore | null): Set<string> {
   try {
-    const v = JSON.parse(storage()?.getItem(SEEN_KEY) ?? "[]") as unknown;
+    const v = JSON.parse(persisted(SEEN_KEY, { store: storage }).get() ?? "[]") as unknown;
     return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
   } catch {
     return new Set();
   }
 }
 
-export function saveSeen(storage: () => Storage | null, seen: ReadonlySet<string>): void {
-  try {
-    storage()?.setItem(SEEN_KEY, JSON.stringify([...seen]));
-  } catch {
-    // Blocked storage: the Codex forgets at the end of the page, nothing worse.
-  }
+export function saveSeen(storage: () => KeyStore | null, seen: ReadonlySet<string>): void {
+  persisted(SEEN_KEY, { store: storage }).set(JSON.stringify([...seen])); // blocked storage: the Codex forgets at the end of the page, nothing worse
 }
 
 /** Whether the guide shows every entry, seen or not (the player's switch). */
-export function loadAll(storage: () => Storage | null): boolean {
-  try {
-    return storage()?.getItem(ALL_KEY) === "1";
-  } catch {
-    return false;
-  }
+export function loadAll(storage: () => KeyStore | null): boolean {
+  return persisted(ALL_KEY, { store: storage }).get() === "1";
 }
 
-export function saveAll(storage: () => Storage | null, all: boolean): void {
-  try {
-    if (all) storage()?.setItem(ALL_KEY, "1");
-    else storage()?.removeItem(ALL_KEY);
-  } catch {
-    // as saveSeen
-  }
+export function saveAll(storage: () => KeyStore | null, all: boolean): void {
+  persisted(ALL_KEY, { store: storage }).set(all ? "1" : null);
 }

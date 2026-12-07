@@ -22,14 +22,10 @@ import {
   type LaneSpec,
   type LaneName,
   localPolicy,
-  localStance,
   type Colony,
   type Mode,
   type Policy,
   type Situation,
-  type Stance,
-  type StancePolicy,
-  type StanceSituation,
   GENERIC_ANT,
   type LaneWords,
   type Species,
@@ -44,19 +40,27 @@ import {
   type Fungus,
   type GrowthAnswer,
   type GrowthSituation,
+  type SteerSituation,
   type Journal,
   PolicyCache,
   pick,
   topOf,
   weightsOf,
+  steeringOf,
+  RESPONSE_HOOKS,
+  type ResponseHook,
+  type Touch,
+  type Responses,
+  type AntDraw,
+  type ResponseAnswer,
+  responseOf,
 } from "../colony/index.ts";
 
 // The colonies' Jev client: the counterpart of JevScheduler for the colony
 // game. The player is the fungus, so no colony is the player's: Jev, when on,
-// drives every colony's ants and strategist under that colony's own doctrine
+// drives every colony's ants under that colony's own doctrine
 // (its nature, a scenario setting), and the fungus under the player's aim.
-// Each kind of question is a lane: an ant's mode (per situation) and a
-// colony's stance (per coarse view), one pair per colony, and the fungus's own
+// Each kind of question is a lane: an ant's mode (per situation), one per colony, and the fungus's own
 // (fungusBrain.ts). Caches and in-flight questions are kept by context (lane
 // kind + words), across colonies: situations do not depend on the colony or
 // the map, so two colonies with the same doctrine share every answer, and a
@@ -96,7 +100,7 @@ export interface ColonyJevState {
   /**
    * Per lane (the registry's names, colony/lanes.ts): this run's situations sent to Jev, and the answers cached under the lane's words now.
    * An ant lane's are every driven colony's, a doctrine two colonies share counted once; the fungus's are its aim's, under every menu asked.
-   * A lane the colonies' species lacks (Species.lanes) counts 0: see stanceLane.
+   * A lane the colonies' species lacks (Species.lanes) counts 0.
    */
   lanes: Record<LaneName, LaneCounts>;
   /** this run: requests sent */
@@ -104,8 +108,6 @@ export interface ColonyJevState {
   /** this run: mode choices answered from the cache, and by the local rule while a situation was unanswered */
   hits: number;
   misses: number;
-  /** whether the colonies driven have a stance lane at all (a species may not: Species.lanes, ja-fnd.5.12): the panel says so rather than "0 stances" */
-  stanceLane: boolean;
   /** mode answers cached for each colony's doctrine */
   doctrineCached: number[];
   failures: number;
@@ -187,7 +189,9 @@ interface Driven {
   colony: Colony;
   /** answers are weighted (Jev's mode with its probabilities, colony/weighted.ts): the colony's policy draws from them */
   modes: Lane<Situation, string> | null;
-  stances: Lane<StanceSituation, Stance> | null;
+  /** its ants' steering weights (ja-ykmu.3): the generic ant's situations only (a species with its own schema has none) */
+  steers: Lane<SteerSituation, string> | null;
+  actions: Partial<Record<ResponseHook, Lane<Touch, string>>>;
 }
 
 /**
@@ -213,15 +217,75 @@ function antLane<Sit, Ans extends string>(
   });
 }
 
+/** A colony's steer lane (ja-ykmu.3), asking under `words`: the weights STEER_ASKED, only for explorers and followers. */
+function steerLane(words: string): Lane<SteerSituation, string> {
+  const row = LANES.steer;
+  return lane<SteerSituation, string>({
+    name: row.name,
+    key: (s) => row.key(s, undefined),
+    pack: (items, w) => row.pack(items, w),
+    read: (a, id, s, key) => row.read(a, id, s, key),
+    local: row.local,
+    valid: row.valid,
+    contextOf: (w) => row.contextOf(w),
+    asks: (s) => row.asks(s, undefined),
+    words,
+  });
+}
+
+interface ActionTrace {
+  hook: ResponseHook;
+  choice: ResponseAnswer;
+  generation: number;
+}
+const actionTraces = new WeakMap<Colony, Map<number, Partial<Record<ResponseHook, ActionTrace>>>>();
+
+function recordAction(colony: Colony, hook: ResponseHook, choice: ResponseAnswer): void {
+  let ants = actionTraces.get(colony);
+  if (!ants) actionTraces.set(colony, (ants = new Map()));
+  const i = colony.ti;
+  let actions = ants.get(i);
+  if (!actions) ants.set(i, (actions = {}));
+  const last = actions[hook];
+  if (!last || last.choice !== choice || last.generation !== colony.gen[i]) actions[hook] = { hook, choice, generation: colony.gen[i] };
+}
+
+export function cachedActionTrace(colony: Colony, i: number): ActionTrace[] {
+  const actions = actionTraces.get(colony)?.get(i);
+  return actions && colony.alive[i] ? Object.values(actions).filter((action) => action.generation === colony.gen[i]) : [];
+}
+
+// Touch is shared by all ants and its place is a getter over the current ant.
+const snapshotTouch = (t: Touch): Touch => ({ ...t });
+
+function actionLane(hook: ResponseHook, words: string): Lane<Touch, string> {
+  const row = LANES[hook];
+  return lane({
+    name: hook,
+    key: (s: Touch) => row.key(s, undefined),
+    pack: row.pack,
+    read: row.read,
+    local: () => NO_ANSWER,
+    valid: row.valid,
+    contextOf: row.contextOf,
+    gather: row.gather,
+    words,
+  });
+}
+
 /** A colony's lanes, asking under `words` (its doctrine) in its species' lane words; a lane the species lacks is null. */
-function colonyLanes(words: string, species: Species): Omit<Driven, "colony"> {
-  const { mode, stance } = species.lanes;
+function colonyLanes(words: string, species: Species, actions: boolean): Omit<Driven, "colony"> {
+  const { mode } = species.lanes;
   return {
     // the stand-in while a situation is unanswered is the species' own local rule (ja-fnd.5.9)
     modes: mode ? antLane<Situation, string>(LANES.mode, words, mode, species.policy ?? LANES.mode.local) : null,
-    stances: stance ? antLane(LANES.stance, words, stance) : null,
+    steers: mode && !mode.schema ? steerLane(words) : null,
+    actions: actions && mode && !mode.schema ? Object.fromEntries(RESPONSE_HOOKS.map((hook) => [hook, actionLane(hook, words)])) : {},
   };
 }
+
+/** Whether the page asks the ant's six response lanes (get, carry, drop, trail, contact, leave) of the colonies it attaches (review of #281, D1). */
+export const PAGE_ASKS_RESPONSE_LANES = true;
 
 export class ColonyJev {
   opts: ColonyJevOptions;
@@ -230,6 +294,8 @@ export class ColonyJev {
   #driven: Driven[] = [];
   /** the species of the colonies driven (one per game: GameParams.species), whose lane words the colony lanes ask in */
   #species: Species = GENERIC_ANT;
+  /** each driven colony's species by index (a mixed world's colonies differ, docs/species-mix.md, ja-xolq.14.4); the game's where none is named */
+  #speciesBy: Species[] = [];
   /** each colony's doctrine, by index (kept across games: a new world keeps the colonies' natures) */
   #doctrines: string[] = [];
   #store: CacheStore | null;
@@ -249,7 +315,7 @@ export class ColonyJev {
     valid: LANES.fungus.valid,
     local: (s) => (this.#fungus ? this.#fungus.local(s) : localFungusRule()(s)),
     asks: (s) => LANES.fungus.asks(s, this.#menuNow()),
-    contextOf: (aim) => LANES.fungus.contextOf(aim, this.#fungus?.hasNest ? "side" : "top"),
+    contextOf: (aim) => LANES.fungus.contextOf(aim),
     words: "",
     batch: LANES.fungus.batch ?? undefined,
     gather: LANES.fungus.gather,
@@ -310,6 +376,7 @@ export class ColonyJev {
   #starts = 0;
   /** where the next cycle starts in the lanes, so no lane waits behind the others' long queues (ja-ytc) */
   #nextLane = 0;
+  #baseResponses = new WeakMap<Colony, Responses>();
   #listeners = new Set<Listener>();
   #state: ColonyJevState = {
     phase: "off",
@@ -318,7 +385,6 @@ export class ColonyJev {
     requests: 0,
     hits: 0,
     misses: 0,
-    stanceLane: true,
     doctrineCached: [],
     failures: 0,
     lastError: null,
@@ -392,24 +458,26 @@ export class ColonyJev {
   }
 
   /** The cache sizes the panel shows (each lane's `asked` is kept as it is). */
-  #counts(): Pick<ColonyJevState, "lanes" | "stanceLane" | "doctrineCached"> {
+  #counts(): Pick<ColonyJevState, "lanes" | "doctrineCached"> {
     // Every colony's, not the first's (PRD §65): one cache per context, so colonies of one doctrine count once.
     const modes = new Map<string, number>();
-    const stances = new Map<string, number>();
+    const steers = new Map<string, number>();
+    const actions = new Map<LaneName, Map<string, number>>(RESPONSE_HOOKS.map((hook) => [hook, new Map()]));
     for (const d of this.#driven) {
       if (d.modes) modes.set(d.modes.context, this.#cache(d.modes).size);
-      if (d.stances) stances.set(d.stances.context, this.#cache(d.stances).size);
+      if (d.steers) steers.set(d.steers.context, this.#cache(d.steers).size);
+      for (const l of Object.values(d.actions)) actions.get(l.name)!.set(l.context, this.#cache(l).size);
     }
     const sum = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
-    const cached: Record<LaneName, number> = {
+    const cached = {
+      ...perLane((name) => sum(actions.get(name) ?? new Map())),
       mode: sum(modes),
-      stance: sum(stances),
       fungus: this.#cache(this.#fungal).size,
       growth: this.#cache(this.#growth).size,
+      steer: sum(steers),
     };
     return {
       lanes: perLane((name) => ({ asked: this.#state.lanes[name].asked, cached: cached[name] })),
-      stanceLane: this.#species.lanes.stance !== undefined,
       doctrineCached: this.#driven.map((d) => (d.modes ? this.#cache(d.modes).size : 0)),
     };
   }
@@ -430,9 +498,10 @@ export class ColonyJev {
    * no current answer is queued to be asked, under any words, preset or the player's own; while none is, the miss is
    * told to `wantsRun`, which may start one (PR #42 review S7: spend nothing while every situation met is cached).
    */
-  #lookup<S, A extends string>(l: Lane<S, A>, s: S): A {
+  #lookup<S, A extends string>(l: Lane<S, A>, s: S, snapshot?: (s: S) => S, known?: string): A {
     if (l.asks && !l.asks(s)) return l.local(s);
-    const key = l.key(s);
+    // `known`: the caller's l.key(s), already made for the draw (a key is a string built per call; PRD §95).
+    const key = known ?? l.key(s);
     const hit = this.#cache(l).get(key);
     const running = this.#state.phase === "running";
     if (running && LANE_KINDS[l.name].countsHits) {
@@ -443,7 +512,7 @@ export class ColonyJev {
     if (!running) this.wantsRun?.();
     if (running && this.#unasked(l, key)) {
       if (l.queue.size === 0) l.since = Date.now();
-      l.queue.set(key, s);
+      l.queue.set(key, snapshot ? snapshot(s) : s);
     }
     return (this.#canAsk ? null : this.#earlier(l, key)) ?? l.local(s);
   }
@@ -506,7 +575,7 @@ export class ColonyJev {
   explain(s: Situation, k = 0): { mode: Mode; by: DecidedBy; weights: [Mode, number][] } {
     const d = this.#driven[k];
     if (!d?.modes) {
-      const mode = (this.#species.policy ?? localPolicy)(s);
+      const mode = ((this.#speciesBy[k] ?? this.#species).policy ?? localPolicy)(s);
       return { mode, by: "local", weights: [[mode, 1]] };
     }
     const e = this.#explain(d.modes, s);
@@ -523,12 +592,6 @@ export class ColonyJev {
     const d = this.#driven[0];
     return d?.modes ? this.#modePolicy(d.modes)(s, draw) : (this.#species.policy ?? localPolicy)(s);
   };
-  /** The first colony's strategist's policy, the same way. */
-  readonly stancePolicy: StancePolicy = (s) => {
-    const d = this.#driven[0];
-    return d?.stances ? this.#lookup(d.stances, s) : localStance(s);
-  };
-
   /** The fungus's policy, the same way, on its own lane: what the fungus does to a host in this fungal situation. */
   readonly fungusPolicy: FungusPolicy = (s) => this.#lookup(this.#fungal, s);
 
@@ -571,7 +634,6 @@ export class ColonyJev {
     fungus.bindPolicy("growth", this.growthPolicy);
     this.#menuSeq = -1;
     this.#followMenu();
-    this.#recontext(this.#fungal, this.#fungal.words); // the view is part of the fungus's context (fungusContext)
   }
 
   /**
@@ -650,14 +712,14 @@ export class ColonyJev {
   }
 
   /**
-   * What answers a context's lane accepts (its row of the lane registry, by the context's prefix: colony-, stance-, fungus-, growth-), in
+   * What answers a context's lane accepts (its row of the lane registry, by the context's prefix: colony-, fungus-, growth-), in
    * `species`' lane words for an ant's lane; null for a context of no lane, or of a lane the species lacks (Species.lanes).
    */
   #validFor(context: string, species: Species): ((key: string, answer: string) => boolean) | null {
     const name = laneOfContext(context);
     if (!name) return null;
-    const words = name === "mode" || name === "stance" ? species.lanes[name] : undefined;
-    if ((name === "mode" || name === "stance") && !words) return null;
+    const words = name === "mode" ? species.lanes[name] : undefined;
+    if (name === "mode" && !words) return null;
     const row: ErasedLane = LANES[name];
     return (key, answer) => row.valid(key, answer, words);
   }
@@ -671,15 +733,45 @@ export class ColonyJev {
    * Drive these colonies, each under its own doctrine (a new world is new colonies; the caches carry over:
    * situations depend on neither the colony nor the map). Each colony's policies become its own lanes.
    */
-  attachColonies(colonies: readonly Colony[], species: Species = GENERIC_ANT): void {
+  attachColonies(colonies: readonly Colony[], species: Species = GENERIC_ANT, actions = false, speciesOf?: (k: number) => Species): void {
     this.#species = species;
+    this.#speciesBy = colonies.map((_, k) => speciesOf?.(k) ?? species);
     this.#driven = colonies.map((colony, k) => {
       const words = this.#doctrines[k] ?? this.#doctrines[0] ?? "";
-      const d: Driven = { colony, ...colonyLanes(words, species) };
+      const d: Driven = { colony, ...colonyLanes(words, this.#speciesBy[k] as Species, actions) };
       // A lane the species lacks is never asked: the colony keeps the policy the Game gave it (its local rule).
-      const { modes, stances } = d;
+      const { modes, steers } = d;
       if (modes) colony.bindPolicy("mode", this.#modePolicy(modes));
-      if (stances) colony.bindPolicy("stance", (s) => this.#lookup(stances, s));
+      if (steers)
+        colony.bindPolicy("steer", (s, draw) => {
+          const key = steers.key(s);
+          return steeringOf(key, this.#lookup(steers, s, undefined, key), draw);
+        });
+      const base = this.#baseResponses.get(colony) ?? colony.responses;
+      this.#baseResponses.set(colony, base);
+      const bound = { ...base };
+      for (const hook of RESPONSE_HOOKS) {
+        const l = d.actions[hook];
+        if (!l) continue;
+        (bound as Record<ResponseHook, (t: Touch, draw?: AntDraw) => ResponseAnswer>)[hook] = (t, draw) => {
+          // A response lane always asks (no `asks`), so #lookup would make this key first too.
+          const key = l.key(t);
+          const answer = this.#lookup(l, t, snapshotTouch, key);
+          if (!answer) return base[hook](t, draw);
+          const choice = responseOf(hook, key, answer, draw);
+          if (
+            hook === "carry" &&
+            t.carrying === "food" &&
+            typeof choice === "string" &&
+            choice.startsWith("to ") &&
+            colony.params.deliveryLane === 0
+          )
+            colony.params.deliveryLane = 1;
+          recordAction(colony, hook, choice);
+          return choice;
+        };
+      }
+      colony.responses = Object.keys(d.actions).length ? bound : base;
       colony.reconsider();
       return d;
     });
@@ -702,7 +794,8 @@ export class ColonyJev {
     this.#driven.forEach((d, j) => {
       if (j !== k && !(k === 0 && this.#doctrines[j] === undefined)) return;
       const a = d.modes ? this.#recontext(d.modes, text) : false;
-      const b = d.stances ? this.#recontext(d.stances, text) : false;
+      const b = d.steers ? this.#recontext(d.steers, text) : false;
+      for (const l of Object.values(d.actions)) this.#recontext(l, text);
       if (a || b) d.colony.reconsider();
     });
   }
@@ -818,8 +911,9 @@ export class ColonyJev {
   #lanes(): Lane<unknown, string>[] {
     const out: Lane<unknown, string>[] = [];
     for (const d of this.#driven) {
-      if (d.stances) out.push(d.stances as Lane<unknown, string>);
       if (d.modes) out.push(d.modes as Lane<unknown, string>);
+      if (d.steers) out.push(d.steers as Lane<unknown, string>);
+      for (const l of Object.values(d.actions)) out.push(l as Lane<unknown, string>);
     }
     out.push(this.#fungal as Lane<unknown, string>, this.#growth as Lane<unknown, string>);
     return out;
@@ -866,7 +960,7 @@ export class ColonyJev {
           if (batch.length >= (l.batch ?? this.opts.batch)) break;
           l.queue.delete(k);
           // Another colony's lane may be asking it under the same context already: one question, one answer for both.
-          if (this.#asking.has(askKey(l.context, k))) continue;
+          if (this.#cache(l).get(k) || this.#asking.has(askKey(l.context, k))) continue;
           this.#asking.add(askKey(l.context, k));
           batch.push([k, s]);
         }

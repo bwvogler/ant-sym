@@ -1,22 +1,13 @@
 import { useState, type ReactNode } from "react";
 import {
   type Colony,
-  HOMES,
-  MODES,
-  STANCES,
-  TRAILS,
   type Situation,
   DOCTRINES,
   MODE_CRITERIA,
   RESPONSE_LEGEND,
   responseQuestion,
   RESPONSE_HOOKS,
-  AROUSALS,
-  CARRYING,
   decodeFungal,
-  FUNGAL_PLACES,
-  TASKS,
-  TOUCHES,
   type FungalSituation,
   INFECTED,
   LEVERS,
@@ -31,19 +22,26 @@ import {
 import { USD_PER_INPUT_TOKEN } from "../../shared/jev.ts";
 import { followedColony, sideIndex, type Followed } from "./follow.ts";
 import { docUrl } from "./guide.ts";
+import LeverName from "./LeverName.tsx";
+import { LEVER_KIND } from "./leverKinds.ts";
 import { colonyName, colonyTone } from "./names.ts";
 import {
   byRows,
+  FUNGAL_SENSES,
   LOCAL_FUNGUS_RULES,
   LOCAL_MODE_OTHERWISE,
   LOCAL_MODE_RULES,
   LOCAL_MODE_STRANGERS,
   LOCAL_RESPONSE_RULES,
   localModeOtherwise,
+  MODE_SENSES,
 } from "./policyText.ts";
 import { PER_REQUEST, requestFor, SAMPLE_FUNGAL, SAMPLE_SITUATION, tokensPerQuestion, type Sample } from "./prompt.ts";
 import { openLab } from "./labStore.ts";
-import type { DoctrineChoice } from "./useColonyJev.ts";
+import { useGameRead, useStats } from "./session.ts";
+import { sameList, sameRecord, situationsSeenOf } from "./statSelect.ts";
+import { useJev, useJevSession } from "./jevContext.tsx";
+import { TOKENS_PER_SITUATION, type DoctrineChoice } from "./useColonyJev.ts";
 
 // Lab mode's Policy tab (PRD §69.8, ja-mvo9.4): the words each colony's ants and the fungus follow, then how each decides
 // and what Jev is sent. It was the Codex's Policy tab; a "?" aimed at the policy (openLearn({ tab: "policy" })) opens it
@@ -52,18 +50,35 @@ import type { DoctrineChoice } from "./useColonyJev.ts";
 export interface PolicyProps {
   colonies: readonly Colony[];
   followed: Followed | null;
-  /** each colony's doctrine (read here: a colony's nature, ja-lo8.2) and the fungus's aim (useColonyJev) */
+  game: Game;
+  /** the fungus's menu (useColony controls): which levers the explainer lists */
+  menu: readonly string[];
+}
+
+/** What the tab reads from the Jev session (jevContext.tsx), each part drawing the tab again only when it changes. */
+interface PolicyWords {
+  /** each colony's doctrine (read here: a colony's nature, ja-lo8.2) and the fungus's aim */
   doctrines: DoctrineChoice[];
   aim: DoctrineChoice;
   /** why no policy can change now (policyLock), or null */
   lock: string | null;
-  game: Game;
   /** the fungus's answers so far (ColonyJev.fungusAnswers): the table behind "show the table" */
   fungusAnswers: () => { key: string; answer: string; stale: boolean }[];
-  /** the fungus's menu (useColony controls): which levers the explainer lists */
-  menu: readonly string[];
-  /** what re-asking under a new doctrine costs now, in words */
-  retune: string;
+}
+
+/** The tab's own and the session's, as the explainers below read them. */
+type Words = PolicyProps & PolicyWords;
+
+/** What re-asking under a new doctrine costs now, in words: the situations the colonies have met, at the generic ant's tokens each. */
+function Retune() {
+  const seen = useStats(situationsSeenOf);
+  const tokens = (seen ?? 0) * TOKENS_PER_SITUATION;
+  return (
+    <>
+      A new doctrine re-asks the situations a colony meets: about {seen ?? "—"} so far, ≈ {tokens.toLocaleString()} tokens ≈{" "}
+      {`$${(tokens * USD_PER_INPUT_TOKEN).toFixed(4)}`}.
+    </>
+  );
 }
 
 const h3 = "text-xs font-medium uppercase tracking-wide text-fg-3";
@@ -73,8 +88,15 @@ const h3 = "text-xs font-medium uppercase tracking-wide text-fg-3";
  * each. The legend Jev reads is shown, not edited: the owner's call (PRD §47). `focus` is a section to open and scroll to;
  * `ping` is a new object each time a "?" aims at one (the Lab's target).
  */
-export default function PolicyTab(props: PolicyProps & { focus?: string; ping: object }) {
+export default function PolicyTab(own: PolicyProps & { focus?: string; ping: object }) {
+  const session = useJevSession();
+  const doctrines = useJev((s) => s.doctrines) as DoctrineChoice[];
+  const aim = useJev((s) => s.aim);
+  const lock = useJev((s) => s.lock);
+  const props: Words & { focus?: string; ping: object } = { ...own, doctrines, aim, lock, fungusAnswers: session.fungusAnswers };
   const sides = props.colonies.length;
+  // A doctrine is closed until its colony's queen is reached: a tick sets that, outside the stats.
+  const revealed = useGameRead(() => [...props.game.revealed], sameList);
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[13px] leading-snug">
@@ -87,11 +109,11 @@ export default function PolicyTab(props: PolicyProps & { focus?: string; ping: o
         <section key={k} className="flex flex-col gap-1" aria-label={`${colonyName(k)} doctrine`}>
           <h3 className="font-medium">
             <span className={colonyTone(k)}>{colonyName(k)}</span> <span className="text-fg-2">doctrine</span>{" "}
-            {props.game.revealed[k] && (
+            {revealed[k] && (
               <span className="text-xs font-normal text-fg-3">({DOCTRINES.find((p) => p.id === d.id)?.name ?? "custom"})</span>
             )}
           </h3>
-          {props.game.revealed[k] ? (
+          {revealed[k] ? (
             <p id={`lab-doctrine-${k}`} className="rounded-md border border-line bg-raised px-2 py-1.5 text-[13px] leading-snug text-fg">
               {d.text}
             </p>
@@ -106,8 +128,8 @@ export default function PolicyTab(props: PolicyProps & { focus?: string; ping: o
         </section>
       ))}
       <p className="-mt-2 text-xs text-fg-3">
-        A colony's doctrine is its nature: not yours to rewrite while it lives. The ants' modes are asked under it. {props.retune} Colonies
-        with the same doctrine share every answer.
+        A colony's doctrine is its nature: not yours to rewrite while it lives. The ants' modes are asked under it. <Retune /> Colonies with
+        the same doctrine share every answer.
       </p>
 
       <section className="flex flex-col gap-2" aria-label="the fungus's aim and levers">
@@ -118,7 +140,10 @@ export default function PolicyTab(props: PolicyProps & { focus?: string; ping: o
         <blockquote className="rounded-md border border-line bg-paper px-2 py-1.5 text-[13px] leading-snug text-fg-2" aria-label="your aim">
           {props.aim.text}
         </blockquote>
-        <p className="text-xs text-fg-3">Change it in the aim bar under the map (on a narrow screen, in The fungus drawer).</p>
+        <p className="text-xs text-fg-3">
+          Change it in the aim bar under the map (on a narrow screen, in The fungus drawer). Its own words open in era 4; the Lab always has
+          them.
+        </p>
         <p className="text-xs text-fg-3">
           Jev sets, for each situation the fungus senses in a host, a level for every lever on the menu, under your aim. Where Jev has not
           answered, the strain does what it was bred for, within the menu and the local rule's two settings.
@@ -249,18 +274,7 @@ function followedFungal(colonies: readonly Colony[], f: Followed | null): { i: n
   return code >= 0 ? { i: fol.i, s: decodeFungal(code) } : null;
 }
 
-/** What the generic senses rows say about each mode-lane field, by name: a species' own schema reuses them for the fields it keeps. */
-const MODE_SENSES: Record<string, [values: string, about: string]> = {
-  mode: [MODES.join(" · "), "what it is doing now"],
-  tired: ["true · false", "it searched long outside without finding food"],
-  foodTrail: [TRAILS.join(" · "), "food scent just ahead"],
-  homeTrail: [HOMES.join(" · "), "home scent ahead on the ground; underground, the chamber it stands in"],
-  alarm: [TRAILS.join(" · "), "alarm scent just ahead"],
-  enemy: ["none · near", "an ant of the other colony within two steps (strangers it touches are the contact response's to answer)"],
-  stance: [STANCES.join(" · "), "the ant's own: defend while it senses a threat near its nest, raid once recruited"],
-};
-
-function ModeExplainer(props: PolicyProps) {
+function ModeExplainer(props: Words) {
   const fol = followedSituation(props.colonies, props.followed);
   const s = fol?.s ?? SAMPLE_SITUATION;
   // The game's species (ja-fnd.5.13): its own fields, choices and local rule where it has them; the generic ant's otherwise.
@@ -323,10 +337,12 @@ function ModeExplainer(props: PolicyProps) {
   );
 }
 
-function FungusExplainer(props: PolicyProps) {
+function FungusExplainer(props: Words) {
   const fungal = followedFungal(props.colonies, props.followed);
   const [table, setTable] = useState(false);
   const menu = new Set(props.menu);
+  // What the fungus has kept changes with play, outside the stats.
+  const reach = useGameRead(() => props.game.fungus.evolution?.reach() ?? null, sameRecord);
   return (
     <>
       <p className="text-[13px]">
@@ -338,14 +354,7 @@ function FungusExplainer(props: PolicyProps) {
         what the fungus senses in the ant → a level for each lever → what the ant perceives, and what it gives off → the ant's own choice
       </p>
       <Senses
-        rows={[
-          ["arousal", AROUSALS.join(" · "), "the host's arousal: it smells alarm, or strangers are close (amines rise with fighting)"],
-          ["touch", TOUCHES.join(" · "), "who touches its cuticle: a nestmate or an ant of another colony"],
-          ["place", FUNGAL_PLACES.join(" · "), "what is underfoot: open ground, a tunnel, a chamber's floor, the queen's mark"],
-          ["task", TASKS.join(" · "), "its body's stage of life (juvenile hormone tracks task): nurse, inside worker, forager"],
-          ["carrying", CARRYING.join(" · "), "what is in its jaws"],
-          ["groomed", "true · false", "its nestmates are grooming the fungus off it"],
-        ]}
+        rows={FUNGAL_SENSES}
         note={
           <>
             Most of these are marked design in the research note: no paper shows a fungus reading them.{" "}
@@ -376,22 +385,18 @@ function FungusExplainer(props: PolicyProps) {
         <ul className="mt-1.5 flex flex-col gap-1 text-[13px]">
           {LEVERS.filter((v) => menu.has(v.id) || v.kind === "lethal").map((v) => (
             <li key={v.id} className={menu.has(v.id) ? "" : "opacity-60"}>
-              <span
-                className={`font-mono text-xs ${v.kind === "perceive" ? "text-spore" : v.kind === "lethal" ? "text-err" : "text-accent"}`}
-              >
+              <LeverName kind={v.kind} className="font-mono text-xs">
                 {v.name}
-              </span>{" "}
+              </LeverName>{" "}
               <span className="text-xs text-fg-3">
                 (
-                {v.kind === "perceive"
-                  ? "what it perceives"
-                  : v.kind === "emit"
-                    ? "what it gives off"
-                    : menu.has(v.id)
-                      ? props.game.fungus.evolution?.reach()[v.id] === 0
-                        ? `lethal, on, held off until you keep ${upgradeFor(v.id)?.name ?? "its upgrade"}`
-                        : "lethal, on"
-                      : "lethal, off"}
+                {v.kind !== "lethal"
+                  ? LEVER_KIND[v.kind].what
+                  : menu.has(v.id)
+                    ? reach?.[v.id] === 0
+                      ? `on, held off until you keep ${upgradeFor(v.id)?.name ?? "its upgrade"}`
+                      : "on"
+                    : "off"}
                 )
               </span>{" "}
               — {v.blurb}. <span className="text-xs text-fg-3">{v.words.join(" · ")}</span>
@@ -460,12 +465,13 @@ function AnswerTable({ rows }: { rows: { key: string; answer: string; stale: boo
 }
 
 /** The legend Jev reads (fixed), and the exact request for the followed ant, or a sample. */
-function SentExplainer(props: PolicyProps) {
+function SentExplainer(props: Words) {
   const fol = followedSituation(props.colonies, props.followed);
   const fungal = followedFungal(props.colonies, props.followed);
   const k = fol?.k ?? 0;
   // A colony's doctrine is closed until its queen is reached (ja-lo8.7): the request is shown with the words hidden.
-  const doctrine = props.game.revealed[k] ? (props.doctrines[k]?.text ?? "") : "(closed: reach this colony's queen)";
+  const open = useGameRead(() => props.game.revealed[k] === true);
+  const doctrine = open ? (props.doctrines[k]?.text ?? "") : "(closed: reach this colony's queen)";
   // The game's species asks in its own words, over its own fields (ja-fnd.5.13): a field of its own an ant was not last asked takes its first value.
   const own = props.game.params.species.lanes.mode;
   const modeSituation = own?.schema ? { ...own.schema.decode(0), ...(fol?.s ?? SAMPLE_SITUATION) } : (fol?.s ?? SAMPLE_SITUATION);
@@ -513,9 +519,8 @@ function ResponsesExplainer() {
   return (
     <>
       <p className="text-[13px]">
-        On this page an ant's small responses are decided by the local rule: Jev is not asked them here.{" "}
-        <span className="font-mono text-xs">scripts/colony-live.mjs</span> asks the questions below offline, against this legend; the alarm
-        rule has no question yet.
+        Worker actions use cached answers for the colony's doctrine. Ants use the rules below while an answer is missing. Follow an ant to
+        see its recent cached action decisions.
       </p>
       <dl className="flex flex-col gap-1 text-[13px]">
         {LOCAL_RESPONSE_RULES.map(([hook, rule]) => (

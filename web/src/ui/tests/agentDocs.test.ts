@@ -9,7 +9,7 @@ import { basename, dirname, join } from "node:path";
 
 const ROOT = join(new URL("../../../../", import.meta.url).pathname);
 const MAX_LINES = 200;
-const MAX_BYTES = 12_000;
+const MAX_BYTES = 9_000;
 
 test("CLAUDE.md stays within its budget and points at the agent guide", () => {
   const text = readFileSync(join(ROOT, "CLAUDE.md"), "utf8");
@@ -21,6 +21,24 @@ test("CLAUDE.md stays within its budget and points at the agent guide", () => {
     `CLAUDE.md is ${bytes} bytes (limit ${MAX_BYTES}): every session pays for them; cut something before adding`,
   );
   assert.ok(text.includes("docs/agent-guide.md"), "CLAUDE.md links docs/agent-guide.md");
+});
+
+// Three sessions started slow.yml by hand on PR branches, one citing CLAUDE.md's "run before merging colony changes", while
+// the label that does it for a PR was written only in the steward skill (ja-w7ef.17): the way is named where agents look.
+test("the slow guards' way onto a PR (the slow-guards label) is named in CLAUDE.md and in the steward skill's description", () => {
+  const claude = readFileSync(join(ROOT, "CLAUDE.md"), "utf8");
+  const line = claude.split("\n").find((l) => l.startsWith("npm run test:slow"));
+  assert.match(line ?? "", /slow-guards/, "CLAUDE.md's test:slow line names the label");
+  assert.match(line ?? "", /not a dispatch/, "and says a PR is not run by a dispatch");
+  const steward = readFileSync(join(ROOT, ".claude/skills/steward/SKILL.md"), "utf8");
+  const description = /^description:\s*"?(.+?)"?\s*$/m.exec(steward)?.[1] ?? "";
+  assert.match(description, /slow-guards/, "the steward skill's description names the label");
+  // The steward's body says the rest, and a deleted sentence is not caught by the description alone (reviews of #266, #260).
+  for (const part of [/Don't dispatch slow\.yml/, /before the approval/, /\.claude\/hooks\/slow-dispatch\.sh/]) {
+    assert.match(steward, part, `the steward skill still says ${part}`);
+  }
+  const slowYml = readFileSync(join(ROOT, ".github/workflows/slow.yml"), "utf8");
+  assert.match(slowYml, /Not for a PR's branch/, "slow.yml's header keeps the dispatch for branches with no PR");
 });
 
 test("the agent guide names files and symbols that exist", () => {
@@ -117,6 +135,7 @@ const NOT_IN_GIT: Record<string, string> = {
   "hooks/policy.ts": "in the sibling repo ../jev-router",
   "data/jev-budget.json": "the server's ledger, written at run time",
   "assays.json": "assays.yml's artifact",
+  "experiments/nest-lab/variants.json": "an idea PR's own, optional (the nest-lab skill)",
 };
 test("the agent docs name files that exist", () => {
   const tracked = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);

@@ -1,20 +1,20 @@
 # Endless world: chunks from the seed, many lines, far ground frozen
 
-*Design note, 2026-11-13, epic `ja-qpv` (MR 9). Nothing here is built. It answers the owner's request (2026-11-13) to start on an endless world, and builds on [one-world](one-world.md), whose model it extends. Decisions: PRD §66. Revised after the review of #124 (2026-11-13). Code references are to `web/src/` on main at b610e1c.*
+*Design note, 2026-11-13, epic `ja-qpv` (MR 9). Built, and the page's default world since 2026-11-25 (E1–E6, PRD §66; `?world=bounded` keeps the bounded game). The text below is the design as it was written, with what was built marked where it differs. It answers the owner's request (2026-11-13) to start on an endless world, and builds on [one-world](one-world.md), whose model it extends. Decisions: PRD §66. Revised after the review of #124 (2026-11-13). Code references are to `web/src/` on main at b610e1c.*
 
 ## TL;DR
 
 - **The world is the seed plus what the game changed.** Every chunk can be generated alone, in any order, from `(seed, chunk)` and pure inputs. What ants change (dug cells, food taken, spoil, chambers) is kept per chunk as a delta. Faded scent is dropped.
 - **Many lines** (owner, 2026-11-13). Underground stays a curtain under a line through holes ([one-world §2](one-world.md#2-the-model-a-plane-and-a-curtain)), but the world holds as many lines as it needs. A founding far from every line starts a new line; one near a line's end grows it. Each line's ground has its own salt.
-- **Queens fly farther** (owner, 2026-11-13). The 1 U flight was forced by the bounded plane's edges. On the endless plane it lengthens towards real queens' 5 U or more ([nest-spacing §3](nest-spacing.md#3-how-far-a-founding-queen-flies)), so daughters start lines of their own. The distance is measured at E6.
+- **Queens fly farther** (owner, 2026-11-13). The 1 U flight was forced by the bounded plane's edges. On the endless plane it lengthens towards real queens' 5 U or more ([nest-spacing §3](nest-spacing.md#3-how-far-a-founding-queen-flies)), so daughters start lines of their own. Measured at E6 and set to 2 U (280 cells) on the endless plane, a bounded game keeping 140 (owner, 2026-11-25).
 - **Far colonies are frozen, and only the fungus wakes them** (owner, 2026-11-13). Freezing is per colony: its ants, its scent and its curtain stop. Colonies in contact freeze together. A wild colony is a point on the map until the fungus's body comes within reach or an awake host enters its nest ground. Then it wakes, generated mature from its own seed. Other ants never wake anything, so waking can't chain. A cap on awake colonies may freeze even a colony the fungus lives in, by rank (owner, 2026-11-13).
 - **Wild colonies** come from a pure lattice of sites, sparser than real harvester-ant fields ([nest-spacing §1](nest-spacing.md#1-how-far-apart-mature-nests-are)), so foundings have room.
 - **Cost** is CPU and memory, not Jev. No situation field changes, and wild colonies of the game's species ask under a preset doctrine whose answers ship. The awake set, not the explored area, bounds the tick.
-- **Six stages, E1–E6** (§9), after S2 (one world only, `ja-fnd.3`) and N colony specs (`ja-fnd.5.4.2`). The bounded game stays bit-exact until E6 switches the page.
+- **Six stages, E1–E6** (§9), after S2 (one world only, `ja-fnd.3`) and N colony specs (`ja-fnd.5.4.2`). The bounded game stayed bit-exact until E6 switched the page (2026-11-25, owner: the endless world is the default, `?world=bounded` keeps the bounded game; PRD §66 "E6.1 built, the switch").
 
 ## 1. Where we are
 
-One world is a bounded plane, 512 × 368 cells (`DEFAULT_WORLD.size`, `colony/world.ts`), plus one curtain under one line, which grows only from its ends (`colony/transect.ts`, `canFound` rule 1). The storage was built to grow: 64 × 64 chunks with signed coordinates (`colony/chunks.ts`, PRD §12, "the hook for the endless map"). Some of generation is already pure, and some is whole-map.
+One world is a bounded plane, 512 × 368 cells (`PLANE_WORLD.size`, `colony/world.ts`), plus one curtain under one line, which grows only from its ends (`colony/transect.ts`, `canFound` rule 1). The storage was built to grow: 64 × 64 chunks with signed coordinates (`colony/chunks.ts`, PRD §12, "the hook for the endless map"). Some of generation is already pure, and some is whole-map.
 
 **Already a pure function of position:**
 - Plane rock: `heightAt`, `chamberAt` and `chunkRock(seed, cx, cy, …)` (`world.ts:269`), which builds one chunk alone. Today it is only called for every chunk at once.
@@ -42,7 +42,7 @@ One world is a bounded plane, 512 × 368 cells (`DEFAULT_WORLD.size`, `colony/wo
 
 **Edges assumed:** the camera's clamp and fit (`ui/camera.ts`); homing belief and search clamps (`colony.ts`, with `EDGE` in `tuning/homing.ts`); occupancy clamps in `battle.ts`, `recognition.ts` and `fungus.ts`; `Game.load`'s plane-size check; the e2e's camera clamp (`scripts/e2e-one-world.mjs`). ~~`cellKey` (`grid.ts:60`) is `y · 65536 + x`, so columns are capped at ±32k.~~ E1.3: one `cellKey` (`hex.ts`) for every packed cell, ±2,097,152 on both axes.
 
-**Two colonies assumed:** `generateOneWorld` refuses more than two nests; `Game.rival` is `colonies[1]`; "the world's own colonies" are `colonies.length − founded.length` (`fallen`, `outcome`); names go by index (the minimap colours by odour since PRD §65); `MAX_COLONIES` is 6 (`game.ts:120`). `ja-fnd.5.4.2` (Game over N colony specs) replaces these.
+**Two colonies assumed:** `generateOneWorld` refuses more than two nests; `Game.rival` is `colonies[1]`; "the world's own colonies" are `colonies.length − founded.length` (`fallen`, `outcome`); names go by index (the minimap colours by odour since PRD §65); `MAX_COLONIES` is 6 (`game.ts:120`) on a bounded map and no limit on an endless plane (`Game.colonyLimit`, owner 2026-11-25, `ja-y4eg`). `ja-fnd.5.4.2` (Game over N colony specs) replaces these.
 
 **What it costs to run today:** a tick is 10.7–10.8 ms at 1,200 + 1,200 ants after `ja-web`, over the owner's 10 ms gate (`ja-lp4.6.7`), and the ants' step is ~73 % of it (PRD §51, U6a). Cost follows ants, not area: the pheromones already step only awake chunks.
 
@@ -64,12 +64,12 @@ One world is a bounded plane, 512 × 368 cells (`DEFAULT_WORLD.size`, `colony/wo
 ## 3. Local generation
 
 **Plane food** keeps its per-chunk stream and its 1.5 patches per chunk (PRD §12). The two whole-map checks become local:
-- **Reachable:** a patch is kept when its cells join open ground that leaves the chunk's 3 × 3 neighbourhood (an `escapes`-style check, `world.ts:639`, over the window). The check reads `chunkRock` before any patch clears it. A patch clears a disc of radius 2–4 (`world.ts:790-797`) that can spill into a neighbour, but setting food and clearing rock are idempotent, so the order patches land in doesn't matter. Food sealed in a rock pocket inside the window is dropped. A pocket larger than the window can still hold food no colony reaches. That is accepted: the endless plane has no "main ground" to measure against, and a pocket nobody can enter costs nothing.
+- **Reachable:** a patch is kept when its centre cell joins open ground that leaves the chunk's 3 × 3 neighbourhood (an `escapes`-style check, `world.ts:639`, over the window). The check reads `chunkRock` before any patch clears it. A patch clears a disc of radius 2–4 (`world.ts:790-797`) that can spill into a neighbour, but setting food and clearing rock are idempotent, so the order patches land in doesn't matter. Food sealed in a rock pocket inside the window is dropped. A pocket larger than the window can still hold food no colony reaches. That is accepted: the endless plane has no "main ground" to measure against, and a pocket nobody can enter costs nothing.
 - **Away from nests:** 24 cells from every nest the *world* placed (the start nests and the wild sites of §4, both pure). Foundings are history, so they don't count. A queen may found beside food, as real ones do.
 
 **The start nests** are placed by the same rule as wild sites (§4), near the origin: the first candidate that passes the local `escapes` check, then the second about `nestGap` (140) from it. No whole-map pass.
 
-**Curtain food** keeps `buryAlong`'s stream per 64-column block, salted by the line (§5). Its reach check (`keepReachableFood` over the whole curtain, `oneWorld.ts:154`) becomes a check within the block and its two neighbours, by digging from the crust. Pockets keep clear of the nests the world placed on that line (a wild colony's or a start nest's), not of foundings. Underground almost everything is reachable by digging, so the check mostly drops food inside stone.
+**Curtain food** keeps `buryAlong`'s stream per 64-column block, salted by the line (§5). Its reach check (`keepReachableFood` over the whole curtain, `oneWorld.ts:154`) becomes a check within the block and its two neighbours, by digging from the crust. Pockets keep clear of the nests the world placed on that line (a wild colony's or a start nest's), not of foundings. Underground almost everything is reachable by digging, so the check mostly drops food inside stone. The window holds the pockets of the block and its two neighbours only, so a path squeezing along its far edge, within 4 columns of it, could be cut by a pocket two blocks away: measured against the bounded curtain's whole-map flood, no block's food differed (E2.2).
 
 **Food totals.** `foodTotal` and `foodLeft` mean nothing once food appears as chunks are generated. They become the food generated so far plus regrowth, kept as chunks are made. The assays' `foodHome` instead divides a colony's stores by the food first generated within 2 U of its hole: a fixed disc, the same in any order of generation. The page shows food stored and carried, not food left in the world.
 
@@ -127,7 +127,7 @@ Rule 2's clearance holds between lines as well as within one: no new segment or 
 
 **Flights lengthen on the endless plane** (owner, 2026-11-13). `FLIGHT_2D` = 140 was set by the bounded plane, whose edges failed half the flights at shorter ranges ([nest-spacing §4](nest-spacing.md#4-the-numbers-for-the-game), proposal 1). At 140 a daughter lands exactly `NEW_LINE_GAP` from her mother's hole, which lies on her mother's line, so she could never start a line of her own. **Proposed:** about 2 U (280 cells) to start, towards the 5 U or more real queens fly, set at E6 by `scripts/lab/flight-failure.mjs` on the endless plane. The founding radius is rechecked there too.
 
-**A line of one hole** takes its margins' heading from `outward` (`transect.ts:62`: west at the start, east at the end). Drawing the heading from the seed instead (a wild colony's from its site's hash, a founding's from the game's stream) is a choice, made in E3, so a field of lines doesn't all run east–west. The line grows from either end when a daughter lands beyond it.
+**A line of one hole** takes its margins' heading from `outward` (`transect.ts:62`: west at the start, east at the end). The heading is drawn instead, so a field of lines doesn't all run east–west: a wild colony's from its site's hash, a founding's from the world's seed and the landing cell (`hash01(seed, 100, cell) · π`, E3.3b), never from the game's stream, so the same world and landing make the same line. The line grows from either end when a daughter lands beyond it.
 
 **A wild colony starts its own line** (rule 1), placed when the colony wakes. Its site is chosen so that the rule holds against the start line and its neighbours' sites, with margins as wide as one-world's.
 
@@ -156,11 +156,11 @@ Frozen hosts and the fungus's body inside a frozen curtain wake nothing. A wild 
 
 **A group freezes** when no member has had the awake fungus within W of its hole for T seconds. The start colonies are awake from the first tick and freeze by the same rule, together, once the fungus has left them. A daughter that lands beyond the fungus's reach freezes after T as a lone queen, until the fungus follows her.
 
-**The awake cap may freeze a colony the fungus lives in** (owner, 2026-11-13, by rank). The number of awake colonies is capped (proposed: 6, today's `MAX_COLONIES`, which PRD §50 took from the page's colony names, not from the tick; E4 measures the tick at the cap and may lower it).
+**The awake cap may freeze a colony the fungus lives in** (owner, 2026-11-13, by rank). The number of awake colonies is capped (owner 2026-11-25: set by colony size, 4 at 1,200 ants and 6 at 400, an awake-ant budget of about 5,000; `MAX_COLONIES` = 6 came from the page's colony names, not from the tick, and no longer limits an endless plane).
 - **The rank** of a colony is how long since the fungus last *touched* it: a host entering its nest ground, a new host made there, or the fungus's body growing within W of its hole. The most recent touch ranks highest. A colony woken just now was touched just now, so it ranks highest by the same rule.
 - **When a colony wakes** and the cap would be passed, the lowest-ranked awake groups freeze, with their hosts, until there is room. A group freezes whole, so it never splits. A group larger than the cap on its own may run over it; E4 counts how often.
 - **Hysteresis.** A colony frozen by the cap may not wake again for T.
-- **Room comes back.** When a slot frees (a group freezes by itself, or a colony dies), the highest-ranked cap-frozen colony that still holds the fungus (frozen hosts, or the fungus's body in its curtain) wakes, once its T has passed. Without this, a colony frozen by the cap could be stranded: if every host in the awake colonies died, nothing could reach it again.
+- **Room comes back.** When a slot frees (a group freezes by itself, or a colony dies out: built, `ja-ko75`, PRD §66), the highest-ranked cap-frozen colony that still holds the fungus (frozen hosts, or the fungus's body in its curtain) wakes, once its T has passed. Without this, a colony frozen by the cap could be stranded: if every host in the awake colonies died, nothing could reach it again.
 - **At the cap the colonies rotate.** Each new nest the fungus enters freezes the stalest one, and none can come back for T, so the awake set turns over no faster than once a T. That is the steady state, not a fault.
 - **Tests:** at the cap, no colony freezes and wakes more than once within T; with every awake host dead, a cap-frozen colony holding the fungus wakes when a slot frees.
 
@@ -185,7 +185,7 @@ The tick is then bounded by the cap, not by the world. The player sees part of t
 - `#outField` becomes a window round the colony's own hole on its own line, 193 columns wide and widened only when a tunnel reaches its edge, not the whole curtain (E1.4, `OutField` in `homing.ts`);
 - `cellKey` widens to the chunk key's range (E1.3: one key in `hex.ts`, where `grid.ts`, `hyphae.ts`, `transect.ts` and the forks each had their own).
 
-**`SensedMap`** today keeps the time a host last sensed each cell, at full resolution, forever. From E1 it keeps those times only in chunks sensed within `SENSED_FADE` (20 s), which the trails' picture needs. An older chunk is dropped and leaves one revealed bit for the fog (§8).
+**`SensedMap`** today keeps the time a host last sensed each cell, at full resolution, forever. From E1 it keeps those times only in chunks sensed within `SENSED_FADE` (20 s), which the trails' picture needs. An older chunk is dropped and leaves one revealed bit (§8); the fog keeps its own explored bits per cell ([fog-of-war §4.2](fog-of-war.md#42-three-states-per-cell)).
 
 **The memory budget**, a soak test (E4):
 - a host walks 50 U out and back;
@@ -201,8 +201,8 @@ The numbers are set from E1's measurements. Nothing measures memory today.
 **The page:**
 - **Camera:** no hard clamp. The view can go anywhere revealed, plus a margin, with a fixed least zoom instead of "the whole map". "Zoomed in", which turns the minimap on, becomes a zoom level.
 - **Chunk canvases** (`ColonyField.tsx`): evicted when far off-screen, and repainted only when their chunk changed (a dirty flag per chunk), not every frame.
-- **The minimap:** a window of a fixed number of chunks round the camera, drawn from the same chunk canvases, with nests marked beyond its edge by arrows.
-- **Fog of war:** one revealed bit per chunk. **Proposed:** revealed where `SensedMap` says a host has sensed (PRD §65 already draws trails only there), plus a disc round the start nests. The fog then shows the fungus's own reach, and spreading it is the way to see. A frozen region shows its last-seen state. The owner decides (§10).
+- **The minimap:** a window of a fixed number of chunks round the camera, drawn from the same chunk canvases, with known nests marked beyond its edge by arrows (only nests the fungus has sensed: [fog-of-war §4.4](fog-of-war.md#44-known-colonies)).
+- **Fog of war:** designed in [fog-of-war](fog-of-war.md) (PRD §89, `ja-1ypq`; owner, 2026-11-23). An explored bit per cell rather than per chunk, revealed by the fungus's hosts and its living body (no disc round the start nests: the start reveals only the landing patch), with remembered ground drawn as last seen and no ants. A frozen region is remembered ground. The fog's share of this stage is `ja-1ypq.7`.
 - **The side view:** the line under the click, or the followed ant's line.
 
 ## 9. Building it: stages and guards
@@ -220,11 +220,12 @@ Each stage is one PR. The bounded game's golden masters stay bit-exact through E
 
 **Measured at E6:**
 - **The flight and the founding radius.** `ja-qpv`'s note asks for this. `FOUND_RADIUS` = 140 was set because edges failed half the flights at 70 ([nest-spacing §4](nest-spacing.md#4-the-numbers-for-the-game), proposal 2). Without edges, a shorter radius may fail mainly near strangers, which reads better. The flight is set in the same run.
+- **Measured offline, 2026-11-25** (PRD §66 "E6 measured (offline)"): flight 2 U (280) with `FOUND_RADIUS` 140 fails under 1 % of flights and starts a line on 61–65 % of foundings; the lattice as built is 0.22 sites a U², not §4's 0.35. A woken stranger loses its sleeping site's exclusion ring (`ja-lzwt`): accepted by the owner (2026-11-25), daughters beside strangers are the contact design. The under 1 % failure figure is for at most 8 own colonies (crowded own lines fail more, `ja-s994`).
 - **`ja-lp4.12`** (holes on the plane's rim) goes away with the rim.
 
 ## Play
 
-- **See:** the world opens outward as the fungus spreads. Wild nests show as discs in the fog's edge. Following a host out past the start's ground reveals new ground. A side view of each nest group shows its own curtain.
+- **See:** the world opens outward as the fungus spreads. Wild nests the fungus has sensed show as discs at the fog's edge; unsensed ones stay hidden. Following a host out past the start's ground reveals new ground. A side view of each nest group shows its own curtain.
 - **Choose:** the player's levers don't change, but where to spread now matters: towards a wild colony (more hosts, a stronger stranger) or away (room for daughters to found). A daughter's landing click, 2 U out, usually starts a new line. A daughter that lands beyond the fungus's reach freezes after T, a lone queen, until the fungus follows her.
 - **Progression:** a slope, not a cliff. Wild colonies wake mature and are stronger than foundings, so reaching them takes the levers the fungus earns. The fog makes the frontier something to push, not a map handed over. The fungus's reach is the frontier: what it hasn't reached stays still.
 - **Cost:** none in Jev while answers are cached. Wild colonies use a preset doctrine whose answers ship, and no situation field changes. The cost is the tick and memory, bounded by the awake cap.
@@ -232,7 +233,7 @@ Each stage is one PR. The bounded game's golden masters stay bit-exact through E
   - **An empty world:** too few wild sites, nothing to meet. E6 measures how often hosts meet strangers per hour.
   - **A world too full to found in:** too many wild sites. E6 measures flights landing near strangers.
   - **A runaway cost:** the cap and the memory soak watch it.
-  - **A frozen colony that looks dead:** the page draws it as still and says it is asleep.
+  - **A frozen colony that looks dead:** the page draws it as still and says it is asleep. Built in E5.5 (PRD §66): half strength on the map and the surface strip, no gait, and "asleep" on the nest card and in the lens.
 
 ## 10. Decided, and still open
 
@@ -246,10 +247,10 @@ Each stage is one PR. The bounded game's golden masters stay bit-exact through E
 7. **A host wakes a colony only by entering its nest ground** (third review of #124, D4), about 16 cells round a hole; the fungus's body still wakes within W.
 
 **Still open, each with a recommendation:**
-1. **Wild density.** Recommend one site per 4 × 4 chunks to start, tuned at E6.
+1. ~~**Wild density.**~~ Decided (owner, 2026-11-25): one site per 4 × 4 chunks, as built (0.22 sites a U², PRD §66 "E6 measured").
 2. **A wild colony's size on waking.** Recommend the size a start colony reaches in 10 minutes, measured in E4.
-3. **What reveals the fog.** Recommend where `SensedMap` says hosts sensed, plus the start nests.
-4. **W, T, the nest ground and the awake cap.** Recommend W = 2 U (280 cells), T = 60 s, a nest ground of 16 cells and a cap of 6, rechecked against the tick at E4.
-5. **The flight distance.** Recommend 2 U to start, set at E6.
+3. ~~**What reveals the fog.**~~ Decided (owner, 2026-11-23): the fungus's hosts and its living body, from the landing patch only; see [fog-of-war](fog-of-war.md).
+4. ~~**W, T, the nest ground and the awake cap.**~~ Decided (owner, 2026-11-25, `ja-dv98`, `ja-qpv.5.1`): W = 2 U (280 cells), T = 90 s, a nest ground of 16 cells, and a cap set by colony size as an awake-ant budget: `clamp(floor(5000 / antsPerColony), 2, 6)`, so 6 at 600 ants a colony (the page's), 4 at 1,200.
+5. ~~**The flight distance.**~~ Decided (owner, 2026-11-25): 280 cells (2 U) on the endless plane, `FLIGHT_ENDLESS` (`Game.flightLength`); a bounded game keeps 140. `FOUND_RADIUS` stays 140 and the wild lattice 4 × 4.
 6. **Lines joining.** Recommend not yet. The clearance keeps them apart until polydomy.
-7. **Whether the bounded game stays.** Recommend keeping it as a test bed for the goldens and assays until E6, then deciding with the owner, as the side and top-down maps went (PRD §55).
+7. **Whether the bounded game stays.** Recommend keeping it as a test bed for the goldens and assays until E6, then deciding with the owner, as the side and top-down maps went (PRD §55). **Decided (owner, 2026-11-24, `ja-jqws`):** it stays beside the endless world as the tutorial or Lab until E6's assays match.  **Update (owner, 2026-11-25, `ja-qpv.5.1`):** it stays behind `?world=bounded` (the e2e, the pixel guard and the device guard open it; the goldens build their own games); the tutorial and the Lab play the page's world, which is the endless one (the first host is found and cleared on all 20 seeds there, PRD §66).

@@ -1,5 +1,6 @@
 // Homing (docs/refactor.md S3.3): path integration, where an ant believes home is, route memory and search, the home field, and the way to and out of the hole. Moved out of class Colony as functions over the colony, verbatim but for `this` becoming `c` and `goal` becoming `homeGoal`.
 
+import { requestedDelivery } from "./deliveryAction.ts";
 import type { Colony } from "./colony.ts";
 import { NO_CELL, SOIL_FILL, UP_FIRST, gauss, walkable } from "./grid.ts";
 import { CELL, R, cellOf, centreX, centreY, hexDistance, nx as stepX, ny as stepY } from "./hex.ts";
@@ -72,7 +73,10 @@ export interface OutField {
 /** Half the width of a fresh out-field's window, in columns: a nest's tunnels rarely spread wider; if they do, the window grows. */
 const OUT_HALF = 96;
 
-/** Steps from cell (x, y) to the hole in field `f`, or −1: outside its window or rows, or not joined to the hole. */
+/**
+ * Steps from cell (x, y) to the hole in field `f`, or −1: outside its window or rows, or not joined to the hole. The row bound (`y * f.w <
+ * dist.length`) never fires in play (every row of the map is in the window); it is defensive.
+ */
 function stepsAt(f: OutField, x: number, y: number): number {
   const col = x - f.x0;
   return col >= 0 && col < f.w && y >= 0 && y * f.w < f.dist.length ? f.dist[y * f.w + col] : -1;
@@ -83,8 +87,8 @@ function stepsAt(f: OutField, x: number, y: number): number {
  * Cached for the colony, and rebuilt when the ground has changed (cells dug or filled), at most every OUT_FIELD_EVERY
  * seconds, or at once when the map has grown (one world's curtain, Game.addColony): a breadth-first walk over the nest's
  * own tunnels, a few thousand cells. The walk stays inside the window; one that would step out of it widens the window
- * (twice as wide, within the map) and walks again, so the field holds every cell the hole reaches, as one over the
- * whole map would.
+ * (to three times its width, a width more on each side, within the map) and walks again, so the field holds every cell
+ * the hole reaches, as one over the whole map would.
  */
 export function outField(c: Colony): OutField {
   const map = c.map;
@@ -92,6 +96,8 @@ export function outField(c: Colony): OutField {
   const { w: mw, h } = map.size;
   const mx0 = map.x0;
   const kept = c.outDist;
+  // The map's origin and width differing from the kept field's is how a colony's field is rebuilt after `addColony` grows the curtain (it touches no
+  // other colony's `outDist`); only the window's length term (`dist.length === w * h`) is defensive, so a mismatched window is never read.
   const have = kept && kept.mapX0 === mx0 && kept.mapW === mw && kept.dist.length === kept.w * h ? kept : null;
   if (have && (c.outVersion === version || c.time - c.outAt < OUT_FIELD_EVERY)) return have;
   // A fresh window over columns [lo, hi), within the map: every cell −1, nothing reached yet.
@@ -233,7 +239,7 @@ export function homeGoal(c: Colony, i: number, pellet: boolean): Nest {
  */
 export function believe(c: Colony, i: number, goal: Nest): Nest {
   if (c.line !== null && c.cur === PLANE) return believePlane(c, i, goal);
-  if (!c.entrance) return goal;
+  if (c.onPlane) return goal;
   const x = c.x[i];
   const y = c.y[i];
   const toHole = goal === c.entrance;
@@ -313,10 +319,12 @@ export function believePlane(c: Colony, i: number, goal: Nest): Nest {
   }
   const b = c.belief;
   // Never past the plane's edges (as the side view's ground's ends): the search is centred on the point it can reach.
-  const lo = EDGE;
-  const lx = c.map.x0 + EDGE;
-  const hx = c.map.x0 + c.map.size.w - EDGE;
-  const hy = c.map.size.h * R - EDGE;
+  // An endless plane has no edge to keep off (PRD §66 E6.0.2): the belief is not held to a box.
+  const open = c.map.endless === true;
+  const lo = open ? -Infinity : EDGE;
+  const lx = open ? -Infinity : c.map.x0 + EDGE;
+  const hx = open ? Infinity : c.map.x0 + c.map.size.w - EDGE;
+  const hy = open ? Infinity : c.map.size.h * R - EDGE;
   b.x = Math.max(lx, Math.min(hx, Math.max(lx, Math.min(hx, cx)) + s * Math.cos(a)));
   b.y = Math.max(lo, Math.min(hy, Math.max(lo, Math.min(hy, cy)) + s * Math.sin(a)));
   b.r = goal.r;
@@ -325,6 +333,7 @@ export function believePlane(c: Colony, i: number, goal: Nest): Nest {
 
 /** Ant i has no places stored: a fresh trip (ja-lp4.16). Its slot's places are left; routeN says none are in use. A newborn gets the same through the table (ants.ts `reset`): a field added here is marked there too. */
 export function routeClear(c: Colony, i: number): void {
+  c.routeStalls[i] = 0;
   c.routeN[i] = 0;
   c.routeGap[i] = c.params.routeStep;
   c.routeAt[i] = 0;
@@ -362,12 +371,22 @@ export function routeRecord(c: Colony, i: number): void {
  * One world's plane (ja-lp4.16): the vector of carrier i has failed (a stall, or its belief reached with no hole there:
  * `stalled`). Retracing, a stall means this place is out of reach: it aims for the one before. Not yet, with routeMemory
  * on, places stored, and food in its jaws: it starts to retrace, from its newest place, once a trip. Returns whether route
- * memory took the failure (the caller's search then waits).
+ * memory took the failure (the caller's search then waits). A configured stall limit can end retracing early and
+ * give the existing home vector and search another chance on the next step.
  */
 export function routeFail(c: Colony, i: number, stalled: boolean): boolean {
   const p = c.params;
   if (p.routeMemory <= 0 || c.line === null || c.cur !== PLANE) return false;
-  if (c.routeState[i] === 1) return stalled ? routeTo(c, i, c.routeGoal[i] - 1) : true;
+  if (c.routeState[i] === 1) {
+    if (!stalled) return true;
+    if (p.routeStallLimit > 0 && ++c.routeStalls[i] >= p.routeStallLimit) {
+      routeClear(c, i);
+      c.bestD[i] = Infinity;
+      c.stallT[i] = 0;
+      return true;
+    }
+    return routeTo(c, i, c.routeGoal[i] - 1);
+  }
   if (c.routeState[i] !== 0 || c.routeN[i] === 0 || c.carrying[i] !== 1 || c.pellet[i] === 1 || (!stalled && p.routeMemory < 2))
     return false;
   c.routeState[i] = 1;
@@ -437,7 +456,10 @@ export function routeBelief(c: Colony, i: number, goal0: Nest): Nest | null {
     }
   }
   if (e < 0 && Math.hypot(c.routePlaces[at + 2 * goal] - x, c.routePlaces[at + 2 * goal + 1] - y) < LOOP_AT) e = goal;
-  if (e >= 0) routeTo(c, i, e - 1);
+  if (e >= 0) {
+    c.routeStalls[i] = 0;
+    routeTo(c, i, e - 1);
+  }
   if (c.routeState[i] !== 1) return null;
   const g = c.routeGoal[i];
   const b = c.belief;
@@ -475,8 +497,17 @@ export function searchOn(c: Colony, i: number, stalled = false): void {
   } else if (c.line !== null && c.cur === PLANE) {
     const { w, h } = c.map.size;
     c.searchA[i] = s === 0 ? c.heading[i] : c.searchA[i] + Math.PI / 2;
-    // A safety cap at the plane's longer side: games don't reach it (no search passed 100 cells in seeds 1–3, review of #60).
-    c.search[i] = s === 0 ? SEARCH_START : Math.min(Math.max(w, h * R), s * SEARCH_GROW_2D);
+    if (p.searchScale > 0 && !(p.routeEnd > 0 && c.routeState[i] === 2 && c.routeN[i] > 0)) {
+      // Sized by its own vector's error (ja-lp4.20): point n reaches σ × (searchScale + searchScaleStep × n/4) from where the
+      // vector ran out. A search round its first stored place (routeEnd) is not the vector's: it keeps the spiral below.
+      const n = s === 0 ? 0 : c.searchLeg[i] + 1;
+      c.searchLeg[i] = n;
+      const sigma = PI_DRIFT_2D * piSpan(c, i);
+      c.search[i] = Math.min(Math.max(w, h * R), Math.max(SEARCH_START, sigma * (p.searchScale + (p.searchScaleStep * n) / 4)));
+    } else {
+      // A safety cap at the plane's longer side: games don't reach it (no search passed 100 cells in seeds 1–3, review of #60).
+      c.search[i] = s === 0 ? SEARCH_START : Math.min(Math.max(w, h * R), s * SEARCH_GROW_2D);
+    }
   } else {
     const most = c.map.size.w;
     c.search[i] = s === 0 ? SEARCH_START * (c.rng() < 0.5 ? -1 : 1) : Math.max(-most, Math.min(most, -s * SEARCH_GROW));
@@ -509,8 +540,14 @@ export function destMark(c: Colony, i: number): Mark {
 }
 
 export function trueDestMark(c: Colony, i: number): Mark {
+  const chosen = requestedDelivery(c, i);
+  if (chosen) return chosen;
   if (c.broodHeld[i]) return "brood";
-  if (c.carrying[i] && c.queen) {
+  // A forager that has held its food this long without finding its destination (the reception chamber's road signs may not reach
+  // where it is) tries the royal chamber, whose signs run through the whole nest (docs/nurse-crowding.md, PRD §77.7). Its own timer only.
+  if (c.carrying[i] && c.housed && c.porter[i] === 0 && c.params.deliveryFallback > 0 && c.since[i] > c.params.deliveryFallback)
+    return "royal";
+  if (c.carrying[i] && c.housed) {
     const role = c.map.chambers?.list[c.foodTo(i)]?.role;
     if (role && role !== "none") return role;
   }

@@ -11,11 +11,9 @@ import { smallOne } from "../builders.ts";
 // (`npm run test:slow`). The rest are in ../int/chambers.test.ts. On the curtain of a small one world (S2.3c), whose columns
 // run from x0 (negative) to x0 + w; the ground there is the crust under the strip's sky.
 
-/** The ground's top in column x as dug: under the mound's loose soil (what a chamber's depth is measured from). */
+/** The ground's top in column x as dug (what a chamber's depth is measured from). */
 function soilTop(map: WorldMap, x: number): number {
-  let y = groundTop(map, x);
-  while (y < map.size.h && map.loose?.get(x, y) === 1) y++;
-  return y;
+  return groundTop(map, x);
 }
 
 /** Every pair of cells of two different chambers that touch, as text (none: ""). */
@@ -57,7 +55,7 @@ function crowdedGames() {
   for (const seed of [4, 5, 6]) {
     const w = smallOne(2);
     const map = w.curtain;
-    const g = new Game(w, { antCount: 400, rival: false }, mulberry32(seed));
+    const g = new Game(w, {}, mulberry32(seed), [{ antCount: 400 }]);
     const ch = map.chambers!;
     const floor0 = ch.floorOf[0]!;
     // A filled chamber cell leaves its chamber as it is filled (fillCell releases it), so count the releases (review of #248, S1).
@@ -65,9 +63,9 @@ function crowdedGames() {
     const release = ch.release.bind(ch);
     ch.release = (x, y) => (ch.at(x, y) >= 0 && released++, release(x, y)); // fillCell releases every cell it fills
     // Every ant middle-aged, a digger: this is about how chambers are dug, not who digs (slice 6 zones digging by age).
-    for (let i = 0; i < g.player.n; i++) {
-      g.player.age[i] = ((YOUNG + MIDDLE) / 2) * LIFESPAN;
-      g.player.lifespan[i] = Infinity;
+    for (let i = 0; i < g.colonies[0]!.n; i++) {
+      g.colonies[0]!.age[i] = ((YOUNG + MIDDLE) / 2) * LIFESPAN;
+      g.colonies[0]!.lifespan[i] = Infinity;
     }
     for (let k = 0; k < 30 * 240; k++) g.tick(1 / 30);
     const mine = ch.list.filter((c) => c.colony === 0 && c.cells > 0);
@@ -113,7 +111,10 @@ test("a crowded nest digs chambers: new ones start off the tunnels, stacked, non
   // be undone), not that the profile arises of itself (review of slice 2).
   const { trends, halves, stacked } = crowdedGames();
   const meanStacked = stacked.reduce((a, b) => a + b, 0) / stacked.length;
-  assert.ok(meanStacked >= 3, `stacked chambers, mean over three games ${meanStacked.toFixed(1)} (${stacked.join(", ")})`);
+  // ≥ 2.5 (owner, 2026-11-16, #264): with piErrorLaw 1 more ants are out searching for their hole and the nest is less
+  // crowded; over games 4-15 the mean fell 4.0 -> 3.5. A three-game mean ≥ 2.5 holds in 97 % of three-game sets under the
+  // law (99 % under the odometer law); 3 held in 89 %. A design mark, no literature target.
+  assert.ok(meanStacked >= 2.5, `stacked chambers, mean over three games ${meanStacked.toFixed(1)} (${stacked.join(", ")})`);
   assert.ok(
     trends >= 2,
     `the spacing rule shows: gap above, shallower half vs deeper half, deeper wider in ${trends} of 3 games (${halves.join("; ")})`,
@@ -146,7 +147,7 @@ test("two crowded colonies on several maps: no chamber touches another, of eithe
   for (const world of [1, 2]) {
     const w = smallOne(world);
     const map = w.curtain;
-    const g = new Game(w, { antCount: 200, rivalAnts: 200 }, mulberry32(world + 10));
+    const g = new Game(w, {}, mulberry32(world + 10), [{ antCount: 200 }, { antCount: 200 }]);
     for (const c of g.colonies)
       for (let i = 0; i < c.n; i++) {
         c.age[i] = ((YOUNG + MIDDLE) / 2) * LIFESPAN;

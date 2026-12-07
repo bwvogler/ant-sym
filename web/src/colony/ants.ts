@@ -8,7 +8,10 @@ export const NO_KEY = -0x80000000;
 
 /** The colony parameters the table reads: a fill that starts as a parameter, and the one array whose length depends on one. */
 export interface AntParams {
-  odour: number;
+  /** the colony's odour at the start: one number for every axis, or one per axis */
+  odour: number | readonly number[];
+  /** how many numbers an odour is (recognition.ts odourAxes): ant i's odour is odour[i × odourAxes ..] */
+  odourAxes: number;
   tolerance: number;
   routeStep: number;
   routeMax: number;
@@ -27,9 +30,11 @@ interface ArrayField {
   /** what every ant starts with; absent: 0 */
   readonly fill?: number;
   /** what every ant starts with when that is a colony parameter */
-  readonly fillParam?: keyof AntParams;
+  readonly fillParam?: "tolerance" | "routeStep" | "routeMax";
   /** elements per ant, when it is not one (the array is n times this) */
   readonly perAnt?: (p: AntParams) => number;
+  /** what element k of every ant's row starts with, when the row's elements start differently */
+  readonly fillAt?: (p: AntParams, k: number) => number;
   /**
    * Where a newborn's slot goes back to its start: "spawn" (the colony's spawn resets it), or "asIs" (also reset by Colony.asIs, a host made healthy: the
    * fungus's gains and its odour cues). To its fill, or to `resetTo`. Absent: spawn leaves it (it computes it, or a cache is kept). Adding a per-ant field
@@ -51,8 +56,16 @@ export const ANT_FIELDS = {
   carrying: { type: Uint8Array, reset: "spawn" },
   /** carrying a soil pellet it dug, home to the mound */
   pellet: { type: Uint8Array, reset: "spawn" },
+  /** the encounters a cell this ant has met walking inside a chamber, leaky over SENSE_DIG.span cells (the sensed need for room: PRD §103); 0 in a newborn */
+  encRate: { type: Float32Array, reset: "spawn" },
   /** seconds of digging left at the soil face ahead; 0 = not digging */
   digT: { type: Float32Array, reset: "spawn" },
+  /** the fungus has taken this host for its last walk (lastWalk.ts, docs/last-walk.md, PRD §99): 0 not taken, else the phase (TAKEN) */
+  taken: { type: Uint8Array, reset: "spawn" },
+  /** seconds left in the taken phase */
+  takenT: { type: Float32Array, reset: "spawn" },
+  /** where the taken host goes (lastWalk.ts SITE): the way its walk is steered */
+  takenKind: { type: Uint8Array, reset: "spawn" },
   /** the heading the cell it is digging should carry on the tunnel at (NaN: none chosen; the face's own direction) */
   digAim: { type: Float32Array, fill: NaN, reset: "spawn" },
   // Path integration in the side view (nest slice 1, docs/nest-and-home.md §3.1). An ant knows where home is only
@@ -94,6 +107,7 @@ export const ANT_FIELDS = {
   routeAt: { type: Float32Array, reset: "spawn" },
   /** 0 = recording (or none), 1 = retracing (routeGoal is the place it steers for), 2 = has retraced this trip */
   routeState: { type: Uint8Array, reset: "spawn" },
+  routeStalls: { type: Uint16Array, reset: "spawn" },
   routeGoal: { type: Int16Array, fill: -1, reset: "spawn" },
   /** each ant's age and lifespan, seconds (the side view: workers die of age, so an orphaned colony dwindles) */
   age: { type: Float32Array, reset: "spawn" },
@@ -169,8 +183,15 @@ export const ANT_FIELDS = {
   /** how strongly it perceives that scent (the fungus's queen-scent lever: 1 as it is) */
   scentGain: { type: Float32Array, fill: 1, reset: "asIs" },
   // Recognition (recognition.ts): who is a stranger is a matter of odour, not of colony.
-  /** the ant's odour, 0..1: a blend of cuticular hydrocarbons; strangers are ants whose odour differs by more than a tolerance */
-  odour: { type: Float32Array, fillParam: "odour" },
+  /**
+   * the ant's odour, K axes of 0..1 each (K = odourAxes: one in every game so far), interleaved, ant i's at odour[i × K ..]: a blend of cuticular
+   * hydrocarbons; strangers are ants whose odour is further from the perceiver's than a tolerance (recognition.ts odourDistance)
+   */
+  odour: {
+    type: Float32Array,
+    perAnt: (p) => p.odourAxes,
+    fillAt: (p, k) => (typeof p.odour === "number" ? p.odour : (p.odour[k] as number)),
+  },
   /** how far apart an odour must be for this ant to perceive a stranger (params.tolerance, widened by the fungus) */
   tolerance: { type: Float32Array, fillParam: "tolerance", reset: "asIs" },
   /** the calming cue the ant gives off, 0..1 (the fungus's): it counts as (1 − calm) of an enemy, and charges at (1 − calm) of the pace */
@@ -338,6 +359,19 @@ export const ANT_FIELDS = {
   // ——— path integration's distance out (ja-lp4.19), last for the same reason as the heat's ———
   /** one world's plane: the farthest (straight) it has been from its own hole since its vector started afresh; with piErrorLaw 1 its vector's error grows with it */
   reachSurf: { type: Float32Array, reset: "spawn" },
+  /** the steering weights an ant out exploring or following steers by, packed (vocab.ts encodeSteering; ja-ykmu): STEER_NEUTRAL = none */
+  steerCode: { type: Uint16Array, fill: 364, reset: "spawn" },
+  /** the weights it steers by near its last find (find `near`), packed as steerCode; STEER_NEUTRAL = none */
+  steerNear: { type: Uint16Array, fill: 364, reset: "spawn" },
+  /** Layer on which this step chose to attack; -1 means no attack. */
+  attackLayer: { type: Int8Array, fill: -1, reset: "spawn" },
+  /** Explicit food destination (0 none, otherwise DELIVERY_ROLES index + 1). */
+  deliveryRole: { type: Uint8Array, reset: "spawn" },
+  /** Last delivery outcome, for inspection without policy calls. */
+  deliveryState: { type: Uint8Array, reset: "spawn" },
+  /** Local delivery attempt duration, saturated at deliveryReconsider. */
+  deliveryTime: { type: Float32Array, reset: "spawn" },
+  dropRefusalTime: { type: Float32Array, reset: "spawn" },
 } as const satisfies Record<string, ArrayField>;
 
 export type AntArrays = { -readonly [K in keyof typeof ANT_FIELDS]: InstanceType<(typeof ANT_FIELDS)[K]["type"]> };
@@ -357,8 +391,10 @@ export function antResets(p: AntParams, asIs = false): [string, number][] {
 export function makeAntArrays(n: number, p: AntParams): AntArrays {
   const a: Record<string, ArrayLike<number>> = {};
   for (const [k, f] of Object.entries(ANT_FIELDS) as [string, ArrayField][]) {
-    const v = new f.type(n * (f.perAnt ? f.perAnt(p) : 1));
-    if (f.fillParam !== undefined) v.fill(p[f.fillParam]);
+    const row = f.perAnt ? f.perAnt(p) : 1;
+    const v = new f.type(n * row);
+    if (f.fillAt !== undefined) for (let i = 0; i < n; i++) for (let k = 0; k < row; k++) v[i * row + k] = f.fillAt(p, k);
+    else if (f.fillParam !== undefined) v.fill(p[f.fillParam] as number);
     else if (f.fill !== undefined) v.fill(f.fill);
     a[k] = v;
   }

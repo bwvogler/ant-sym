@@ -3,58 +3,60 @@
   {
    "t": 10,
    "food": [
-    "c0a5b619",
-    "45fe7935"
+    "b51af04e",
+    "90cd2915"
    ],
    "colonies": [
     {
-     "stored": 11,
+     "stored": 0,
      "births": 0,
      "losses": 0,
-     "decisions": 6931,
+     "decisions": 4224,
      "population": 600,
-     "ants": "171349fc",
+     "ants": "9e3875fd",
      "fields": [
-      "3a43c1c1",
-      "69d6efd1"
+      "7000aad7",
+      "da5bd499"
      ],
-     "crossedUp": 136,
+     "crossedUp": 131,
      "crossedDown": 0
     },
     {
      "stored": 0,
      "births": 0,
      "losses": 0,
-     "decisions": 6838,
+     "decisions": 6605,
      "population": 600,
-     "ants": "120a1f93",
+     "ants": "30eec01e",
      "fields": [
-      "7f568c6f",
-      "1b69eaaa"
+      "1778b1e4",
+      "eba78616"
      ],
-     "crossedUp": 131,
+     "crossedUp": 147,
      "crossedDown": 1
     }
    ],
    "fungus": {
     "state": {
-     "spores": "c6ba1582",
-     "sporeStrain": "39b457e0",
-     "sporeCells": "b1e884a5",
-     "hosts": "89e14a12",
+     "spores": "43a2a1a6",
+     "sporeStrain": "3f88afb8",
+     "sporeCells": "10de22b",
+     "hosts": "8ff29ca5",
      "rule": "335c169b",
      "menu": "aa6cc2a7",
      "clock": "350ca8af",
-     "evolution": "9a6c51dd",
-     "base": "8ea4ab75",
-     "hyphae": "e2d0371c",
+     "evolution": "59352890",
+     "litter": "448fe409",
+     "litterClock": "618faa02",
+     "base": "d2dabcb3",
+     "hyphae": "8454a620",
      "corpses": "d08749ad",
      "corpseAges": "d08749ad",
      "links": "26717f43",
      "layers": "7eb63dca"
     },
     "infected": [
-     38,
+     16,
      0
     ]
    }
@@ -62,58 +64,60 @@
   {
    "t": 20,
    "food": [
-    "4701e6ba",
-    "ff56556e"
+    "23e942b1",
+    "a614abce"
    ],
    "colonies": [
     {
-     "stored": 52,
+     "stored": 35,
      "births": 0,
      "losses": 0,
-     "decisions": 17744,
+     "decisions": 13204,
      "population": 600,
-     "ants": "ed499209",
+     "ants": "182cde3",
      "fields": [
-      "e211fb78",
-      "f6f4fa84"
+      "4d899c22",
+      "df64754b"
      ],
-     "crossedUp": 285,
+     "crossedUp": 284,
      "crossedDown": 29
     },
     {
-     "stored": 24,
+     "stored": 22,
      "births": 0,
      "losses": 0,
-     "decisions": 16716,
+     "decisions": 15838,
      "population": 600,
-     "ants": "837badf0",
+     "ants": "8a98607f",
      "fields": [
-      "24dea73e",
-      "65165699"
+      "cf549120",
+      "6519de6b"
      ],
-     "crossedUp": 340,
-     "crossedDown": 39
+     "crossedUp": 381,
+     "crossedDown": 35
     }
    ],
    "fungus": {
     "state": {
-     "spores": "50a6674a",
-     "sporeStrain": "39b457e0",
-     "sporeCells": "b1e884a5",
-     "hosts": "f32c623b",
+     "spores": "29230628",
+     "sporeStrain": "3f88afb8",
+     "sporeCells": "10de22b",
+     "hosts": "683614c6",
      "rule": "335c169b",
      "menu": "aa6cc2a7",
      "clock": "350ca8af",
-     "evolution": "baee29f0",
-     "base": "8ea4ab75",
-     "hyphae": "c8b4976c",
+     "evolution": "ece352b6",
+     "litter": "80f27bde",
+     "litterClock": "618faa02",
+     "base": "d2dabcb3",
+     "hyphae": "ff78b724",
      "corpses": "d08749ad",
      "corpseAges": "d08749ad",
      "links": "26717f43",
      "layers": "7eb63dca"
     },
     "infected": [
-     97,
+     53,
      0
     ]
    }
@@ -121,58 +125,60 @@
   {
    "t": 30,
    "food": [
-    "1801ea02",
-    "b1e78ef5"
+    "fa577ac8",
+    "541a23ee"
    ],
    "colonies": [
     {
-     "stored": 119,
+     "stored": 83,
      "births": 0,
      "losses": 2,
-     "decisions": 28162,
+     "decisions": 22772,
      "population": 598,
-     "ants": "97a52efb",
+     "ants": "c3d4cd5d",
      "fields": [
-      "1d56820a",
-      "f0889aa2"
+      "1f4d554a",
+      "1612b029"
      ],
-     "crossedUp": 348,
-     "crossedDown": 91
+     "crossedUp": 352,
+     "crossedDown": 72
     },
     {
-     "stored": 177,
+     "stored": 146,
      "births": 0,
-     "losses": 1,
-     "decisions": 25648,
-     "population": 599,
-     "ants": "25f7a410",
+     "losses": 3,
+     "decisions": 22921,
+     "population": 597,
+     "ants": "69f071a1",
      "fields": [
-      "38411091",
-      "7acabd8d"
+      "639f6cd4",
+      "39d10635"
      ],
-     "crossedUp": 406,
-     "crossedDown": 192
+     "crossedUp": 509,
+     "crossedDown": 162
     }
    ],
    "fungus": {
     "state": {
-     "spores": "4f067f2c",
-     "sporeStrain": "10396bb5",
-     "sporeCells": "b7a42b16",
-     "hosts": "bde74deb",
+     "spores": "bf11ab59",
+     "sporeStrain": "3ba20b64",
+     "sporeCells": "c5f821cd",
+     "hosts": "c3e7575d",
      "rule": "335c169b",
      "menu": "aa6cc2a7",
      "clock": "350ca8af",
-     "evolution": "4819179c",
-     "base": "8ea4ab75",
-     "hyphae": "89ded758",
-     "corpses": "22a79510",
-     "corpseAges": "e11b5ca9",
+     "evolution": "34683834",
+     "litter": "667db5ab",
+     "litterClock": "618faa02",
+     "base": "d2dabcb3",
+     "hyphae": "3ba3bc07",
+     "corpses": "1f804623",
+     "corpseAges": "7f3f6c4e",
      "links": "26717f43",
      "layers": "7eb63dca"
     },
     "infected": [
-     117,
+     66,
      0
     ]
    }
@@ -180,58 +186,60 @@
   {
    "t": 40,
    "food": [
-    "ce675b90",
-    "e74e5b3e"
+    "5bd89618",
+    "8b9abdde"
    ],
    "colonies": [
     {
-     "stored": 217,
+     "stored": 164,
      "births": 0,
-     "losses": 4,
-     "decisions": 35936,
-     "population": 596,
-     "ants": "8c2d1249",
+     "losses": 3,
+     "decisions": 31277,
+     "population": 597,
+     "ants": "d695f5c4",
      "fields": [
-      "9f4c796c",
-      "1f473a0e"
+      "cba79e98",
+      "fb11204c"
      ],
-     "crossedUp": 404,
-     "crossedDown": 183
+     "crossedUp": 446,
+     "crossedDown": 155
     },
     {
-     "stored": 244,
+     "stored": 294,
      "births": 0,
-     "losses": 6,
-     "decisions": 35046,
-     "population": 594,
-     "ants": "a0266c72",
+     "losses": 4,
+     "decisions": 28831,
+     "population": 596,
+     "ants": "4d129f2d",
      "fields": [
-      "a2e4455b",
-      "80b82f7a"
+      "64b582e7",
+      "41c4f07c"
      ],
-     "crossedUp": 479,
-     "crossedDown": 272
+     "crossedUp": 646,
+     "crossedDown": 318
     }
    ],
    "fungus": {
     "state": {
-     "spores": "1d46683c",
-     "sporeStrain": "18c92de5",
-     "sporeCells": "13736a2a",
-     "hosts": "2cec79d6",
+     "spores": "c05e4d9",
+     "sporeStrain": "d6467904",
+     "sporeCells": "4a14eb0b",
+     "hosts": "2cf945c9",
      "rule": "335c169b",
      "menu": "aa6cc2a7",
      "clock": "350ca8af",
-     "evolution": "858d6737",
-     "base": "8ea4ab75",
-     "hyphae": "e0d61734",
-     "corpses": "6bda400f",
-     "corpseAges": "d88b9c84",
+     "evolution": "3b969e7",
+     "litter": "7bcf1dc1",
+     "litterClock": "618faa02",
+     "base": "d2dabcb3",
+     "hyphae": "e9fa43cc",
+     "corpses": "872fb56c",
+     "corpseAges": "88d15b69",
      "links": "26717f43",
-     "layers": "484fa50f"
+     "layers": "7eb63dca"
     },
     "infected": [
-     43,
+     131,
      0
     ]
    }

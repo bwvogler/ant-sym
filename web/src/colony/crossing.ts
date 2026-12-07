@@ -6,7 +6,7 @@ import { NO_CELL, SOIL_FILL, SOIL_LOOSE, gauss, planeMoundReach } from "./grid.t
 import { CELL, R, centreX, centreY, hexDistance } from "./hex.ts";
 import { outDistAt, routeClear } from "./homing.ts";
 import { MIDDEN_MIN, PI_DRIFT_2D, WAIT_STEPS } from "./tuning.ts";
-import { CURTAIN, EXPLORE, FIGHT, FOLLOW, PLANE, RETURN } from "./vocab.ts";
+import { EXPLORE, FIGHT, FOLLOW, PLANE, RETURN } from "./vocab.ts";
 
 /**
  * One world's plane (U3c): ant i, with a pellet or corpse just carried up its hole (or a rival's), walks it out on a
@@ -17,10 +17,15 @@ export function carryOut(c: Colony, i: number): void {
   c.spoilA[i] = c.rng() * 2 * Math.PI;
   c.spoilT[i] = 0;
   if (c.corpse[i]) c.spoilTo[i] = MIDDEN_MIN;
-  else {
+  else if (c.params.senseSpoil.on) {
+    // Sensed (S4): a short leg, a share go the long one; where it ends is read from the ground (arrive.ts), not from the heap.
+    const sp = c.params.senseSpoil;
+    c.spoilTo[i] = c.rng() < sp.share ? sp.legFar : sp.leg;
+  } else {
     // The side view's draw (2 + reach × √u: uniform over a disc), with the disc's reach grown so its area tracks the soil
     // brought out at MOUND_HEIGHT levels deep (Tschinkel 2015), as the side view's length does along the ground: grown as
     // the side view's (linearly), the 2D disc thinned to under a pellet a cell.
+    c.scriptedReads.moundReach++;
     c.spoilTo[i] = 2 + planeMoundReach(c.heaped) * Math.sqrt(c.rng());
   }
   c.wall[i] = 0;
@@ -55,7 +60,7 @@ export function holdsAt(c: Colony, i: number): boolean {
  * way-out field, outField), where it senses its place as "hole". Leaves the shared CELL as it found it.
  */
 export function atGate(c: Colony, i: number): boolean {
-  if (c.line === null || c.entrance === null) return false;
+  if (c.line === null || c.onPlane) return false;
   // Deeper than WAIT_STEPS rows below the hole, it can't be (most of the nest: no field read).
   if (c.y[i] > centreY(c.entranceRow + WAIT_STEPS) + R) return false;
   const keepX = CELL[0];
@@ -155,7 +160,7 @@ export function crossDown(c: Colony, i: number, k: number): void {
     c.restT[i] = 0;
   }
   c.reporting[i] = 0; // a finder has told: its trail ends here, at the hole (ja-web)
-  c.layer[i] = CURTAIN;
+  c.layer[i] = c.home; // down its own line's hole: its curtain (the first line's is layer 1)
   c.x[i] = centreX(hc.col, hc.row);
   c.y[i] = centreY(hc.row);
   c.heading[i] = Math.PI / 2;

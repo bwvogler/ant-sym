@@ -3,14 +3,14 @@
 
 import { DEFAULT_FIGHT, type FightParams } from "./battle.ts";
 import { type Colony, type ColonyParams, PLANE } from "./colony.ts";
-import { type Policy, type StancePolicy } from "./vocab.ts";
-import { Game, type GameParams, gameRng, isOneWorld, type Sides } from "./game.ts";
+import { type Policy, type SteerPolicy } from "./vocab.ts";
+import { type ColonySpec, DEFAULT_COLONIES, Game, type GameParams, gameRng, isOneWorld } from "./game.ts";
 import { CELL, cellOf, centreX, centreY, nx, ny, R } from "./hex.ts";
 import type { Journal } from "./journal.ts";
-import { oneWorldOn, type OneWorld } from "./oneWorld.ts";
+import { generateOneWorld, oneWorldOn, type OneWorld } from "./oneWorld.ts";
 import { localResponses, type Responses } from "./responses.ts";
 import type { Channel, ChannelParams } from "./pheromone.ts";
-import { dropFood, generateSideWorld, OPEN, ROCK, rockAt, type Nest, type WorldMap, type WorldSize, worldFromArrays } from "./world.ts";
+import { dropFood, OPEN, ROCK, rockAt, type Nest, type WorldMap, type WorldSize, worldFromArrays } from "./world.ts";
 
 // Experiments, pure: run a game headless from a seed, with scripted events
 // (paint, add food) and probes that measure behaviour, and score it against a
@@ -55,10 +55,16 @@ export interface Probe {
 
 export interface RunSpec {
   seed: number;
-  /** the map or one world (game.ts takes either), or how to make it from the seed; default the page's: generateSideWorld(seed) */
+  /**
+   * The one world, or how to make it from the seed; default the page's: generateOneWorld(seed). An arena (a hand-made top-down
+   * field) is only a spec in waiting: `onPlane` (or `oneArena`) makes it a one world's plane, and `runGame` plays one worlds.
+   */
   map?: WorldMap | OneWorld | ((seed: number) => WorldMap | OneWorld);
   game?: Partial<GameParams>;
-  sides?: Sides;
+  /** The colonies the game starts with (docs/game-colonies.md): a list, in order; default `DEFAULT_COLONIES`. */
+  colonies?: ColonySpec[];
+  /** `colonies` is `DEFAULT_COLONIES` with overrides (`withOverrides`, `withFirstColony`): `gameOf` cuts it to the world's start nests, as the default is. */
+  defaultColonies?: boolean;
   seconds: number;
   /** sim step, seconds; the page steps at most 1/30 s */
   dt?: number;
@@ -77,17 +83,25 @@ export interface RunResult {
 /** Seconds a forager may hold its food before it counts as lost (the side view's slow/side.test guard, now G1's). */
 export const STUCK_AFTER = 120;
 
-/** The map (or one world) a spec asks for. */
-export function specMap(spec: RunSpec): WorldMap | OneWorld {
-  return typeof spec.map === "function" ? spec.map(spec.seed) : (spec.map ?? generateSideWorld(spec.seed));
+/** The one world a spec asks for (an arena map is refused: `onPlane` makes it one). */
+export function specMap(spec: RunSpec): OneWorld {
+  const m = typeof spec.map === "function" ? spec.map(spec.seed) : (spec.map ?? generateOneWorld(spec.seed));
+  if (!isOneWorld(m)) throw new Error("runGame: a game is one world; a spec on an arena goes through onPlane (or oneArena)");
+  return m;
+}
+
+/** The game a spec starts: its one world, its colonies and its seed (before any tick). */
+export function gameOf(spec: RunSpec): { world: OneWorld; game: Game } {
+  const world = specMap(spec);
+  const colonies = spec.defaultColonies ? spec.colonies?.slice(0, Math.max(1, world.curtain.nests.length)) : spec.colonies;
+  return { world, game: new Game(world, spec.game, gameRng(spec.seed), colonies) };
 }
 
 /** Run a game headless and collect the standard numbers plus every probe's. */
 export function runGame(spec: RunSpec): { game: Game; result: RunResult } {
-  const world = specMap(spec);
-  const game = new Game(world, spec.game, gameRng(spec.seed), spec.sides);
-  // The food the world began with: in one world the plane's piles and the curtain's buried pockets.
-  const foodTotal = isOneWorld(world) ? world.plane.foodTotal + world.curtain.foodTotal : world.foodTotal;
+  const { world, game } = gameOf(spec);
+  // The food the world began with: the plane's piles and the curtain's buried pockets.
+  const foodTotal = world.plane.foodTotal + world.curtain.foodTotal;
   const dt = spec.dt ?? 1 / 30;
   const events = [...(spec.events ?? [])].sort((a, b) => a.at - b.at);
   const probes = [heldProbe(), ...(spec.probes ?? [])];
@@ -125,7 +139,14 @@ export function sideName(k: number): string {
 function apply(game: Game, e: Event): void {
   // One world: on the plane, where the assays' arenas are, unless the event names a layer.
   if (e.kind === "paint")
-    (game.colonies[e.colony ?? 0] ?? game.player).paint(e.channel, e.x, e.y, e.r, e.amount, e.layer ?? (game.world ? PLANE : undefined));
+    (game.colonies[e.colony ?? 0] ?? game.colonies[0]!).paint(
+      e.channel,
+      e.x,
+      e.y,
+      e.r,
+      e.amount,
+      e.layer ?? (game.world ? PLANE : undefined),
+    );
   // Food added later is not part of foodTotal: foodHome stays a share of what the map started with.
   else if (e.kind === "food") discWorld(game.map.size, e.x, e.y, e.r, (x, y) => dropFood(game.map, centreX(x, y), centreY(y), e.perCell));
   else e.run(game);
@@ -404,11 +425,17 @@ export function cellsIn(size: WorldSize, cx: number, cy: number, r: number): num
 /** Parameter changes from the command line, applied on top of an assay's own. */
 export interface Overrides {
   colony?: ColonyOptions;
-  rival?: ColonyOptions;
+  /** the second colony's params (`--set second.deposit=2`), where the assay has a second colony */
+  second?: ColonyOptions;
   game?: Partial<Omit<GameParams, "fight">> & { fight?: Partial<FightParams> };
+  /** parameters for every colony at once (`--set both.sampleTemp=0,1`), under `colony` and `second` where they set the same one */
+  both?: ColonyOptions;
   /** the player's brains (e.g. Jev's cached answers, replayed); an assay that sets its own policy or stance keeps it */
   policy?: Policy;
-  stance?: StancePolicy;
+  /** the second colony's mode policy, the same way (`--policy precache:<doctrine>` gives both colonies the shipped answers) */
+  secondPolicy?: Policy;
+  /** every colony's steer policy (ja-ykmu.3: `--policy precache:<doctrine>` with the doctrine's steer bundle), bound at the start */
+  steer?: SteerPolicy;
   /** the player's responses, hook by hook: they replace the assay's own (or the local ones) only for the hooks they define */
   responses?: Partial<Responses>;
 }
@@ -429,18 +456,45 @@ export interface Assay {
   score(result: RunResult, game: Game): Record<string, number>;
 }
 
-/** An assay's run with overrides merged in (colony and rival params deep-merged per channel; fight merged; brains as documented on Overrides). */
+/** An assay's run with overrides merged in (colony and second-colony params deep-merged per channel; fight merged; brains as documented on Overrides). `colony` is the first colony's, `second` the second's (if any), `both` every one's. */
 export function withOverrides(spec: RunSpec, o: Overrides = {}): RunSpec {
-  const sides: Sides = { ...spec.sides };
-  if (o.colony) sides.colony = mergeColony(sides.colony, o.colony);
-  if (o.rival) sides.rival = mergeColony(sides.rival, o.rival);
-  if (o.policy && !sides.policy) sides.policy = o.policy;
-  if (o.stance && !sides.stance) sides.stance = o.stance;
-  if (o.responses) sides.responses = { ...(sides.responses ?? localResponses), ...o.responses };
+  const touches = o.both || o.colony || o.second || o.policy || o.secondPolicy || o.responses;
+  const fromDefault = Boolean(touches) && !spec.colonies;
+  const colonies = touches ? (spec.colonies ?? DEFAULT_COLONIES).map((c) => ({ ...c })) : spec.colonies;
+  if (colonies) {
+    const [first, second] = colonies;
+    if (o.both) for (const c of colonies) c.colony = mergeColony(c.colony, o.both);
+    if (o.colony && first) first.colony = mergeColony(first.colony, o.colony);
+    if (o.second && second) second.colony = mergeColony(second.colony, o.second);
+    if (o.policy && first && !first.policy) first.policy = o.policy;
+    if (o.secondPolicy && second && !second.policy) second.policy = o.secondPolicy;
+    if (o.responses && first) first.responses = { ...(first.responses ?? localResponses), ...o.responses };
+  }
+  const steer = o.steer;
+  const events = steer
+    ? [...(spec.events ?? []), { at: 0, kind: "call" as const, run: (g: Game) => g.colonies.forEach((c) => c.bindPolicy("steer", steer)) }]
+    : spec.events;
   const game: Partial<GameParams> = { ...spec.game, ...o.game, fight: undefined };
   if (o.game?.fight || spec.game?.fight) game.fight = { ...DEFAULT_FIGHT, ...spec.game?.fight, ...o.game?.fight };
   else delete game.fight;
-  return { ...spec, sides, game };
+  return { ...spec, ...(colonies ? { colonies } : {}), ...(fromDefault ? { defaultColonies: true } : {}), game, events };
+}
+
+/** The first colony's responses in a spec (the list's first). */
+export function firstResponses(spec: RunSpec): Responses | undefined {
+  return spec.colonies?.[0]?.responses;
+}
+
+/** The spec with its first colony's params and responses patched. */
+export function withFirstColony(spec: RunSpec, patch: { colony?: Partial<ColonyParams>; responses?: Responses }): RunSpec {
+  const [first, ...rest] = spec.colonies ?? DEFAULT_COLONIES;
+  if (!first) throw new Error("withFirstColony: the spec lists no colony");
+  const patched = {
+    ...first,
+    ...(patch.colony ? { colony: { ...first.colony, ...patch.colony } } : {}),
+    ...(patch.responses ? { responses: patch.responses } : {}),
+  };
+  return { ...spec, colonies: [patched, ...rest], ...(spec.colonies ? {} : { defaultColonies: true }) };
 }
 
 function mergeColony(a: ColonyOptions = {}, b: ColonyOptions = {}): ColonyOptions {

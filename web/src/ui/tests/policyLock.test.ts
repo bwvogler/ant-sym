@@ -29,8 +29,8 @@ test("policies can change whenever Jev could run: running, starting, idle, or af
 });
 
 test("each lock says why, and the cap reads in dollars", () => {
-  assert.match(policyLock({ hasBackend: false, hasKey: false }, off)!, /No Jev server/);
-  assert.match(policyLock({ hasBackend: true, hasKey: false }, off)!, /JEV_API_KEY/);
+  assert.match(policyLock({ hasBackend: false, hasKey: false }, off)!, /no Jev server/);
+  assert.match(policyLock({ hasBackend: true, hasKey: false }, off)!, /no API key/);
   assert.match(policyLock(server, stopped("spend-cap"))!, /\$0\.10/);
   assert.match(policyLock(server, stopped("user"))!, /Resume/);
   // The overall daily budget (PR #42 review S8): spent, nothing more is asked and the editors lock until tomorrow.
@@ -68,4 +68,13 @@ test("Resume is offered only where a run could start", () => {
   assert.equal(canResume(server, off, true), false);
   assert.equal(canResume({ hasBackend: true, hasKey: false }, off, false), false);
   assert.equal(canResume({ hasBackend: false, hasKey: false }, off, false), false);
+});
+
+// The effect that tells the client and the page's setters whether Jev can run (useColonyJev): the paid-run path's last step before a miss starts one.
+
+test("whether a miss may start a run changes while the lock stays null (a run's time cap), so a reader of either must follow both (the session's flags do: ui/jevSession.ts)", () => {
+  const during = { lock: policyLock(server, running), startable: shouldStart(server, running, false) };
+  const after = { lock: policyLock(server, stopped("time-cap")), startable: shouldStart(server, stopped("time-cap"), false) };
+  assert.deepEqual(during, { lock: null, startable: false }, "a run is on: no start");
+  assert.deepEqual(after, { lock: null, startable: true }, "its time cap ended it: the lock is still null and a miss may start another");
 });

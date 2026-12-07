@@ -27,7 +27,7 @@ REF="refs/heads/$BRANCH"
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$ROOT" || exit 0
 if ! command -v bd >/dev/null 2>&1; then
-  echo "beads-sync: bd is not installed; skipping (see CLAUDE.md for the install line)"
+  echo "beads-sync: bd is not installed; skipping (see docs/beads-sync.md for the install line)"
   exit 0
 fi
 export BD_NON_INTERACTIVE=1
@@ -171,6 +171,8 @@ pull_or_adopt() {
 
 case "$cmd" in
 start|seed)
+  # bd warns on every call until beads.role is set, and git config is per clone. maintainer: this repo's beads live on its own beads-dolt branch (ja-5plw). A role already set wins.
+  git config --local --get beads.role >/dev/null 2>&1 || git config --local beads.role maintainer
   acquire_lock || exit 0
   remote_sha="$(remote_branch)"; rs=$?
   if [ "$rs" -eq 1 ]; then

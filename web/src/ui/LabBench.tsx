@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
+import type { Game } from "../colony/index.ts";
 import { clock, clockTicks } from "./clock.ts";
+import { ESCAPE_LAYER, useEscape } from "./escape.ts";
 import { History, niceMax, perColony } from "./history.ts";
 import HistoryChart from "./HistoryChart.tsx";
 import { Icon } from "./kit.tsx";
-import { Debug, FungusNumbers, JevCard, JournalCard, Lab as Levers, type LabProps, World } from "./LabCards.tsx";
+import { Colonies, Debug, FungusNumbers, OdourCard, JevCard, JournalCard, Lab as Levers, type LabProps, World } from "./LabCards.tsx";
 import { closeLab, type LabTab, type LabTarget, openLab, useLab } from "./labStore.ts";
 import { colonyName } from "./names.ts";
+import { axesOf, gapTitle, odourSpan } from "./odourScale.ts";
 import PolicyTab, { type PolicyProps } from "./PolicyTab.tsx";
+import { useGameRead, useSimTick } from "./session.ts";
 
 // Lab mode's workbench (PRD §69.7, ja-mvo9.4): the map shares the screen with it (the page gives the map the top and
 // this the bottom). Tabs for what the game does not need while it is played: the history charts, the world, Jev, the
@@ -16,6 +20,7 @@ import PolicyTab, { type PolicyProps } from "./PolicyTab.tsx";
 
 const TABS: [LabTab, string][] = [
   ["history", "History"],
+  ["colonies", "Colonies"],
   ["policy", "Policy"],
   ["world", "World"],
   ["jev", "Jev"],
@@ -75,24 +80,37 @@ export default function LabBench(
   // A step changes nothing React holds: count them, so the time and the buttons read the game after each.
   const [, setSteps] = useState(0);
   // A queen in flight waits for the page to found her (the pen), as play does.
-  const flying = game.flights.length > 0;
+  const flying = useGameRead(() => game.flights.length > 0);
   const tabs = TABS.filter(([t]) => t !== "journal" || journal);
+  // Escape, with focus in the Lab, closes it (the owner, D1 on #237): only for a key pressed with focus in it (else the claim passes, to a
+  // drawer or the builder), and one Escape, one thing, so not when a chart's crosshair took it (it settles the event) or a tooltip or the Codex
+  // is open above (escape.ts). The map takes the focus back (the effect above).
+  const section = useRef<HTMLElement>(null);
+  useEscape(
+    ESCAPE_LAYER.lab,
+    (e) => {
+      if (!section.current?.contains(e.target as Node)) return false;
+      closeLab();
+      return true;
+    },
+    true,
+    "below",
+  );
   return (
     <section
+      ref={section}
       aria-label="lab"
-      // Escape, with focus in the Lab, closes it (the owner, D1 on #237): one Escape, one thing, so not when a chart's
-      // crosshair took it (defaultPrevented) or a tooltip or dialog that takes Escape is open above (not the tutorial's
-      // coach card, which takes none: review of #237, S1). The map takes the focus back (the effect above).
-      onKeyDown={(e) => {
-        if (e.key !== "Escape" || e.defaultPrevented) return;
-        if (document.querySelector('[role="tooltip"], [role="dialog"]:not([aria-label="tutorial"])')) return;
-        e.preventDefault();
-        closeLab();
-      }}
       className="absolute inset-x-0 bottom-0 z-10 flex h-[42dvh] flex-col border-t border-line bg-ground"
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-3 py-1.5">
         <h2 className="font-semibold text-fg max-sm:order-1">Lab</h2>
+        {/* Where the Lab says it lifts the fog (PRD §94 D1): its own header shows at every width, and does not compete with the clock and the goal line. */}
+        <span
+          className="rounded-md bg-spore/15 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-spore max-sm:order-2"
+          title="The Lab shows every colony, every ant and the whole map, fog or no. Close it to play as the fungus again."
+        >
+          you see everything
+        </span>
         <div className="flex overflow-x-auto rounded-md border border-line text-[13px] max-sm:order-3" role="tablist" aria-label="lab tabs">
           {tabs.map(([t, name]) => (
             <button
@@ -100,7 +118,7 @@ export default function LabBench(
               type="button"
               role="tab"
               aria-selected={tab === t}
-              className={`px-2.5 py-1 ${tab === t ? "bg-accent text-accent-ink" : "text-fg-2 hover:bg-raised"}`}
+              className={`px-2.5 py-1 max-sm:px-1.5 max-sm:text-xs ${tab === t ? "bg-accent text-accent-ink" : "text-fg-2 hover:bg-raised"}`}
               onClick={() => setTab(t)}
             >
               {name}
@@ -140,7 +158,7 @@ export default function LabBench(
             aria-label="game time"
             title="Game time: minutes and seconds, then the tick within the second (of 30)"
           >
-            {clockTicks(game.time)}
+            <GameTime game={game} />
           </span>
         </div>
         <button
@@ -159,7 +177,7 @@ export default function LabBench(
         role="tabpanel"
         aria-label={TABS.find(([t]) => t === tab)?.[1]}
       >
-        {tab === "history" && <HistoryTab history={history} />}
+        {tab === "history" && <HistoryTab history={history} axes={axesOf(game)} />}
         {tab === "policy" && (
           <div className="max-w-3xl">
             <PolicyTab {...props.policy} focus={target.id} ping={target} />
@@ -167,13 +185,16 @@ export default function LabBench(
         )}
         {tab !== "history" && tab !== "policy" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
+            {/* The whole table of every colony, live: the Lab sees everything (PRD §94), so no fog (known: null). */}
+            {tab === "colonies" && <Colonies known={null} />}
             {tab === "world" && <World {...props} />}
-            {tab === "jev" && <JevCard {...props} />}
+            {tab === "jev" && <JevCard />}
             {tab === "levers" && <Levers {...props} />}
             {tab === "numbers" && (
               <>
-                <FungusNumbers {...props} />
-                <Debug {...props} />
+                <FungusNumbers axes={axesOf(game)} />
+                <OdourCard game={game} />
+                <Debug />
               </>
             )}
             {tab === "journal" && journal && <JournalCard journal={journal} />}
@@ -185,12 +206,8 @@ export default function LabBench(
 }
 
 /** The history: four charts sharing game time, and the same numbers as a table. Read once a second. */
-function HistoryTab({ history }: { history: History }) {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setTick((n) => n + 1), 1000);
-    return () => clearInterval(t);
-  }, []);
+function HistoryTab({ history, axes }: { history: History; axes: number }) {
+  useSimTick(1000);
   const xs = history.samples;
   if (xs.length < 2) return <p className="text-xs text-fg-3">The charts start once the game has run a couple of seconds.</p>;
   const colonies = Math.max(...xs.map((s) => s.living.length));
@@ -228,12 +245,12 @@ function HistoryTab({ history }: { history: History }) {
           format={whole}
         />
         <HistoryChart
-          title="The odours apart: 1 at the start, 0 when they smell alike"
+          title={gapTitle(axes)}
           samples={xs}
           series={[{ name: "gap", color: seriesColor(0), values: xs.map((s) => s.gap) }]}
           yMax={niceMax(
             xs.map((s) => s.gap),
-            1,
+            odourSpan(axes),
           )}
           format={(v) => v.toFixed(2)}
         />
@@ -298,4 +315,9 @@ function HistoryTab({ history }: { history: History }) {
       </details>
     </div>
   );
+}
+
+/** The game's time in minutes, seconds and the tick within the second: read from the game itself (the stats' clock is to the tenth), and drawn on each stats tick. */
+function GameTime({ game }: { game: Game }) {
+  return <>{useGameRead(() => clockTicks(game.time))}</>;
 }

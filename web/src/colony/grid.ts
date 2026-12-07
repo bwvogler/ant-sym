@@ -5,21 +5,9 @@ export { cellKey, keyX, keyY } from "./hex.ts";
 import { NO_KEY } from "./ants.ts";
 import { CHUNK, CHUNK_BITS } from "./chunks.ts";
 import { BACKFILL } from "./params.ts";
-import {
-  DIG_ALONE,
-  DIG_CROWD,
-  DIG_FACE,
-  GLANCE,
-  GROUND_FLIP,
-  MOUND_HEIGHT,
-  MOUND_REACH,
-  NO_FACE,
-  SENSE_STEPS,
-  START_FACE,
-  SWELL,
-} from "./tuning.ts";
+import { DIG_FACE, GLANCE, GROUND_FLIP, MOUND_HEIGHT, MOUND_REACH, NO_FACE, SENSE_STEPS, START_FACE, SWELL } from "./tuning.ts";
 import { FAINT, type CellCounts } from "./vocab.ts";
-import { AIR, OPEN, SOIL, rockAt, type WorldMap } from "./world.ts";
+import { AIR, OPEN, SOIL, rockAt, topRow, type WorldMap } from "./world.ts";
 
 /** No cell: a wall-follower with this as its target decides its next cell from where it stands. */
 export const NO_CELL = NO_KEY;
@@ -102,7 +90,7 @@ export function inReach(map: WorldMap, x0: number, y0: number, x1: number, y1: n
   const ay = CELL[1];
   if (ax === bx && ay === by) return true;
   if (hexDistance(ax, ay, bx, by) > steps) return false;
-  const top = map.surfaceRows ?? 0;
+  const top = topRow(map);
   if (straightReach(map, ax, ay, bx, by, top)) return true;
   const half = SENSE_STEPS + 1;
   const stamp = ++reachCall;
@@ -169,7 +157,7 @@ export function inReachShared(map: WorldMap, x0: number, y0: number, x1: number,
   const ay = CELL[1];
   if (ax === bx && ay === by) return true;
   if (hexDistance(ax, ay, bx, by) > SENSE_STEPS) return false;
-  const top = map.surfaceRows ?? 0;
+  const top = topRow(map);
   if (straightReach(map, ax, ay, bx, by, top)) return true;
   if (sharedMap !== map || sharedAx !== ax || sharedAy !== ay) searchWindow(map, ax, ay, top);
   // Within SENSE_STEPS of (ax, ay) (checked above), so inside the window.
@@ -181,12 +169,14 @@ function searchWindow(map: WorldMap, ax: number, ay: number, top: number): void 
   const S = SENSE_STEPS;
   // Read straight from the rock layer's chunk arrays, a row at a time (as rockAt reads: off the map is rock, a missing chunk `empty`).
   const rock = map.rock;
-  const xLo = Math.max(ax - S, map.x0);
-  const xHi = Math.min(ax + S, map.x0 + map.size.w - 1);
+  // An endless plane has no edge (PRD §66 E6.0.2): the window is always whole, at any row, negative too.
+  const open = map.endless === true;
+  const xLo = open ? ax - S : Math.max(ax - S, map.x0);
+  const xHi = open ? ax + S : Math.min(ax + S, map.x0 + map.size.w - 1);
   for (let k = 0; k < SHARED_W; k++) {
     const y = ay + k - S;
     let bits = 0;
-    if (y >= top && y >= 0 && y < map.size.h) {
+    if (y >= top && (open || (y >= 0 && y < map.size.h))) {
       const cy = y >> CHUNK_BITS;
       const row = (y & CHUNK_MASK) << CHUNK_BITS;
       for (let x = xLo; x <= xHi;) {
@@ -271,6 +261,8 @@ export function chooseDig(
   u: number,
   now = Infinity,
   hold: number = BACKFILL.hold,
+  through = true,
+  tip = false,
 ): number {
   const a = (((aim / (Math.PI / 3)) % 6) + 6) % 6;
   const lo = Math.floor(a) % 6;
@@ -281,7 +273,8 @@ export function chooseDig(
   for (const d of [first, first === lo ? hi : lo, 0, 1, 2, 3, 4, 5]) {
     const tx = stepX(x, y, d);
     const ty = stepY(y, d);
-    if (rockAt(map, tx, ty) !== SOIL || !diggable(map, tx, ty, d) || refilled(map, tx, ty, now, hold)) continue;
+    if (rockAt(map, tx, ty) !== SOIL || refilled(map, tx, ty, now, hold)) continue;
+    if (!diggable(map, tx, ty, d, through) && !(tip && tipFace(map, x, y, d))) continue;
     if (d === hi || d === lo) return d;
     const o = Math.abs(angleDiff(DIR_ANGLE[d], aim));
     if (o < off) {
@@ -367,12 +360,17 @@ export function planeMoundReach(heaped: number): number {
   return Math.min(MOUND_REACH, 3 + Math.sqrt((heaped * R) / (Math.PI * MOUND_HEIGHT)));
 }
 
-/** The chance an ant at tunnel cell (x, y) digs on, from the nestmates within two cells of it (itself not counted). */
-export function digChance(friends: CellCounts, x: number, y: number): number {
+/** The nestmates within two cells of cell (x, y), the ant itself (one of the count there) not counted. */
+export function nestmatesNear(friends: CellCounts, x: number, y: number): number {
   let n = -1;
   const o = discOffsets(2)[y & 1] as Int16Array;
   for (let k = 0; k < o.length; k += 2) n += friends.get(x + o[k], y + o[k + 1]);
-  return Math.min(1, DIG_ALONE + Math.max(0, n) / DIG_CROWD);
+  return Math.max(0, n);
+}
+
+/** The chance an ant at tunnel cell (x, y) digs on, from the nestmates within two cells of it (itself not counted). */
+export function digChance(friends: CellCounts, x: number, y: number, tuning: { digAlone: number; digCrowd: number }): number {
+  return Math.min(1, tuning.digAlone + nestmatesNear(friends, x, y) / tuning.digCrowd);
 }
 
 /**
@@ -395,6 +393,8 @@ export function soilFace(
   aimY = 0,
   now = Infinity,
   hold: number = BACKFILL.hold,
+  through = true,
+  tip = false,
 ): number {
   cellOf(px, py);
   const tx = CELL[0];
@@ -409,7 +409,8 @@ export function soilFace(
   if (d < 0) return NO_FACE;
   const headOn = dirOf(h) === d;
   const aimed = aimX === tx && aimY === ty;
-  if ((headOn || aimed) && diggable(map, tx, ty, d)) return DIG_FACE;
+  if ((headOn || aimed) && diggable(map, tx, ty, d, through)) return DIG_FACE;
+  if (tip && headOn && tipFace(map, cx, cy, d)) return DIG_FACE;
   if (aimed && startable(map, tx, ty, d)) return DIG_FACE;
   if (headOn && startable(map, tx, ty, d)) return START_FACE;
   return GLANCE;
@@ -459,9 +460,26 @@ export function builtFloor(map: WorldMap, x: number, y: number): boolean {
   return ch.at(stepX(x, y, 4), stepY(y, 4)) >= 0 || ch.at(stepX(x, y, 5), stepY(y, 5)) >= 0;
 }
 
-/** Whether soil cell (x, y), entered going `d`, may be dug: a tunnel's end, or a wall with open ground straight beyond it (breaking through). */
-export function diggable(map: WorldMap, x: number, y: number, d: number): boolean {
-  return tunnelEnd(map, x, y) || openAt(map, x, y, d);
+/**
+ * Whether soil cell (x, y), entered going `d`, may be dug: a tunnel's end, or a wall with open ground straight beyond it
+ * (breaking through). With `through` false (DIGGING.through 0) only a tunnel's end: what lies beyond a wall is nothing an
+ * ant at it can sense, and the walls it took down are most of the nest's wide spaces and islands (PRD §103).
+ */
+export function diggable(map: WorldMap, x: number, y: number, d: number, through = true): boolean {
+  return tunnelEnd(map, x, y) || (through && openAt(map, x, y, d));
+}
+
+/**
+ * Whether the face in direction `d` from open cell (cx, cy) is the face ahead of a tunnel's tip (DIGGING.tip, sensed-digging
+ * §7): the cell is a dead end with at most one open neighbour, the way it came (a corner of a wide space has two, and is no tip:
+ * with `stub`'s two, blobs were dug outward from their corners), and the two cells flanking the
+ * face, its own neighbours either side of `d`, are both closed, so the face does not lie beside the tunnel it came down.
+ * All of it is touch at the ant's own cell; what lies beyond the face is not read. Such a face is dug whatever is beyond:
+ * a tunnel that runs into another passage joins it (Gautrais et al. 2014), and one that does not is not widened at its tip.
+ * (The arm still asks `diggable` first, whose `tunnelEnd` counts the wall cell's far-side neighbours: that read remains.)
+ */
+export function tipFace(map: WorldMap, cx: number, cy: number, d: number): boolean {
+  return tunnelEnd(map, cx, cy) && !openAt(map, cx, cy, (d + 1) % 6) && !openAt(map, cx, cy, (d + 5) % 6);
 }
 
 /**

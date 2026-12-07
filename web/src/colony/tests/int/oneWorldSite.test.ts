@@ -7,6 +7,7 @@ import { centreX, centreY } from "../../hex.ts";
 import { generateOneWorld } from "../../oneWorld.ts";
 import { dropFood } from "../../world.ts";
 import { DT } from "../builders.ts";
+import { piSpan } from "../../homing.ts";
 
 // Site fidelity on one world's plane (ja-lp4.15.3, docs/forager-trips.md §3, PRD §58): a forager that picks up food keeps
 // its own vector to the spot (where it stood less where its vector put its hole), walks it straight on its next trip out,
@@ -17,16 +18,15 @@ const EXPLORE = MODES.indexOf("explore");
 const FOLLOW = MODES.indexOf("follow");
 
 function plane(params: Partial<Colony["params"]> = { siteFidelity: 1 }): { g: Game; c: Colony; hx: number; hy: number } {
-  const g = new Game(
-    generateOneWorld(7, { plane: { size: { w: 160, h: 100 }, rockiness: 0 } }),
-    { antCount: 10, rivalAnts: 10, regrow: 0 },
-    gameRng(7),
-  );
+  const g = new Game(generateOneWorld(7, { plane: { size: { w: 160, h: 100 }, rockiness: 0 } }), { regrow: 0 }, gameRng(7), [
+    { antCount: 10 },
+    { antCount: 10 },
+  ]);
   const map = g.world!.plane;
   for (let y = 0; y < map.size.h; y++) for (let x = 0; x < map.size.w; x++) map.food.set(x, y, 0);
   map.foodLeft = 0;
   for (const k of g.colonies) for (let i = 0; i < k.n; i++) if (k.alive[i]) k.age[i] = 0.05 * LIFESPAN;
-  const c = g.player;
+  const c = g.colonies[0]!;
   Object.assign(c.params, { scoutRate: 0, raidScout: 0, ...params });
   const hc = c.holeCells[c.params.nest] as HoleCell;
   return { g, c, hx: centreX(hc.px, hc.py), hy: centreY(hc.py) };
@@ -61,7 +61,8 @@ test("site fidelity: a find is remembered as where the ant stood less where its 
   const fx = hx + 40;
   const fy = hy + 5;
   dropFood(g.world!.plane, fx, fy, 3);
-  // 50 cells walked with a drift of (0.06, -0.04) per cell: the vector's hole is (3, -2) off.
+  // 50 cells walked, about 40 out, with a drift of (0.06, -0.04): by the distance out (piErrorLaw 1, span ~134) the vector's
+  // hole is about (8, -5) off.
   out(c, fx - 2, fy, 0, 50, 0.06, -0.04);
   assert.ok(Number.isNaN(c.foodX[0]), "nothing remembered before a find");
   assert.ok(
@@ -70,11 +71,9 @@ test("site fidelity: a find is remembered as where the ant stood less where its 
   );
   const x = c.x[0];
   const y = c.y[0];
-  assert.ok(
-    Math.abs(c.foodX[0] - (x - (pn(g, c).x + 50 * 0.06))) < 0.1,
-    `x: remembered ${c.foodX[0]}, stood ${x - hx}, odo ${c.odoSurf[0]}`,
-  );
-  assert.ok(Math.abs(c.foodY[0] - (y - (pn(g, c).y - 50 * 0.04))) < 0.1, `y: remembered ${c.foodY[0]}`);
+  const span = piSpan(c, 0);
+  assert.ok(Math.abs(c.foodX[0] - (x - (pn(g, c).x + span * 0.06))) < 0.1, `x: remembered ${c.foodX[0]}, stood ${x - hx}, span ${span}`);
+  assert.ok(Math.abs(c.foodY[0] - (y - (pn(g, c).y - span * 0.04))) < 0.1, `y: remembered ${c.foodY[0]}`);
   assert.ok(Math.abs(c.foodX[0] - (x - hx)) > 2, "not the true offset from the hole: the drift is in it");
 });
 
@@ -105,7 +104,8 @@ test("site fidelity: on its next trip it walks the vector straight to where it b
   const sy = 5;
   c.foodX[0] = sx - 50 * 0.05;
   c.foodY[0] = sy - 50 * 0.05;
-  // This trip's drift is (-0.1, 0.08): it will end up (odo × drift) from the spot's believed place, where it stops to search.
+  // This trip's drift is (-0.1, 0.08): it will end up (span × drift, the span by its distance out) from the spot's believed
+  // place, where it stops to search.
   out(c, hx + 3, hy, Math.PI, 3, -0.1, 0.08);
   const start = { x: c.x[0], y: c.y[0] };
   let path = 0;
@@ -118,9 +118,9 @@ test("site fidelity: on its next trip it walks the vector straight to where it b
     if (c.search[0] !== 0) arrived = k;
   }
   assert.ok(arrived >= 0, "it got there and began to search");
-  const odo = c.odoSurf[0];
-  const bx = pn(g, c).x + odo * -0.1 + c.foodX[0];
-  const by = pn(g, c).y + odo * 0.08 + c.foodY[0];
+  const span = piSpan(c, 0);
+  const bx = pn(g, c).x + span * -0.1 + c.foodX[0];
+  const by = pn(g, c).y + span * 0.08 + c.foodY[0];
   assert.ok(
     Math.hypot(last.x - bx, last.y - by) < 2.5,
     `at the believed spot (${bx.toFixed(1)}, ${by.toFixed(1)}), not ${Math.hypot(last.x - bx, last.y - by).toFixed(1)} off`,
@@ -133,7 +133,7 @@ test("site fidelity: on its next trip it walks the vector straight to where it b
   let far = 0;
   for (let k = 0; k < 8 * 30; k++) {
     g.tick(DT);
-    const o = c.odoSurf[0];
+    const o = piSpan(c, 0);
     far = Math.max(far, Math.hypot(c.x[0] - (pn(g, c).x + o * -0.1 + c.foodX[0]), c.y[0] - (pn(g, c).y + o * 0.08 + c.foodY[0])));
   }
   assert.ok(c.search[0] > reach0, `the search widened: ${reach0} to ${c.search[0]}`);
@@ -215,15 +215,14 @@ test("site fidelity: a new colony remembers nothing, the default is off, and a s
   c.foodY[3] = 33;
   for (let k = 0; k < 10; k++) g.tick(DT);
   const saved = JSON.parse(JSON.stringify(g.save()));
-  const fresh = new Game(
-    generateOneWorld(7, { plane: { size: { w: 160, h: 100 }, rockiness: 0 } }),
-    { antCount: 10, rivalAnts: 10, regrow: 0 },
-    gameRng(7),
-  );
+  const fresh = new Game(generateOneWorld(7, { plane: { size: { w: 160, h: 100 }, rockiness: 0 } }), { regrow: 0 }, gameRng(7), [
+    { antCount: 10 },
+    { antCount: 10 },
+  ]);
   fresh.load(saved);
   for (const k of [0, 3, 1]) {
-    assert.ok(Object.is(fresh.player.foodX[k], c.foodX[k]), `ant ${k}: x ${fresh.player.foodX[k]} against ${c.foodX[k]}`);
-    assert.ok(Object.is(fresh.player.foodY[k], c.foodY[k]), `ant ${k}: y`);
+    assert.ok(Object.is(fresh.colonies[0]!.foodX[k], c.foodX[k]), `ant ${k}: x ${fresh.colonies[0]!.foodX[k]} against ${c.foodX[k]}`);
+    assert.ok(Object.is(fresh.colonies[0]!.foodY[k], c.foodY[k]), `ant ${k}: y`);
   }
 });
 

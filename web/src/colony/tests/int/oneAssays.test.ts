@@ -19,7 +19,6 @@ import {
   MARCH_REACH,
   nestFlowProbe,
   occupancyProbe,
-  ASSAYS,
   defendWalked,
   ONE_ASSAYS,
   oneAssay,
@@ -48,6 +47,7 @@ import {
 } from "../../experiment.ts";
 import { STRAINS } from "../../fungus.ts";
 import { Game, gameRng, isOneWorld } from "../../game.ts";
+import { piSpanOf } from "../../homing.ts";
 import { CELL, cellOf, centreX, centreY } from "../../hex.ts";
 import { CRUST, generateCurtain, generateOneWorld, type OneWorld } from "../../oneWorld.ts";
 import { cellAt } from "../../transect.ts";
@@ -64,7 +64,8 @@ const arena = () =>
     { x: 12, y: 20, r: 3 },
     { x: 48, y: 20, r: 3 },
   ]);
-const oneGame = (seed = 3, ants = 20): Game => new Game(oneArena(arena(), seed), { antCount: ants, rivalAnts: ants }, gameRng(seed));
+const oneGame = (seed = 3, ants = 20): Game =>
+  new Game(oneArena(arena(), seed), {}, gameRng(seed), [{ antCount: ants }, { antCount: ants }]);
 
 test("oneArena: the arena is the plane, a hole at each nest open on both layers, the curtain dug under the line", () => {
   const plane = arena();
@@ -108,22 +109,22 @@ test("oneArena: no buried food unless asked, so `stored` counts only food carrie
       seed: 5,
       seconds: 1 / 30,
       map: arena,
-      game: { antCount: 5, rival: false },
-      events: [{ at: 0, kind: "call", run: (g) => void (g.player.stored = 10) }],
+      colonies: [{ antCount: 5 }],
+      events: [{ at: 0, kind: "call", run: (g) => void (g.colonies[0]!.stored = 10) }],
     },
     { buried: true },
   );
   const { game, result } = runGame(spec);
   const curtainFood = game.world!.curtain.foodTotal;
   assert.ok(curtainFood > 0);
-  assert.equal(result.metrics["you.foodHome"], game.player.stored / (game.world!.plane.foodTotal + curtainFood));
+  assert.equal(result.metrics["you.foodHome"], game.colonies[0]!.stored / (game.world!.plane.foodTotal + curtainFood));
   // onPlane, like oneArena, buries nothing unless asked.
   const bare = specMap(onPlane({ seed: 5, seconds: 1, map: arena }));
   assert.ok(isOneWorld(bare) && bare.curtain.foodTotal === 0);
 });
 
 test("game1 (G1) scores the worst colony on both layers against the bound of 2", () => {
-  const g = new Game(generateOneWorld(1), { antCount: 5, rivalAnts: 5 }, gameRng(1));
+  const g = new Game(generateOneWorld(1), {}, gameRng(1), [{ antCount: 5 }, { antCount: 5 }]);
   const r = (metrics: Record<string, number>) => ({ seed: 1, metrics }) as unknown as RunResult;
   assert.equal(game1.score(r({ "you.maxHeld": 2, "rival.maxHeld": 1, "you.maxHeldPlane": 0 }), g).pass, 1);
   const s = game1.score(r({ "you.maxHeld": 1, "rival.maxHeld": 3, "rival.maxHeldPlane": 0 }), g);
@@ -143,7 +144,7 @@ test("ONE_ASSAYS: every one runs on one world, A6's open-ground control too", ()
 test("S1 sets its carriers down on the plane at their vector's end, the miss growing with the trip, and scores them", () => {
   // One tick: the set-up has run (at t = 0) and nobody has gone far.
   const { game } = runGame({ ...search1.spec(2), seconds: 1 / 30 });
-  const c = game.player;
+  const c = game.colonies[0]!;
   const hc = c.holeCells[c.params.nest] as HoleCell;
   const hx = centreX(hc.px, hc.py);
   const hy = centreY(hc.py);
@@ -154,16 +155,22 @@ test("S1 sets its carriers down on the plane at their vector's end, the miss gro
       assert.equal(c.carrying[i], 1);
       assert.equal(c.mode[i], MODES.indexOf("return"));
       assert.equal(c.odoSurf[i], T, "its trip");
-      // Its vector's end (where it stands, give or take a tick's walk) is the hole plus T × its drift.
-      const ex = hx + T * c.driftSurf[i];
-      const ey = hy + T * c.driftSurfY[i];
+      // Its vector's end (where it stands, give or take a tick's walk) is the hole plus the span × its drift: a trip T out
+      // (piErrorLaw 1: the span by the distance out, ~21√T).
+      const span = piSpanOf(c.params.piErrorLaw, c.params.piErrorAt, T, T);
+      const ex = hx + span * c.driftSurf[i];
+      const ey = hy + span * c.driftSurfY[i];
       assert.ok(Math.hypot(c.x[i] - ex, c.y[i] - ey) < 1, `ant ${i} stands at its vector's end`);
       sq += (ex - hx) ** 2 + (ey - hy) ** 2;
     }
     const rms = Math.sqrt(sq / S1_PER_TRIP);
-    assert.ok(rms > 0.05 * T && rms < 0.16 * T, `trip ${T}: RMS miss ${rms.toFixed(1)}, against PI_DRIFT × T = ${(0.1 * T).toFixed(0)}`);
+    const span = piSpanOf(c.params.piErrorLaw, c.params.piErrorAt, T, T);
+    assert.ok(
+      rms > 0.05 * span && rms < 0.16 * span,
+      `trip ${T}: RMS miss ${rms.toFixed(1)}, against PI_DRIFT × span = ${(0.1 * span).toFixed(0)}`,
+    );
   });
-  // Scored over 20 s: most 100-cell carriers (a miss of ~10, sight 6) are home, and each share is a share.
+  // Scored over 20 s: most 100-cell carriers (a miss of ~21 by the distance out, sight 6) are home, and each share is a share.
   const r = runAssay(search1, 2, {}, 20);
   assert.ok(r.metrics["t100.home600"] > 0.5, `t100 home in 20 s: ${r.metrics["t100.home600"]}`);
   for (const T of S1_TRIPS) for (const k of ["home120", "home600"]) assert.ok(r.metrics[`t${T}.${k}`] >= 0 && r.metrics[`t${T}.${k}`] <= 1);
@@ -172,7 +179,7 @@ test("S1 sets its carriers down on the plane at their vector's end, the miss gro
 
 test("F1 sets foragers down at their hole, exploring, each with a spot 40-80 cells out on open ground, and scores their reach", () => {
   const { game } = runGame({ ...forage1.spec(2), seconds: 1 / 30 });
-  const c = game.player;
+  const c = game.colonies[0]!;
   const hc = c.holeCells[c.params.nest] as HoleCell;
   const hx = centreX(hc.px, hc.py);
   const hy = centreY(hc.py);
@@ -184,8 +191,9 @@ test("F1 sets foragers down at their hole, exploring, each with a spot 40-80 cel
   }
   // With fidelity on each forager remembers its spot (its find's offset from where it believed its hole), off none do.
   const spec = forage1.spec(2);
-  const on = runGame({ ...spec, sides: { ...spec.sides, colony: { ...spec.sides?.colony, siteFidelity: 1 } }, seconds: 1 / 30 }).game
-    .player;
+  const [first, ...rest] = spec.colonies ?? [];
+  const on = runGame({ ...spec, colonies: [{ ...first!, colony: { ...first?.colony, siteFidelity: 1 } }, ...rest], seconds: 1 / 30 }).game
+    .colonies[0]!;
   for (let i = 0; i < F1_ANTS; i++) {
     assert.ok(!Number.isNaN(on.foodX[i]), `ant ${i} remembers its spot`);
     assert.ok(
@@ -209,7 +217,7 @@ test("F1 sets foragers down at their hole, exploring, each with a spot 40-80 cel
 
 test("R1 puts one pile in a pocket (no clear line, a way round at least 1.8 times the straight line) and sets foragers out on the way to it", () => {
   const { game, result } = runGame({ ...route1.spec(4), seconds: 1 / 30 });
-  const c = game.player;
+  const c = game.colonies[0]!;
   const plane = game.world!.plane;
   const hc = c.holeCells[c.params.nest] as HoleCell;
   const hx = centreX(hc.px, hc.py);
@@ -272,7 +280,7 @@ const isolate = (c: Colony, a: number, b: number) => {
 
 test("antsNear counts the plane's ants only in one world: a curtain ant at the same x, y is underground", () => {
   const g = oneGame();
-  const c = g.player;
+  const c = g.colonies[0]!;
   const spot = at(30, 20);
   isolate(c, 0, 1);
   put(c, 0, PLANE, spot.x, spot.y);
@@ -286,7 +294,7 @@ test("antsNear counts the plane's ants only in one world: a curtain ant at the s
 
 test("occupancy and crossing probes count the plane's ants only in one world", () => {
   const g = oneGame();
-  const c = g.player;
+  const c = g.colonies[0]!;
   isolate(c, 0, 1);
   const gate = cellRect(26, 18, 34, 22);
   const occ = occupancyProbe({ gate });
@@ -306,7 +314,7 @@ test("occupancy and crossing probes count the plane's ants only in one world", (
 
 test("outingProbe in one world: outside is on the plane, past the plane's nest; every curtain ant is in", () => {
   const g = oneGame();
-  const c = g.player;
+  const c = g.colonies[0]!;
   const disc = (c.layers[PLANE] as Layer).nest;
   const probe = outingProbe(disc, { All: [0, 1] });
   for (let i = 0; i < c.n; i++) put(c, i, PLANE, disc.x, disc.y);
@@ -324,7 +332,7 @@ test("outingProbe in one world: outside is on the plane, past the plane's nest; 
 
 test("heldProbe(PLANE) counts carriers on the plane only; by default every layer", () => {
   const g = oneGame();
-  const c = g.player;
+  const c = g.colonies[0]!;
   const all = heldProbe();
   const plane = heldProbe(PLANE, "Plane");
   for (let i = 0; i < c.n; i++) c.carrying[i] = 0;
@@ -347,17 +355,17 @@ test("an assay's paint lands on the plane in one world, and Game.paintSpores on 
     seed: 3,
     seconds: 1 / 30,
     map: arena,
-    game: { antCount: 5, rival: false },
+    colonies: [{ antCount: 5 }],
     events: [{ at: 0, kind: "paint", channel: "alarm", x: spot.x, y: spot.y, r: 2, amount: 5 }],
   });
   const { game } = runGame(spec);
-  const c = game.player;
+  const c = game.colonies[0]!;
   const read = (l: number) => (c.layers[l] as Layer).ph.read("alarm", spot.x, spot.y);
   assert.ok(read(PLANE) > 1, `alarm on the plane: ${read(PLANE)}`);
   assert.equal(read(CURTAIN), 0, "none in the curtain");
   // Spores by the royal chamber (the unity guard's paint): on the curtain, none on the plane there.
   const g = oneGame();
-  const nest = (g.player.layers[CURTAIN] as Layer).nest;
+  const nest = (g.colonies[0]!.layers[CURTAIN] as Layer).nest;
   g.paintSpores(nest.x, nest.y, nest.r + 2, 3, 0.3, GARDEN, CURTAIN);
   cellOf(nest.x, nest.y);
   const [cx, cy] = [CELL[0]!, CELL[1]!];
@@ -395,7 +403,7 @@ test("L on one world: the three lifecycle arms run a solo one world with the fun
   const { game, result } = runGame({ ...lifecycleOne[1]!.spec(1), seconds: 2 });
   assert.ok(game.world && game.colonies.length === 1, "a solo one world");
   assert.equal(game.landed?.colony, 0, "the fungus has landed by the first colony's hole");
-  assert.equal(game.player.queen?.signal, 0.4, "the signal arm damps the queen's signal");
+  assert.equal(game.colonies[0]!.queen?.signal, 0.4, "the signal arm damps the queen's signal");
   assert.ok(Number.isNaN(result.metrics["t.daughterOut"]), "no daughter yet, 2 s in");
 });
 
@@ -417,7 +425,7 @@ test("L on one world: a daughter is out only once one of her ants is up on the p
 
 test("raidProbe in one world (A11): reach and stuck on the plane only, a recruit in the curtain is home, the trail read at the hole", () => {
   const g = oneGame();
-  const c = g.player;
+  const c = g.colonies[0]!;
   const own = at(12, 20);
   const rival = at(48, 20);
   const mid = at(30, 20);
@@ -468,7 +476,7 @@ test("A11 and A12 remap their control runs too (deaf, straight; forage), so a ga
     let calls = 0;
     const assay = make((spec: RunSpec) => {
       calls++;
-      return { ...spec, seconds: 1 };
+      return onPlane({ ...spec, seconds: 1 });
     });
     const { game, result } = runGame(assay.spec(1));
     assay.score(result, game);
@@ -478,7 +486,7 @@ test("A11 and A12 remap their control runs too (deaf, straight; forage), so a ga
 
 test("marchProbe (S2.2c): turns a walked ant on the plane toward the other colony's hole, lets go of one that senses a stranger", () => {
   const g = oneGame();
-  const c = g.player;
+  const c = g.colonies[0]!;
   const foe = g.colonies[1]!;
   const probe = marchProbe(0, 1);
   const hole = at(48, 20);
@@ -506,17 +514,12 @@ test("marchProbe (S2.2c): turns a walked ant on the plane toward the other colon
   assert.equal(probe.summary(g).marched, 1 / c.params.antCount, `one ant within ${MARCH_REACH} steps of the hole`);
 });
 
-test("A6 and A13 on one world (S2.2c): no colony-wide stance (no stance policy, no stanceGate 0), the attackers walked", () => {
+test("A6 and A13 on one world (S2.2c): the attackers walked, each ant with its own stance", () => {
   for (const id of ["pass", "open", "defendHome"]) {
     const a = ONE_ASSAYS.find((x) => x.id === id);
     assert.ok(a, `${id} is in ONE_ASSAYS`);
     const spec = a.spec(1);
     assert.ok(isOneWorld(specMap(spec)), id);
-    const sides = spec.sides ?? {};
-    assert.equal(sides.stance, undefined, `${id}: no stance policy`);
-    assert.equal(sides.rivalStance, undefined, `${id}: no rival stance policy`);
-    assert.notEqual(sides.colony?.stanceGate, 0, `${id}: the colony's stance is each ant's own`);
-    assert.notEqual(sides.rival?.stanceGate, 0, `${id}: the rival's stance is each ant's own`);
     const march = (spec.probes ?? []).filter((p) => "walks" in p) as unknown as { walks: readonly [number, number] }[];
     assert.deepEqual(
       march.map((p) => p.walks),
@@ -541,7 +544,7 @@ test("oneAssay: each gate id gives its one-world twin, A6 and A13 walked (review
     "raidStop",
   ]) {
     const a = oneAssay(id);
-    assert.ok(ONE_ASSAYS.includes(a) && !ASSAYS.includes(a), id);
+    assert.ok(ONE_ASSAYS.includes(a), id);
   }
   assert.equal(oneAssay("pass"), passWalked);
   assert.equal(oneAssay("defendHome"), defendWalked);

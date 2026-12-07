@@ -2,10 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { type Colony, CURTAIN, LIFESPAN, PLANE, type HoleCell } from "../../colony.ts";
 import { MODES } from "../../vocab.ts";
-import { believePlane, routeFail, routeTo } from "../../homing.ts";
+import { believePlane, piSpan, routeFail, routeTo } from "../../homing.ts";
 import { Game, gameRng } from "../../game.ts";
 import { centreX, centreY } from "../../hex.ts";
-import { SEARCH_START } from "../../tuning.ts";
+import { PI_DRIFT_2D, SEARCH_START } from "../../tuning.ts";
 import { generateOneWorld } from "../../oneWorld.ts";
 import { ROCK } from "../../world.ts";
 
@@ -19,17 +19,15 @@ const DT = 1 / 30;
 const RETURN = MODES.indexOf("return");
 
 function plane(params: Partial<Colony["params"]>): { g: Game; c: Colony; hx: number; hy: number } {
-  const g = new Game(
-    generateOneWorld(7, { plane: { size: { w: 160, h: 100 }, rockiness: 0 } }),
-    { antCount: 10, rivalAnts: 10, regrow: 0 },
-    gameRng(7),
-    { colony: { routeMemory: 1, ...params } },
-  );
+  const g = new Game(generateOneWorld(7, { plane: { size: { w: 160, h: 100 }, rockiness: 0 } }), { regrow: 0 }, gameRng(7), [
+    { antCount: 10, colony: { routeMemory: 1, ...params } },
+    { antCount: 10 },
+  ]);
   const map = g.world!.plane;
   for (let y = 0; y < map.size.h; y++) for (let x = 0; x < map.size.w; x++) map.food.set(x, y, 0);
   map.foodLeft = 0;
   for (const k of g.colonies) for (let i = 0; i < k.n; i++) if (k.alive[i]) k.age[i] = 0.05 * LIFESPAN;
-  const c = g.player;
+  const c = g.colonies[0]!;
   Object.assign(c.params, { scoutRate: 0, raidScout: 0 });
   c.age[0] = 0.5 * LIFESPAN;
   const hc = c.holeCells[c.params.nest] as HoleCell;
@@ -61,6 +59,13 @@ function onPlane<T>(c: Colony, fn: () => T): T {
   } finally {
     c.bind(CURTAIN);
   }
+}
+
+/** Ant 0's vector ends `ex` cells east of its hole, from a trip 45 out at the farthest (the way out's farthest place): its drift by the span. */
+function endEast(c: Colony, ex: number): void {
+  c.reachSurf[0] = 45;
+  c.driftSurf[0] = ex / piSpan(c, 0);
+  c.driftSurfY[0] = 0;
 }
 
 /** A way out east from the hole and back west 20 cells south of it, to a pickup far west: 12 places. */
@@ -173,10 +178,14 @@ test("routeEnd 1: the retrace over, the search starts afresh round its first pla
   for (const end of [0, 1]) {
     const { c, hx, hy } = plane({ routeEnd: end });
     const pts = wayOut(hx, hy);
-    // Its vector's end lies 40 cells east of the hole; its search had reached 20 cells before the retrace.
-    carrier(c, hx + 20, hy + 30, pts, 100, 0.4, 0);
+    // Its vector's end lies 40 cells east of the hole; its search had reached 20 cells (σ ~10 by its span: its ninth point,
+    // σ × (1 + 0.5 × 8/4), searchScale's) before the retrace.
+    carrier(c, hx + 20, hy + 30, pts, 100);
+    endEast(c, 40);
     c.routeState[0] = 1;
-    c.search[0] = 20;
+    c.searchLeg[0] = 8;
+    c.search[0] = PI_DRIFT_2D * piSpan(c, 0) * (c.params.searchScale + (c.params.searchScaleStep * 8) / 4);
+    const s0 = c.search[0];
     const [b, nx, ny] = onPlane(c, () => {
       routeTo(c, 0, -1);
       const at = believePlane(c, 0, c.nest);
@@ -189,7 +198,7 @@ test("routeEnd 1: the retrace over, the search starts afresh round its first pla
       assert.equal(c.search[0], SEARCH_START, "routeEnd 1: its search starts afresh");
       assert.ok(Math.abs(fromFirst - SEARCH_START) < 1e-4, `routeEnd 1: its search's point is round place 0 (${fromFirst.toFixed(2)})`);
     } else {
-      assert.ok(c.search[0] > 20, "routeEnd 0: its search widens on");
+      assert.ok(c.search[0] > s0, `routeEnd 0: its search widens on (${s0.toFixed(1)} to ${c.search[0].toFixed(1)})`);
       assert.ok(Math.abs(fromEnd - c.search[0]) < 1e-6, `routeEnd 0: round its vector's end (${fromEnd.toFixed(2)})`);
     }
   }
@@ -197,7 +206,8 @@ test("routeEnd 1: the retrace over, the search starts afresh round its first pla
 
 test("routeEnd 1 changes nothing before a retrace is over", () => {
   const { c, hx, hy } = plane({ routeEnd: 1 });
-  carrier(c, hx + 60, hy + 40, wayOut(hx, hy), 100, 0.4, 0);
+  carrier(c, hx + 60, hy + 40, wayOut(hx, hy), 100);
+  endEast(c, 40);
   c.routeState[0] = 0;
   c.search[0] = 10;
   c.searchA[0] = 0;
@@ -205,7 +215,10 @@ test("routeEnd 1 changes nothing before a retrace is over", () => {
     const at = believePlane(c, 0, c.nest);
     return [at.x, at.y, c.nest.x, c.nest.y] as const;
   });
-  assert.ok(Math.abs(bx - (nx + 40 + 10)) < 1e-6 && Math.abs(by - ny) < 1e-6, "searching round its vector's end, as before");
+  // Its vector's end: 40 east, as its drift is stored (a Float32: 40 to within ~3e-6).
+  const ex = piSpan(c, 0) * c.driftSurf[0];
+  assert.ok(Math.abs(ex - 40) < 1e-4);
+  assert.ok(Math.abs(bx - (nx + ex + 10)) < 1e-6 && Math.abs(by - ny) < 1e-6, "searching round its vector's end, as before");
 });
 
 test("routeFight 1: an ant walking out in fight mode stores its places; 0, it does not; with food, never", () => {
@@ -227,4 +240,37 @@ test("routeFight 1: an ant walking out in fight mode stores its places; 0, it do
   assert.equal(stored(1, 0), 1, "routeFight 1: a fighter records");
   assert.equal(stored(0, 0), 0, "routeFight 0: it does not");
   assert.equal(stored(1, 1), 0, "routeFight 1, food in its jaws: nothing");
+});
+
+test("a waypoint resets the stall count; repeated failed retrace targets release the route", () => {
+  const { c, hx, hy } = plane({ routeStallLimit: 3 });
+  const places = wayOut(hx, hy);
+  carrier(c, hx - 30, hy + 20, places, 100, 0.25);
+  onPlane(c, () => {
+    assert.equal(routeFail(c, 0, true), true);
+    assert.equal(routeFail(c, 0, true), true);
+    assert.equal(c.routeStalls[0], 1);
+    assert.equal(routeFail(c, 0, false), true);
+    assert.equal(c.routeStalls[0], 1);
+
+    const [x, y] = places[c.routeGoal[0]]!;
+    c.x[0] = x;
+    c.y[0] = y;
+    believePlane(c, 0, c.nest);
+    assert.equal(c.routeStalls[0], 0);
+    assert.equal(c.routeState[0], 1);
+    for (let k = 0; k < 2; k++) assert.equal(routeFail(c, 0, true), true);
+    assert.equal(c.routeState[0], 1);
+
+    c.search[0] = 6;
+    c.wall[0] = 1;
+    assert.equal(routeFail(c, 0, true), true);
+    assert.equal(c.routeN[0], 0);
+    assert.equal(c.routeState[0], 0);
+    assert.equal(c.search[0], 6);
+    assert.equal(c.wall[0], 1);
+    assert.equal(c.driftSurf[0], 0.25);
+    assert.equal(c.carrying[0], 1);
+    assert.equal(routeFail(c, 0, true), false, "ordinary homing handles another stall");
+  });
 });

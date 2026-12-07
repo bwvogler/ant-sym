@@ -21,10 +21,11 @@ echo "== $W at $(git -C "$W" rev-parse --short HEAD) (main $(git -C "$W" rev-par
 
 if out=$(run npx tsc -b 2>&1); then echo "typecheck: clean"; else echo "typecheck: FAILED"; echo "$out" | head -20; fi
 
-out=$(run npm test 2>&1)
+# The unit tier only: the whole suite (int, soak, golden, e2e) runs on GitHub, never in a session (CLAUDE.md). Read it from the PR's check runs.
+out=$(run npm run test:unit 2>&1)
 pass=$(echo "$out" | sed -n 's/^[#ℹ] pass \([0-9]*\).*/\1/p' | tail -1)
 fail=$(echo "$out" | sed -n 's/^[#ℹ] fail \([0-9]*\).*/\1/p' | tail -1)
-echo "tests: pass ${pass:-?}, fail ${fail:-?}"
+echo "tests (unit tier; the rest is CI's): pass ${pass:-?}, fail ${fail:-?}"
 if [ "${fail:-1}" != 0 ]; then
   echo "$out" | grep -E '^not ok|✖|timed out|cancelled' | head -20
   echo "  (a file failing at exactly 60 s may be load: re-run it alone before calling it a failure)"
@@ -47,7 +48,7 @@ npx oxlint 2>&1 | grep -q ': error ' && { echo "  lint ERRORS:"; npx oxlint 2>&1
 if out=$(run npx vite build 2>&1); then echo "build: ok"; else echo "build: FAILED"; echo "$out" | tail -15; fi
 
 mb=$(git -C "$W" merge-base origin/main HEAD)
-g=$(git -C "$W" diff --stat "$mb" HEAD -- web/src/colony/tests/golden/golden.json web/src/colony/tests/slow/golden.json web/public/precache | tail -1)
+g=$(git -C "$W" diff --stat "$mb" HEAD -- 'web/src/colony/tests/golden/*.json' web/src/colony/tests/slow/golden.json web/public/precache | tail -1)
 echo "goldens/precache since merge base: ${g:-unchanged}"
 
 brains=$(git -C "$W" diff --name-only "$mb" HEAD -- web/src/colony/colonyBrain.ts web/src/colony/fungusBrain.ts web/src/colony/responses.ts web/src/colony/fungalPolicy.ts web/src/colony/levers.ts web/shared/jev.ts)

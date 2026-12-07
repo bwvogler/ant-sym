@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CURTAIN, PLANE, type Colony, type HoleCell, type Layer } from "../../colony.ts";
+import { CURTAIN, MIDDEN_MIN, PLANE, type Colony, type HoleCell, type Layer } from "../../colony.ts";
 import { MODES } from "../../vocab.ts";
+import { responses } from "../../responses.ts";
+import { fromHomePlane } from "../../homing.ts";
 import { decodeFungal } from "../../fungalPolicy.ts";
 import { NEST_ONLY, STRAINS } from "../../fungus.ts";
 import { Game, gameRng, isOneWorld } from "../../game.ts";
@@ -20,7 +22,7 @@ const GARDEN = STRAINS.findIndex((s) => s.id === "garden");
 const BLOOM = STRAINS.findIndex((s) => s.id === "bloom");
 
 const game = (ants = 10, seed = SEED, regrow = 0): Game =>
-  new Game(smallOne(seed), { antCount: ants, rivalAnts: ants, regrow }, gameRng(seed));
+  new Game(smallOne(seed), { regrow }, gameRng(seed), [{ antCount: ants }, { antCount: ants }]);
 const ages = (c: Colony, b: 0 | 1 | 2) => {
   for (let i = 0; i < c.n; i++) if (c.alive[i]) c.age[i] = ageOf(b);
 };
@@ -41,7 +43,7 @@ test("one world: two layers, home the curtain, a queen, every ant underground, h
   const w = smallOne();
   assert.ok(isOneWorld(w));
   assert.equal(w.plane.nests.length, 2, "two nests on the small plane");
-  const g = new Game(w, { antCount: 150, rivalAnts: 150 }, gameRng(SEED));
+  const g = new Game(w, {}, gameRng(SEED), [{ antCount: 150 }, { antCount: 150 }]);
   assert.equal(g.map, w.plane);
   assert.deepEqual(g.layers, [w.plane, w.curtain]);
   assert.equal(g.colonies.length, 2);
@@ -77,7 +79,7 @@ test("one world: two layers, home the curtain, a queen, every ant underground, h
 
 test("one world: an old explorer at the top of the shaft climbs out onto its hole on the plane", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0); // the rest stay in
   const h = own(c);
   const at = curtainHole(h);
@@ -100,7 +102,7 @@ test("one world: an old explorer at the top of the shaft climbs out onto its hol
 
 test("one world: the strip over a hole is sky, and a walker stepping up into it from the hole crosses onto the plane (U5.1: the strip drawn, not stored)", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0);
   const h = own(c);
   const curtain = g.world!.curtain;
@@ -147,7 +149,7 @@ test("one world: the young never go out, pushed back down the shaft", () => {
 
 test("one world: spoil carried up the shaft goes out onto the plane with its carrier, and is heaped there, not at the hole (U3c)", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0);
   const i = 0;
   c.age[i] = ageOf(1);
@@ -162,6 +164,20 @@ test("one world: spoil carried up the shaft goes out onto the plane with its car
   assert.equal(c.pellet[i], 1, "still carrying it");
   assert.equal(c.soilOut, out, "nothing put down at the hole");
   assert.equal(c.crossedUp, 1);
+  let offered = false;
+  c.responses = responses({
+    drop(t) {
+      if (t.carrying !== "soil") return true;
+      offered = true;
+      return false;
+    },
+  });
+  for (let k = 0; k < Math.round(20 / DT) && !offered; k++) g.tick(DT);
+  assert.equal(offered, true);
+  assert.equal(c.pellet[i], 1);
+  assert.equal(c.soilOut, out);
+  assert.equal(g.world!.plane.moundCells, 0);
+  c.responses = responses({ drop: () => true });
   for (let k = 0; k < Math.round(20 / DT) && c.pellet[i]; k++) g.tick(DT);
   assert.equal(c.pellet[i], 0, "put down out on the plane");
   assert.equal(c.soilOut, out + 1);
@@ -172,7 +188,7 @@ test("one world: spoil carried up the shaft goes out onto the plane with its car
 
 test("one world: a corpse carried up goes to the plane's midden, not the hole, and a sporulating host's spores lie there (U3c)", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0);
   const h = own(c);
   const at = curtainHole(h);
@@ -198,14 +214,21 @@ test("one world: a corpse carried up goes to the plane's midden, not the hole, a
   const key = [...c.midden.keys()][0]!;
   const mx = keyX(key);
   const my = keyY(key);
-  assert.ok(hexDistance(mx, my, h.px, h.py) >= 6, `the midden is out from the hole (${hexDistance(mx, my, h.px, h.py)} cells)`);
+  // Out by its own vector: MIDDEN_MIN from where it believes its hole is. By the distance out (piErrorLaw 1) the vector is
+  // well off this near the hole (here 4.6 out, drift 0.18: 8 cells off), so the true distance is no longer ~MIDDEN_MIN
+  // (it was ≥ 6 by the odometer law); off the hole is what still holds.
+  c.bind(PLANE);
+  const believed = fromHomePlane(c, i);
+  c.bind(c.home);
+  assert.ok(believed >= MIDDEN_MIN, `the midden is MIDDEN_MIN out by its vector (${believed.toFixed(2)})`);
+  assert.ok(hexDistance(mx, my, h.px, h.py) >= 2, `the midden is out from the hole (${hexDistance(mx, my, h.px, h.py)} cells)`);
   assert.ok(g.fungus.spores.get(mx, my) > 0, "spores on the plane at the midden");
   assert.equal(g.fungus.spores.get(h.px, h.py), 0, "none at the hole");
 });
 
 test("one world: a carrier on the plane goes down its hole, and its food is stored", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0); // no other foragers
   const i = 0;
   c.age[i] = ageOf(2);
@@ -225,7 +248,7 @@ test("one world: a carrier on the plane goes down its hole, and its food is stor
 
 test("one world: a returner with empty jaws goes down its hole too", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0);
   const i = 0;
   c.age[i] = ageOf(2);
@@ -241,7 +264,7 @@ test("one world: a returner with empty jaws goes down its hole too", () => {
 
 test("one world: a raider on the rival's hole goes down the rival's shaft", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0);
   const rival = c.holeCells[1] as HoleCell;
   const i = 0;
@@ -278,7 +301,7 @@ test("one world: rivals on different layers at the same spot never fight; on the
 
 test("one world: scent laid on one layer is not on the other", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   const p = planeHole(own(c));
   const plane = (c.layers[PLANE] as Layer).ph;
   const curtain = (c.layers[CURTAIN] as Layer).ph;
@@ -299,8 +322,8 @@ test("one world: allied contact is counted per layer", () => {
     const g = game(20);
     const [a, b] = g.colonies as [Colony, Colony];
     // Kin: one odour, so they meet as allies (and don't fight).
-    b.nestOdour = a.nestOdour;
-    b.odour.fill(a.nestOdour);
+    b.nestVec.set(a.nestVec);
+    for (let i = 0; i < b.odour.length; i += b.odourAxes) b.odour.set(a.nestVec, i);
     const spot = g.world!.curtain.nests[0]!;
     for (let k = 0; k < 60; k++) {
       g.colonies.forEach((c, n) => {
@@ -316,7 +339,7 @@ test("one world: allied contact is counted per layer", () => {
 
 test("one world: sporesOn reads each layer's spores (layer 0's are the public ones), for the renderer", () => {
   const g = game();
-  const h = own(g.player);
+  const h = own(g.colonies[0]!);
   const at = curtainHole(h);
   g.fungus.paint([], at.x, at.y, 1.5, 3, 0, GARDEN, CURTAIN);
   assert.equal(g.fungus.sporesOn(PLANE)!.spores, g.fungus.spores);
@@ -330,7 +353,7 @@ test("one world: sporesOn reads each layer's spores (layer 0's are the public on
 
 test("one world: the landing is on the plane by the hole, its spores dose only the ants on the plane, and the fungus reads each layer's ground", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0);
   const nest = (c.layers[PLANE] as Layer).nest;
   const landed = g.land(0, GARDEN);
@@ -366,7 +389,8 @@ test("one world: the landing is on the plane by the hole, its spores dose only t
   // The nest's levers are offered: one world always has a nest.
   assert.ok(g.fungus.hasNest);
   g.fungus.menu = NEST_ONLY;
-  assert.deepEqual([...g.fungus.menu].sort(), [...NEST_ONLY].sort());
+  // Every nest lever but the queen-odour one: this game's species has no queen-turnover story, so that lever is not on its menu (PRD §97).
+  assert.deepEqual([...g.fungus.menu].sort(), [...NEST_ONLY].filter((id) => id !== "queenOdour").sort());
 });
 
 test("one world: food and ants are conserved over 90 s, and no ant underground is ever on the surface rows", () => {
@@ -400,7 +424,7 @@ test("one world: food and ants are conserved over 90 s, and no ant underground i
 
 /** Clean ants 1–5 of the player's on the plane at (x, y), every tick for 3 s while `each` sets up the source; their summed load. */
 const planeLoad = (g: Game, x: number, y: number, each: () => void): number => {
-  const c = g.player;
+  const c = g.colonies[0]!;
   run(g, 3, () => {
     each();
     g.fungus.hosts = 1; // a load set by hand leaves the fungus idle: the step runs only with a host
@@ -414,7 +438,7 @@ const planeLoad = (g: Game, x: number, y: number, each: () => void): number => {
 test("one world: a host in the curtain passes nothing to the ants on the plane over it; on the plane it does", () => {
   const load = (hostLayer: number): number => {
     const g = game();
-    const c = g.player;
+    const c = g.colonies[0]!;
     ages(c, 0);
     const spot = g.world!.curtain.nests[0]!; // the player's chamber
     return planeLoad(g, spot.x, spot.y, () => {
@@ -429,7 +453,7 @@ test("one world: a host in the curtain passes nothing to the ants on the plane o
 
 test("one world: a loaded queen passes nothing to the ants on the plane over her", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0);
   const q = c.queen!;
   const loaded = planeLoad(g, q.x, q.y, () => {
@@ -441,7 +465,7 @@ test("one world: a loaded queen passes nothing to the ants on the plane over her
 
 test("one world: spores on the plane over the queen don't reach her", () => {
   const g = game();
-  const q = g.player.queen!;
+  const q = g.colonies[0]!.queen!;
   run(g, 3, () => g.paintSpores(q.x, q.y, 2, 3, 0, GARDEN));
   cellOf(q.x, q.y);
   assert.ok(g.fungus.spores.get(CELL[0], CELL[1]) > 0, "spores on the plane at her x, y");
@@ -451,13 +475,13 @@ test("one world: spores on the plane over the queen don't reach her", () => {
 test("one world: the nest odour drifts toward the ants in the royal chamber, not those on the plane over it", () => {
   const moved = (layer: number): number => {
     const g = game();
-    const c = g.player;
+    const c = g.colonies[0]!;
     const q = c.queen!;
     const before = c.nestOdour;
     run(g, 10, () => {
       for (let i = 0; i < 10; i++) {
         c.putAnt(i, layer, q.x, q.y);
-        c.odour[i] = before < 0.5 ? before + 0.4 : before - 0.4; // strangers' odour
+        c.odour[i * c.odourAxes] = before < 0.5 ? before + 0.4 : before - 0.4; // strangers' odour, on the first axis
       }
     });
     return Math.abs(c.nestOdour - before);
@@ -494,7 +518,7 @@ test("one world: an old ant holding brood, and an old porter, at the top of a sh
   // At the top of the rival's shaft: lost in another nest's tunnels, a homing ant heads for the hole and climbs out (homeGoal),
   // so only this guard keeps brood and moved food in. (At its own, it homes to its chamber and is turned back for that.)
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0);
   const rival = c.holeCells[1] as HoleCell;
   const at = curtainHole(rival);
@@ -529,7 +553,7 @@ test("one world: an old ant holding brood, and an old porter, at the top of a sh
 
 test("one world: a carrier homing to its chamber at the top of the shaft is turned back, not let out", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0);
   const i = 0;
   c.age[i] = ageOf(2);
@@ -544,7 +568,7 @@ test("one world: a carrier homing to its chamber at the top of the shaft is turn
 
 test("one world: a defender that goes down its hole no longer defends below", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0);
   const i = 0;
   c.age[i] = ageOf(2);
@@ -566,7 +590,7 @@ test("one world: a defender that goes down its hole no longer defends below", ()
 
 test("one world: an ant that dies on the plane leaves no corpse underground; one that dies underground does", () => {
   const g = game();
-  const c = g.player;
+  const c = g.colonies[0]!;
   ages(c, 0);
   const p = planeHole(own(c));
   c.putAnt(0, PLANE, p.x + 6, p.y);

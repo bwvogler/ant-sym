@@ -29,6 +29,7 @@ import {
   ROOT,
   selfHitShare,
   situationOf,
+  stepRound,
   stepTips,
   turn,
   tipsAt,
@@ -549,8 +550,8 @@ test("a tip senses its run: short below BRANCH_RUN, long from it; the preset bra
   assert.equal(situationOf(h, g, tip, 0, 1e9, 1).run, "short");
   tip.run = BRANCH_RUN;
   assert.equal(situationOf(h, g, tip, 0, 1e9, 1).run, "long");
-  assert.equal(localGrowthChoice({ ahead: "soil", exposed: "buried", supply: "ample", run: "long" }), "branch");
-  assert.equal(localGrowthChoice({ ahead: "soil", exposed: "buried", supply: "ample", run: "short" }), "grow");
+  assert.equal(localGrowthChoice({ ahead: "soil", exposed: "buried", supply: "ample", run: "long", resource: "none" }), "branch");
+  assert.equal(localGrowthChoice({ ahead: "soil", exposed: "buried", supply: "ample", run: "short", resource: "none" }), "grow");
 });
 
 /** A dug tunnel: `legs` of [heading, cells] from (x, y); everything else soil. Returns the ground and its cells in order. */
@@ -1100,4 +1101,263 @@ test("flow (ja-tgw9): a faded or hardened cell hands its load to the cell it gre
   assert.ok(k.h.harden(1) > 0);
   assert.ok(Math.abs(k.h.loaded - was) < 1e-9, `loaded ${k.h.loaded}, was ${was}`);
   assert.equal(k.h.takeLost(), 0);
+});
+
+// Thicken (PRD §85, ja-vlla.4): a tip at a colonised corpse fills the open cells round its own cell.
+
+const CORPSE_AT = (x: number, y: number) => new Map([[cellKey(x, y), 1]]);
+
+test("a tip's resource is corpse when a colonised corpse lies on its cell or beside it, else none", () => {
+  const h = new Hyphae();
+  h.root(10, 20, E);
+  const tip = h.tips[0]!;
+  const g = plane();
+  assert.equal(situationOf(h, g, tip, 0, 1e9, 1).resource, "none", "no corpses known");
+  assert.equal(situationOf(h, g, tip, 0, 1e9, 1, new Map()).resource, "none");
+  assert.equal(situationOf(h, g, tip, 0, 1e9, 1, CORPSE_AT(10, 20)).resource, "corpse", "on its cell");
+  assert.equal(situationOf(h, g, tip, 0, 1e9, 1, CORPSE_AT(nx(10, 20, NE), ny(20, NE))).resource, "corpse", "beside it");
+  assert.equal(situationOf(h, g, tip, 0, 1e9, 1, CORPSE_AT(14, 20)).resource, "none", "four cells off");
+});
+
+test("the local rule never thickens, whatever the situation", () => {
+  const h = new Hyphae();
+  h.root(10, 20, E);
+  for (const resource of ["none", "corpse"] as const)
+    for (const ahead of ["soil", "open", "rock", "own"] as const)
+      for (const exposed of ["buried", "wall", "open"] as const)
+        for (const supply of ["short", "ample"] as const)
+          for (const run of ["short", "long"] as const) {
+            const s = { ahead, exposed, supply, run, resource };
+            assert.notEqual(localGrowthChoice(s), "thicken");
+            assert.notEqual(localGrowth(h, plane(), h.tips[0]!, s, 0), "thicken");
+          }
+});
+
+test("thicken at a corpse fills every open cell round the tip's cell, a hypha's mass each, and the tip stays", () => {
+  const h = new Hyphae();
+  h.root(10, 20, E);
+  const tip = h.tips[0]!;
+  const budget = { free: 100, tips: 1 };
+  stepRound([{ h, g: plane(), resources: CORPSE_AT(10, 20) }], 0, budget, () => "thicken");
+  assert.equal(h.length, 7, "the cell and its six neighbours");
+  for (let d = 0; d < 6; d++) assert.ok(h.has(nx(10, 20, d), ny(20, d)), `neighbour ${d}`);
+  assert.equal([tip.x, tip.y].join(), "10,20", "the tip stays where it was");
+  assert.equal(h.tips.length, 1);
+  assert.equal(h.spent, 6 * HYPHA_MASS);
+  assert.equal(budget.free, 100 - 6 * HYPHA_MASS, "paid from the supply");
+  assert.equal(h.parent.get(cellKey(nx(10, 20, E), ny(20, E))), cellKey(10, 20), "grown from the tip's cell");
+});
+
+test("thicken skips rock and cells the mycelium holds, and stops when the supply runs out", () => {
+  const h = new Hyphae();
+  h.root(10, 20, E);
+  h.addCell(nx(10, 20, W), ny(20, W));
+  const rock = cellKey(nx(10, 20, NE), ny(20, NE));
+  const g = plane((x, y) => cellKey(x, y) === rock);
+  stepRound([{ h, g, resources: CORPSE_AT(10, 20) }], 0, { free: 100, tips: 1 }, () => "thicken");
+  assert.equal(h.length, 2 + 4, "four of six: one is rock, one was held");
+  const poor = new Hyphae();
+  poor.root(10, 20, E);
+  stepRound([{ h: poor, g: plane(), resources: CORPSE_AT(10, 20) }], 0, { free: HYPHA_MASS * 2, tips: 1 }, () => "thicken");
+  assert.equal(poor.length, 1 + 2, "two cells' mass, two cells");
+});
+
+test("a thicken answer away from a corpse plays the tip's own rule, and grows no mat", () => {
+  const h = new Hyphae();
+  h.root(10, 20, E);
+  stepRound([{ h, g: plane(), resources: CORPSE_AT(30, 20) }], 0, { free: 100, tips: 1 }, () => "thicken");
+  assert.equal(h.mat.size, 0);
+  assert.equal(h.length, 2, "the tip grew one cell on, as its own rule has it");
+});
+
+test("a mat does not fade as an unused dead end does, and it saves and loads", () => {
+  const h = new Hyphae();
+  h.root(10, 20, E);
+  stepRound([{ h, g: plane(), resources: CORPSE_AT(10, 20) }], 0, { free: 100, tips: 1 }, () => "thicken");
+  assert.equal(h.regress(), 0, "none of the six leaves fades");
+  assert.equal(h.length, 7);
+  const back = Hyphae.load(JSON.parse(JSON.stringify(h.save())));
+  assert.deepEqual([...back.mat].sort(), [...h.mat].sort());
+  assert.equal(back.regress(), 0);
+  const plain = new Hyphae();
+  plain.root(1, 1, E);
+  assert.equal("mat" in plain.save(), false, "a mycelium that never thickened saves as it always has");
+});
+
+test("a cut takes a mat cell out of the mat, and a mat cut away saves without one", () => {
+  const h = new Hyphae();
+  h.root(10, 20, E);
+  stepRound([{ h, g: plane(), resources: CORPSE_AT(10, 20) }], 0, { free: 100, tips: 1 }, () => "thicken");
+  const cells = [...h.mat];
+  assert.equal(cells.length, 6);
+  for (const k of cells) h.cut(k);
+  assert.equal(h.mat.size, 0, "cut cells leave the mat at once");
+  assert.equal("mat" in h.save(), false, "nothing left to save");
+});
+
+test("thicken in flow mode pays from the tip's own load, and keeps what is left", () => {
+  const h = new Hyphae();
+  h.root(10, 20, E);
+  const k = cellKey(10, 20);
+  h.loads.set(k, HYPHA_MASS * 2.5);
+  stepRound([{ h, g: plane(), resources: CORPSE_AT(10, 20) }], 0, { free: 0, tips: 1, flow: true }, () => "thicken");
+  assert.equal(h.mat.size, 2, "two cells' mass in the load, two cells");
+  assert.ok(Math.abs((h.loads.get(k) ?? 0) - HYPHA_MASS * 0.5) < 1e-9, "the half cell's mass stays in the load");
+});
+
+// A tip in the open soil of a flat plane, heading east: both sides (NE, SE) free (docs/hyphal-traffic.md, ja-ogph.3).
+test("a tip that may turn either way takes the side with more traffic, and a tie or no traffic is the alternating choice", () => {
+  const plane = (traffic?: Ground["traffic"]): Ground => ({ topsoil: true, kind: () => "open", traffic });
+  const side = (g: Ground, steps: number) => {
+    const h = new Hyphae();
+    h.root(10, 10, E);
+    h.steps = steps;
+    const tip = h.tips[0]!;
+    return sideFor(h, g, tip, situationOf(h, g, tip, 0, 1e9, 1), 0);
+  };
+  const left = [nx(10, 10, turn(E, -1)), ny(10, turn(E, -1))] as const;
+  const right = [nx(10, 10, turn(E, 1)), ny(10, turn(E, 1))] as const;
+  const at = (c: readonly [number, number]) => (x: number, y: number) => (x === c[0] && y === c[1] ? 5 : 0);
+  // No traffic on the ground: the alternating choice, one way on an odd step, the other on an even one.
+  assert.equal(side(plane(), 1), "left");
+  assert.equal(side(plane(), 2), "right");
+  // Traffic round one side: that side, whatever the step.
+  for (const steps of [1, 2]) {
+    assert.equal(side(plane(at(left)), steps), "left", `left busy, step ${steps}`);
+    assert.equal(side(plane(at(right)), steps), "right", `right busy, step ${steps}`);
+  }
+  // Equal traffic round both: back to the alternating choice.
+  assert.equal(
+    side(
+      plane(() => 3),
+      1,
+    ),
+    "left",
+  );
+  assert.equal(
+    side(
+      plane(() => 3),
+      2,
+    ),
+    "right",
+  );
+});
+
+test("with both near sides blocked, the two-turn sides lean the same way: toward the cell two turns off with more traffic", () => {
+  // A tip heading east on a flat wall: NE, SE and E blocked; the cells two turns off (NW-ish SW side and the other) free.
+  const h = new Hyphae();
+  h.root(10, 10, E);
+  const tip = h.tips[0]!;
+  const near = new Set([-1, 0, 1].map((k) => cellKey(nx(10, 10, turn(E, k)), ny(10, turn(E, k)))));
+  const cell = (k: number) => [nx(10, 10, turn(E, k)), ny(10, turn(E, k))] as const;
+  const at = (c: readonly [number, number]) => (x: number, y: number) => (x === c[0] && y === c[1] ? 4 : 0);
+  const ground = (traffic: Ground["traffic"]): Ground => ({
+    topsoil: true,
+    kind: (x, y) => (near.has(cellKey(x, y)) ? "rock" : "open"),
+    traffic,
+  });
+  for (const steps of [1, 2]) {
+    h.steps = steps;
+    const g = ground(at(cell(-2)));
+    assert.equal(sideFor(h, g, tip, situationOf(h, g, tip, 0, 1e9, 1), 0), "left", `traffic two turns left, step ${steps}`);
+    const g2 = ground(at(cell(2)));
+    assert.equal(sideFor(h, g2, tip, situationOf(h, g2, tip, 0, 1e9, 1), 0), "right", `traffic two turns right, step ${steps}`);
+  }
+});
+
+test("a branch takes the side with more traffic when both are open, else the alternating side", () => {
+  const sideOfBranch = (traffic: Ground["traffic"], steps: number): number => {
+    const g: Ground = { topsoil: true, kind: () => "open", traffic };
+    const h = new Hyphae();
+    h.root(10, 10, E);
+    h.steps = steps;
+    const tip = h.tips[0]!;
+    stepTips(h, g, 0, { free: 1e9, tips: 1 }, () => "branch");
+    const branch = h.tips.find((t) => t !== tip)!;
+    return branch.heading;
+  };
+  const cell = (k: number) => [nx(10, 10, turn(E, k)), ny(10, turn(E, k))] as const;
+  const at = (c: readonly [number, number]) => (x: number, y: number) => (x === c[0] && y === c[1] ? 4 : 0);
+  for (const steps of [1, 2]) {
+    assert.equal(sideOfBranch(at(cell(-1)), steps), turn(E, -1), `traffic on the left, step ${steps}`);
+    assert.equal(sideOfBranch(at(cell(1)), steps), turn(E, 1), `traffic on the right, step ${steps}`);
+  }
+  assert.notEqual(sideOfBranch(undefined, 1), sideOfBranch(undefined, 2), "no traffic: it alternates");
+  assert.notEqual(
+    sideOfBranch(() => 2, 1),
+    sideOfBranch(() => 2, 2),
+    "equal traffic: it alternates",
+  );
+});
+
+test("a tropism: on its every-nth cell a growing tip grows toward the side with more traffic than straight ahead; never otherwise", () => {
+  const cell = (k: number) => [nx(10, 10, turn(E, k)), ny(10, turn(E, k))] as const;
+  const busy =
+    (c: readonly [number, number], n = 4) =>
+    (x: number, y: number) =>
+      x === c[0] && y === c[1] ? n : 0;
+  const grown = (traffic: Ground["traffic"], tropism: number, run = 0) => {
+    const g: Ground = { topsoil: true, kind: () => "open", traffic, tropism };
+    const h = new Hyphae();
+    h.root(10, 10, E);
+    const tip = h.tips[0]!;
+    tip.run = run;
+    stepTips(h, g, 0, { free: 1e9, tips: 1 }, () => "grow");
+    return { h, cells: [...h.parent.keys()] };
+  };
+  const key = (c: readonly [number, number]) => cellKey(c[0], c[1]);
+  // Every cell (1): it grows into the busy left cell, or the busy right one, instead of straight ahead.
+  assert.ok(grown(busy(cell(-1)), 1).cells.includes(key(cell(-1))), "left busy: grows left");
+  assert.ok(grown(busy(cell(1)), 1).cells.includes(key(cell(1))), "right busy: grows right");
+  assert.ok(grown(busy(cell(-1)), 1).h.tropisms === 1);
+  // Not the nth cell: straight ahead. No tropism set: straight ahead. Busy straight ahead too: straight ahead.
+  assert.ok(grown(busy(cell(-1)), 3, 0).cells.includes(key(cell(0))), "run 0 of every 3: straight");
+  assert.ok(grown(busy(cell(-1)), 3, 2).cells.includes(key(cell(-1))), "run 2 of every 3: leans");
+  assert.ok(grown(busy(cell(-1)), 0).cells.includes(key(cell(0))), "tropism 0: straight");
+  assert.ok(grown((x) => (x >= 11 ? 4 : 0), 1).cells.includes(key(cell(0))), "as busy ahead as to the sides: straight");
+  assert.ok(grown(() => 2, 1).cells.includes(key(cell(0))), "equal traffic: straight");
+});
+
+test("a branch does not lean into a blocked side: with the busier side rock, traffic does not pull it there", () => {
+  const cell = (k: number) => [nx(10, 10, turn(E, k)), ny(10, turn(E, k))] as const;
+  const blocked = cellKey(...cell(-1));
+  const g: Ground = {
+    topsoil: true,
+    kind: (x, y) => (cellKey(x, y) === blocked ? "rock" : "open"),
+    traffic: (x, y) => (x === cell(-1)[0] && y === cell(-1)[1] ? 9 : 0),
+  };
+  // On an odd step the alternating rule takes the right side; traffic on the blocked left must not override it (the old
+  // alternating rule is not blocked-aware on an even step, which this does not change).
+  const h = new Hyphae();
+  h.root(10, 10, E);
+  h.steps = 1;
+  const tip = h.tips[0]!;
+  stepTips(h, g, 0, { free: 1e9, tips: 1 }, () => "branch");
+  const branch = h.tips.find((t) => t !== tip)!;
+  assert.equal(branch.heading, turn(E, 1), "the branch goes to the open side");
+});
+
+test("a tropism needs a strictly busier open side: busy ahead, equal sides and a rock side all grow straight", () => {
+  const cell = (k: number) => [nx(10, 10, turn(E, k)), ny(10, turn(E, k))] as const;
+  const key = (c: readonly [number, number]) => cellKey(c[0], c[1]);
+  const at =
+    (...busy: [readonly [number, number], number][]) =>
+    (x: number, y: number) =>
+      busy.find(([c]) => c[0] === x && c[1] === y)?.[1] ?? 0;
+  const run = (traffic: Ground["traffic"], rock?: number) => {
+    const g: Ground = { topsoil: true, kind: (x, y) => (cellKey(x, y) === rock ? "rock" : "open"), traffic, tropism: 1 };
+    const h = new Hyphae();
+    h.root(10, 10, E);
+    const tip = h.tips[0]!;
+    tip.run = 0;
+    stepTips(h, g, 0, { free: 1e9, tips: 1 }, () => "grow");
+    return [...h.parent.keys()];
+  };
+  // Busy straight ahead (9) and to the left (4): ahead is busier than the side, so straight.
+  assert.ok(run(at([cell(0), 9], [cell(-1), 4])).includes(key(cell(0))), "ahead busier than the side");
+  // Both sides busy, equally, ahead empty: no side is busier, so straight.
+  assert.ok(run(at([cell(-1), 4], [cell(1), 4])).includes(key(cell(0))), "equal sides");
+  // The busier side is rock: straight.
+  const left = run(at([cell(-1), 9]), key(cell(-1)));
+  assert.ok(left.includes(key(cell(0))) && !left.includes(key(cell(-1))), "rock side: straight, not into rock");
 });

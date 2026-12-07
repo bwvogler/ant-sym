@@ -1,15 +1,17 @@
 // Sensing (docs/refactor.md S3.3): what an ant feels around it (nestmates, returning foragers, enemies and their heading), the situation it touches, the raid smell, and the floor marks it reads and lays. Moved out of class Colony as functions over the colony, verbatim but for `this` becoming `c` (and `around`, which never read the colony, losing that parameter).
 
+import { deliveryAttempt, requestedDelivery } from "./deliveryAction.ts";
 import { paceReturns } from "./invite.ts";
 import type { Colony, HoleCell, Layer } from "./colony.ts";
-import { cellKey, inReachShared } from "./grid.ts";
+import { inReachShared } from "./grid.ts";
 import { CELL, cellOf, centreX, centreY, discOffsets } from "./hex.ts";
 import { SEEN } from "./params.ts";
-import { MARKS, swapBroodStore, type Mark } from "./pheromone.ts";
-import { qualityOf, type Item, type Odds, type Touch, type Where } from "./responses.ts";
-import { MARK_DECAY, RETURNS_MANY } from "./tuning.ts";
+import { MARKS, MAX_LEVEL, swapBroodStore, type Mark } from "./pheromone.ts";
+import { qualityOf, type Item, type Odds, type Touch, type DeliveryContextRole, type Where } from "./responses.ts";
+import { RETURNS_MANY } from "./tuning.ts";
+import { sunSeenBy } from "./heat.ts";
 import { ENEMY, MODES, PLANE, trailLevel, type CellCounts, type Mode } from "./vocab.ts";
-import { OPEN, blocked, inBounds, isSky, qualityAt, rockAt } from "./world.ts";
+import { OPEN, blocked, inBounds, isSky, qualityAt, rockAt, topRow } from "./world.ts";
 
 /**
  * Ant i's situation for a response, in the shared Touch object (read it, don't keep it): its mode, load and where it
@@ -37,6 +39,9 @@ export function touch(
 /** touch, with ant i's layer bound. */
 export function touchOn(c: Colony, i: number, enemy: boolean, mode: number, item: Item, offered: Item): Touch {
   const t = c.t;
+  t.deliveryAttempt = deliveryAttempt(c, i);
+  t.deliveryTarget = requestedDelivery(c, i) ?? "none";
+  t.deliveryPlace = c.params.deliveryLane > 0 && item === "food" ? deliveryPlaceOn(c, i) : "none";
   t.mode = MODES[mode] as Mode;
   t.carrying = item;
   t.porter = c.porter[i] === 1;
@@ -59,7 +64,24 @@ export function touchOn(c: Colony, i: number, enemy: boolean, mode: number, item
   if (c.params.invitePace > 0) t.returns = paceReturns(c.params, c.pace[i]);
   t.raid = raidSmelt(c, i);
   t.crowd = c.crowd[i] >= c.params.crowdAt ? "many" : "few";
+  t.sun = sunSeenBy(c, i);
   return t;
+}
+
+/** Existing floor-mark recognition at the physical cell, with this ant's layer bound. */
+function deliveryPlaceOn(c: Colony, i: number): DeliveryContextRole {
+  if (c.onPlane) return "none";
+  const x = CELL[0],
+    y = CELL[1];
+  try {
+    c.antCell(i);
+    if (rockAt(c.map, CELL[0], CELL[1]) !== OPEN) return "none";
+    const role = perceivedPlace(c, i, c.placeAt(CELL[0], CELL[1]));
+    return role === "royal" || role === "brood" || role === "store" || role === "reception" ? role : "none";
+  } finally {
+    CELL[0] = x;
+    CELL[1] = y;
+  }
 }
 
 /** place, with ant i's layer bound. */
@@ -98,7 +120,7 @@ export function sense(c: Colony, i: number, dx: number, dy: number, slot: number
   const cx = CELL[0];
   const cy = CELL[1];
   // One world's curtain: its surface rows (the sky and the ground strip) are the plane's, solid to an ant underground.
-  if (rockAt(map, cx, cy) !== OPEN || cy < (map.surfaceRows ?? 0)) {
+  if (rockAt(map, cx, cy) !== OPEN || cy < topRow(map)) {
     s[slot] = s[slot + 3] = s[slot + 6] = -1;
     return;
   }
@@ -151,7 +173,14 @@ export function layMark(c: Colony, i: number, dt: number): void {
   } else c.sinceRole[i] = c.sinceRole[i] + dt;
   const r = c.lastRole[i];
   if (r === 0) return;
-  const laid = c.params.deposit * Math.exp(-c.sinceRole[i] / MARK_DECAY) * dt * c.layGain[i];
+  if (c.params.markMax > 0) {
+    // Raised to its own level, the field's cap fading with the time since its chamber: the cell keeps a slope, not a count. Below 1e-3 nothing is
+    // raised (at the default 6 s decay that is 59 s from a chamber; the old rule's cut was 1e-4 on a per-tick amount).
+    const level = MAX_LEVEL * Math.exp(-c.sinceRole[i] / c.params.markDecay) * c.layGain[i];
+    if (level > 1e-3) c.ph.raiseCell(MARKS[r - 1] as Mark, cx, cy, level);
+    return;
+  }
+  const laid = c.params.deposit * Math.exp(-c.sinceRole[i] / c.params.markDecay) * dt * c.layGain[i];
   if (laid > 1e-4) c.ph.depositCell(MARKS[r - 1] as Mark, cx, cy, laid);
 }
 
@@ -175,13 +204,13 @@ export function touchProbe(c: Colony, x: number, y: number, angle: number, d: nu
 export function raidSmelt(c: Colony, i: number): "none" | "faint" | "strong" {
   if (c.params.raidGate <= 0) return "strong";
   // One world (ja-web): at the gate at the top of its shaft, the plane's trail where it ends, at its hole.
-  if (c.entrance !== null) return c.atGate(i) ? trailLevel(holeRaid(c)) : "strong";
+  if (!c.onPlane) return c.atGate(i) ? trailLevel(holeRaid(c)) : "strong";
   return trailLevel(raidLevel(c, i));
 }
 
 /** The raid trail's level ant i smells: strongest of its cell and its three sensors (one world's curtain: at its hole, holeRaid). */
 export function raidLevel(c: Colony, i: number): number {
-  if (c.entrance !== null) return c.line !== null ? holeRaid(c) : 0;
+  if (!c.onPlane) return c.line !== null ? holeRaid(c) : 0;
   if (!c.ph.live("raid")) return 0;
   const x = c.x[i];
   const y = c.y[i];
@@ -233,16 +262,6 @@ export function nestmatesAround(c: Colony, cx: number, cy: number): number {
   return s;
 }
 
-/** Last tick's returns with food in cell (cx, cy) and the six round it (behaviour MR 5). */
-export function returnsAround(c: Colony, cx: number, cy: number): number {
-  const g = c.returned;
-  if (g.size === 0) return 0;
-  const o = discOffsets(1)[cy & 1] as Int16Array;
-  let s = 0;
-  for (let k = 0; k < o.length; k += 2) s += g.get(cellKey(cx + o[k], cy + o[k + 1])) ?? 0;
-  return s;
-}
-
 /**
  * Nestmates against strangers in ant i's cell and the six round it, as it feels them (behaviour MR 4): outnumbered
  * under two thirds as many, outnumbering over half as many again. Call after enemyHeading (strangers as it perceives
@@ -279,7 +298,7 @@ export function enemyHeading(c: Colony, i: number): number | null {
   const g = c.enemies;
   if (!g) return null;
   // Strangers to this ant, as it perceives them: its own odour, its own tolerance.
-  g.look?.(c.odour[i], c.tolerance[i]);
+  g.look?.(c.odour, i * c.odourAxes, c.tolerance[i], c.odourW, c.foeVec, i * c.odourAxes, c.foeStr ? (c.foeStr[i] as number) : 0);
   const map = c.map;
   c.antCell(i);
   const cx = CELL[0];

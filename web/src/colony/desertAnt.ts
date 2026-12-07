@@ -1,6 +1,4 @@
-import { atGate } from "./crossing.ts";
-import { sunSeen } from "./heat.ts";
-import { PLANE } from "./vocab.ts";
+import { sunSeenBy } from "./heat.ts";
 import { localResponses } from "./responses.ts";
 import { MARKS } from "./pheromone.ts";
 import { defineSchema, legendOf } from "./schema.ts";
@@ -10,7 +8,7 @@ import { MODES, type LaneWords, type Mode, type Policy, type SpeciesSituation } 
 // The desert ant, Cataglyphis (docs/desert-ant.md, PRD §60; ja-rf5.3): the first real species on the descriptor (docs/species.md), made only of
 // its pieces. Modelled on C. fortis (Dillier & Wehner 2004, full text): one nest, about 200 workers. Its foragers work alone: no trail pheromone
 // and no recruitment to a place (Razin et al. 2013, full text; Wolf & Wehner 2000, unverified), so it lays and reads no trail and no alarm, and
-// has no follow mode and no stance lane; no corpse removal was found (desert-ant.md §5), so it leaves its dead. Built since: food odour in the air
+// has no follow mode; no corpse removal was found (desert-ant.md §5), so it leaves its dead. Built since: food odour in the air
 // (ja-rf5.4), heat with the sun's height and the night (ja-rf5.5, ja-rf5.12; docs/desert-heat.md). Still to come: the invitation (ja-rf5.6).
 
 /** Its mode lane's fields: what it does, whether it is tired, whether it feels hot (ja-rf5.5), what it sees of the sun (ja-rf5.12), whether strangers are near. No trails, alarm or stance to sense. */
@@ -91,13 +89,14 @@ export const DESERT_RULE_TEXT: ModeRuleText = {
 export const DESERT_ANT: Species = {
   id: "desert",
   name: "Desert ant",
+  // Its odour region in a mixed world (species-mix.md §2.1): the fourth axis held near the middle, 0.4 or more from a start colony's 0 and 1 (design numbers)
+  odour: { axis: 3, at: 0.5, spread: 0.05 },
   params: {
     maxAnts: 200,
-    // No trail or alarm channel: only the nest's floor marks (it can tell its chambers apart: ja-fnd.5.14).
-    channelSet: MARKS,
+    // No trail or alarm channel: only the nest's floor marks (it can tell its chambers apart: ja-fnd.5.14) and the brood's odour.
+    channelSet: [...MARKS, "broodOdour"],
     homeTrail: 0,
     raidGate: 0,
-    stanceGate: 0,
     undertakes: false,
     // Food odour in the air (ja-rf5.4, docs/desert-ant.md §3): C. fortis turns in to food odour up to about 6 m (5.9 m the longest;
     // Buehlmann et al. 2014, a pre-publication draft: unverified). One world's nests are 140 cells apart against C. fortis's ~40 m,
@@ -138,7 +137,7 @@ export const DESERT_ANT: Species = {
   // nothing in its jaws fights a stranger it touches, whatever the odds; a carrier takes its load home (owner, review of #138 D1).
   // It senses its own heat (the sense table's own-body row): hot near the heat that kills it.
   // It sees the sun's height where the sky is in view: out on the plane, or at the top of its own shaft; deeper in, unseen (desert-heat.md §2).
-  sense: (c, i) => ({ hot: c.hot[i] === 1, sun: c.layer[i] === PLANE || atGate(c, i) ? sunSeen(c.params, c.time) : "unseen" }),
+  sense: (c, i) => ({ hot: c.hot[i] === 1, sun: sunSeenBy(c, i) }),
   responses: {
     ...localResponses,
     contact: (t) => (t.carrying === "none" ? "fight" : "flee"),

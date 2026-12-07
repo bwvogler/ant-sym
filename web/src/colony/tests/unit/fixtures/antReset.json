@@ -531,6 +531,42 @@
   ],
   "reachSurf": [
    0
+  ],
+  "steerCode": [
+   364
+  ],
+  "steerNear": [
+   364
+  ],
+  "attackLayer": [
+   -1
+  ],
+  "deliveryRole": [
+   0
+  ],
+  "deliveryState": [
+   0
+  ],
+  "deliveryTime": [
+   0
+  ],
+  "dropRefusalTime": [
+   0
+  ],
+  "routeStalls": [
+   0
+  ],
+  "taken": [
+   0
+  ],
+  "takenT": [
+   0
+  ],
+  "takenKind": [
+   0
+  ],
+  "encRate": [
+   0
   ]
  },
  "asIs": {
@@ -1065,6 +1101,42 @@
   ],
   "reachSurf": [
    40.5
+  ],
+  "steerCode": [
+   40
+  ],
+  "steerNear": [
+   41
+  ],
+  "attackLayer": [
+   41
+  ],
+  "deliveryRole": [
+   41
+  ],
+  "deliveryState": [
+   41
+  ],
+  "deliveryTime": [
+   42
+  ],
+  "dropRefusalTime": [
+   42.25
+  ],
+  "routeStalls": [
+   42
+  ],
+  "taken": [
+   42
+  ],
+  "takenT": [
+   43
+  ],
+  "takenKind": [
+   43
+  ],
+  "encRate": [
+   43.5
   ]
  }
 }

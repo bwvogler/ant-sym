@@ -86,7 +86,7 @@ The owner decided four things:
 - **Floodplain ants, full text.** Five species built earthen levees 1.5–4 cm high within about 24 h of the first heavy rain. *Ectatomma opaciventre* began repairing breaches within 30 min. Breached colonies recruited more slowly (median 16.8 against 8.0 min) and moved workers from foraging to repair. Source: LeBrun, Moffett & Holway 2011.
 - **Fire ant (*Solenopsis invicta*).** Rain blocks nest exits with soil. Small repairs start during the rain, and large-scale repair finishes within about 12 h. Source: Lu, Hao & Liang 2012. **Unverified**: abstract only.
 
-**In the game:** the dig and dirt brushes change soil to open ground and back, underground and on the mound, with the same `digCell` and `fillCell` the ants use. Dirt never fills a cell that holds an ant or brood: it is placed around them, as the backfill rule's `occupied` check already requires.
+**In the game:** the dig and dirt brushes change soil to open ground and back, underground only (the surface from above has no soil, so the tray hides Dirt there; Rock builds walls on both views), with the same `digCell` and `fillCell` the ants use. Dirt never fills a cell that holds an ant or brood: it is placed around them, as the backfill rule's `occupied` check already requires.
 - This slice adds no repair behaviour. Ants meet filled tunnels and new open space through what they already do: digging at faces, chamber digging and backfill.
 - The colony's response to a cave-in, which the papers above describe as all ages digging until most of the lost area is back, is a later mechanic. Assay B6 reports whether the ants dig back into a filled tunnel today.
 
@@ -126,7 +126,7 @@ The builder is a set of **player tools that edit the world**. It is not a change
 |---|---|---|---|---|---|
 | Move (hand) | both | the camera | `ui/camera.ts` | — | — |
 | Dig | both | soil or rock → open (the map's own rock too: owner, D1) | `digCell` | digging, backfill and route steering as now | not the world's edge or the curtain's sky |
-| Dirt | below; the mound above | open → soil | `fillCell` | as above | skips cells with an ant or brood, and the hole cell |
+| Dirt | below only (the surface has no soil: there it would be rock, so the tray hides it) | open → soil | `fillCell` | as above | skips cells with an ant or brood, and the hole cell |
 | Rock | both | open → rock | a new `placeRock` beside `fillCell` | trail, vector and route memory get round it (B2) | as dirt; never on a hole |
 | Sugar / crumb | both | food, quality 1.5 / 0.5 | `dropFood` | taste and trail laying by quality (A2b, B4) | open ground only |
 | Trail crayon (one per colony) | both | that colony's `food` channel | `Pheromones.deposit` | antenna sensors, the `foodTrail` field (B1, B5) | at a carrier's mark strength, not the cap |
@@ -285,7 +285,7 @@ This is design: no paper. It reads the game, never steers it.
 
 ### Aphids (PRD §78, [aphids.md](aphids.md))
 
-A clump of aphids (🐛) the ants find by smell, milk for honeydew, defend where they stand, and now and then eat; it grows, then fades. Its research and its numbers are in its own note.
+A clump of aphids (🐛) the ants find by smell, milk for honeydew, defend where they stand, and now and then eat; it grows, then fades. Its research and its numbers are in its own note. Aphids live on the surface: the tray offers them from above only (underground they could not be placed; the real root-aphid ants are *L. flavus*, not this ant, aphids.md).
 
 ### What slice 2 built (PRD §73.3)
 
@@ -325,3 +325,16 @@ A clump of aphids (🐛) the ants find by smell, milk for honeydew, defend where
 - Woodward J et al. (2016). Characterizing how interface complexity affects children's touchscreen interactions. *CHI 2016*. [doi:10.1145/2858036.2858200](https://doi.org/10.1145/2858036.2858200) (not reached)
 - Hiniker A et al. (2015). Touchscreen prompts for preschoolers: designing developmentally appropriate techniques for teaching young children to perform gestures. *IDC 2015*. [doi:10.1145/2771839.2771851](https://doi.org/10.1145/2771839.2771851) (abstract)
 - Hiniker A, Sobel K, Hong SR, Suh H, Irish I, Kientz JA (2016). Hidden symbols: how informal symbolism in digital interfaces disrupts usability for preschoolers. *Int J Hum-Comput Stud* 90:53–67. [pdf](https://faculty.washington.edu/alexisr/HiddenSymbols.pdf) (abstract)
+
+## Paint, pick and shovel, sugar piles (owner, 2026-11-30; epic `ja-sdze`)
+
+The owner asked for spray paint to colour ants and watch them move, rinsing with water, a pick and a shovel in place of one Dig tool, and sugar as a sprinkle that accumulates. Decisions (each chosen from options stated with their sources):
+
+- **Spray paint is looks only.** Researchers paint-mark ants to follow individuals: Lehue, Detrain & Collignon 2020 (*Myrmica rubra*, Insects 11:317, read in full on PubMed Central) marked each tracked ant with a drop of paint on the abdomen at the food source, 10–15 ants per colour for each entrance and food combination. **Not found:** a paper I could read that measures paint changing behaviour. That it can in some species is from memory, not fetched. So nothing in the game reacts to paint: no sense, no policy input, the goldens untouched. Paint belongs to the ant, not its slot (a new ant in a dead one's slot is unpainted), and is saved with the game.
+- **Rain also rinses paint** under the cloud. This is **design**: real enamel marks do not rinse off, and no source gives a rate. No separate Water tool.
+- **Pick and shovel.** Above ground the plane has no soil, so Dig becomes a **Pick** that opens rock only. Underground there are two tools: **Shovel** (soil only) and **Pick** (rock only). The tray already follows the view (no Dirt above, no aphids below).
+- **Sugar piles.** A tap already adds 12 to each cell under the brush up to 60 (`BUILD.foodCap`), so sugar accumulates today but nothing shows it. The pile's size is drawn (a mark more for each tap's worth up to five; honeydew, which shares sugar's quality, keeps its old drawing); the amounts and the cap stay, so the food assays are unchanged.
+
+### The tool in hand is the pointer (owner, 2026-12-01)
+
+On a desktop the crosshair is replaced by the tool's own picture, so a player can see where the tool works. The pictures are `web/public/ui-icons/cursors/<picture>.png`, the tray's pictures at 48 px (nearest neighbour: `Image.resize((48, 48), Image.NEAREST)` in Pillow), hot where each tool works (`CURSOR_HOTSPOT` in `ui/build.ts`: the blade of a shovel, the head of a pick, a crayon's point, the spray can's nozzle; the centre for a stamp or a pour). The crosshair stays behind the image: Chrome does not draw a pointer image over 32 px near the window's edge. A touch screen has no pointer, so this is a desktop change only. The Move tool keeps its hand.

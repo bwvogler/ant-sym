@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Colony } from "../colony/index.ts";
+import type { Knowledge } from "./fog/knowledge.ts";
 import type { Followed } from "./follow.ts";
 import { Icon } from "./kit.tsx";
 import { colonyTone } from "./names.ts";
 import { sameAnt, type Specimen, specimenRow } from "./specimens.ts";
+import { useSimTick } from "./session.ts";
 
-// The specimens in the inspector (PRD §69.5): the pinned ants side by side, read four times a second, each a row to follow
+// The specimens in the inspector (PRD §69.5): the pinned ants side by side, read about three times a second, each a row to follow
 // it by. The notebook's look, as the Codex: specimen labels in a serif, the numbers in mono. Its header folds it to one line
 // (owner, review of #218, D2): on a phone it starts folded while nothing is followed, so it doesn't sit over the map.
 
@@ -15,12 +17,15 @@ export default function Specimens({
   followed,
   onFollow,
   onUnpin,
+  fog = null,
 }: {
   list: readonly Specimen[];
   colonies: readonly Colony[];
   followed: Followed | null;
   onFollow: (f: Followed) => void;
   onUnpin: (f: Followed) => void;
+  /** under the fog of war: a specimen out of every observer's sight shows only who it is */
+  fog?: Knowledge | null;
 }) {
   const phone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches;
   const [folded, setFolded] = useState(() => !followed && phone());
@@ -33,11 +38,7 @@ export default function Specimens({
     if (!following && phone()) setFolded(true);
   }
   const head = useRef<HTMLButtonElement>(null);
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setTick((n) => n + 1), 250);
-    return () => clearInterval(t);
-  }, []);
+  useSimTick(250);
   return (
     <section className="mb-2 rounded-lg border border-line bg-paper px-3 py-2 text-sm" aria-label="specimens">
       <h2>
@@ -56,7 +57,7 @@ export default function Specimens({
       </h2>
       <ul className="mt-1 flex flex-col gap-0.5" hidden={folded}>
         {list.map((f) => {
-          const r = specimenRow(colonies, f);
+          const r = specimenRow(colonies, f, fog);
           if (!r) return null;
           const on = followed !== null && sameAnt(followed, f);
           return (
@@ -65,6 +66,7 @@ export default function Specimens({
                 type="button"
                 className="min-w-0 flex-1 rounded-md px-1.5 py-1 text-left hover:bg-raised"
                 onClick={() => onFollow(f)}
+                disabled={!!r.lost}
                 aria-current={on ? "true" : undefined}
                 title={on ? "Followed now" : "Follow this specimen"}
               >
@@ -75,13 +77,15 @@ export default function Specimens({
                     className={`ml-auto font-mono text-xs tabular-nums ${r.host ? "text-spore" : "text-fg-3"}`}
                     title="the fungus in it: a host from the line on"
                   >
-                    {r.host ? "host" : `fungus ${Math.round(100 * r.load)}%`}
+                    {r.lost ? "out of sight" : r.host ? "host" : `fungus ${Math.round(100 * r.load)}%`}
                   </span>
                 </span>
-                <span className="block font-mono text-[11px] text-fg-2">
-                  {r.mode}
-                  {r.carrying ? " · carrying food" : ""} · {r.below ? "below" : "above"} · fatigue {r.fatigue.toFixed(0)} / {r.patience} s
-                </span>
+                {!r.lost && (
+                  <span className="block font-mono text-[11px] text-fg-2">
+                    {r.mode}
+                    {r.carrying ? " · carrying food" : ""} · {r.below ? "below" : "above"} · fatigue {r.fatigue.toFixed(0)} / {r.patience} s
+                  </span>
+                )}
               </button>
               <button
                 type="button"

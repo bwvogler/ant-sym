@@ -45,6 +45,10 @@ const touch = (t: Partial<Touch>): Touch =>
     returns: "none",
     raid: "strong",
     crowd: "few",
+    sun: "unseen",
+    deliveryAttempt: "none",
+    deliveryTarget: "none",
+    deliveryPlace: "none",
     ...t,
   }) as Touch;
 
@@ -232,8 +236,8 @@ test("get is asked for loose soil, corpses and brood too, and refusing one leave
   const run = (refuse: Item | null, ticks: number | null) => {
     const w = smallOne(2);
     broodChamber(w.curtain); // nurses take brood only to a brood chamber (ja-xu6.2): one beside the royal one
-    const g = new Game(w, { antCount: 200, rival: false }, mulberry32(4));
-    const c = g.player;
+    const g = new Game(w, {}, mulberry32(4), [{ antCount: 200 }]);
+    const c = g.colonies[0]!;
     const offered = new Set<Item>();
     c.responses = responses({ get: (t) => (offered.add(t.offered), t.offered !== refuse && localResponses.get(t)) });
     for (let i = 0; i < c.n; i++) c.age[i] = ((YOUNG + MIDDLE) / 2) * LIFESPAN * (i % 2); // half young (nurses), half middle-aged (undertakers)
@@ -347,8 +351,8 @@ test("rest on a top-down map: a tired returner rests in the nest for restTime be
 });
 
 test("fatigue (ja-q47): the young (inside workers) never tire; carrying neither tires nor rests outside; rest comes a little at a time", () => {
-  const g = new Game(smallOne(2), { antCount: 200, rival: false }, mulberry32(4));
-  const c = g.player;
+  const g = new Game(smallOne(2), {}, mulberry32(4), [{ antCount: 200 }]);
+  const c = g.colonies[0]!;
   const step = c.params.patience / c.params.restTime / 30; // a tick's rest
   let maxYoung = 0;
   let partialRests = 0;
@@ -586,8 +590,8 @@ test("contact (behaviour MR 4): raiders and defenders fight; foraging, every ant
   );
   assert.equal(
     responseKey("carry", touch({ odds: "even", alarm: "strong" })),
-    "explore|none|-|-|out|none|clear|forage",
-    "the other lanes, never sent them, don't",
+    "deliveryTarget:none|deliveryPlace:none|deliveryAttempt:none|explore|none|-|-|out|none|clear|forage",
+    "carry keys on effort, not the contact-only alarm and odds",
   );
 });
 
@@ -652,29 +656,4 @@ test("leave (behaviour MR 5): out now on many returns, soon on few, wait on none
   assert.equal(g.s0?.returns, undefined);
   assert.equal(g.s0?.raid, undefined, "only the leave lane is sent either");
   assert.equal(g.s0?.crowd, undefined);
-});
-
-test("leave (behaviour MR 5): a rested forager home waits until nestmates come home with food; a scout goes anyway", () => {
-  // Ant 0 is home, rested, in "return". Ant 1, if there, comes home beside it with food once a second and puts it down.
-  const run = (returns: boolean, scoutRate: number) => {
-    const c = new Colony(corridor(0), { antCount: 2, maxAnts: 2, leaveGate: 1, scoutRate }, mulberry32(3));
-    put(c, 0, 6, 6);
-    c.mode[0] = 2; // return
-    if (!returns) c.alive[1] = 0;
-    for (let k = 0; k < 30 * 20; k++) {
-      if (returns && k % 30 === 0) {
-        c.x[1] = c.x[0]!;
-        c.y[1] = c.y[0]!;
-        c.carrying[1] = 1;
-        c.mode[1] = 2;
-      }
-      c.tick(1 / 30);
-      if (c.mode[0] !== 2) return k / 30;
-    }
-    return Infinity;
-  };
-  assert.equal(run(false, 0), Infinity, "with nobody coming home with food and no scouting, it waits, and stays in the nest");
-  const met = run(true, 0);
-  assert.ok(met < 10, `nestmates coming home with food send it out (${met.toFixed(1)} s)`);
-  assert.ok(run(false, 5) < 2, "a high scout rate sends it out with no returns");
 });

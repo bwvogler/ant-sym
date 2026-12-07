@@ -59,9 +59,13 @@ export const DEFAULT_CHANNELS: Record<Channel, ChannelParams> = {
   store: { evaporation: 0.01, diffusion: 0 },
   reception: { evaporation: 0.01, diffusion: 0 },
   midden: { evaporation: 0.01, diffusion: 0 },
-  // Brood odour (ja-k4k.15, docs/brood-odour.md): given off by the brood itself where it lies, not laid by ants. Fast to
-  // fade and spreading a little, it reaches two or three cells: strongest on the pile (design; no range is measured).
-  broodOdour: { evaporation: 0.3, diffusion: 0.3 },
+  // Brood odour (ja-k4k.15, docs/brood-odour.md): given off by the brood itself where it lies, not laid by ants. Fading at 0.1 and
+  // spreading at 0.5 it reaches across a chamber (design; no range is measured). 0.03/0.5 took the nurse zone furthest (13/20 against
+  // main's 8/20) and G1 holds there with `deliveryFallback`, but it leaves the odour in every tunnel and on CI broke the chambers
+  // spacing rule (1 of 3 games) and A12 (seed 1 stored 3007 of 6525); 0.1/0.3 failed chambers, A5b and economy.test; 0.1/0.5 passes
+  // every guard (with the fallback, G1 too: 9 of 10 seeds within 2, worst 4) and still beats main on the nurse zone (10/20)
+  // and A13 (11/20). PRD §77.6-77.7.
+  broodOdour: { evaporation: 0.1, diffusion: 0.5 },
 };
 
 /** A record with one entry per channel. */
@@ -120,6 +124,9 @@ export class Pheromones {
   #nbRock: (Uint8Array | undefined)[] = new Array(9);
   #nbField: (Float32Array | undefined)[] = new Array(9);
 
+  readonly #rowStarts = new Uint8Array(CHUNK);
+  readonly #rowEnds = new Int8Array(CHUNK);
+
   /** the channels a species lacks (ja-fnd.5.11): never laid, so they hold nothing and every read of them is 0; null: it has them all */
   readonly #absent: ReadonlySet<Channel> | null;
 
@@ -142,10 +149,22 @@ export class Pheromones {
   /** Add to integer cell (cx, cy). */
   depositCell(channel: Channel, cx: number, cy: number, amount: number): void {
     const { map } = this;
-    if (cx < map.x0 || cy < 0 || cx >= map.x0 + map.size.w || cy >= map.size.h) return;
+    if (!map.endless && (cx < map.x0 || cy < 0 || cx >= map.x0 + map.size.w || cy >= map.size.h)) return;
     if (this.#absent !== null && this.#absent.has(channel)) return; // a channel the species lacks: nothing is laid, nothing wakes
     const f = this.fields[channel];
     f.set(cx, cy, Math.min(this.params[channel].max ?? MAX_LEVEL, f.get(cx, cy) + amount));
+    this.#awake[channel].add(chunkKey(cx >> CHUNK_BITS, cy >> CHUNK_BITS));
+  }
+
+  /** Raise integer cell (cx, cy) to `level` (never past the channel's cap), leaving a higher value as it is: a mark that records a level, not a count. */
+  raiseCell(channel: Channel, cx: number, cy: number, level: number): void {
+    const { map } = this;
+    if (!map.endless && (cx < map.x0 || cy < 0 || cx >= map.x0 + map.size.w || cy >= map.size.h)) return;
+    if (this.#absent !== null && this.#absent.has(channel)) return;
+    const f = this.fields[channel];
+    const capped = Math.min(this.params[channel].max ?? MAX_LEVEL, level);
+    if (capped <= f.get(cx, cy)) return;
+    f.set(cx, cy, capped);
     this.#awake[channel].add(chunkKey(cx >> CHUNK_BITS, cy >> CHUNK_BITS));
   }
 
@@ -155,7 +174,7 @@ export class Pheromones {
     const cx = CELL[0];
     const cy = CELL[1];
     const { map } = this;
-    if (cx < map.x0 || cy < 0 || cx >= map.x0 + map.size.w || cy >= map.size.h) return -1;
+    if (!map.endless && (cx < map.x0 || cy < 0 || cx >= map.x0 + map.size.w || cy >= map.size.h)) return -1;
     return this.fields[channel].get(cx, cy);
   }
 
@@ -167,6 +186,18 @@ export class Pheromones {
   /** Whether any of a channel's chunks is awake: false, and it holds nothing anywhere (a sensor need not read it). */
   live(channel: Channel): boolean {
     return this.#awake[channel].size > 0;
+  }
+
+  /** Every chunk awake on any channel, once each (a step reads these chunks' rock and their neighbours', and scent may spread into the neighbours): for the endless plane's prefetch (game.ts). */
+  eachAwakeChunk(fn: (cx: number, cy: number) => void): void {
+    const seen = new Set<number>();
+    for (const ch of CHANNELS)
+      for (const key of this.#awake[ch]) {
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const [cx, cy] = chunkOf(key);
+        fn(cx, cy);
+      }
   }
 
   /** Awake chunks, summed over channels: what a step costs. */
@@ -214,9 +245,12 @@ export class Pheromones {
     if (awake.size === 0) return;
     const layer = this.fields[ch];
     const map = this.map;
-    const minCx = map.x0 >> CHUNK_BITS;
-    const maxCx = (map.x0 + map.size.w - 1) >> CHUNK_BITS;
-    const maxCy = (map.size.h - 1) >> CHUNK_BITS;
+    // An endless plane has no edge (PRD §66 E6.0.2): no chunk is past the last, so scent spreads into any neighbour.
+    const open = map.endless === true;
+    const minCx = open ? -Infinity : map.x0 >> CHUNK_BITS;
+    const maxCx = open ? Infinity : (map.x0 + map.size.w - 1) >> CHUNK_BITS;
+    const minCy = open ? -Infinity : 0;
+    const maxCy = open ? Infinity : (map.size.h - 1) >> CHUNK_BITS;
     const keep = Math.max(0, 1 - this.params[ch].evaporation * dt);
     const k = Math.min(0.25, this.params[ch].diffusion * dt);
 
@@ -247,10 +281,10 @@ export class Pheromones {
         };
         if (w > SLEEP && cx > minCx) wake(cx - 1, cy);
         if (e > SLEEP && cx < maxCx) wake(cx + 1, cy);
-        if (n > SLEEP && cy > 0) wake(cx, cy - 1);
+        if (n > SLEEP && cy > minCy) wake(cx, cy - 1);
         if (s > SLEEP && cy < maxCy) wake(cx, cy + 1);
         // The two corners that touch a diagonal chunk (odd rows sit half a cell right).
-        if (a[0] > SLEEP && cx > minCx && cy > 0) wake(cx - 1, cy - 1);
+        if (a[0] > SLEEP && cx > minCx && cy > minCy) wake(cx - 1, cy - 1);
         if (a[(EDGE << CHUNK_BITS) | EDGE] > SLEEP && cx < maxCx && cy < maxCy) wake(cx + 1, cy + 1);
       }
     }
@@ -268,14 +302,40 @@ export class Pheromones {
         next.push({ cx, cy, out, max });
         continue;
       }
-      // Interior cells: every neighbour is in this chunk. Most cells of an awake chunk hold nothing
-      // and neither do their neighbours; those are zero without looking at the rock.
+      // Floor marks only evaporate. There is no need to read six neighbours for each cell.
+      if (k === 0) {
+        for (let i = 0; i < CHUNK_CELLS; i++) {
+          const nv = rock[i] ? 0 : flush(f[i] * keep);
+          out[i] = nv;
+          if (nv > max) max = nv;
+        }
+        next.push({ cx, cy, out, max });
+        continue;
+      }
+      // A zero cell with six zero neighbours stays zero. Bound each interior row's
+      // stencil by the scent in its three input rows; the borders still read across chunks.
+      const starts = this.#rowStarts;
+      const ends = this.#rowEnds;
+      for (let y = 0; y < CHUNK; y++) {
+        const row = y << CHUNK_BITS;
+        let first = 0;
+        while (first < CHUNK && f[row + first] === 0) first++;
+        let last = EDGE;
+        if (first === CHUNK) last = -1;
+        else while (last > first && f[row + last] === 0) last--;
+        starts[y] = first;
+        ends[y] = last;
+      }
+      out.fill(0);
       for (let ly = 1; ly < EDGE; ly++) {
         const row = ly << CHUNK_BITS;
+        const first = Math.max(1, Math.min(starts[ly - 1], starts[ly], starts[ly + 1]) - 1);
+        const last = Math.min(EDGE - 1, Math.max(ends[ly - 1], ends[ly], ends[ly + 1]) + 1);
         // The rows above and below: an even row's neighbours there are x − 1 and x, an odd row's x and x + 1.
         const o = (ly & 1) - 1;
-        for (let lx = 1; lx < EDGE; lx++) {
+        for (let lx = first; lx <= last; lx++) {
           const i = row | lx;
+          if (rock[i]) continue;
           const ua = i - CHUNK + o;
           const da = i + CHUNK + o;
           const v = f[i];
@@ -285,14 +345,7 @@ export class Pheromones {
           const f2 = f[ua + 1];
           const f3 = f[da];
           const f4 = f[da + 1];
-          if (v === 0 && fl === 0 && fr === 0 && f1 === 0 && f2 === 0 && f3 === 0 && f4 === 0) {
-            out[i] = 0;
-            continue;
-          }
-          if (rock[i]) {
-            out[i] = 0;
-            continue;
-          }
+          if (v === 0 && fl === 0 && fr === 0 && f1 === 0 && f2 === 0 && f3 === 0 && f4 === 0) continue;
           // Mean of the open neighbours; rock counts as this cell, so nothing leaks into it.
           const sum =
             (rock[i - 1] ? v : fl) +

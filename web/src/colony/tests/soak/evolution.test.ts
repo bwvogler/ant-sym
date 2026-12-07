@@ -3,7 +3,21 @@ import assert from "node:assert/strict";
 import { centreX, centreY, keyX, keyY } from "../../hex.ts";
 import { CountGrid, occupancy } from "../../battle.ts";
 import { Colony } from "../../colony.ts";
-import { BODY, Evolution, MUTATION, UPGRADES, upgrade } from "../../evolution.ts";
+import {
+  ANTS_START,
+  BODY,
+  canKeep,
+  checkTree,
+  Evolution,
+  MUTATION,
+  pathTo,
+  price,
+  QUEEN_TURNOVER,
+  unmet,
+  UPGRADES,
+  upgrade,
+  type Upgrade,
+} from "../../evolution.ts";
 import { Fungus, INFECTED, SPORE_LAYER_STATE, STRAINS, type Strain } from "../../fungus.ts";
 import { fungalKey } from "../../fungusBrain.ts";
 import { Game } from "../../game.ts";
@@ -36,6 +50,11 @@ function run(f: Fungus, colonies: Colony[], seconds: number, dt = 1 / 30): void 
 
 const lever = (id: string) => LEVERS.find((v) => v.id === id)!;
 
+/** Keep the next level of `id` through the fungus, keeping first whatever it needs (the tree, ja-52ui). */
+function keep(f: Fungus, id: string): boolean {
+  return pathTo(f.evolution!.save().levels, id).every((x) => f.upgrade(x));
+}
+
 test("hold: a level is pulled back toward as is until it is within reach; levers without a reach keep their range", () => {
   const food = lever("food"); // five levels, as is at 2
   const rival = lever("rival"); // three levels, as is at 0
@@ -66,8 +85,8 @@ test("reach acts where levels take effect: Jev's question and cache key do not c
   const LOCKPICK = STRAINS.findIndex((x) => x.id === "lockpick");
   assert.deepEqual(f.held({ food: 4 }, LOCKPICK), { food: 4 }, "another strain's host (a lab brush) is not held (PR #43 review, N2)");
   const e = f.evolution!;
-  e.replicate(upgrade("senses").costs[0]! / MUTATION);
-  assert.ok(f.upgrade("senses"), "the mutations for the Senses' full range");
+  e.replicate(1e6);
+  assert.ok(keep(f, "senses"), "the mutations for the Senses' full range, and the first steps it needs");
   f.expressLevels(c, 0, { food: 4 }, 1);
   assert.ok(Math.abs(c.gainFood[0] - 2.5) < 1e-9, `the full range: ${c.gainFood[0]}`);
   // A lab helper runs a preset whatever the menu and the reach say.
@@ -90,12 +109,12 @@ test("every lever has a reach, the lethal ones included: crown and odour weapon 
   assert.equal(c.estrange[0], 0, "so the host smells like itself");
   assert.equal(c.regicide[0], 0, "and spares the queen");
   const e = f.evolution!;
-  e.replicate((upgrade("weapon").costs[0]! + upgrade("crown").costs[0]!) / MUTATION);
-  assert.ok(f.upgrade("weapon"), "the mutations for the odour weapon");
+  e.replicate(1e7);
+  assert.ok(keep(f, "weapon"), "the mutations for the odour weapon, and what it needs");
   f.expressLevels(c, 0, { weapon: 1, crown: 1 }, 1);
   assert.ok(c.estrange[0] > 0, "freed: the host smells like nobody's");
   assert.equal(c.regicide[0], 0, "crown still held");
-  assert.ok(f.upgrade("crown"), "the mutations for crown");
+  assert.ok(keep(f, "crown"), "the mutations for crown, and what it needs");
   f.expressLevels(c, 0, { weapon: 1, crown: 1 }, 1);
   assert.ok(c.regicide[0] > 0, "freed: the host kills the queen it tends");
   // A game that doesn't evolve (the lab, the assays) has no reach: the lethal levers run as the menu says.
@@ -118,31 +137,102 @@ test("the game's step holds a lethal answer too: a policy that culls estranges n
   assert.ok(c.load[0] > 0.5, "still a host");
   assert.ok(c.fungal[0] >= 0, "the step read its situation and expressed its policy's answer");
   assert.equal(c.estrange[0], 0, "held off through the step");
-  f.evolution!.replicate(upgrade("weapon").costs[0]! / MUTATION);
-  assert.ok(f.upgrade("weapon"));
+  f.evolution!.replicate(1e7);
+  assert.ok(keep(f, "weapon"));
   run(f, [c], 0.2);
   assert.ok(c.estrange[0] > 0, `freed: ${c.estrange[0]}`);
 });
 
-test("mutations: a fixed share of growth, kept level by level, each level of an upgrade asking more than the last", () => {
-  for (const u of UPGRADES)
-    for (let k = 1; k < u.costs.length; k++) assert.ok(u.costs[k]! > u.costs[k - 1]!, `${u.id}: level ${k + 1} asks more`);
+test("mutations: a fixed share of growth in two pools, each level costs its pool's price, which rises with each level kept in that pool (ja-52ui, PRD §85 M3)", () => {
   const e = new Evolution(GARDEN);
-  assert.equal(e.mutations, 0);
-  const [a, b, c] = upgrade("infectivity").costs as number[];
-  e.replicate((a! + b!) / MUTATION);
-  assert.ok(Math.abs(e.mutations - (a! + b!)) < 1e-9, "growth × MUTATION");
-  assert.ok(e.buy("infectivity") && e.buy("infectivity"), "levels 1 and 2");
-  assert.equal(e.cost("infectivity"), c);
-  assert.equal(e.buy("infectivity"), false, "level 3: not enough");
-  assert.ok(Math.abs(e.mutations) < 1e-9);
-  assert.equal(e.traits().transmission, upgrade("infectivity").values![2]);
+  assert.equal(e.mutations, ANTS_START, "it lands with the ants' first two levels' worth, and nothing else");
+  assert.equal(e.pools.free, 0);
+  assert.equal(e.cost("infectivity"), price(0), "the ants' first level costs the base price");
+  assert.equal(e.cost("mycelium"), price(0), "so does the fungus's own first level: its own pool, its own count");
+  e.replicate((price(0) + price(1)) / MUTATION);
+  assert.ok(
+    Math.abs(e.pools.ants - (ANTS_START + price(0) + price(1))) < 1e-9,
+    "growth in hosts × MUTATION, and the start, is the ants' pool",
+  );
+  assert.equal(e.pools.free, 0, "and none of the free pool's");
+  assert.ok(Math.abs(e.mutations - (ANTS_START + price(0) + price(1))) < 1e-9, "the total is both");
+  assert.ok(e.buy("infectivity"), "a root: Infectivity fair");
+  assert.equal(e.cost("persistence"), price(1), "one ants level kept: the next ants level costs the second price");
+  assert.equal(e.cost("mycelium"), price(0), "the free pool's count has not moved");
+  assert.ok(price(1) > price(0) && price(10) > price(9), "the price rises");
+  assert.ok(e.buy("persistence"));
+  assert.ok(Math.abs(e.pools.ants - ANTS_START) < 1e-9, "both prices paid, the start left");
+  assert.equal(e.buy("mycelium"), false, "the ants' mutations do not pay for the fungus's own level");
+  e.feed(price(0) / MUTATION);
+  assert.ok(Math.abs(e.pools.free - price(0)) < 1e-9, "growth on the ground and corpses is the free pool's");
+  assert.ok(e.buy("mycelium"), "paid from the free pool");
+  assert.ok(Math.abs(e.pools.free) < 1e-9, "and the free pool is down by its price");
+  assert.equal(e.cost("knots"), price(1), "one free level kept: the next free level costs the second price");
+  assert.equal(e.cost("senses"), price(2), "and the ants' count is two");
+  assert.equal(e.traits().transmission, upgrade("infectivity").values![1]);
   e.replicate(1e7);
-  for (const u of UPGRADES) while (e.buy(u.id));
-  for (const u of UPGRADES) assert.equal(e.cost(u.id), null, `${u.id} at its last level`);
+  e.feed(1e7);
+  e.setFlag(QUEEN_TURNOVER, 1); // a species with the queen-turnover story: its whole tree can be reached
+  for (let moved = true; moved;) {
+    moved = false;
+    for (const u of UPGRADES) while (e.buy(u.id)) moved = true;
+  }
+  for (const u of UPGRADES) assert.equal(e.cost(u.id), null, `${u.id} at its last level: every level can be reached`);
   assert.equal(e.buy("infectivity"), false);
   const back = Evolution.load(JSON.parse(JSON.stringify(e.save())));
   assert.deepEqual(back.save(), e.save(), "a save round-trips");
+  assert.deepEqual(back.pools, e.pools, "and keeps both pools");
+});
+
+test("a save from the one-pool days loads: every mutation it earned counts as the ants', and its kept levels stay kept", () => {
+  const e = new Evolution(GARDEN);
+  e.replicate(1e5);
+  assert.ok(e.buy("infectivity"), "kept before the save");
+  const old = e.save();
+  delete (old as { ground?: number }).ground;
+  delete (old as { spentFree?: number }).spentFree;
+  const back = Evolution.load(JSON.parse(JSON.stringify(old)));
+  assert.equal(back.ground, 0);
+  assert.equal(back.spentFree, 0);
+  assert.equal(back.pools.free, 0);
+  assert.ok(Math.abs(back.pools.ants - back.mutations) < 1e-9, "all of it is the ants'");
+});
+
+test("the tree: a level that needs another can't be kept before it, and says what it needs (ja-52ui)", () => {
+  const e = new Evolution(GARDEN);
+  e.replicate(1e7);
+  const roots = UPGRADES.filter((u) => e.locked(u.id).length === 0).map((u) => u.id);
+  assert.deepEqual(roots, ["infectivity", "persistence", "mycelium", "fruiting", "stealth", "recognition", "trails"], "seven roots");
+  assert.deepEqual(e.locked("crown"), [
+    { id: "royal", level: 2 },
+    { id: "weapon", level: 1 },
+  ]);
+  assert.equal(e.affordable("crown"), false, "locked: not affordable, however many mutations");
+  assert.equal(e.buy("crown"), false, "and not kept");
+  assert.equal(e.level("crown"), 0);
+  assert.ok(e.buy("infectivity"), "fair: a root");
+  assert.deepEqual(e.locked("infectivity"), [{ id: "persistence", level: 1 }], "strong needs Persistence: clears slowly");
+  assert.equal(e.buy("infectivity"), false);
+  assert.ok(e.buy("persistence") && e.buy("infectivity"), "kept once its need is");
+  assert.deepEqual(e.locked("senses"), [
+    { id: "recognition", level: 1 },
+    { id: "trails", level: 1 },
+  ]);
+  assert.ok(e.buy("recognition"));
+  assert.deepEqual(e.locked("senses"), [{ id: "trails", level: 1 }], "one need met, one still missing");
+  assert.deepEqual(unmet(e.save().levels, "senses"), e.locked("senses"), "the pure form the page uses agrees");
+  assert.equal(canKeep(e.save().levels, e.pools, "senses"), false);
+  const c = e.cost("trails")!;
+  assert.equal(canKeep(e.save().levels, { ants: c, free: 0 }, "trails"), true, "exactly the price is enough");
+  assert.equal(canKeep(e.save().levels, { ants: c - 1, free: 0 }, "trails"), false, "one short is not");
+  assert.equal(canKeep(e.save().levels, { ants: 0, free: 1e6 }, "infectivity"), false, "the free pool does not pay an ants level");
+  assert.equal(canKeep(e.save().levels, { ants: 1e6, free: 0 }, "mycelium"), false, "the ants pool does not pay a free level");
+  assert.ok(e.buy("trails") && e.buy("senses"));
+  assert.deepEqual(
+    pathTo({}, "crown"),
+    ["recognition", "recognition", "royal", "trails", "trails", "royal", "infectivity", "persistence", "infectivity", "weapon", "crown"],
+    "crown's path: what it needs, then it",
+  );
 });
 
 test("mutations come as fast as the fungus grows: the panel's rate settles at MUTATION × growth a second", () => {
@@ -201,7 +291,7 @@ test("the minimum dose is a rate: a clean ant exposed above it is infected at an
 });
 
 test("the game's landing: an evolving fungus roots by the hole, keeps sporulating there, and mutates as it grows", () => {
-  const g = new Game(smallOne(1), { antCount: 200, rivalAnts: 200 }, mulberry32(7919));
+  const g = new Game(smallOne(1), {}, mulberry32(7919), [{ antCount: 200 }, { antCount: 200 }]);
   g.land(0, GARDEN, { evolve: true });
   const f = g.fungus;
   assert.ok(f.evolution && f.base.length > 0);
@@ -212,14 +302,14 @@ test("the game's landing: an evolving fungus roots by the hole, keeps sporulatin
   assert.ok(onBase() > 0, "two minutes on, its patch still holds spores (the landing's alone fade at 3 % a second)");
   assert.ok(f.evolution.mutations >= 1, `mutations from its growth: ${f.evolution.mutations}`);
   // A lab or test landing keeps the strain as listed, with no body.
-  const lab = new Game(smallOne(1), { antCount: 50, rivalAnts: 50 }, mulberry32(1));
+  const lab = new Game(smallOne(1), {}, mulberry32(1), [{ antCount: 50 }, { antCount: 50 }]);
   lab.land(0, GARDEN);
   assert.equal(lab.fungus.evolution, null);
   assert.equal(lab.fungus.base.length, 0);
 });
 
 test("a colony the world starts with has nothing a founded one can't get", () => {
-  const g = new Game(smallOne(1), { antCount: 200, rivalAnts: 200 }, mulberry32(7919));
+  const g = new Game(smallOne(1), {}, mulberry32(7919), [{ antCount: 200 }, { antCount: 200 }]);
   g.land(0, GARDEN, { evolve: true });
   for (let k = 0; k < 30 * 5; k++) g.tick(1 / 30);
   // Foundings beyond the line's two ends (one world grows its line from its ends).
@@ -234,7 +324,6 @@ test("a colony the world starts with has nothing a founded one can't get", () =>
   assert.equal(clean.params.maxAnts, first.params.maxAnts);
   assert.ok(clean.queen?.alive && first.queen?.alive);
   assert.equal(clean.policy, first.policy);
-  assert.equal(clean.stancePolicy, first.stancePolicy);
   assert.equal(clean.responses, first.responses);
   for (const wire of ["friends", "enemies", "nestmates", "onBury", "raidMarks"] as const)
     assert.equal(Boolean(clean[wire]), Boolean(first[wire]), wire);
@@ -246,7 +335,8 @@ test("a colony the world starts with has nothing a founded one can't get", () =>
     g.colonies[g.addColony({ ...beyond(holes[holes.length - 1]!, 20), antCount: 200, odour: 0.5, fungus: { load: 0.4, strain: GARDEN } })]!;
   assert.equal(carried.queen!.load, 0.4);
   assert.equal(g.fungus.evolution!.patches, 2, "it roots by her hole");
-  assert.ok(g.fungus.base.length > patches);
+  assert.equal(g.fungus.base.length, patches + 1, "one tile, where the landing has a few (owner 2026-11-24)");
+  assert.ok(patches > 1, "the landing has more than one");
   // On the plane by her hole, as the landing is by the first colony's: every cell of her patch nearer her hole than any other.
   const dist = (key: number, c: typeof first) => {
     const h = c.holeCells[c.params.nest]!;
@@ -260,10 +350,11 @@ test("a colony the world starts with has nothing a founded one can't get", () =>
 
 test("a weak start loses in the nest: Garden as listed takes a quarter of the colony in seconds, the evolving one does not", () => {
   const share = (evolve: boolean) => {
-    const g = new Game(smallOne(1), { antCount: 300, rivalAnts: 300 }, mulberry32(7919));
+    const g = new Game(smallOne(1), {}, mulberry32(7919), [{ antCount: 300 }, { antCount: 300 }]);
     g.land(0, GARDEN, { evolve });
     let most = 0;
-    for (let k = 0; k < 30 * 60; k++) {
+    // 120 s: the seven-cell landing (PRD §85) takes listed Garden to a quarter at ~75 s and 0.93 of the colony at 100 s.
+    for (let k = 0; k < 30 * 120; k++) {
       g.tick(1 / 30);
       if (k % 30) continue;
       const f = g.fungus.census(g.colonies[0]!);
@@ -279,7 +370,7 @@ test("a weak start loses in the nest: Garden as listed takes a quarter of the co
 });
 
 test("the queen's levels are held too: Stealth decides how far she can hide (PR #43 review, T1)", () => {
-  const g = new Game(smallOne(1), { antCount: 100, rivalAnts: 100 }, mulberry32(7919));
+  const g = new Game(smallOne(1), {}, mulberry32(7919), [{ antCount: 100 }, { antCount: 100 }]);
   g.land(0, GARDEN, { evolve: true });
   const f = g.fungus;
   const q = g.colonies[0]!.queen!;
@@ -292,8 +383,10 @@ test("the queen's levels are held too: Stealth decides how far she can hide (PR 
   };
   settle();
   assert.equal(q.show, 1, "Stealth at none: she shows as she is");
-  f.evolution!.replicate(1e6);
-  assert.ok(f.upgrade("stealth") && f.upgrade("stealth"));
+  // Stealth's second level needs Fruiting's first, which the free pool pays for (PRD §85 M3): give both pools mutations.
+  f.evolution!.growth += 2e6;
+  f.evolution!.ground += 1e6;
+  assert.ok(keep(f, "stealth") && keep(f, "stealth"));
   settle();
   assert.equal(q.show, 0.25, "Stealth at its most: hidden");
 });
@@ -326,7 +419,7 @@ test("mutations from hosts: load passed on by contact counts, spores picked up f
 
 test("spores a full patch can't hold stay mycelium (PR #43 review, N3)", () => {
   // A ground that holds no spores at all: every spore the mycelium puts out is one it can't lay.
-  const g = new Game(smallOne(1), { antCount: 50, rivalAnts: 50, fungus: { maxSpores: 0 } }, mulberry32(7919));
+  const g = new Game(smallOne(1), { fungus: { maxSpores: 0 } }, mulberry32(7919), [{ antCount: 50 }, { antCount: 50 }]);
   g.land(0, GARDEN, { evolve: true });
   const e = g.fungus.evolution!;
   e.mass = 50; // above what one patch holds: it does not grow, so its mass moves only by spores
@@ -362,13 +455,18 @@ test("the fungus's save holds every private field it declares, or the field is d
     links: "links",
   } as Record<string, string>;
   // menuSeq counts menu changes for readers caching the menu (ja-d87): a load sets the menu, which bumps it.
-  const derived = ["reach", "evade", "listed", "menuSeq"];
-  const scratch = ["made", "nb", "sporeSpots"];
+  // queenTurnover is the species' (Species.queenTurnover): the Game sets it on a new Fungus, so a load has it already (PRD §97).
+  const derived = ["reach", "evade", "listed", "menuSeq", "queenTurnover"];
+  const scratch = ["made", "nb", "pupa", "seen", "sporeSpots"];
+  // The lichen (ja-vlla.11.3) is saved as `lichen` (with `elapsed` inside it) only once the fungus has kept the upgrade, so a game without it saves as it always has (the goldens hash the save).
+  // The corpses opened under Commit, and when the player last opened one, are saved (`corpseOpened`, `openedAgo`) only once a corpse has been opened (PRD §104), for the same reason.
+  // The litter drawn down and its clock (PRD §93, ja-a2no.10) are saved only once a hungry fungus on litter has drawn some.
+  const conditional = ["lichen", "elapsed", "corpseOpen", "openedAt", "litter", "litterClock"];
   // Each map's spores, base and step grids (ja-lp4.3): layer 0's spore cells and base are saved; its grids are per-step scratch.
   const layered = { layers: ["sporeCells", "base"] } as Record<string, string[]>;
   assert.deepEqual(
     [...declared].sort(),
-    [...Object.keys(saved), ...Object.keys(layered), ...derived, ...scratch].sort(),
+    [...Object.keys(saved), ...Object.keys(layered), ...derived, ...scratch, ...conditional].sort(),
     "every declared #field is accounted for",
   );
   const keys = Object.keys(new Fungus(arena()).saveState());
@@ -387,4 +485,63 @@ test("the fungus's save holds every private field it declares, or the field is d
   const two = new Fungus([arena(), arena()]).saveState();
   assert.deepEqual(Object.keys((two.layers as Record<string, unknown>[])[0]!).sort(), [...SPORE_LAYER_STATE].sort(), "a second map's keys");
   assert.ok(!("layers" in new Fungus(arena()).saveState()), "one map: no layers, the shape as it was");
+});
+
+test("the tree's check refuses a cycle, a level out of reach and a need that names no level (ja-52ui)", () => {
+  const up = (id: string, needs: { id: string; level: number }[][]): Upgrade => ({
+    id,
+    kind: "spread",
+    name: id,
+    blurb: "",
+    steps: ["none", ...needs.map((_, k) => `level ${k + 1}`)],
+    needs,
+  });
+  assert.doesNotThrow(() => checkTree([up("a", [[]]), up("b", [[{ id: "a", level: 1 }]])]), "b after a");
+  assert.throws(() => checkTree([up("a", [[{ id: "b", level: 1 }]]), up("b", [[{ id: "a", level: 1 }]])]), /can't reach/, "a cycle");
+  assert.throws(() => checkTree([up("a", [[]]), up("b", [[{ id: "a", level: 2 }]])]), /no such level/, "a level that isn't there");
+  assert.throws(() => checkTree([up("a", [[], [{ id: "c", level: 1 }]])]), /no such level/, "an upgrade that isn't there");
+  assert.throws(() => checkTree([up("a", [[], [{ id: "a", level: 1 }]])]), /no such level/, "a level that needs its own upgrade");
+  assert.throws(() => checkTree([up("a", [[]]), up("b", [[{ id: "a", level: 0 }]])]), /no such level/, "a need for level 0");
+  assert.doesNotThrow(() => checkTree(UPGRADES), "the game's own table");
+});
+
+test("the tree's edges are the design note's table (docs/mutation-tree.md, ja-52ui)", () => {
+  const edges = UPGRADES.flatMap((u) => u.needs.flatMap((ns, k) => ns.map((n) => `${u.id}${k + 1}<${n.id}${n.level}`)));
+  assert.deepEqual(edges, [
+    "infectivity2<persistence1",
+    "infectivity3<evasion1",
+    "knots1<mycelium1",
+    "knots2<mycelium2",
+    "foci1<knots1",
+    "lastwalk1<infectivity2",
+    "fever1<recognition1",
+    "stalks1<fruiting1",
+    "stalks2<fruiting2",
+    "commit1<stalks1",
+    "lichen1<mycelium1",
+    "evasion1<persistence1",
+    "evasion2<persistence2",
+    "stealth2<fruiting1",
+    "senses1<recognition1",
+    "senses1<trails1",
+    "royal1<recognition2",
+    "royal2<trails2",
+    "queenshift1<royal2",
+    "queenshift1<species:queenTurnover1",
+    "weapon1<infectivity2",
+    "crown1<royal2",
+    "crown1<weapon1",
+  ]);
+});
+
+test("a flower becoming a patch adds room to grow but no start of its own (PRD §85)", () => {
+  const e = new Evolution(GARDEN);
+  e.root();
+  const mass = e.mass;
+  e.settle();
+  assert.equal(e.patches, 2);
+  assert.equal(e.mass, mass, "the seven cells' mass is the hyphae's already");
+  const before = e.mass;
+  e.grow(0.1);
+  assert.ok(e.mass !== before, "the body grows on both patches' room");
 });
