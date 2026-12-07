@@ -1,7 +1,7 @@
 // The desert ant's assays (docs/refactor.md S3.6, ja-fnd.4.6), on the harness (harness.ts). ONE_ASSAYS lists them (experiment.ts).
 
 import { leaveRate, paceAfter, paceReturns } from "./invite.ts";
-import { dayPhase, sunHigh } from "./heat.ts";
+import { DEFAULT_DAY, dayPhase, sunHigh } from "./heat.ts";
 import { holdsAt } from "./crossing.ts";
 import { DESERT_ANT } from "./desertAnt.ts";
 import { type ColonyParams, type Layer, CURTAIN, PLANE } from "./colony.ts";
@@ -368,8 +368,8 @@ export const desertTrips: Assay = {
   score: () => ({}),
 };
 
-/** D5's length: two of the desert ant's 10-minute days (heatDay). */
-export const D5_SECONDS = 1200;
+/** D5's length: two of the desert ant's days (heatDay, the world day's 20 minutes since review of #531 D1). */
+export const D5_SECONDS = 2 * DEFAULT_DAY.heatDay;
 
 /**
  * D5 — heat (ja-rf5.5, ja-rf5.12; docs/desert-heat.md, PRD §60.5): the desert ant over two days. Its ground heats toward noon; an ant out heats
