@@ -1381,6 +1381,9 @@ test("a mark needs a strictly stronger open side: strong ahead, equal sides and 
   };
   assert.ok(run(at([cell(0), 0.9], [cell(-1), 0.4])).includes(key(cell(0))), "ahead stronger than the side");
   assert.ok(run(at([cell(-1), 0.4], [cell(1), 0.4])).includes(key(cell(0))), "equal sides");
+  const tie = run(at([cell(0), 0.4], [cell(-1), 0.4]));
+  assert.ok(tie.includes(key(cell(0))) && !tie.includes(key(cell(-1))), "a side only as strong as ahead: straight");
+  assert.equal(run(at([cell(-1), 0.9])).length, 2, "a veer is the step: the root and one cell grown, not two");
   const left = run(at([cell(-1), 0.9]), key(cell(-1)));
   assert.ok(left.includes(key(cell(0))) && !left.includes(key(cell(-1))), "rock side: straight, not into rock");
   // No mass for the step: nothing grows, so nothing veers.
@@ -1407,6 +1410,15 @@ test("a mark is read before the traffic and needs none: both on, the mark's side
   const both = grown(at(cell(-1), 9));
   assert.ok(both.cells.includes(key(cell(1))) && !both.cells.includes(key(cell(-1))), "the mark's right side, not the busy left");
   assert.deepEqual([both.h.markVeers, both.h.tropisms], [1, 0], "the mark turned it; the traffic did not get a say");
+  const fallthrough = (() => {
+    const g: Ground = { topsoil: true, kind: () => "open", traffic: at(cell(1), 9), tropism: 1, mark: at(cell(0), 0.8), markEvery: 1 };
+    const h = new Hyphae();
+    h.root(10, 10, E);
+    h.tips[0]!.run = 0;
+    stepTips(h, g, 0, { free: 1e9, tips: 1 }, () => "grow");
+    return h;
+  })();
+  assert.deepEqual([fallthrough.markVeers, fallthrough.tropisms], [0, 1], "a mark that leaves the tip alone leaves the traffic its say");
   const alone = grown(undefined);
   assert.ok(alone.cells.includes(key(cell(1))), "no traffic reading: the mark still leans");
   assert.deepEqual([alone.h.markVeers, alone.h.tropismChoices], [1, 0]);
