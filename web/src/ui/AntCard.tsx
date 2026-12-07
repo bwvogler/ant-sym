@@ -16,6 +16,7 @@ import {
   type Site,
   FEVER_KINDS,
   type FeverKind,
+  bitingQueen,
 } from "../colony/index.ts";
 import { followedColony, sideIndex, type Followed } from "./follow.ts";
 import LeverName from "./LeverName.tsx";
@@ -98,6 +99,8 @@ export default function AntCard({
   if (!col) return null;
   const mode = MODES[col.mode[i]] as Mode;
   const carrying = col.carrying[i] === 1;
+  // Beside a queen whose odour the fungus has shifted, taking her for a stranger: it bites her (PRD §97). What the ant does, so it shows in play.
+  const biting = bitingQueen(col, i);
   const since = col.since[i];
   // Tiredness is the ant's fatigue (seconds of unsuccessful search, less rest), not its time out (review of #36).
   const fatigue = col.fatigue[i];
@@ -114,6 +117,7 @@ export default function AntCard({
         <span className="font-mono text-xs text-fg-2">
           {mode}
           {carrying ? " · carrying food" : ""}
+          {biting ? " · biting its queen: she smells like a stranger" : ""}
           {show.internals && (
             <>
               {" "}

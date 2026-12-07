@@ -511,6 +511,29 @@ export const GUIDE: GuideEntry[] = [
     ],
   },
   {
+    id: "queen-bitten",
+    title: "A queen her own nurses bite",
+    onScreen:
+      "When the fungus in a queen shifts her odour far enough from her nest's, the nurses beside her take her for a stranger and bite her. Her nest's badge says '♛ bitten', and a followed nurse beside her says it is biting its queen. A few nurses do it, a bite at a time, and each bite is a tenth of her life; most queens so shifted die within a quarter of an hour or so, and a queen with almost no nurse beside her can outlive it. If the fungus in her is groomed away, her odour comes back and the biting stops. A dead queen leaves the colony orphaned.",
+    realAnts:
+      "Workers do kill their own queens by how they smell. In fire ants with many queens, workers kill the queens that lack one gene variant, by a signal on the queen's cuticle; in the Argentine ant, workers are said to kill most of their queens each spring, and the queens that live smell a little different. A few workers, even one, bite, pull and sting a fire-ant queen; how long it takes was not measured. No study found shows a fungus changing a queen's smell so that her own workers kill her: that part is this game's idea.",
+    inGame:
+      "Only the invasive garden ant has it, by analogy with the Argentine ant (both live as one great colony with many queens): the queen-odour lever on the menu, and the Queen odour shift upgrade, which comes after Queen's odour. The fungus shifts her odour in step with the load she carries. Her nurses judge her by the ordinary tolerance, though they never take each other for strangers. The bite is a fixed chance a second for each nurse beside her, a rule that stands in for the ants' own choice.",
+    sources: [
+      {
+        note: "odour-execution",
+        anchor: "1-workers-do-kill-a-queen-on-a-cuticle-cue-and-it-is-a-mismatch-test",
+        label: "Queens killed by a cuticle cue",
+      },
+      {
+        note: "odour-execution",
+        anchor: "2-a-few-workers-do-it-quickly-by-biting-no-time-to-death-was-measured",
+        label: "A few workers, by biting",
+      },
+      { note: "odour-execution", anchor: "what-was-not-found", label: "What was not found" },
+    ],
+  },
+  {
     id: "unity",
     title: "One colony",
     onScreen: "The Unity bar in The fungus drawer. Ants' colours meet in between as their odours mix.",
