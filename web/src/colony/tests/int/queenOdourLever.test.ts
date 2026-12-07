@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Game, gameRng, generateOneWorld, QUEEN_TURNOVER } from "../../index.ts";
+import { Game, gameRng, generateOneWorld, inertLevers, pathTo, QUEEN_TURNOVER } from "../../index.ts";
 import { CountGrid, occupancy } from "../../battle.ts";
 import { askedLevers, Fungus, STRAINS } from "../../fungus.ts";
 import { encodeLevels } from "../../levers.ts";
@@ -55,7 +55,7 @@ test("it needs the queen's own signal and scent levels first", () => {
 });
 
 test("an infected queen is shifted only while the lever is on the menu and its upgrade is kept", () => {
-  const shift = (menuOn: boolean, kept: boolean): number => {
+  const shift = (menuOn: boolean, kept: boolean, load = 1): number => {
     const { map, c } = oneColony(4, { maxAnts: 4 });
     const f = new Fungus(map, { grooming: 0 });
     f.queenTurnover = true;
@@ -65,7 +65,7 @@ test("an infected queen is shifted only while the lever is on the menu and its u
     if (kept)
       for (const id of ["recognition", "recognition", "trails", "trails", "royal", "royal", "queenshift"]) assert.ok(f.upgrade(id), id);
     f.menu = menuOn ? [...f.menu, "queenOdour"] : [...f.menu];
-    c.queen!.load = 1;
+    c.queen!.load = load;
     c.queen!.strain = GARDEN;
     f.hosts = 5;
     f.bindPolicy("fungus", (s) => (s.task === "queen" ? encodeLevels({ queenOdour: 1 }, askedLevers(f.menu, true)) : "default"));
@@ -75,6 +75,28 @@ test("an infected queen is shifted only while the lever is on the menu and its u
   assert.ok(shift(true, true) > 0.9, "on the menu and kept: her odour is moved");
   assert.equal(shift(false, true), 0, "off the menu: not");
   assert.equal(shift(true, false), 0, "upgrade not kept: not");
+  const light = shift(true, true, 0.3);
+  assert.ok(light > 0.2 && light < 0.6, `a queen carrying little is shifted less (${light}): the lever times her load over a high load`);
+});
+
+test("her odour comes back when the fungus in her is gone", () => {
+  const { map, c } = oneColony(4, { maxAnts: 4 });
+  const f = new Fungus(map, { grooming: 0 });
+  f.queenTurnover = true;
+  f.evolve(GARDEN);
+  c.queen!.shift = 1;
+  c.queen!.load = 1e-9; // clears on the step
+  f.hosts = 5;
+  f.step([c], [occupancy(c, new CountGrid())], 0.1);
+  assert.equal(c.queen!.load, 0, "the load cleared");
+  assert.equal(c.queen!.shift, 0, "and her odour is her nest's again: her nurses stop biting");
+});
+
+test("the tree reads the flag: pathTo skips it, and the lever is inert for a species without the story", () => {
+  const zero = Object.fromEntries(["recognition", "trails", "royal", "queenshift"].map((id) => [id, 0]));
+  assert.deepEqual(pathTo(zero, "queenshift"), ["recognition", "recognition", "royal", "trails", "trails", "royal", "queenshift"]);
+  assert.ok(!inertLevers(null).includes("queenOdour"), "the default says the species has the story");
+  assert.ok(inertLevers(null, false, false).includes("queenOdour"), "a species without it: the lever does nothing");
 });
 
 test("in a species whose nestmates never take each other for strangers, the queen is still judged, and bitten", () => {

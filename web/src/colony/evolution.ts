@@ -31,12 +31,12 @@
 
 import { LEVERS, type Reach } from "./levers.ts";
 
-/** A level of another upgrade that must be kept first. */
 /** A need that is a fact about the species, not an upgrade: its key is in the levels the Fungus hands the Evolution (`setFlag`), 1 when the species has it. */
 export const QUEEN_TURNOVER = "species:queenTurnover";
 /** The species flags a need may name. */
 export const EVOLUTION_FLAGS: readonly string[] = [QUEEN_TURNOVER];
 
+/** A level of another upgrade that must be kept first. */
 export interface Need {
   id: string;
   level: number;
