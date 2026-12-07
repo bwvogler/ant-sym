@@ -54,7 +54,7 @@ export const T_PUPA = 20;
  * not a threshold: pupal loads level off near one value (the spores they lie on against their nurses' grooming), so a threshold killed every one
  * or none (N2: at 0.7, 97 % of infected pupae died; at 0.9, none). Set by the N2 assay.
  */
-export const PUPA_DEATH = 0.1;
+export const PUPA_DEATH = 0.08;
 
 /** At most one egg this often (seconds), while there is food and room. */
 export const LAY_INTERVAL = 0.5;

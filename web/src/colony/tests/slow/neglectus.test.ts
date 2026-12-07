@@ -24,10 +24,12 @@ test(
   },
 );
 
-// Without the cull a median 65 % of infected pupae sporulate (PUPA_DEATH 0.1, seeds 1-20, PRD §97); Pull et al. 2018's cut of about 95 % leaves 3 %.
+// Without the cull a median 66-67 % of infected pupae of known fate sporulate (PUPA_DEATH 0.08, seeds 1-20, PRD §97); Pull et al. 2018's cut of about 95 % leaves 3 %.
 test(
   "N2 infected pupae are destroyed before they sporulate",
-  { todo: "ja-gb3t.6: pupae catch the fungus, nurses do not cull them yet (about 65 % of infected pupae sporulate, seeds 1-20)" },
+  {
+    todo: "ja-gb3t.6: pupae catch the fungus, nurses do not cull them yet (about 66 % of infected pupae of known fate sporulate, seeds 1-20)",
+  },
   () => {
     for (const seed of [1, 2]) {
       const m = runAssay(neglectusDisinfection, seed).metrics;

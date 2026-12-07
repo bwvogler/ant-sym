@@ -164,7 +164,7 @@ export const N2_RADIUS = 2;
 export interface N2Tally {
   /** pupae that ever carried a load of INFECTED or more */
   infected: number;
-  /** pupae the fungus killed (PUPA_DEATH): they sporulate where they lie, a Bloom strain's */
+  /** infected pupae the fungus killed (PUPA_DEATH): they sporulate where they lie, a Bloom strain's */
   killed: number;
   /** infected pupae that hatched first, as workers carrying the fungus */
   hatchedInfected: number;
@@ -172,9 +172,14 @@ export interface N2Tally {
   culled: number;
 }
 
-/** N2's summary: the counts, and the share of infected pupae that sporulated (`sporulated`, NaN with none infected): what the cull must cut by about 95 %. */
+/**
+ * N2's summary: the counts, `pending` (infected pupae still pupae at the read) and `sporulated`, the share of infected pupae whose fate is known
+ * (killed, hatched or culled) that the fungus killed, NaN with none known: Tragust's 65 % is a share by day 5, when the exposed pupae's fate is known
+ * (review of #535, S1). The cull must cut it by about 95 %.
+ */
 export function n2Score(t: N2Tally): Record<string, number> {
-  return { ...t, sporulated: t.infected > 0 ? t.killed / t.infected : NaN };
+  const known = t.killed + t.hatchedInfected + t.culled;
+  return { ...t, pending: t.infected - known, sporulated: known > 0 ? t.killed / known : NaN };
 }
 
 /**
@@ -193,8 +198,6 @@ export const neglectusDisinfection: Assay = {
   spec: (seed): RunSpec => {
     const t: N2Tally = { infected: 0, killed: 0, hatchedInfected: 0, culled: 0 };
     const seen = new Map<BroodItem, boolean>(); // each pupa followed, and whether it ever carried a load
-    let killedBefore = 0;
-    let culledBefore = 0;
     const probe: Probe = {
       tick(game) {
         if (game.time < N2_EXPOSE_AT) return;
@@ -209,14 +212,17 @@ export const neglectusDisinfection: Assay = {
           else if (was === false && sick) t.infected++;
           seen.set(b, (was ?? false) || sick);
         }
-        // A followed pupa gone, and not killed or culled: it hatched (a pupa does not starve).
+        // A followed infected pupa gone: killed, culled, or else it hatched (a pupa does not starve). Counted here, so a pupa that died with a
+        // load under INFECTED (not infected, and it does not sporulate) is not counted as killed (review of #535, N1).
         for (const [b, sick] of seen)
           if (!now.has(b)) {
-            if (sick && b.fate === undefined) t.hatchedInfected++;
+            if (sick) {
+              if (b.fate === "killed") t.killed++;
+              else if (b.fate === "culled") t.culled++;
+              else t.hatchedInfected++;
+            }
             seen.delete(b);
           }
-        t.killed = c.pupaeKilled - killedBefore;
-        t.culled = ((c as unknown as { pupaeCulled?: number }).pupaeCulled ?? 0) - culledBefore;
       },
       summary() {
         return n2Score(t);
@@ -234,8 +240,6 @@ export const neglectusDisinfection: Assay = {
           kind: "call",
           run: (g: Game) => {
             const c = g.colonies[0]!;
-            killedBefore = c.pupaeKilled;
-            culledBefore = (c as unknown as { pupaeCulled?: number }).pupaeCulled ?? 0;
             const b = c.brood.items.find((x) => x.stage === PUPA && x.held < 0) ?? c.brood.items.find((x) => x.held < 0);
             if (!b) return;
             g.fungus.paint([], centreX(b.x, b.y), centreY(b.y), N2_RADIUS, N2_SPORES, 0, BLOOM, c.home);

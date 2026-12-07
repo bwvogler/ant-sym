@@ -85,3 +85,33 @@ test("a pupa that hatches carrying the fungus is a worker carrying it", () => {
   assert.ok(c.load[c.lastBorn]! > 0.25, `the new worker's load: ${c.load[c.lastBorn]}`);
   assert.equal(c.strain[c.lastBorn], BLOOM);
 });
+
+test("played to a death: the chamber counts its brood still, and the dead pupa's cell has spores (nestLife to onPupaDie)", () => {
+  const g = game(true);
+  const c = g.colonies[0]!;
+  const b = firstPupa(g);
+  const at = g.fungus.sporesOn(c.home)!.spores;
+  const dead: { x: number; y: number; spores: number }[] = [];
+  const hook = c.onPupaDie!;
+  c.onPupaDie = (p) => {
+    const before = at.get(p.x, p.y);
+    hook(p);
+    if ((p.load ?? 0) >= 0.05) dead.push({ x: p.x, y: p.y, spores: at.get(p.x, p.y) - before });
+  };
+  const eaten = c.eaten;
+  dust(g, b, 60);
+  assert.ok(dead.length > 0, "a pupa died of it");
+  assert.ok(
+    dead.every((d) => d.spores > 0),
+    "each infected pupa that died put spores on its cell",
+  );
+  assert.ok(c.eaten > eaten, "its food left the economy");
+  const ch = c.map.chambers!;
+  ch.list.forEach((room, k) =>
+    assert.equal(
+      room.brood,
+      c.brood.items.filter((x) => x.chamber === k && x.held < 0).length,
+      `chamber ${k}: its brood count is its items`,
+    ),
+  );
+});

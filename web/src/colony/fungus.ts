@@ -1070,7 +1070,9 @@ export class Fungus {
       for (const al of c.alates) this.#royalLoad(L, al, 1, k, grids, dt, false, evolving, this.params.groomers);
       // Pupae (ja-gb3t.6; owner, 2026-12-07: the same rule as an ant's), where the species has it: one lying in the nest takes load from the spores
       // on its cell and from the infected ants beside it, less what its nurses groom off. Not in the load grid, so it infects no ant by contact: its
-      // corpse does, if it dies of it (nestLife, PUPA_DEATH). One a nurse holds waits until it is put down.
+      // corpse does, if it dies of it (nestLife, PUPA_DEATH). One a nurse holds waits until it is put down. A pupa is not a host (not in `hosts`):
+      // with no infected ant and no spores the fungus stops stepping and a pupa's load holds while nestLife still draws its death, as an alate's
+      // holds (accepted: review of #535, N2; the dust that infected it is gone too).
       if (c.params.pupaInfection) {
         const body = this.#pupa;
         for (const b of c.brood.items) {
