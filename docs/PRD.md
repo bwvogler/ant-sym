@@ -9599,18 +9599,18 @@ Cost: none.
 - **The research** found no underground ant retracing its route: in the dark nest, *Camponotus fellah* chooses a corridor by surface marks and its approach by a memory of a few goals (Heyman et al. 2017, 2019), and soil is passed on in stages (Pielström & Roces 2013; Tschinkel et al. 2015). Route retracing (`ja-ksqx.6.22`) is not built. The note lists two candidates that remain: the entrance's own floor mark, and a lost carrier backfilling where it stands.
 - **Not run:** the scent and climb releases on 40 seeds (their code is on #527's and #528's branches); sizes 300 and 600; why seed 29 does not dig (`ja-ksqx.6.23`). Cost: none.
 
-**The carrier criterion (owner, 2026-12-07).** A setting passes on soil carriers when, paired by seed against the default, the upper end of the 95 % bootstrap interval on the mean difference in the share of soil loads held over 120 s is at most +0.02, on at least 40 seeds (nest lab, 200 workers, 30 minutes). It replaces "worst seed at most 0.05", which the default itself fails. The worst seed and the count over 0.05 are still reported, not judged.
+**The carrier criterion (owner, 2026-12-07).** A setting passes on soil carriers when, paired by seed against the default, the upper end of the 95 % bootstrap interval on the mean difference in the share of soil loads held over 120 s is at most +0.02, on 80 seeds (nest lab, 200 workers, 30 minutes; owner, after the review of PR #533). On 40 seeds the interval is about ±0.027 wide, so a setting that changes nothing would usually fail +0.02: in the 40-seed run above, `soilSigns` 0 gets an upper end of +0.021 and `tipAll, soilSigns 0` +0.025. On 80 seeds it is about ±0.019. It replaces "worst seed at most 0.05", which the default itself fails. The worst seed and the count over 0.05 are still reported, not judged.
 
-**`tipAll` on 80 seeds fails it** (owner: run 80 seeds before deciding). Seeds 1–80 on main at ed1aee2d plus `experiments/nest-lab/tipall.json`, runs 47736857185 (seeds 1–40) and 47736791781 (41–80). Seeds 1–40 reproduce the 40-seed table above exactly, so the code merged since did not move the nest lab. Seed 29 does not dig under `tipAll` and is left out of the pairing (79 pairs; `ja-ksqx.6.23`).
+**`tipAll` on 80 seeds fails it** (owner: run 80 seeds before deciding). Seeds 1–80 on main at ed1aee2d plus `experiments/nest-lab/tipall.json`, runs 47736857185 (seeds 1–40) and 47736791781 (41–80). Seeds 1–40 reproduce the 40-seed table above exactly, so the code merged since did not move the nest lab. Seed 29 digs almost nothing in either arm (`ja-ksqx.6.23`), so `tipAll` has no soil loads there and it is left out of the pairing (79 pairs).
 
-| arm | mean | median | seeds over 0.05 | over 0.10 | worst | most held at once | tunnel cells, median | loops, median | dead ends, median |
+| arm | mean | median | seeds over 0.05 | over 0.10 | worst | most held at once, worst seed | tunnel cells, median | loops, median | dead ends, median |
 |---|---|---|---|---|---|---|---|---|---|
 | default | 0.027 | 0.011 | 15 | 4 | 0.22 | 190 | 2,024 | 79 | 53 |
 | `tipAll` | 0.044 | 0.013 | 20 | 10 | 0.46 | 165 | 775 | 40 | 31 |
 
 - Paired difference `tipAll` − default: +0.017, 95 % interval −0.001 to +0.037 (47 seeds worse, 32 better). The upper end is past +0.02, so `tipAll` is not made the default. Seeds 41–80 alone: +0.021 (−0.005 to +0.052).
 - The cost is in the tail, not the typical nest: the medians match (0.013 against 0.011), but `tipAll` has 10 seeds over 0.10 against 4, and a worst of 0.46. The thin net leaves some colonies with one long route and no way round a stall.
-- What it buys is still large: under half the tunnel (775 against 2,024 cells), half the loops, and 40 % fewer dead ends. That is the nest the owner asked for. The next step is a fix for the tail that keeps the thin net: a carrier that passes its load on or drops it in the tunnel (research: [nest-wayfinding](nest-wayfinding.md), item 3), judged by this criterion against the default.
+- What it buys is still large: under half the tunnel (775 against 2,024 cells), half the loops, and 40 % fewer dead ends. That is the nest the owner asked for. The next step is a fix for the tail that keeps the thin net: a stalled carrier drops its pellet into the dead end it stands in (research: [nest-wayfinding](nest-wayfinding.md), item 3; `ja-ksqx.6.26`), judged by this criterion against the default.
 
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
