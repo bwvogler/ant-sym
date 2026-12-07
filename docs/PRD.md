@@ -9737,4 +9737,30 @@ P1 (a quarter of colony 0), mean (worst): price 49.9 (60), lost 49.3 (59), trail
 - **Lost does better here than on 1-10**: sooner on 6 of 10 (by 12-119 s), later on 4 (14, 16, 18, 19, by 24-62 s), with the best worst seed (184).
 - Over seeds 1-20, trail and lost are each sooner than price on 11 seeds. Neither is shown to beat paying the price; the spread between seeds is as large as any gain. Both cost colony 0's queen 1-2 s on the mean.
 
-So assay A shows no kind that reliably helps the fungus reach a second colony when cast this way (nearest the rival's hole, every cooldown, no aim). What a player's aim adds is not measured. The decision on which kinds ship stays with the owner (`ja-xolq.3.10`).
+So assay A shows no kind that reliably helps the fungus reach a second colony when cast this way (nearest the rival's hole, every cooldown, no aim). An aimed cast is assay B, below. The decision on which kinds ship stays with the owner (`ja-xolq.3.10`).
+
+**Results: assay B, an aimed cast, seeds 1-20 (`ja-xolq.3.11`, 2026-12-07).** `progression.mjs --seeds 1-10` then `11-20 --seconds 600 --evolve --hyphae --fever <arm> --fever-aim contact`: once a second, if the cooldown has passed, the eligible host with a colony-1 ant nearest it is fevered, only when that ant is within 6 cells (design; a player casting where the colonies meet). The fever is scaled by load, as built in `.3.9`. Price is the same pick paying 0.1 with nothing bent. About 40 casts a game in every arm, except seed 7 (6: the colonies rarely meet there) and seed 12 (25).
+
+Time (s) to the first host in the rival colony ("never": not in 600 s):
+
+| seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| price | 93 | 64 | 111 | 65 | 53 | 44 | never | 114 | 57 | 120 | 82 | 201 | 99 | 73 | 45 | 93 | 172 | 50 | 58 | 93 |
+| strangers | 93 | 64 | 111 | 65 | 53 | 44 | never | 114 | 57 | 120 | 82 | 201 | 99 | 73 | 45 | 93 | 172 | 50 | 58 | 93 |
+| lost | 118 | 64 | 150 | 65 | 43 | 44 | 382 | 91 | 57 | 231 | 82 | 201 | 99 | 88 | 45 | 93 | 87 | 50 | 58 | 82 |
+| trail | 150 | 64 | 158 | 65 | 53 | 44 | 333 | 66 | 57 | 219 | 84 | 215 | 93 | 76 | 45 | 93 | 83 | 50 | 58 | 100 |
+| hush | 93 | 64 | 111 | 65 | 53 | 44 | never | 114 | 57 | 120 | 82 | 201 | 99 | 73 | 45 | 93 | 172 | 50 | 58 | 93 |
+
+| arm | sooner than price | later | worst seed | mean (never as 600) | losses in fights, colony 0 / 1 (mean) |
+|---|---|---|---|---|---|
+| price | - | - | never (seed 7) | 114 | 48.2 / 35.2 |
+| strangers | 0 | 0 | never | 114 | 56.0 / 35.5 |
+| lost | 5 | 4 | 382 (seed 7) | 106 | 46.2 / 33.5 |
+| trail | 4 | 7 | 333 (seed 7) | 105 | 50.2 / 36.7 |
+| hush | 0 | 0 | never | 114 | 50.0 / 35.5 |
+
+- **Strangers and hush** give the price arm's time on all 20 seeds: aimed at a meeting, they change who dies in fights (strangers: colony 0 loses 56 a game against price's 48) but not when the rival is first infected. Why the time does not move was not measured.
+- **Lost and trail** are the only kinds that ever reach the rival on seed 7, the one seed where the price arm never does, so by the worst seed each beats price (382 and 333 s against never). On the other 19 seeds neither is reliably sooner: lost is sooner on 4 of them and later on 4, trail sooner on 3 and later on 7, and the losses run to 111 s on seed 10. Their better means (106 and 105 against 114) come from seed 7.
+- One aim (a rival ant within 6 cells), one radius, cast at every chance. A player who picks the moment may do better or worse; that is not measured.
+
+So with this aim no kind reliably brings the first host in the rival colony sooner; lost and trail rescue the one seed where the colonies barely meet and are as often later elsewhere. Strangers and hush do not move this measure at all. The decision on which kinds stay is the owner's (`ja-xolq.3.13`).
