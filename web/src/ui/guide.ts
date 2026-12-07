@@ -735,6 +735,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     covers:
       "What an ant senses when it digs, widens, drops soil and keeps a chamber: local dig thresholds, fresh spoil and brood, soil in relays. No sensed depth cue is established; fungal effects on digging are not shown.",
   },
+  {
+    note: "nest-wayfinding",
+    title: "Finding the way in the nest",
+    covers:
+      "How an ant finds its way out of a dark nest: floor marks at junctions and a memory of a few goals, not a replayed route; soil loads handed on or dropped in the tunnel; stubs refilled.",
+  },
   { note: "trails", title: "Trails", covers: "The double bridge, trail amount by food quality, the “no entry” mark." },
   {
     note: "steering",
