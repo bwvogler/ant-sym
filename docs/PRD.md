@@ -9903,3 +9903,33 @@ Reach 3 and life 30 s are the defaults, with reach 6 as a second arm (a tip cros
 **Owner decisions (proposed in the note, each a bead):** the gate and price (`.4.7`); the reach and life (`.4.8`); precedence over the traffic lean (`.4.9`); attract only or repel too (`.4.10`); which targets ship after assay A (`.4.4`).
 
 **Build order.** `ja-xolq.4.1` research gaps; `.4.2` the mark cue behind a setting, off bit-exact → `.4.3` assay A → `.4.4` owner review → `.4.5` the upgrade, the mark and its picture → `.4.6` Codex and Learn; `.4.11` cost note and `.4.12` e2e after `.4.5`.
+
+### 108.1 Assay A: an oracle's mark moves nothing a price-matched control does not (ja-xolq.4.3, 2026-12-07)
+
+`scripts/lab/progression.mjs --evolve --hyphae --seconds 150 --lean <arm>`, one world, the Unite aim, the default buying order, no upgrade for the mark. From the start, one mark at a time, every 30 s when the mycelium holds the cost plus one mass: a disc `--lean-reach` cells wide fading over 30 s, centred reach−1 cells from the tip nearest the target, set through `Fungus.setMark` (every 4th cell). Targets are oracle ones: `rival` is colony 1's hole; `litter` is the nearest cell of rich litter to any tip (it reads the map, as no player could unaided). The cost is 1 mass a mark (4 hypha cells). `price` pays the same mass at the same times and marks nothing; `none` is the plain game. Seeds 1-10 on all six arms; seeds 11-20 on the controls and the two reach-6 arms. Means over seeds; "worst" is the slowest seed.
+
+| arm (seeds 1-10) | quarter mean / worst | queen mean / worst | rival's first, mean (seeds never) | reads → turns |
+|---|---|---|---|---|
+| none | 47.7 / 65 s | 68.5 / 81 s | 79.0 s (1) | 0 |
+| price | 50.0 / 58 s | 67.1 / 78 s | 85.9 s (3) | 0 |
+| rival, reach 3 | 48.9 / 53 s | 66.2 / 76 s | 91.5 s (2) | 3659 → 25 |
+| rival, reach 6 | 49.4 / 60 s | 66.5 / 76 s | 90.8 s (2) | 3601 → 86 |
+| litter, reach 3 | 49.6 / 58 s | 65.3 / 78 s | 95.1 s (2) | 3921 → 16 |
+| litter, reach 6 | 50.4 / 61 s | 67.4 / 81 s | 96.4 s (1) | 4207 → 75 |
+
+| arm (seeds 11-20) | quarter mean / worst | queen mean / worst | rival's first, mean (seeds never) | reads → turns |
+|---|---|---|---|---|
+| none | 45.1 / 56 s | 65.3 / 77 s | 77.8 s (2) | 0 |
+| price | 48.6 / 61 s | 67.9 / 83 s | 91.2 s (1) | 0 |
+| rival, reach 6 | 49.0 / 63 s | 68.1 / 77 s | 87.6 s (2) | 3754 → 77 |
+| litter, reach 6 | 49.8 / 77 s | 66.9 / 89 s | 76.1 s (2) | 2951 → 73 |
+
+- **A mark turns 0.4 % to 2.5 % of the grow steps where it is read** (16 to 86 turns in 2,951 to 4,207 reads, each a total over ten seeds; seeds 1, 5 and 9 carry most of the reads on `rival` reach 6). Reach 6 turns three to five times as many as reach 3 (3.4× and 4.7×), as the tip crosses more of the disc; neither turns many, which is the §88 finding again (a tip seldom has a choice, and the mark is read on every 4th cell only).
+- **The noise is larger than anything the arms differ by, so this assay cannot see an effect under about 5 s.** The review of this PR ran a control (`price` with `--lean-cost 0.01`, 0.1 mass in all, nothing marked, seeds 1-10) gave the quarter 47.7 s, the queen 67.5 s and the rival's first 78.8 s, the same as `none`, while `price` at cost 1 gave 50.0, 67.1 and 85.9 s: a negligible change reshuffles seeds by up to about 12 s (seed 6's quarter 65 against 53 s), and quarter times run from 37 to 65 s across seeds, so a ten-seed mean carries a standard error near 3 s. The 2.3 s gap between `none` and `price`, and the 1-2 s gaps between `price` and the mark arms on the quarter and queen means, are inside that. `price` here is a control for the run's chaos (it moves the random path), **not a measured effect of the mark's cost**, and "no arm separates from `price`" is a low-power statement, not evidence that the mark does nothing.
+- **The rival's first infection cannot be compared across arms:** it is the mean of the seeds that reached it (a different set on each arm, 1 to 3 never), with per-seed values from about 40 to 140 s. The arms' 5-10 s lag behind `price` on seeds 1-10 is inside that spread, and `litter` reach 6 on seeds 11-20 is earlier than `price` (76.1 against 91.2 s). Read it as noise, as the rest.
+- **Reading (not measured): the chapters are decided by hosts carrying spores.** The quarter at about 50 s and the queen at about 67 s come before the web is large; the mark acts on hyphae, not on that part of the game. The harness records no per-chapter attribution to hosts or hyphae, so the support is only the turn rate above and §88's finding that a tip seldom has a choice.
+- **Mass and cells:** `litter` reach 6 held 875 mass and 2,894 cells on seeds 1-10 against `price`'s 832 and 2,692 (about +4 %), and 567 and 1,917 against 775 and 2,597 on seeds 11-20. The two ten-seed sets disagree in sign, so that is no evidence of an effect on the web either way.
+- **The pre-registered criteria were not applied.** §108's assays named P1 (no seed more than 10 % slower than the plain game, none more than 25 % faster), hyphae and mass at 600 s, flowers, and a drop rule ("a target that beats `price` on no measure on any seed is a drop candidate"). This run is 150 s, so it has no 600 s figures and no flowers, and at this noise P1 cannot be applied by seed: `price` alone has a seed more than 10 % slower than `none` (seed 2, 58 against 52 s), and `litter` reach 6 on seeds 11-20 has a worst seed of 77 s against 61 s for `price` and 56 s for `none`. The drop rule is not applied either, as it needs a measure that can see a difference.
+- **What this does not show:** 150 s only (the long game, where the mycelium's litter draw-down (§93) counts for more, is not run); an oracle that places one disc every 30 s, not a player; the targets are not the ones a player would choose (ant traffic, `ants`, was not run, as it would add to a lean the game already has); where the web goes, as against when the chapters come, is not measured here.
+
+**Reading for the owner (`ja-xolq.4.4`).** The data cannot say whether the mark moves pace: any effect is under about 5 s on ten seeds at 150 s. The options are to accept "a weak or unmeasurable lever, shipped only as a placement verb (a picture and a place) with a small price", or to ask for a longer or larger run first (a 600 s game is about four times the 150 s cost, and more seeds scale it again; slow, so it needs the owner's say-so).

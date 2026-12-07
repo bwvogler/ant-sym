@@ -55,6 +55,10 @@
 // (no upgrade bought: Game.fever with force, the cooldown kept by the script), every FEVER.cooldown seconds the eligible host on the plane nearest colony 1's
 // hole is fevered with that kind (a kind the fungus's reach leaves inert is refused, as on the page, and tried again a second later). `price` picks the same host
 // and takes FEVER.cost of its load with nothing bent: the price-matched control. `none` never casts (the plain game). The seed's line then adds the casts and the losses.
+// --lean <none|price|rival|litter> plays the Growth brush by an oracle (assay A, ja-xolq.4.3, docs/growth-brush.md, PRD §108; needs --hyphae): one mark at a time, every
+// --lean-life seconds (30) when the mycelium holds --lean-cost mass (1) plus one: a disc --lean-reach cells wide (3) fading over its life, centred reach-1 cells from the tip
+// nearest the target, set through Fungus.setMark. rival: the target is colony 1's hole; litter: the nearest rich litter to any tip (it reads the map, as no player could unaided).
+// `price` pays the same mass at the same times (aimed at the rival's hole) and marks nothing: the price-matched control. `none` never marks.
 // --fever-aim contact[:R] (assay B, ja-xolq.3.11) aims as a player watching where colonies meet might: the eligible host with a colony-1 ant nearest it, cast only
 // when that ant is within R cells (default 6, design); no host that near, no cast that second. The default `hole` is assay A's rule.
 import { readFileSync } from "node:fs";
@@ -107,6 +111,10 @@ if (isMainThread) {
     lastwalk: opt("lastwalk", null),
     fever: opt("fever", null),
     feverAim: opt("fever-aim", "hole"),
+    lean: opt("lean", null),
+    leanReach: Number(opt("lean-reach", 3)),
+    leanLife: Number(opt("lean-life", 30)),
+    leanCost: Number(opt("lean-cost", 1)),
     endless: flag("endless"),
     mix: opt("mix", null),
     day: flag("day"),
@@ -185,6 +193,10 @@ if (isMainThread) {
         console.log(
           `  fights @${f.t}s: ${f.colonies} colonies (${f.awake} awake), ${f.living} ants, ${f.infected} with the fungus, ${f.losses} lost in fights`,
         );
+    if (r.lean)
+      console.log(
+        `  lean (${r.lean.kind}): ${r.lean.casts} marks (first at ${r.lean.first} s), ${r.lean.spent.toFixed(1)} mass paid; a mark was read at ${r.lean.choices} grow steps and turned ${r.lean.veers}`,
+      );
     if (r.fever)
       console.log(
         `  fever (${r.fever.kind}): ${r.fever.casts} casts${r.fever.first >= 0 ? ` (first at ${r.fever.first} s)` : ""}; losses in fights: colony 0 ${r.fever.losses[0] ?? 0}, colony 1 ${r.fever.losses[1] ?? 0}`,
@@ -545,6 +557,16 @@ if (isMainThread) {
   const queue = [...order];
   const feverKind = workerData.fever;
   const fever = { last: -1e9, casts: 0, first: -1 };
+  // --lean (ja-xolq.4.3): one oracle-placed mark at a time, `reach` cells wide, fading over `life` s, each paid in mass.
+  // price: the same mass paid, nothing marked. The target is what the oracle knows: the rival's hole, or the nearest rich litter.
+  const leanKind = workerData.lean;
+  const { hexDistance } = await import("../../web/src/colony/hex.ts");
+  const { litterAt } = await import("../../web/src/colony/litter.ts");
+  const lean = { last: -1e9, casts: 0, first: -1, spent: 0, disc: null };
+  if (leanKind && !["none", "price", "rival", "litter"].includes(leanKind))
+    throw new Error(`--lean: none, price, rival or litter, not ${leanKind}`);
+  if (leanKind && !(workerData.leanReach > 0 && workerData.leanLife > 0 && workerData.leanCost >= 0))
+    throw new Error("--lean-reach, --lean-life > 0 and --lean-cost >= 0");
   // --lastwalk with the upgrade nowhere in the order: after everything else.
   if (workerData.lastwalk && !queue.includes("lastwalk")) queue.push("lastwalk");
   for (let k = 0; g.time < seconds; k++) {
@@ -661,6 +683,56 @@ if (isMainThread) {
         if (fever.first < 0) fever.first = Math.round(g.time);
       }
     }
+    if (leanKind && leanKind !== "none" && k % 30 === 0 && g.time - lean.last >= workerData.leanLife) {
+      const h = g.fungus.hyphaeOn(0);
+      const ev = g.fungus.evolution;
+      if (h && h.tips.length && ev.mass >= workerData.leanCost + 1) {
+        let target = null;
+        if (leanKind === "rival" || leanKind === "price") {
+          const hole = g.colonies[1]?.layers[PLANE].nest;
+          if (hole) target = { x: hole.x, y: hole.y };
+        }
+        if (leanKind === "litter") {
+          let bestL = null;
+          for (const t of h.tips)
+            for (let dy = -30; dy <= 30; dy += 3)
+              for (let dx = -30; dx <= 30; dx += 3) {
+                const x = t.x + dx;
+                const y = t.y + dy;
+                if (litterAt(g.map, x, y, null, 0) < 1.2) continue;
+                const d = hexDistance(t.x, t.y, x, y);
+                if (d > 4 && (!bestL || d < bestL.d)) bestL = { x, y, d };
+              }
+          if (bestL) target = bestL;
+        }
+        if (target) {
+          let tip = h.tips[0];
+          for (const t of h.tips) if (hexDistance(t.x, t.y, target.x, target.y) < hexDistance(tip.x, tip.y, target.x, target.y)) tip = t;
+          const dist = hexDistance(tip.x, tip.y, target.x, target.y);
+          const f = Math.min(1, (workerData.leanReach - 1) / Math.max(1, dist));
+          const cx = tip.x + (target.x - tip.x) * f;
+          const cy = tip.y + (target.y - tip.y) * f;
+          ev.lose(workerData.leanCost);
+          lean.spent += workerData.leanCost;
+          if (leanKind !== "price") {
+            lean.disc = { cx, cy, t0: g.time };
+            const R = workerData.leanReach;
+            const life = workerData.leanLife;
+            g.fungus.setMark(
+              0,
+              (x, y) => {
+                const d = hexDistance(Math.round(lean.disc.cx), Math.round(lean.disc.cy), x, y);
+                return Math.max(0, 1 - d / R) * Math.max(0, 1 - (g.time - lean.disc.t0) / life);
+              },
+              4,
+            );
+          }
+          lean.last = g.time;
+          lean.casts++;
+          if (lean.first < 0) lean.first = Math.round(g.time);
+        }
+      }
+    }
     if (workerData.ledger && marks.length && g.time >= marks[0]) r.ledger.push(ledgerLine(g, marks.shift()));
     const e = g.fungus.evolution;
     if (e && buy) {
@@ -727,6 +799,17 @@ if (isMainThread) {
       knownLines.push(`  woken, known before: ${woken.filter((t) => t.at >= 0 && t.at <= t.woke).length} of ${woken.length}`);
       r.known = knownLines;
     }
+  }
+  if (leanKind) {
+    const h = g.fungus.hyphaeOn(0);
+    r.lean = {
+      kind: leanKind,
+      casts: lean.casts,
+      first: lean.first,
+      spent: lean.spent,
+      choices: h?.markChoices ?? 0,
+      veers: h?.markVeers ?? 0,
+    };
   }
   if (feverKind) r.fever = { kind: feverKind, ...fever, losses: g.colonies.map((c) => c.losses) };
   if (workerData.lastwalk) {
