@@ -9817,3 +9817,25 @@ Time (s) to the first host in the rival colony ("never": not in 600 s):
 - One aim (a rival ant within 6 cells), one radius, cast at every chance. A player who picks the moment may do better or worse; that is not measured.
 
 So with this aim no kind reliably brings the first host in the rival colony sooner; lost and trail rescue the one seed where the colonies barely meet and are as often later elsewhere. Strangers and hush do not move this measure at all. The decision on which kinds stay is the owner's (`ja-xolq.3.13`).
+
+## 107. Growth brush: a short-range, fading, priced mark the tips lean toward (design, ja-xolq.4, 2026-12-07)
+
+**Problem.** The campaign's fourth direct verb (`docs/campaign.md`): the player marks ground and the hyphal tips lean toward it, as one more input beside ant traffic (§88). Today a tip leans only toward ants, on every 4th cell it grows (`trafficTropism`); the player's only say in where the mycelium goes is the aim in words. The old free spore brush was removed because one drag skipped the progression (§50.15), so this mark must be priced.
+
+**The note** is [growth-brush.md](growth-brush.md). What the sources show:
+- Tips of some fungi turn on a gradient, decided at the tip: *Aspergillus nidulans* turns toward acid pH and away from ammonium and nitrate in a channel 100 µm wide (Yamamoto et al. 2024, full text); *Trichoderma atroviride* grows toward root compounds (Moreno-Ruiz et al. 2020, ABS) and two *Trichoderma* species chose a prey "at a distance" (Stange et al. 2024, ABS; distance not read).
+- **No paper shows *Metarhizium* or *Beauveria* steering toward anything.** What is measured is germination in root exudate, genes switched on beside roots, and persistence near roots (Hu & St. Leger 2002; Pava-Ripoll 2011; Fang & St. Leger 2010; all ABS).
+- Contact is the best-proven cue (Held et al. 2019, full text); a mycelium showed no direction preference before a bait was added and moved to it above a size (Fukasawa et al. 2020, full text). The nearest real counterpart of "the player marks a place" is a researcher's bait.
+- No hydrotropism or hyphal CO₂ tropism was found; tip speed in microfluidic channels is 1-4 µm a minute (Hopke et al. 2021, full text).
+
+**Mechanic (proposed).** A mark: one at a time, a disc of `MARK.reach` cells (3 to 6, design), strongest at its centre, fading over `MARK.length` s (30 to 60, design). The cue is the mark's strength on the three cells a growing tip could enter; the response is §88's tropism with the mark as the cue: on every `N`-th cell a tip that answers `grow` turns one step toward the stronger side, if it beats straight ahead, has the mass and the cell is open. No new answer, no situation field, no legend change. Priced: an upgrade `lean` in the free pool needing Mycelium 1, and a mark costs mass (a few hypha cells' worth, design), so that leaning toward bare ground (litter 0.02 against 0.25 a hypha cell, §93) is a loss and toward a rich patch pays. Off (no mark) equals main bit for bit.
+
+**Why through the tropism.** §88's ablation: tips seldom have a choice (603 of 658 steps grow), so only an override of `grow` shows; the traffic tropism took the worst quarter on seeds 1-10 from 350 s to 192-219 s and left the median alone, and broke T3's 25 % bound on three seeds. That is the number to watch here too.
+
+**Assays and targets.** Cue-free first (Last walk's and Fever's lesson). (A) `progression.mjs --lean <none|price|litter|rival|ants>`: one mark at a time from the start, no upgrade bought, placed by a lab rule that reads what a player could see; `price` pays the mass and marks nothing; seeds 1-10 then 11-20 by the worst seed. P1 time to a quarter (no seed more than 10 % slower than the plain game; none more than 25 % faster), time to the first host in the rival, hyphae cells and mass held at 600 s, flowers, the share of tip steps veering to the mark. A target that beats price on no measure on any seed is a drop candidate. (B) Unit tests of the rule and bit-exact goldens (`ja-xolq.4.2`).
+
+**Cost.** Steering only: no Jev lane, situation field or legend change; the growth lane's 96 situations are unchanged. **$0/h added**; cached games spend nothing (to confirm, `ja-xolq.4.11`).
+
+**Owner decisions (proposed in the note, each a bead):** the gate and price (`.4.7`); the reach and life (`.4.8`); precedence over the traffic lean (`.4.9`); attract only or repel too (`.4.10`); which targets ship after assay A (`.4.4`).
+
+**Build order.** `ja-xolq.4.1` research gaps; `.4.2` the mark cue behind a setting, off bit-exact → `.4.3` assay A → `.4.4` owner review → `.4.5` the upgrade, the mark and its picture → `.4.6` Codex and Learn; `.4.11` cost note and `.4.12` e2e after `.4.5`.
