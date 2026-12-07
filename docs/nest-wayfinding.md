@@ -1,6 +1,6 @@
 # Finding the way out of the nest: floor marks, a few remembered goals, and loads handed on
 
-*Research note for bead `ja-ksqx.6.22` (under `ja-ksqx.6.21`, PRD §103). Written 2026-12-07 against code at `46157965`. Heyman et al. 2017 and 2019, Pielström & Roces 2013 and Tschinkel et al. 2015 were read in full text. The fire-ant papers, Wystrach et al. 2013 and Ohzawa & Gunji 2026 were read as abstracts only, and their numbers are **unverified**. Macquart et al. 2006 and 2008 and Wohlgemuth et al. 2001 are cited from Heyman 2019 and were not fetched.*
+*Research note for bead `ja-ksqx.6.22` (under `ja-ksqx.6.21`, PRD §103). Written 2026-12-07 against code at `46157965`. Heyman et al. 2017 and 2019, Pielström & Roces 2013 and Tschinkel et al. 2015 were read in full text. The fire-ant papers, Wystrach et al. 2013 and Freas & Spetch 2024 were read as abstracts only, and their numbers are **unverified**.*
 
 **What the game does today.** A soil carrier leaving the nest through a tree of tunnels can stall on a wall for minutes. In the lab's thin-tunnel arms, up to 0.06–0.33 of soil loads on the worst seed are held over 120 s (PRD §103). Two fixes have been tried and not kept:
 - a release when home scent rises;
@@ -11,11 +11,11 @@ The bead proposed a third fix: an ant stores places on its way in, and a lost ca
 ## Ants in the dark nest steer by floor marks at junctions and a memory of a few goals, not by replaying a route
 
 *Camponotus fellah* (lab nests, 60–110 workers):
-- **Floor sections keep their residents.** Workers spend 71 % of their time in one chamber (N = 228). Heyman et al. moved the floor papers into a new nest, rotated about 90°. Ants went back to their old floor segment, not to their old chamber's position (P < 4 × 10⁻⁶). Rinsing the floors in hexane removed the effect. Chambers carry hydrocarbon signatures:
+- **Floor sections keep their residents.** Workers that spend at least 75 % of their time inside (N = 228) spend 71 % of it in one chamber. Heyman et al. moved the floor papers into a new nest, rotated about 90°. Ants went back to their old floor segment, not to their old chamber's position (P < 4 × 10⁻⁶). Rinsing the floors in hexane removed the effect. Chambers carry hydrocarbon signatures:
   - a "light" one (Dufour's gland) at the entrance and the foragers' areas;
   - a "heavy" one (cuticular) in the queen's and brood chambers;
   - ants respond to at least three: the queen chamber, the entrance and the refuse.
-  - The authors write that the nest's "complex architecture renders the use of spatial memory unlikely". Source: Heyman et al. 2017.
+  - The authors' Introduction calls spatial memory "unlikely" in the nest's "complex architecture", but their Discussion says the marks are "complemented by other subterranean navigational tools such as spatial memory" (the next finding shows it in use). Source: Heyman et al. 2017.
 - **Two stages: memory picks the approach, marks pick the corridor.** Ants carried brood into a dark nest through one junction with four corridors (three chambers, one dead end):
   - Errors were below 0.9 % (N = 794).
   - Rotating the arena, or its floor, changed nothing: no external trail and no magnetic cue.
@@ -51,12 +51,12 @@ The bead proposed a third fix: an ant stores places on its way in, and a lost ca
 - No soil carrier reported lost underground, and no measured underground trip time in a natural nest.
 - No ant shown retracing its inbound route underground.
 - No count of places stored in a nest with many branches, and no test of recovery after displacement underground.
-- No paper on how an ant knows its depth (see sensed-digging §1); gravity's direction, yes (Heyman 2019).
+- No paper on how an ant knows its depth (see sensed-digging §3); gravity's direction, yes (Heyman 2019).
 
 ## The mechanic
 
 Cheapest first; each behind a setting whose "off" is today's game bit for bit.
-1. **Tried, not kept: soil carriers stop reading the royal chamber's marks** (`soilSigns` 0). Home scent alone led them in tunnels. Over 40 seeds (nest lab, 200 workers, 30 minutes) the share of soil loads over 120 s did not move: mean 0.030 against 0.029 with default digging, 0.046 against 0.049 with the tip rule, 0.040 against 0.042 with all three gate changes (PRD §103). The code is commit 2228f0b6 on PR #530's branch.
+1. **Tried, not kept: soil carriers stop reading the royal chamber's marks** (`soilSigns` 0). Home scent alone led soil and corpse carriers in tunnels. Over 40 seeds (nest lab, 200 workers, 30 minutes) the share of soil loads over 120 s did not move beyond the noise: mean 0.030 against 0.029 with default digging, 0.046 against 0.049 with the tip rule, 0.040 against 0.042 with all three gate changes (PRD §103). The code is commit 2228f0b6 on PR #530's branch.
 2. **The entrance's floor mark.** Ants coming in from the surface lay an "entrance" mark fading with time since the hole; soil and corpse carriers read it as returners read their chamber's marks. It uses the existing floor-marks row (Heyman 2017: the entrance has its own signature). It adds a mark channel, so it needs memory and a speed check. Steering only: no Jev cost.
 3. **A lost carrier backfills where it stands.** Past `NO_GAIN`, it puts its pellet into the dead end it is in (Pielström & Roces 2013; Tschinkel et al. 2015, with a **design** trigger). It also refills dead ends. Steering only.
 
@@ -73,7 +73,7 @@ Not built: retracing stored places (no support underground).
 ## Open questions
 
 - How much the carrier tail matters: the default game itself has seeds where 0.1–0.2 of soil loads are held over 120 s (PRD §103, 40 seeds), so a target on the worst of a few seeds cannot be met by any of these. A target on the mean and the share of seeds over 0.05 is proposed.
-- The entrance mark: whether a fifth mark channel costs too much memory on the endless map (to measure).
+- The entrance mark: whether a sixth mark channel costs too much memory on the endless map (to measure).
 - Whether a lost carrier should backfill, or hand its pellet on as a loose pellet on the floor (the game has no loose pellets underground).
 
 ## Sources
