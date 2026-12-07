@@ -251,7 +251,9 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
     const field = mode === RETURN ? col.ph.fields.home : col.ph.fields.food;
     // Underground in the side view, homing follows the road signs of where it is going (its chamber's mark); the home
     // trail only where there are none.
-    const signs = mode === RETURN && col.entrance && !isSky(map, cx, cy) ? col.ph.fields[destMark(col, i)] : null;
+    const outward = col.pellet[i] !== 0 || col.corpse[i] !== 0; // taking soil or a corpse up and out
+    const signs =
+      mode === RETURN && col.entrance && !isSky(map, cx, cy) && (!outward || col.params.soilSigns !== 0) ? col.ph.fields[destMark(col, i)] : null;
     const signGain = SIGN_WEIGHT * col.gainHome[i] * col.gainMarks[i]; // the fungus's home and marks levers bend road signs
     const byVector = mode === RETURN && !delivering && col.stallT[i] > TUNNEL_STALL;
     const hx = col.goalX - centreX(cx, cy);

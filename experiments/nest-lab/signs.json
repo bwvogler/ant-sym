@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "signs0": { "colony": { "soilSigns": 0 } },
+    "tipSigns0": { "colony": { "digging": { "through": 0, "tip": 1 }, "soilSigns": 0 } },
+    "tipAllSigns0": {
+      "colony": { "digging": { "through": 0, "tip": 1, "widen": 1, "newChamber": 0.12, "roomyDig": 0.03 }, "soilSigns": 0 }
+    }
+  }
+}
