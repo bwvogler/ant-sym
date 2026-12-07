@@ -640,6 +640,12 @@ export interface ColonyParams {
    */
   queenTolerance?: number;
   /**
+   * Whether this colony's pupae catch the fungus (docs/odour-execution.md §3, ja-gb3t.6; owner, 2026-12-07): a pupa takes load from the spores on its
+   * cell and from the infected ants beside it, by the queen's rule (`Fungus` `#royalLoad`), dies of it by a chance with its load (`PUPA_DEATH`) and, of a strain that sporulates, gives
+   * off spores where it lies; one that hatches first is a worker carrying its load. Absent: brood never carries the fungus, as before.
+   */
+  pupaInfection?: boolean;
+  /**
    * How much each odour axis counts in the distance this colony's ants measure (S3 of docs/odour-space.md, PRD §91): d = sqrt(sum w_k (a_k − b_k)^2), one weight
    * per axis, each from 0 to 1 (recognition.ts checkOdourWeights says why not more), at least one above 0. Absent: every axis counts fully, the distance the
    * game ran before S3, bit for bit. A weight override in a spec's `colony` is NOT inherited by daughters: a founded colony is built from the species' weights.

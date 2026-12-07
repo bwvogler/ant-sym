@@ -70,6 +70,7 @@ export function spawnHome(col: Colony, x: number | undefined, y: number | undefi
   }
   if (age > 0) col.age[i] = age;
   col.births++;
+  col.lastBorn = i;
   return true;
 }
 

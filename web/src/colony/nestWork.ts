@@ -55,6 +55,7 @@ import {
   T_EGG,
   T_LARVA,
   T_PUPA,
+  PUPA_DEATH,
 } from "./tuning.ts";
 import { ENEMY, EXPLORE, FIGHT, FOLLOW, RETURN } from "./vocab.ts";
 import { restFetches } from "./tunnel.ts";
@@ -575,6 +576,18 @@ export function nestLife(col: Colony, dt: number): void {
   for (let k = col.brood.items.length - 1; k >= 0; k--) {
     const b = col.brood.items[k] as BroodItem;
     b.t += dt;
+    // Killed by the fungus in it (`pupaInfection`, ja-gb3t.6), by a chance a second with its load: only a pupa carries a load, and only while
+    // the setting is on, so nothing is drawn otherwise. One a nurse holds dies once it is put down, so no nurse is left holding nothing.
+    const sick = b.load ?? 0;
+    if (sick > 0 && b.held < 0 && col.rng() < 1 - Math.exp(-PUPA_DEATH * sick * dt)) {
+      b.fate = "killed";
+      if (b.chamber >= 0) ch.list[b.chamber]!.brood--;
+      col.eaten += 1 + b.fed;
+      col.pupaeKilled++;
+      col.onPupaDie?.(b);
+      col.brood.items.splice(k, 1);
+      continue;
+    }
     if (b.stage === EGG && b.t >= T_EGG) {
       b.stage = LARVA;
       b.t = 0;
@@ -632,6 +645,17 @@ export function nestLife(col: Colony, dt: number): void {
     ) {
       if (b.chamber >= 0) ch.list[b.chamber]!.brood--;
       col.brood.items.splice(k, 1);
+      // It hatches carrying the fungus it caught as a pupa (ja-gb3t.6): a worker is a host, an alate carries it out.
+      if ((b.load ?? 0) > 0) {
+        const body = b.caste === GYNE ? col.alates[col.alates.length - 1] : undefined;
+        if (body) {
+          body.load = b.load!;
+          body.strain = b.strain ?? 0;
+        } else if (b.caste !== GYNE && col.lastBorn >= 0) {
+          col.load[col.lastBorn] = b.load!;
+          col.strain[col.lastBorn] = b.strain ?? 0;
+        }
+      }
       if (b.caste !== GYNE) {
         col.founding = false; // her first worker: the colony feeds its brood from now on
         if (!b.nanitic) col.incipient = false; // the first her workers reared: the queen nurses no more

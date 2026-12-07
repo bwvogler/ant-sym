@@ -653,6 +653,13 @@ export class Game {
         // With hyphae, a host that died of the evolving fungus is a new start on the midden (ja-2bw.7).
         if (d.load >= INFECTED && d.strain === this.fungus.evolution?.strain) this.fungus.colonise(layer, d.x, d.y, d.heading);
       };
+      // A pupa the fungus killed (ja-gb3t.6) sporulates where it lies in the nest, as a host's corpse does on the midden (Pull et al. 2018).
+      c.onPupaDie = (b) => {
+        const load = b.load ?? 0;
+        const strain = b.strain ?? 0;
+        if (load >= INFECTED && this.fungus.strains[strain]?.sporulates)
+          this.fungus.paint([], centreX(b.x, b.y), centreY(b.y), 0.6, MIDDEN_SPORES, 0, strain, c.home);
+      };
       // A host that dies of the evolving fungus on the plane, outside, is a new start where it lies (owner,
       // 2026-11-12): no corpse is kept there, and none carried in, so the fungus grows out of it at once.
       c.onDie = (i, layer, x, y) => {
