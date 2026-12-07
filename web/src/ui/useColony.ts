@@ -5,6 +5,7 @@ import {
   SPECIES,
   DEFAULT_COLONY,
   DEFAULT_DAY,
+  DEFAULT_NIGHT,
   DEFAULT_FIGHT,
   STRAINS,
   Game,
@@ -185,8 +186,11 @@ export function buildGame(s: GameSettings): Game {
       fungus: { hyphae: true },
       species,
       fight: { ...DEFAULT_FIGHT, intent: true, attackDistance: 0.65, counterattack: true },
-      // A mixed world (docs/species-mix.md): half the wild sites wake as the second species, under one sky with a day and a night. Only the endless plane has wild sites.
-      ...(endless && s.mix ? { mix: { species: s.mix, share: MIX_SHARE }, day: DEFAULT_DAY } : {}),
+      // Every world has a day (owner, 2026-12-07; PRD §107): one sky for every colony, and spores on the plane fade with the sun's height.
+      day: DEFAULT_DAY,
+      night: DEFAULT_NIGHT,
+      // A mixed world (docs/species-mix.md): half the wild sites wake as the second species. Only the endless plane has wild sites.
+      ...(endless && s.mix ? { mix: { species: s.mix, share: MIX_SHARE } } : {}),
     },
     gameRng(s.seed, s.generation),
     // The settings' ant count and rival box name the colonies the game starts with: one, or a pair of the same size.

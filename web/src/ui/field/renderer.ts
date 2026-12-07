@@ -246,12 +246,18 @@ export const heatStage: Stage = ({ fc }) => {
   const { ctx, v, lv, theme, colonies } = fc;
   const hp = colonies[0]?.params;
   if (hp && hp.heatDay > 0 && lv === PLANE) {
-    const k = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.sky) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
-    ctx.globalAlpha = 0.28 * k;
-    ctx.fillStyle = theme.warn;
-    ctx.fillRect(0, 0, v.w, v.h);
+    // The warm wash only where the ground's heat matters to an ant (a species with body heat); every world's night darkens (PRD §107).
+    const warm = hp.heatBody;
+    const dark = sunDown(hp, colonies[0]!.sky);
+    if (!warm && !dark) return;
+    if (warm) {
+      const k = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.sky) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
+      ctx.globalAlpha = 0.28 * k;
+      ctx.fillStyle = theme.warn;
+      ctx.fillRect(0, 0, v.w, v.h);
+    }
     // Night (the sun down): a dark wash; the desert ants are in. Black in both themes: the ink is pale in dark mode (review of #155, S1).
-    if (sunDown(hp, colonies[0]!.sky)) {
+    if (dark) {
       ctx.globalAlpha = 0.3;
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, v.w, v.h);
@@ -339,12 +345,16 @@ export const voxelStage: Stage = (fs) => {
     // Alates keep their existing body/wing atlas until the shared mesh contains their separate wings.
     for (const drawAlates of fs.alateOverlays) drawAlates();
     const hp = colonies[0]?.params;
-    if (hp && hp.heatDay > 0 && lv === PLANE) {
-      const heat = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.sky) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
-      ctx.globalAlpha = voxel.alpha * 0.28 * heat;
-      ctx.fillStyle = theme.warn;
-      ctx.fillRect(0, 0, v.w, v.h);
-      if (sunDown(hp, colonies[0]!.sky)) {
+    const hpDark = hp && hp.heatDay > 0 && lv === PLANE && sunDown(hp, colonies[0]!.sky);
+    if (hp && hp.heatDay > 0 && lv === PLANE && (hp.heatBody || hpDark)) {
+      // As the heat stage: the warm wash for a species with body heat, the night's dark one in every world (PRD §107).
+      if (hp.heatBody) {
+        const heat = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.sky) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
+        ctx.globalAlpha = voxel.alpha * 0.28 * heat;
+        ctx.fillStyle = theme.warn;
+        ctx.fillRect(0, 0, v.w, v.h);
+      }
+      if (hpDark) {
         ctx.globalAlpha = voxel.alpha * 0.3;
         ctx.fillStyle = "#000";
         ctx.fillRect(0, 0, v.w, v.h);
