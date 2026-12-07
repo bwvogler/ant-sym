@@ -629,7 +629,9 @@ if (isMainThread) {
       // The eligible host on the plane nearest colony 1's hole, in any awake colony but colony 1.
       const hole = g.colonies[1].layers[PLANE].nest;
       const [aim, aimR] = String(workerData.feverAim).split(":");
+      if (aim !== "contact" && aim !== "hole") throw new Error(`--fever-aim: hole or contact[:R], not ${workerData.feverAim}`);
       const reach = aim === "contact" ? Number(aimR ?? 6) : Infinity;
+      if (!(reach > 0)) throw new Error(`--fever-aim contact:R needs R > 0 cells, not ${aimR}`);
       const rival = g.colonies[1];
       const rivals = [];
       if (aim === "contact") for (let j = 0; j < rival.n; j++) if (rival.alive[j] && rival.layer[j] === PLANE) rivals.push(j);
