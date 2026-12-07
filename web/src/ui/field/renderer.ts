@@ -246,7 +246,8 @@ export const heatStage: Stage = ({ fc }) => {
   const { ctx, v, lv, theme, colonies } = fc;
   const hp = colonies[0]?.params;
   if (hp && hp.heatDay > 0 && lv === PLANE) {
-    const k = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.sky) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
+    // The warm wash only where the ground's heat matters to an ant (a species with body heat); every world's night darkens (PRD §107).
+    const k = hp.heatBody ? Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.sky) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn))) : 0;
     ctx.globalAlpha = 0.28 * k;
     ctx.fillStyle = theme.warn;
     ctx.fillRect(0, 0, v.w, v.h);
@@ -340,7 +341,9 @@ export const voxelStage: Stage = (fs) => {
     for (const drawAlates of fs.alateOverlays) drawAlates();
     const hp = colonies[0]?.params;
     if (hp && hp.heatDay > 0 && lv === PLANE) {
-      const heat = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.sky) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
+      const heat = hp.heatBody
+        ? Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.sky) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)))
+        : 0;
       ctx.globalAlpha = voxel.alpha * 0.28 * heat;
       ctx.fillStyle = theme.warn;
       ctx.fillRect(0, 0, v.w, v.h);
