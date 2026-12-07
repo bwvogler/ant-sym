@@ -9768,10 +9768,10 @@ So assay A shows no kind that reliably helps the fungus reach a second colony wh
 
 ## 107. Every world has a day (ja-xolq.16, 2026-12-07)
 
-**Decided (owner, 2026-12-07):** "I want every world to have a day. We are advancing to one long multi-species game." The day is **longer than 10 minutes so the night is a felt phase**: 1200 s (20 min), the last third night (about 7 min), a game opening a minute after sunrise, so the first night falls at 740-1140 s and a 45-minute game sees two (740-1140 s, 1940-2340 s). The length is a play rhythm (design; Minecraft's day is 20 min, Terraria's 24), not the biological time scale: the fungus's clocks (latency, Fever) still shrink a real day to seconds.
+**Decided (owner, 2026-12-07):** "I want every world to have a day. We are advancing to one long multi-species game." The day is **longer than 10 minutes so the night is a felt phase**: 1200 s (20 min), the last third night (about 7 min), a game opening two minutes after sunrise (the same tenth of the day as the 600 s day's one minute: at one minute the desert ants waited about 40 s for a high sun, and the scenes' desert ant was never out), so the first night falls at 680-1080 s and a 45-minute game sees two (680-1080 s, 1880-2280 s). The length is a play rhythm (design; Minecraft's day is 20 min, Terraria's 24), not the biological time scale: the fungus's clocks (latency, Fever) still shrink a real day to seconds.
 
 **Built:**
-- `heat.ts` `DEFAULT_DAY.heatDay` 600 → 1200: the world day of every page game (and of a mixed one).
+- `heat.ts` `DEFAULT_DAY`: `heatDay` 600 → 1200 and `heatStart` 60 → 120: the world day of every page game (and of a mixed one).
 - `buildGame` (useColony.ts) gives every page world `GameParams.day` and `GameParams.night`, the one sky of §100.6 and the spore fade of §101 (spores on the plane fade `1 + 3 × sunHeight` times, a daily mean of 2 like the flat rate). Before, only a mixed world had a day and none had the fade; §101's open question (a start-screen choice, or part of the mixed world) is answered by the owner's decision: every world.
 - Every ant's `sun` sense (§101.4) is now live everywhere; no lane keys on it but the desert ant's mode lane, so **no lane's cost moves** (the desert ant's questions are the same `sun` values on a longer day).
 - The page: the night's dark wash in every world; the warm noon wash only for a species with body heat (the desert ant), since nothing else feels the ground's heat.

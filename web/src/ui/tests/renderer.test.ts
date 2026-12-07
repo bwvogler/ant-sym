@@ -403,8 +403,12 @@ test("the heat wash warms the plane toward noon and darkens it when the sun is d
     heatStage(s.fs);
     return s.rec.log;
   };
-  assert.ok(!coolWash(50).includes("fillStyle = #000") && coolWash(50).includes("globalAlpha = 0"), "no warmth by day without body heat");
-  assert.ok(coolWash(night!).includes("fillStyle = #000"), "the night darkens every world");
+  assert.deepEqual(coolWash(50), [], "no wash at all by day without body heat");
+  assert.deepEqual(
+    coolWash(night!),
+    ["globalAlpha = 0.3", "fillStyle = #000", "fillRect(0, 0, 800, 600)", "globalAlpha = 1"],
+    "the night darkens every world",
+  );
   const flat = setup({ colony: { params: { heatDay: 0 }, time: 50, sky: 50 } });
   heatStage(flat.fs);
   assert.deepEqual(flat.rec.log, [], "a colony with no day");
