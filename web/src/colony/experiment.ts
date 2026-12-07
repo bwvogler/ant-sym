@@ -1447,7 +1447,7 @@ function portSupplyProbe(): Probe {
       }
       if (game.time + 1e-9 < nextAt) return;
       nextAt += 30;
-      const ch = game.map.chambers;
+      const ch = c.map.chambers;
       if (!ch) return;
       const stocked = (id: number) => {
         const k = id >= 0 ? ch.list[id] : undefined;
