@@ -441,12 +441,6 @@ export interface ColonyParams {
    */
   routeMemory: number;
   /**
-   * ja-ksqx.6.21: what a soil (or corpse) carrier walking a tunnel out reads of the chambers' floor marks. 1 = the royal chamber's,
-   * as any returner with empty jaws (`trueDestMark`'s default): they lead down to the queen, not out; 0 = none, home scent alone
-   * leads it (the entrance has its own floor signature, Heyman et al. 2017, which the game does not lay).
-   */
-  soilSigns: number;
-  /**
    * ja-uvhw: 1 = a sensor reads scent (food, home and alarm trails, and the nest in sight) only where its tip can be reached
    * through open ground within SENSE_STEPS (inReach), as food itself is (ja-juiu); out of reach (another tunnel, behind a
    * wall), it reads none. 0 = scent is read at the tip whatever lies between (main before ja-uvhw; kept for ablation).
@@ -768,7 +762,6 @@ export const DEFAULT_COLONY: ColonyParams = {
   routeStep: 3,
   routeSee: 3,
   routeMax: 64,
-  soilSigns: 1,
   routeJoin: 0,
   routeEnd: 1,
   routeStallLimit: 0,

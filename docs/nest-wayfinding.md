@@ -27,7 +27,7 @@ The bead proposed a third fix: an ant stores places on its way in, and a lost ca
   - Source: Heyman, Vilk & Feinerman 2019 (one junction only; multi-junction trees were not tested).
 - On the surface, ants that lose their way walk back the way they came, which implies a memory of the current trip (Wystrach et al. 2013, **unverified**, abstract). Foragers also home along the separate legs of their inbound route by stored vectors (*Veromessor pergandei*, Freas & Spetch 2024). Both use a sky compass, which a nest does not have.
 
-**In the game:** "walk back through places stored on the way in" has no support underground, so it is not built (`ja-ksqx.6.22`). The game already has the marks half of the scheme: floor marks ("road signs", sense table, nest-and-home §1) that an ant lays from the last chamber it was in, read at junctions by returners with weight `SIGN_WEIGHT` 4. **But a soil carrier reads the wrong marks.** In a tunnel it homes through `walkTunnel` (RETURN), which follows the marks of `destMark`, and for an ant carrying no food that is the royal chamber's. The marks it follows lead down to the queen; the way out has no mark of its own (the game lays none at the entrance). That is a bug, measured under `soilSigns` (below). The entrance's own signature (Heyman 2017's "light" fraction) would be the sensed way out: a new floor mark laid by ants coming in from the surface, fading with time since the hole, as chamber marks fade with time since the chamber. That is a new mark channel and a mechanic: it waits for the bug's measurement.
+**In the game:** "walk back through places stored on the way in" has no support underground, so it is not built (`ja-ksqx.6.22`). The game already has the marks half of the scheme: floor marks ("road signs", sense table, nest-and-home §1) that an ant lays from the last chamber it was in, read at junctions by returners with weight `SIGN_WEIGHT` 4. **But a soil carrier reads the wrong marks.** In a tunnel it homes through `walkTunnel` (RETURN), which follows the marks of `destMark`, and for an ant carrying no food that is the royal chamber's. The marks it follows lead down to the queen; the way out has no mark of its own (the game lays none at the entrance). Measured as `soilSigns` (below): taking those marks away changed nothing over 40 seeds, so it was not kept. The entrance's own signature (Heyman 2017's "light" fraction) would be the sensed way out: a new floor mark laid by ants coming in from the surface, fading with time since the hole, as chamber marks fade with time since the chamber. That is a new mark channel and a mechanic: it waits for the bug's measurement.
 
 ## Soil carriers hand loads on rather than make the whole trip
 
@@ -56,9 +56,9 @@ The bead proposed a third fix: an ant stores places on its way in, and a lost ca
 ## The mechanic
 
 Cheapest first; each behind a setting whose "off" is today's game bit for bit.
-1. **Bug: soil carriers stop reading the royal chamber's marks** (`soilSigns` 0; today's 1). Home scent alone leads them in tunnels. No new sense; it removes a misread. Assay: the nest lab's `tip` and `tipAll` arms, seeds 1–6. Target: share of soil loads over 120 s, worst seed, at most the arm's baseline and at most 0.05. Cost: none.
-2. **The entrance's floor mark** (if 1 is not enough). Ants coming in from the surface lay an "entrance" mark fading with time since the hole; soil and corpse carriers read it as returners read their chamber's marks. It uses the existing floor-marks row (Heyman 2017: the entrance has its own signature). It adds a mark channel, so it needs memory and a speed check. Steering only: no Jev cost.
-3. **A lost carrier backfills where it stands** (if 1 and 2 leave stalls). Past `NO_GAIN`, it puts its pellet into the dead end it is in (Pielström & Roces 2013; Tschinkel et al. 2015, with a **design** trigger). It also refills dead ends. Steering only.
+1. **Tried, not kept: soil carriers stop reading the royal chamber's marks** (`soilSigns` 0). Home scent alone led them in tunnels. Over 40 seeds (nest lab, 200 workers, 30 minutes) the share of soil loads over 120 s did not move: mean 0.030 against 0.029 with default digging, 0.046 against 0.049 with the tip rule, 0.040 against 0.042 with all three gate changes (PRD §103). The code is commit 2228f0b6 on PR #529's branch.
+2. **The entrance's floor mark.** Ants coming in from the surface lay an "entrance" mark fading with time since the hole; soil and corpse carriers read it as returners read their chamber's marks. It uses the existing floor-marks row (Heyman 2017: the entrance has its own signature). It adds a mark channel, so it needs memory and a speed check. Steering only: no Jev cost.
+3. **A lost carrier backfills where it stands.** Past `NO_GAIN`, it puts its pellet into the dead end it is in (Pielström & Roces 2013; Tschinkel et al. 2015, with a **design** trigger). It also refills dead ends. Steering only.
 
 Not built: retracing stored places (no support underground).
 
@@ -72,7 +72,7 @@ Not built: retracing stored places (no support underground).
 
 ## Open questions
 
-- Whether the sign fix (item 1) is enough: being measured.
+- How much the carrier tail matters: the default game itself has seeds where 0.1–0.2 of soil loads are held over 120 s (PRD §103, 40 seeds), so a target on the worst of a few seeds cannot be met by any of these. A target on the mean and the share of seeds over 0.05 is proposed.
 - The entrance mark: whether a fifth mark channel costs too much memory on the endless map (to measure).
 - Whether a lost carrier should backfill, or hand its pellet on as a loose pellet on the floor (the game has no loose pellets underground).
 

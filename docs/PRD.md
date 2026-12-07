@@ -9580,6 +9580,23 @@ Cost: none.
 - **Not tried:** other `gain` values; releasing at junctions only (the form the bead named); other colony sizes; traces of default seed 6 and `tipAll` seed 2.
 - **Not kept:** the code is not merged. It is commit 19662135 on PR #528's branch (`experiments/nest-lab/climb.json` there holds the arms). Next candidate: retrace the way in. Ants in the dark nest use self-referenced memories of places (Heyman et al. 2017). The game's route memory (`routePlaces`, `ja-lp4.16`) stores places only on the surface plane, on the way out, and not for pellet carriers, so an underground store of the way in would be new. Cost: none.
 
+**Re-judged on 40 seeds: the carrier measure, and soil carriers without the royal chamber's marks (`ja-ksqx.6.21`, `ja-ksqx.6.22`, 2026-12-07).** Nest lab on GitHub's runners (run 47725956725), 200 workers, 30 minutes, seeds 1–40. Seed 29 dug almost nothing in every arm (9–10 tunnel cells), so its tip arms have no soil loads (39 seeds there). The share of soil loads held over 120 s:
+
+| arm | mean | median | seeds over 0.05 | over 0.10 | worst (seed) | most held at once | tunnel cells, median | loops, median |
+|---|---|---|---|---|---|---|---|---|
+| default | 0.029 | 0.009 | 7 | 3 | 0.22 (32) | 190 | 1,944 | 78 |
+| `soilSigns` 0 | 0.030 | 0.011 | 6 | 4 | 0.19 (31) | 145 | 2,044 | 78 |
+| `tip` | 0.049 | 0.031 | 11 | 4 | 0.32 (19) | 204 | 1,393 | 81 |
+| `tip`, `soilSigns` 0 | 0.046 | 0.034 | 14 | 5 | 0.14 (11) | 47 | 1,414 | 84 |
+| `tipAll` | 0.042 | 0.015 | 11 | 5 | 0.31 (27) | 44 | 746 | 38 |
+| `tipAll`, `soilSigns` 0 | 0.040 | 0.023 | 8 | 5 | 0.24 (30) | 44 | 703 | 36 |
+
+- **The worst of six seeds is noise.** The default game alone has 3 seeds in 40 over 0.10 and a worst of 0.22. Seeds 7–12 run locally gave default 0.09 (seed 7, 94 held) and `tipAll` 0.17 (seed 10). The scent and climb releases above were each rejected on one bad seed in six; that evidence is weak, except the climb's 0.33. The target "worst seed at most 0.05" fails for today's default. Proposed instead: the mean and the number of seeds over 0.05 on 40 seeds, against the default's 0.029 and 7.
+- **What the thin net costs carriers:** `tipAll` halves the tunnel and the loops (746 against 1,944 cells; 38 against 78 loops) for a mean 0.042 against 0.029, and 11 seeds over 0.05 against 7. `tip` costs a little more (0.049, 11) for less gain (1,393 cells, 81 loops).
+- **Soil carriers reading the royal chamber's marks** (research: [nest-wayfinding](nest-wayfinding.md)). A soil carrier in a tunnel homes through `walkTunnel`, which follows the floor marks of `destMark`: for empty jaws, the royal chamber's, which lead down, not out. `soilSigns` 0 took them away (home scent alone). Over 40 seeds nothing moved (means 0.030, 0.046, 0.040 against 0.029, 0.049, 0.042). Not kept: the code is commit 2228f0b6 on PR #529's branch.
+- **The research** found no underground ant retracing its route: in the dark nest, *Camponotus fellah* chooses a corridor by surface marks and its approach by a memory of a few goals (Heyman et al. 2017, 2019), and soil is passed on in stages (Pielström & Roces 2013; Tschinkel et al. 2015). Route retracing (`ja-ksqx.6.22`) is not built. The note lists two candidates that remain: the entrance's own floor mark, and a lost carrier backfilling where it stands.
+- **Not run:** the scent and climb releases on 40 seeds (their code is on #527's and #528's branches); sizes 300 and 600; why seed 29 does not dig (`ja-ksqx.6.23`). Cost: none.
+
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
 **Problem.** Today a colonised corpse puts out its spores the moment it is rooted (`CORPSE.spores` at `CORPSE.rate`, no wait, no choice of moment). The campaign's first direct verb after the Last walk (`docs/campaign.md`) was "Sporulate here: burst a patch's or cadaver's spores now, by the player's choice".
