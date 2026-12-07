@@ -381,7 +381,7 @@ test("surface food: nothing without the resource sheet; plain food on the plane 
 });
 
 test("the heat wash warms the plane toward noon and darkens it when the sun is down, on the plane of a colony with a day only", () => {
-  const params = { heatDay: 100, heatStart: 0, heatDawn: 20, heatNoon: 40, heatNight: 0.3 };
+  const params = { heatDay: 100, heatStart: 0, heatDawn: 20, heatNoon: 40, heatNight: 0.3, heatBody: true };
   const wash = (time: number, lv = PLANE) => {
     const s = setup({ colony: { params, time, sky: time }, lv });
     heatStage(s.fs);
@@ -396,6 +396,19 @@ test("the heat wash warms the plane toward noon and darkens it when the sun is d
   const dark = wash(night!);
   assert.ok(dark.rec.log.includes("globalAlpha = 0.3") && dark.rec.log.includes("fillStyle = #000"), "and then the dark wash too");
   assert.deepEqual(wash(50, CURTAIN).rec.log, [], "not below ground");
+  // A species with no body heat (the generic ant under the world day, PRD §107): no warm wash, the night's dark one only.
+  const cool = { ...params, heatBody: false };
+  const coolWash = (time: number) => {
+    const s = setup({ colony: { params: cool, time, sky: time } });
+    heatStage(s.fs);
+    return s.rec.log;
+  };
+  assert.deepEqual(coolWash(50), [], "no wash at all by day without body heat");
+  assert.deepEqual(
+    coolWash(night!),
+    ["globalAlpha = 0.3", "fillStyle = #000", "fillRect(0, 0, 800, 600)", "globalAlpha = 1"],
+    "the night darkens every world",
+  );
   const flat = setup({ colony: { params: { heatDay: 0 }, time: 50, sky: 50 } });
   heatStage(flat.fs);
   assert.deepEqual(flat.rec.log, [], "a colony with no day");
@@ -439,7 +452,7 @@ test("the voxel stage reports what the frame found out, and a tilted map ends th
 });
 
 test("over a voxel mesh the alates draw again, and the heat over it is faded with it; under no mesh neither is", () => {
-  const params = { heatDay: 100, heatStart: 0, heatDawn: 20, heatNoon: 40, heatNight: 0.3 };
+  const params = { heatDay: 100, heatStart: 0, heatDawn: 20, heatNoon: 40, heatNight: 0.3, heatBody: true };
   let drawn = 0;
   const run = (alpha: number) => {
     const s = setup({ voxel: { alpha, renderer: "voxel-webgl" }, colony: { params, time: 50, sky: 50 }, world: null });
@@ -459,6 +472,20 @@ test("over a voxel mesh the alates draw again, and the heat over it is faded wit
   assert.ok(
     dark.rec.log.includes("globalAlpha = 0.15") && dark.rec.log.includes("fillStyle = #000"),
     "the night's wash, faded with the mesh",
+  );
+  // A species with no body heat (the generic ant under the world day, PRD §107; review of #531, S1): no warm wash by day, the night's wash only.
+  const cool = { ...params, heatBody: false };
+  const coolAt = (t: number) => {
+    const s = setup({ voxel: { alpha: 0.5, renderer: "voxel-webgl" }, colony: { params: cool, time: t, sky: t }, world: null });
+    voxelStage(s.fs);
+    return s.rec.log;
+  };
+  assert.ok(!coolAt(50).includes("fillStyle = #warn") && !coolAt(50).includes("fillStyle = #000"), "no wash by day without body heat");
+  const coolNight = coolAt(night);
+  assert.ok(!coolNight.includes("fillStyle = #warn"), "no warm wash at night either");
+  assert.ok(
+    coolNight.includes("globalAlpha = 0.15") && coolNight.includes("fillStyle = #000"),
+    "the night's wash in every world, over the mesh",
   );
   const bare = run(0);
   assert.equal(drawn, 0, "no mesh, no second draw");

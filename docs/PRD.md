@@ -9818,7 +9818,38 @@ Time (s) to the first host in the rival colony ("never": not in 600 s):
 
 So with this aim no kind reliably brings the first host in the rival colony sooner; lost and trail rescue the one seed where the colonies barely meet and are as often later elsewhere. Strangers and hush do not move this measure at all. The decision on which kinds stay is the owner's (`ja-xolq.3.13`).
 
-## 107. Relay in stages: food reaches the brood by short carries (design, ja-ukac, 2026-11-15)
+## 107. Every world has a day (ja-xolq.16, 2026-12-07)
+
+**Decided (owner, 2026-12-07):** "I want every world to have a day. We are advancing to one long multi-species game." The day is **longer than 10 minutes so the night is a felt phase**: 1200 s (20 min), the last third night (about 7 min), a game opening two minutes after sunrise (the same tenth of the day as the 600 s day's one minute: at one minute the desert ants waited about 40 s for a high sun, and the scenes' desert ant was never out), so the first night falls at 680-1080 s and a 45-minute game sees two (680-1080 s, 1880-2280 s). The length is a play rhythm (design; Minecraft's day is 20 min, Terraria's 24), not the biological time scale: the fungus's clocks (latency, Fever) still shrink a real day to seconds.
+
+**Built:**
+- `heat.ts` `DEFAULT_DAY`: `heatDay` 600 → 1200 and `heatStart` 60 → 120: the world day of every page game (and of a mixed one).
+- `buildGame` (useColony.ts) gives every page world `GameParams.day` and `GameParams.night`, the one sky of §100.6 and the spore fade of §101 (spores on the plane fade `1 + 3 × sunHeight` times, a daily mean of 2 like the flat rate). Before, only a mixed world had a day and none had the fade; §101's open question (a start-screen choice, or part of the mixed world) is answered by the owner's decision: every world.
+- Every ant's `sun` sense (§101.4) is now live everywhere; no lane keys on it but the desert ant's mode lane, so **no lane's cost moves** (the desert ant's questions are the same `sun` values on a longer day).
+- The page: the night's dark wash in every world; the warm noon wash only for a species with body heat (the desert ant), since nothing else feels the ground's heat.
+- The desert ant's own 600 s day (`desertAnt.ts`) is kept for a game with no world day (its assays, `desertAssays.ts`); on the page it lives under the 1200 s sky.
+- `progression.yml`: `mix: day` or `mix: night` alone gives the one-species game the world day (`--day`), or the day and the fade (`--day --night`, as the page plays).
+
+**Assays** (`progression.yml`, endless, no Last walk, seeds 1-10). Three arms: no day, the day alone (`mix: day`), the day and the fade (`mix: night`, as the page plays).
+- 1200 s (one night, 680-1080 s), all ten seeds: none [47747249370](https://github.com/bwvogler/ant-sym/actions/runs/47747249370), day [47747261903](https://github.com/bwvogler/ant-sym/actions/runs/47747261903), day and fade [47747274572](https://github.com/bwvogler/ant-sym/actions/runs/47747274572) (code `b7303ece`).
+- 2700 s (two nights): none [47736908279](https://github.com/bwvogler/ant-sym/actions/runs/47736908279) (code `26f1636a`; no day, so the later commits do not touch it), day [47743579534](https://github.com/bwvogler/ant-sym/actions/runs/47743579534), day and fade [47743589259](https://github.com/bwvogler/ant-sym/actions/runs/47743589259) (code `2ca881e1`). A runner stops at 60 minutes: seeds 1, 4 and 7 (none) and 7 (day) did not finish, so the table compares the seven seeds every arm has (2, 3, 5, 6, 8, 9, 10).
+
+| | none | day | day and fade |
+|---|---|---|---|
+| quarter, worst seed (1200 s, 10 seeds) | 55 s | 55 s | 55 s |
+| queen, worst seed | 88 s | 88 s | 88 s |
+| hyphae at 1200 s, sum of 10 seeds | 159,065 | 159,065 | 134,733 (−15 %) |
+| hyphae at 2700 s, sum of 7 seeds | 75,345 | 75,345 | 78,127 (+4 %) |
+| largest web at 2700 s | 41,687 (seed 3) | 41,687 | 41,575 |
+| wild colonies woken, 2700 s, 7 seeds | 28 | 28 | 29 |
+| mutations earned, 2700 s, 7 seeds | 299,393 | 299,393 | 288,935 (−3.5 %) |
+
+- **The day alone changes nothing:** every seed is identical to the no-day game on every column at both lengths. No generic ant's choice reads the sky (§101.4: the sense is set and unread), so the sky by itself is the page's clock and wash, not a change of play. This is the check that the world day adds no hidden rule.
+- **P1 holds exactly with the fade:** the quarter and the queen are identical on all ten seeds (worst 55 s and 88 s); the game opens in the morning and the first quarter comes long before the sun stands high.
+- **The fade moves the later game a little, both ways:** spores burn faster at noon and last the night, so the web on a seed takes another path. At 1200 s seed 4's web is 40,357 cells against 67,354 and seed 2's 5,643 against 3,756; at 2700 s the seven seeds' sum is 4 % larger. No seed's web runs away: the webs at 2700 s are the size they were at 1200 s on the seeds both lengths have (seed 3: 41,615 and 41,687; seed 5: 11,054 and 11,354), as the floor of §93 keeps them.
+- **Reading:** a 20-minute day costs the early game nothing and leaves the long game bounded. What the player gets is the clock and the night's wash; the fade is a small world process on top. A behaviour that answers the night (a sense read by a lane or a response) is the next step, and its own bead (`ja-xolq.14.13`).
+
+## 108. Relay in stages: food reaches the brood by short carries (design, ja-ukac, 2026-11-15)
 
 **Research basis:** [relay-transport.md](relay-transport.md):
 - Harvester seeds are dropped in the top chambers and carried down in stages by a separate group of workers; sand goes up by "transport, deposition, and re-transport" (Tschinkel, Rink & Kwapich 2015, read in full).

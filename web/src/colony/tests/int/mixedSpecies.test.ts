@@ -58,6 +58,9 @@ test("a mixed game saves and loads: the woken colony is built again as its speci
   assert.equal(h.colonies[k]!.params.maxAnts, DESERT_ANT.params.maxAnts);
 });
 
+// Seven tenths through the world's day: the night has begun.
+const NIGHT_AT = 0.7 * DEFAULT_DAY.heatDay - DEFAULT_DAY.heatStart;
+
 test("a world day gives every colony the sky; only a species with heat takes heat from it (ja-xolq.14.8)", () => {
   void DESERT_ANT;
   const g = new Game(generateEndlessWorld(4), { day: DEFAULT_DAY }, gameRng(4), SPECS);
@@ -65,8 +68,8 @@ test("a world day gives every colony the sky; only a species with heat takes hea
   const k = g.wakeSite({ x: s.x, y: s.y, rx: s.rx!, ry: s.ry!, heading: s.heading }, { species: "desert" });
   const [a, wild] = [g.colonies[0]!, g.colonies[k]!];
   for (const c of [a, wild]) assert.equal(c.params.heatDay, DEFAULT_DAY.heatDay, "one sky");
-  assert.equal(sunDown(a.params, 0.7 * 600 - 60), sunDown(wild.params, 0.7 * 600 - 60), "the same night for both");
-  assert.equal(sunDown(a.params, 0.7 * 600 - 60), true, "and the generic colony's sky has a night");
+  assert.equal(sunDown(a.params, NIGHT_AT), sunDown(wild.params, NIGHT_AT), "the same night for both");
+  assert.equal(sunDown(a.params, NIGHT_AT), true, "and the generic colony's sky has a night");
   assert.equal(a.params.heatBody, false, "the generic ant takes no body heat");
   assert.equal(wild.params.heatBody, true, "the desert ant does");
   for (let i = 0; i < 300; i++) g.tick(DT);
@@ -145,10 +148,12 @@ test("a species whose odour region is on an axis the game lacks is refused, not 
 });
 
 // What reads the day must read it on the sky, not on a colony's own clock (review of 3a074423, S4): each test would fail if its reader went back to `.time`.
-function wokenLate(at = 500) {
+// Late in the night: nine tenths through the world's day (the night is its last third).
+const LATE = 0.9 * DEFAULT_DAY.heatDay - DEFAULT_DAY.heatStart;
+function wokenLate(at = LATE) {
   const g = new Game(generateEndlessWorld(4), { day: DEFAULT_DAY }, gameRng(4), SPECS);
   for (let i = 0; i < 30 / DT; i++) g.tick(DT);
-  g.time = at; // late in the night: the sun is down at 500 s
+  g.time = at; // late in the night: the sun is down
   const s = g.sites[0]!;
   const k = g.wakeSite({ x: s.x, y: s.y, rx: s.rx!, ry: s.ry!, heading: s.heading }, { species: "desert", ants: 5 });
   g.tick(DT);
@@ -169,6 +174,9 @@ test("the desert ant of a colony woken late sees the sun as the world has it, no
 test("the heat of a colony woken late follows the world's night: the body cools toward the night ground, not warms toward a morning one", () => {
   void DESERT_ANT;
   const { g, c } = wokenLate();
+  // Its own clock in the warm morning (a tenth through the day) while the sky stays the world's night, as the game's sync keeps it.
+  c.time = 0.1 * c.params.heatDay;
+  c.skyShift = g.time - c.time;
   c.bodyHeat[0] = 0;
   const ground = groundHeat(c.params, g.time) - c.params.heatNest;
   assert.ok(ground < 0, "the night ground is cooler than the nest");

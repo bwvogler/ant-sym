@@ -479,7 +479,7 @@ export interface ColonyParams {
    */
   cropFeed: number;
   /**
-   * ja-ukac.3 (docs/relay-transport.md, PRD §107), an ablation: cells from a stocked store or reception within which an
+   * ja-ukac.3 (docs/relay-transport.md, PRD §108), an ablation: cells from a stocked store or reception within which an
    * idle ant can start a carry (nestWork.ts port). 0 = today's PORT_REACH (2 cells). Measures whether starting carries, not
    * delivering them, limits the larvae's food; not a mechanic.
    */

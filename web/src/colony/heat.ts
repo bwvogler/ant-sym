@@ -10,8 +10,12 @@ import { PLANE } from "./vocab.ts";
 /** The numbers of a day: the sky every colony of a mixed world shares (GameParams.day). */
 export type DayParams = Pick<ColonyParams, "heatDay" | "heatNight" | "heatStart" | "heatDawn" | "heatNoon" | "heatSunHigh">;
 
-/** The desert ant's day (PRD §60.5): 600 s, the last third night, a game opening a minute after sunrise; the default world day of a mixed game. */
-export const DEFAULT_DAY: DayParams = { heatDay: 600, heatNight: 1 / 3, heatStart: 60, heatDawn: 25, heatNoon: 52, heatSunHigh: 0.2 };
+/**
+ * The world day every page game has (owner, 2026-12-07: "every world has a day", ja-xolq.16, PRD §107): 1200 s, so the night (the last third, about 7 minutes) is a
+ * phase the player feels. A game opens two minutes after sunrise, the same tenth of the day as the 600 s day's one minute, so the opening sun stands as high as it did
+ * (a minute in, the desert ants waited about 40 s for it). The desert ant's own day (desertAnt.ts, PRD §60.5) stays 600 s in a game with no world day (its assays).
+ */
+export const DEFAULT_DAY: DayParams = { heatDay: 1200, heatNight: 1 / 3, heatStart: 120, heatDawn: 25, heatNoon: 52, heatSunHigh: 0.2 };
 
 /**
  * A mixed world's night rule (docs/species-mix.md §2.5, PRD §101; a **design number**, the direction from Braga 2001: *Metarhizium* conidia die in strong UV-B within hours): `sunNoon`
