@@ -16,7 +16,7 @@ import {
 import { toScreen } from "../camera.ts";
 import type { FieldCtx, FieldInputs, FieldTheme } from "../field/ctx.ts";
 import type { FieldEnv } from "../field/env.ts";
-import { EVICT_MARGIN, Ground, peekCell, type GroundShow } from "../field/ground.ts";
+import { EVICT_MARGIN, Ground, peekCell, REPAINTS, type GroundShow } from "../field/ground.ts";
 import { beginFrame, FieldRenderer, foodStage, groundStage, paperStage, type FieldParts, type FrameRefs } from "../field/renderer.ts";
 import { extentOf } from "../field/rig.ts";
 import { SENSED_FADE } from "../fungusSight.ts";
@@ -478,4 +478,29 @@ test("a chunk is laid as bricks in one draw a frame, and its bricks are built ag
   frame(f);
   assert.equal(laid.version, cc.version, "a chunk painted again has its bricks built again");
   assert.notEqual(laid.version, built);
+});
+
+test("a frame paints again at most REPAINTS chunks already on show, the longest-kept first; a new chunk, or a change of what is shown, paints them all (ja-qpv.5.7)", () => {
+  const p = plain();
+  const n = REPAINTS + 6;
+  for (let cx = 0; cx < n; cx++) p.make(cx, 0);
+  const f = field(p.m, { cam: { x: (n * CHUNK) / 2, y: 32 * R, zoom: 0.25 } });
+  // The page begins each of the ground's frames (useFieldFrame): its counters and its frame count.
+  const step = (extra: Partial<FieldCtx> = {}) => (f.ground.beginFrame(), frame(f, extra));
+  step();
+  assert.equal(f.ground.paints, n, "every chunk is painted the first time, past the limit");
+  assert.equal(f.ground.deferred, 0);
+  const change = () => {
+    for (let cx = 0; cx < n; cx++) p.rock.peek(cx, 0)![f.ground.chunks.get(`${cx},0`)!.version % 64] ^= 1;
+  };
+  change();
+  step();
+  assert.equal(f.ground.paints, REPAINTS, "all changed: only so many repaint");
+  assert.equal(f.ground.deferred, n - REPAINTS, "the rest wait");
+  const waited = [...f.ground.chunks.values()].filter((c) => c.version === 1).map((c) => `${c.cx},${c.cy}`);
+  assert.equal(waited.length, n - REPAINTS);
+  step();
+  for (const key of waited) assert.equal(f.ground.chunks.get(key)!.version, 2, `${key}: the ones that waited go first next frame`);
+  step({ smellAll: true });
+  assert.equal(f.ground.deferred, 0, "what is shown changed: every chunk is checked at once");
 });

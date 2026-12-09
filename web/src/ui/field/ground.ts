@@ -69,9 +69,18 @@ export interface ChunkCanvas {
   cy: number;
   /** how many times this chunk has been painted: it moves only when the chunk's inputs changed (the tile cache's exact compare), never with the frame count */
   version: number;
+  /** the frame (Ground's count) this chunk's paint was last checked: the stalest are checked first when the repaints of a frame run out (REPAINTS) */
+  checked: number;
   /** the chunk laid as bricks (`layBricks`), built from `canvas` when its version moved; absent until the chunk is first laid */
   laid?: { canvas: HTMLCanvasElement; version: number };
 }
+
+/**
+ * How many chunks already on show may be painted again in one frame (ja-qpv.5.7). Every chunk where something is sensed, or a trail lies, changes every
+ * step, so on a large screen zoomed out a frame could repaint hundreds; past this many, the rest keep their picture until a later frame, the
+ * longest-kept first. A chunk never painted is always painted.
+ */
+export const REPAINTS = 12;
 
 /** A laid chunk is two pixels a cell across and one a row, odd rows one pixel (half a cell) to the right: the brick pattern, drawn whole. */
 const LAID_W = 2 * CHUNK + 1;
@@ -127,6 +136,14 @@ export class Ground {
   /** chunks painted and chunk paints served from the cache, this frame */
   paints = 0;
   hits = 0;
+  /** chunks in view whose paint was not checked this frame: the frame's repaints (REPAINTS) ran out */
+  deferred = 0;
+  /** frames drawn: a chunk's `checked` counts in these */
+  private frameNo = 0;
+  /** the theme changed: the next frame paints every chunk, with no limit */
+  private repaintAll = false;
+  /** what the player chose to show, as of the last frame: a change of it (the builder's fog, a layer) repaints every chunk at once */
+  private shows = "";
   private readonly tiles = new MapChunkPaintCache();
   private readonly paths = new Map<number, Path2D>();
   /** under the fog, the hexagons of the strip-shown cells on an edge, by colour: drawn under the mound tint and the pellets (drawHexes) */
@@ -146,7 +163,7 @@ export class Ground {
     if (!c) {
       const cv = this.env.newCanvas(CHUNK, CHUNK);
       const cctx = cv.getContext("2d")!;
-      c = { canvas: cv, ctx: cctx, img: cctx.createImageData(CHUNK, CHUNK), cx, cy, version: 0 };
+      c = { canvas: cv, ctx: cctx, img: cctx.createImageData(CHUNK, CHUNK), cx, cy, version: 0, checked: -1 };
       this.chunks.set(key, c);
     }
     return c;
@@ -160,11 +177,13 @@ export class Ground {
   /** The theme changed: every chunk is painted again, whether its inputs changed or not. */
   clearTiles(): void {
     this.tiles.clear();
+    this.repaintAll = true;
   }
 
   /** A frame begins: its counters start from nothing. */
   beginFrame(): void {
-    this.paints = this.hits = 0;
+    this.paints = this.hits = this.deferred = 0;
+    this.frameNo++;
   }
 
   /** Whether cell (x, y) of the shown map has nothing painted over the ground (its pixel is clear): the terrain's grain shows there. */
@@ -192,9 +211,10 @@ export class Ground {
             fogChunks.push(cx, cy);
             if (hexMix === 0) this.layFog(k, cx, cy);
           }
+    const shown: { cc: ChunkCanvas; rc: Uint8Array }[] = [];
     for (let cy = ry0 >> 6; cy <= ry1 >> 6; cy++)
       for (let cx = rx0 >> 6; cx <= rx1 >> 6; cx++) {
-        let rc = chunkOf(endless, m.rock, cx, cy);
+        const rc = chunkOf(endless, m.rock, cx, cy);
         // Under the fog an unmade or freed chunk of an endless plane is not paper: where nothing was ever sensed it is fog like the rest of the
         // unexplored, and where something was it is what was last seen (the knowledge keeps its own snapshots, so it outlives the chunk).
         const unmade = !rc;
@@ -204,12 +224,26 @@ export class Ground {
           if (endless) this.chunks.delete(`${cx},${cy}`);
           continue;
         }
-        rc ??= NO_ROCK;
-        const cc = this.chunkCanvas(cx, cy);
-        this.paintChunk(k, show, cx, cy, cc, rc, foodAsSprites);
-        if (hexMix > 0) continue;
-        this.layBricks(k, cx, cy, cc);
+        shown.push({ cc: this.chunkCanvas(cx, cy), rc: rc ?? NO_ROCK });
       }
+    const shows = `${foodAsSprites} ${!!k.fog} ${show.food} ${show.home} ${k.smellAll} ${k.lv}`;
+    if (shows !== this.shows) this.repaintAll = true;
+    this.shows = shows;
+    // Painted stalest first, while the frame's repaints last; laid in place after (odd rows run half a cell into the next chunk: the order matters).
+    const order = shown.slice().sort((a, b) => a.cc.checked - b.cc.checked);
+    let repainted = 0;
+    for (const { cc, rc } of order) {
+      const before = cc.version;
+      if (before > 0 && repainted >= REPAINTS && !this.repaintAll) {
+        this.deferred++;
+        continue;
+      }
+      this.paintChunk(k, show, cc.cx, cc.cy, cc, rc, foodAsSprites);
+      cc.checked = this.frameNo;
+      if (before > 0 && cc.version !== before) repainted++;
+    }
+    this.repaintAll = false;
+    if (hexMix === 0) for (const { cc } of shown) this.layBricks(k, cc.cx, cc.cy, cc);
     if (hexMix > 0) this.drawHexes(k, win, hexMix, fogChunks);
     if (endless) this.evict(win);
   }

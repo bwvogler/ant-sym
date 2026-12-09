@@ -1,6 +1,6 @@
 {
   "above-fit": {
-    "hash": "47b7c2cd2393759f",
+    "hash": "0676dc88aca21009",
     "calls": 637,
     "pixels": "f658df9f40143bd2",
     "drawImages": 49,
@@ -77,14 +77,14 @@
     "strokes": 12
   },
   "far-ants": {
-    "hash": "3dc9aeb6c8d82956",
+    "hash": "d1b30237bb5050c2",
     "calls": 1288,
     "pixels": "cf2cc9946fa76423",
     "drawImages": 6,
     "strokes": 15
   },
   "far-nest": {
-    "hash": "04686fc4c06eafb8",
+    "hash": "15e162b9983f8748",
     "calls": 969,
     "pixels": "2aec6badc6998e5a",
     "drawImages": 4,
@@ -105,7 +105,7 @@
     "strokes": 13
   },
   "far-followed-low": {
-    "hash": "cb50be713f2e89d2",
+    "hash": "f9514eeb42a688b0",
     "calls": 576,
     "pixels": "6e073533fc4d6c08",
     "drawImages": 18,
@@ -182,7 +182,7 @@
     "strokes": 11
   },
   "below-fit": {
-    "hash": "1fea8f779d0e5813",
+    "hash": "2187eb28a29e6672",
     "calls": 345,
     "pixels": "e9799936d50cea78",
     "drawImages": 31,
