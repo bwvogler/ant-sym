@@ -69,7 +69,12 @@ export interface ChunkCanvas {
   cy: number;
   /** how many times this chunk has been painted: it moves only when the chunk's inputs changed (the tile cache's exact compare), never with the frame count */
   version: number;
+  /** the chunk laid as bricks (`layBricks`), built from `canvas` when its version moved; absent until the chunk is first laid */
+  laid?: { canvas: HTMLCanvasElement; version: number };
 }
+
+/** A laid chunk is two pixels a cell across and one a row, odd rows one pixel (half a cell) to the right: the brick pattern, drawn whole. */
+const LAID_W = 2 * CHUNK + 1;
 
 // chunkOf and peekCell (the page's non-generating reads on an endless plane) live in ../groundPeek.ts, a leaf the click and lens paths import too.
 export { peekCell };
@@ -203,7 +208,7 @@ export class Ground {
         const cc = this.chunkCanvas(cx, cy);
         this.paintChunk(k, show, cx, cy, cc, rc, foodAsSprites);
         if (hexMix > 0) continue;
-        this.layBricks(k, win, cx, cy, cc);
+        this.layBricks(k, cx, cy, cc);
       }
     if (hexMix > 0) this.drawHexes(k, win, hexMix, fogChunks);
     if (endless) this.evict(win);
@@ -240,18 +245,30 @@ export class Ground {
   }
 
   /** Chunk (cx, cy)'s rows laid on the canvas as bricks: a strip a cell high for each row, odd rows shifted half a cell. */
-  private layBricks(k: FieldCtx, win: CellWindow, cx: number, cy: number, cc: ChunkCanvas): void {
+  private layBricks(k: FieldCtx, cx: number, cy: number, cc: ChunkCanvas): void {
     const { ctx, c, v } = k;
-    const ly0 = Math.max(0, win.ry0 - cy * CHUNK);
-    const ly1 = Math.min(CHUNK - 1, win.ry1 - cy * CHUNK);
-    for (let ly = ly0; ly <= ly1; ly++) {
-      const y = cy * CHUNK + ly;
-      const [ax, ay] = toScreen(c, v, cx * CHUNK + 0.5 * (y & 1), y * R);
-      const [bx, by] = toScreen(c, v, (cx + 1) * CHUNK + 0.5 * (y & 1), (y + 1) * R);
-      const dx = Math.round(ax);
-      const dy = Math.round(ay);
-      ctx.drawImage(cc.canvas, 0, ly, CHUNK, 1, dx, dy, Math.round(bx) - dx, Math.round(by) - dy);
+    // One draw a chunk (ja-qpv.5.7): the chunk's rows were laid one draw each, 64 a chunk, some 13,000 a frame zoomed out on a large screen (248 ms frames
+    // on the owner's 3644×2076 desktop). The staggered rows are laid once into the chunk's own `laid` canvas when it is painted, and drawn whole here.
+    const laid = this.laidOf(cc);
+    const [ax, ay] = toScreen(c, v, cx * CHUNK, cy * CHUNK * R);
+    const [bx, by] = toScreen(c, v, (cx + 1) * CHUNK + 0.5, (cy + 1) * CHUNK * R); // the half cell the odd rows are shifted by
+    const dx = Math.round(ax);
+    const dy = Math.round(ay);
+    ctx.drawImage(laid.canvas, 0, 0, LAID_W, CHUNK, dx, dy, Math.round(bx) - dx, Math.round(by) - dy);
+  }
+
+  /** The chunk's rows laid as bricks, two pixels a cell, odd rows a pixel over; built again only when the chunk was painted since. */
+  laidOf(cc: ChunkCanvas): { canvas: HTMLCanvasElement; version: number } {
+    let laid = cc.laid;
+    if (!laid) laid = cc.laid = { canvas: this.env.newCanvas(LAID_W, CHUNK), version: -1 };
+    if (laid.version !== cc.version) {
+      const lctx = laid.canvas.getContext("2d")!;
+      lctx.imageSmoothingEnabled = false;
+      lctx.clearRect(0, 0, LAID_W, CHUNK);
+      for (let ly = 0; ly < CHUNK; ly++) lctx.drawImage(cc.canvas, 0, ly, CHUNK, 1, ly & 1, ly, 2 * CHUNK, 1);
+      laid.version = cc.version;
     }
+    return laid;
   }
 
   /** Paint chunk colours: rock/soil, trails, and legacy food washes unless aerial sprites will show the food. */
@@ -538,7 +555,7 @@ export class Ground {
       for (let cy = ry0 >> 6; cy <= ry1 >> 6; cy++)
         for (let cx = rx0 >> 6; cx <= rx1 >> 6; cx++) {
           const cc = this.chunks.get(`${cx},${cy}`);
-          if (cc) this.layBricks(k, win, cx, cy, cc);
+          if (cc) this.layBricks(k, cx, cy, cc);
         }
     // At the distant end these six vertices describe the same staggered rectangles as the chunk pass.
     const x = c.zoom * 0.5 * (1 + 0.04 * hexMix);

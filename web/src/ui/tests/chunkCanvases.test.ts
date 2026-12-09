@@ -384,7 +384,7 @@ test("no false edge: an endless plane's rows run on above row 0, so the window, 
     .filter((l) => l.startsWith("drawImage("))
     .map((l) => l.slice("drawImage(".length, -1).split(", "))
     .filter((a) => Number(a[6]) < row0);
-  assert.ok(above.length > 40, `rows of the chunks above row 0 are laid on the canvas (${above.length})`);
+  assert.ok(above.length >= 2, `the chunks above row 0 are laid on the canvas, one draw each (${above.length})`);
   assert.ok(f.ground.chunks.has("0,-1") && f.ground.chunks.has("-1,-2"), "chunks of negative rows have canvases");
   const img = f.ground.chunks.get("0,-1")!.img.data;
   assert.equal(img[(63 * CHUNK + 5) * 4 + 3], 255, "and are painted (a chunk above row 0 is not clipped to clear)");
@@ -456,4 +456,26 @@ test("on a real endless game, drawing the ground and the food makes no chunk, ne
       assert.ok(plane.rock.peek(cc.cx, cc.cy) !== undefined, "a canvas only for a chunk the game made");
   }
   assert.ok(held > 0, "some of the ground near the start nests was made, and drawn");
+});
+
+test("a chunk is laid as bricks in one draw a frame, and its bricks are built again only when it was painted again (ja-qpv.5.7)", () => {
+  const p = plain();
+  p.make(0, 0);
+  const f = field(p.m, { cam: { x: 32, y: 32 * R, zoom: 2 } });
+  frame(f);
+  const cc = f.ground.chunks.get("0,0")!;
+  const laid = cc.laid!;
+  assert.ok(laid, "the chunk was laid");
+  assert.equal(laid.version, cc.version, "from the chunk as painted");
+  const lays = (log: string[]) => log.filter((l) => l.startsWith("drawImage(") && l.includes(`${2 * CHUNK + 1}, ${CHUNK},`)).length;
+  assert.ok(lays(f.rec.log) >= 1 && lays(f.rec.log) <= f.ground.chunks.size, "one draw a chunk, not one a row");
+  const built = laid.version;
+  frame(f);
+  assert.equal(cc.laid, laid, "the same bricks next frame");
+  assert.equal(laid.version, built, "not built again: nothing was painted");
+  p.rock.peek(0, 0)![5] = 0;
+  p.rock.peek(0, 0)![6 * CHUNK + 7] = 2;
+  frame(f);
+  assert.equal(laid.version, cc.version, "a chunk painted again has its bricks built again");
+  assert.notEqual(laid.version, built);
 });

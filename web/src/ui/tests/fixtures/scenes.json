@@ -1,9 +1,9 @@
 {
   "above-fit": {
-    "hash": "b4678fd9f70af42c",
-    "calls": 3533,
+    "hash": "47b7c2cd2393759f",
+    "calls": 637,
     "pixels": "f658df9f40143bd2",
-    "drawImages": 2945,
+    "drawImages": 49,
     "strokes": 14
   },
   "above-nest0": {
@@ -77,17 +77,17 @@
     "strokes": 12
   },
   "far-ants": {
-    "hash": "9435217c4f1fe490",
-    "calls": 1432,
+    "hash": "3dc9aeb6c8d82956",
+    "calls": 1288,
     "pixels": "cf2cc9946fa76423",
-    "drawImages": 150,
+    "drawImages": 6,
     "strokes": 15
   },
   "far-nest": {
-    "hash": "ad6763ed939dd52d",
-    "calls": 1041,
+    "hash": "04686fc4c06eafb8",
+    "calls": 969,
     "pixels": "2aec6badc6998e5a",
-    "drawImages": 76,
+    "drawImages": 4,
     "strokes": 12
   },
   "far-hyphae": {
@@ -105,10 +105,10 @@
     "strokes": 13
   },
   "far-followed-low": {
-    "hash": "e786a82a3d9b9242",
-    "calls": 1272,
+    "hash": "cb50be713f2e89d2",
+    "calls": 576,
     "pixels": "6e073533fc4d6c08",
-    "drawImages": 714,
+    "drawImages": 18,
     "strokes": 15
   },
   "above-pen": {
@@ -182,10 +182,10 @@
     "strokes": 11
   },
   "below-fit": {
-    "hash": "d1dcf9ee8bfebdad",
-    "calls": 2020,
+    "hash": "1fea8f779d0e5813",
+    "calls": 345,
     "pixels": "e9799936d50cea78",
-    "drawImages": 1706,
+    "drawImages": 31,
     "strokes": 14
   },
   "below-near": {
