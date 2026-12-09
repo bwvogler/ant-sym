@@ -790,6 +790,11 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     covers: "How food gets from the stores to the larvae: nurses feeding by mouth, food passed ant to ant (built, off for now).",
   },
   {
+    note: "relay-transport",
+    title: "Relay transport",
+    covers: "How stored food reaches the brood: loads carried in short legs by different ants (design, not built).",
+  },
+  {
     note: "brood-odour",
     title: "Brood odour",
     covers: "The young keep to the brood by its smell, not to the queen: queen pheromones are mostly contact signals.",
