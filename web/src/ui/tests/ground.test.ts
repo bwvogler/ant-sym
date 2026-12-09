@@ -433,34 +433,44 @@ test("the side view's strip: the plane cell under each column of the line, its g
 
 const rgb = (c: ArrayLike<number>) => `rgb(${c[0]},${c[1]},${c[2]})`;
 
-test("draw, zoomed out: each chunk in view is a canvas of its own, painted once, laid on as one strip a cell high for each row, odd rows half a cell right; a chunk with no terrain is skipped", () => {
+test("draw, zoomed out: each chunk in view is a canvas of its own, painted once, its rows laid as bricks (odd rows half a cell right) on a second canvas drawn whole; a chunk with no terrain is skipped", () => {
   const rock = new Uint8Array(CHUNK * CHUNK);
   rock[cell(3, 2)] = ROCK;
   const f = field(null, { cells: { rock }, c: { x: 32, y: 32, zoom: 5 } as FieldCtx["c"] });
   const win = { rx0: 0, rx1: 70, ry0: 2, ry1: 4 }; // chunk 1 has no terrain in this map
   f.ground.draw(f.k, SHOW, win, 0, false);
-  assert.equal(f.canvases.length, 1, "one canvas: for chunk (0, 0)");
-  const chunk = f.canvases[0]!;
+  assert.equal(f.canvases.length, 2, "two canvases, both for chunk (0, 0): its paint and its bricks");
+  const [chunk, laid] = f.canvases as [RecordedCanvas, RecordedCanvas];
   assert.deepEqual(
     chunk.rec.log.filter((l) => !l.startsWith("createImageData")),
     ["putImageData(ImageData(64x64), 0, 0)"],
     "its buffer put once",
   );
+  const rows = laid.rec.log.filter((l) => l.startsWith("drawImage("));
+  assert.equal(rows.length, CHUNK, "the bricks: every row of the chunk, once");
+  for (const ly of [0, 1, 2, 63])
+    assert.equal(
+      rows[ly],
+      `drawImage(${chunk}, 0, ${ly}, 64, 1, ${ly & 1}, ${ly}, 128, 1)`,
+      `row ${ly}: two pixels a cell, odd rows one over`,
+    );
   const draws = f.log.filter((l) => l.startsWith("drawImage("));
-  assert.equal(draws.length, 3, "rows 2 to 4");
-  for (const [n, y] of [2, 3, 4].entries()) {
-    const [ax, ay] = toScreen(f.k.c, f.k.v, 0.5 * (y & 1), y * R);
-    const [bx, by] = toScreen(f.k.c, f.k.v, CHUNK + 0.5 * (y & 1), (y + 1) * R);
-    const dx = Math.round(ax);
-    const dy = Math.round(ay);
-    assert.equal(draws[n], `drawImage(${chunk}, 0, ${y}, 64, 1, ${dx}, ${dy}, ${Math.round(bx) - dx}, ${Math.round(by) - dy})`);
-  }
+  const [ax, ay] = toScreen(f.k.c, f.k.v, 0, 0);
+  const [bx, by] = toScreen(f.k.c, f.k.v, CHUNK + 0.5, CHUNK * R);
+  const dy = Math.round(ay);
+  assert.equal(laid.rec.state.imageSmoothingEnabled, false, "the bricks are stretched cell by cell, never blended (review of #542, N3)");
+  assert.deepEqual(
+    draws,
+    [`drawImage(${laid}, 0, 0, 129, 64, ${ax}, ${dy}, ${bx - ax}, ${Math.round(by) - dy})`],
+    "one draw for the chunk, its x unrounded (review of #542, S1)",
+  );
   assert.equal(f.paths.length, 0, "no hexagon");
   assert.deepEqual([f.ground.paints, f.ground.hits], [1, 0]);
   f.ground.beginFrame();
   f.ground.draw(f.k, SHOW, win, 0, false);
   assert.deepEqual([f.ground.paints, f.ground.hits], [0, 1], "the next frame: from the cache");
-  assert.equal(f.canvases.length, 1);
+  assert.equal(f.canvases.length, 2);
+  assert.equal(laid.rec.log.filter((l) => l.startsWith("drawImage(")).length, CHUNK, "and its bricks are not laid again");
 });
 
 /** The colour a wash of the ground palette gets over the paper: its opacity in fifteenths, mixed, as the hexagons are filled. */
@@ -916,7 +926,7 @@ test("draw hands what it is given on to paintChunk: the settings and whether spr
   assert.equal(px(run({ food: true, home: false }, false), 2, 1)[3], 0, "the home setting is off: no home trail");
 });
 
-test("draw, zoomed out across chunks: each chunk row's strips are clipped to the window and drawn from that chunk's own canvas", () => {
+test("draw, zoomed out across chunks: each chunk is drawn once, from its own bricks, in chunk-row order", () => {
   const w = curtainish();
   w.put(w.rock, -66, 62, ROCK);
   w.put(w.rock, -63, 64, ROCK);
@@ -925,19 +935,14 @@ test("draw, zoomed out across chunks: each chunk row's strips are clipped to the
   const win = { rx0: -66, rx1: -62, ry0: 60, ry1: 70 };
   f.ground.draw(f.k, SHOW, win, 0, false);
   const draws = f.log.filter((l) => l.startsWith("drawImage("));
-  assert.equal(draws.length, 2 * 11, "eleven rows in each of the two chunk columns");
   const expected: string[] = [];
   for (let cy = 0; cy <= 1; cy++)
     for (let cx = -2; cx <= -1; cx++) {
-      const canvas = f.ground.chunks.get(`${cx},${cy}`)!.canvas;
-      for (let ly = Math.max(0, 60 - cy * CHUNK); ly <= Math.min(CHUNK - 1, 70 - cy * CHUNK); ly++) {
-        const y = cy * CHUNK + ly;
-        const [ax, ay] = toScreen(c, f.k.v, cx * CHUNK + 0.5 * (y & 1), y * R);
-        const [bx, by] = toScreen(c, f.k.v, (cx + 1) * CHUNK + 0.5 * (y & 1), (y + 1) * R);
-        const dx = Math.round(ax);
-        const dy = Math.round(ay);
-        expected.push(`drawImage(${canvas}, 0, ${ly}, 64, 1, ${dx}, ${dy}, ${Math.round(bx) - dx}, ${Math.round(by) - dy})`);
-      }
+      const laid = f.ground.chunks.get(`${cx},${cy}`)!.laid!.canvas;
+      const [ax, ay] = toScreen(c, f.k.v, cx * CHUNK, cy * CHUNK * R);
+      const [bx, by] = toScreen(c, f.k.v, (cx + 1) * CHUNK + 0.5, (cy + 1) * CHUNK * R);
+      const dy = Math.round(ay);
+      expected.push(`drawImage(${laid}, 0, 0, 129, 64, ${ax}, ${dy}, ${bx - ax}, ${Math.round(by) - dy})`);
     }
-  assert.deepEqual(draws, expected, "the rows of chunk row 0 (60 to 63), then of chunk row 1 (64 to 70), each chunk its own canvas");
+  assert.deepEqual(draws, expected, "chunk row 0, then chunk row 1, each chunk once from its own bricks");
 });

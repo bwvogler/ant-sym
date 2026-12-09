@@ -29,6 +29,7 @@ import { loadFailure, type GameSettings, type SaveRecord } from "./saves.ts";
 import { landingOf } from "./landing.ts";
 import { worldFromUrl, worldOf, type WorldKind } from "./worldKind.ts";
 import { GameLoop, MAX_STEP } from "./gameLoop.ts";
+import type { FrameFn } from "./pageProfile.ts";
 import type { ColonyStats, EvolutionStats, SideStats } from "./stats.ts";
 
 // The stats types and situationsOf live in stats.ts; they are re-exported here, where the page and its tests have always read them.
@@ -265,7 +266,7 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
     game.setChoice({ sampleTemp: controls.sampleTemp, reroll: controls.reroll, steerLane: controls.steerLane ? 1 : 0 });
   }, [game, controls.sampleTemp, controls.reroll, controls.steerLane]);
   // The frame loop (gameLoop.ts) goes on across pauses and speed changes: playing and speed are set on it, not a reason to rebuild it.
-  const frameListeners = useRef(new Set<() => void>());
+  const frameListeners = useRef(new Set<FrameFn>());
   const lastLoop = useRef<GameLoop | null>(null);
   const loop = useMemo(
     () =>
@@ -341,7 +342,7 @@ export function useColony(initial: ColonyControls = DEFAULT_COLONY_CONTROLS) {
     [],
   );
 
-  const onFrame = useCallback((fn: () => void) => {
+  const onFrame = useCallback((fn: FrameFn) => {
     frameListeners.current.add(fn);
     return () => void frameListeners.current.delete(fn);
   }, []);

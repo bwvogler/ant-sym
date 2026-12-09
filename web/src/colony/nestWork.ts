@@ -56,7 +56,9 @@ import {
   T_EGG,
   T_LARVA,
   T_PUPA,
+  PUPA_CUE,
   PUPA_DEATH,
+  PUPA_NURSES,
 } from "./tuning.ts";
 import { ENEMY, EXPLORE, FIGHT, FOLLOW, RETURN } from "./vocab.ts";
 import { restFetches } from "./tunnel.ts";
@@ -580,6 +582,21 @@ export function nestLife(col: Colony, dt: number): void {
     // Killed by the fungus in it (`pupaInfection`, ja-gb3t.6), by a chance a second with its load: only a pupa carries a load, and only while
     // the setting is on, so nothing is drawn otherwise. One a nurse holds dies once it is put down, so no nurse is left holding nothing.
     const sick = b.load ?? 0;
+    // Destroyed by its nurses (`pupaCull`, ja-gb3t.6): a worker pupa a nurse perceives sick, by the nurses beside it and its load. First, so a pupa
+    // culled in a tick does not also die in it, and sporulates nothing. A queen pupa is never culled (Dawson et al. 2025).
+    const cull = col.params.pupaCull ?? 0;
+    // (`held` and the null `friends` fallback of 2 mirror the kill below and the larva's feeding; neither is reached in play: review of #538, N4.)
+    if (cull > 0 && sick >= PUPA_CUE && b.held < 0 && b.caste !== GYNE) {
+      const nurses = col.friends ? around(col.friends, b.x, b.y) : 2;
+      if (nurses > 0 && col.rng() < pupaCullChance(cull, nurses, sick, dt)) {
+        b.fate = "culled";
+        if (b.chamber >= 0) ch.list[b.chamber]!.brood--;
+        col.eaten += 1 + b.fed;
+        col.pupaeCulled++;
+        col.brood.items.splice(k, 1);
+        continue;
+      }
+    }
     if (sick > 0 && b.held < 0 && col.rng() < 1 - Math.exp(-PUPA_DEATH * sick * dt)) {
       b.fate = "killed";
       if (b.chamber >= 0) ch.list[b.chamber]!.brood--;
@@ -664,6 +681,11 @@ export function nestLife(col: Colony, dt: number): void {
     }
   }
   if (col.alates.length) alatesOut(col, dt);
+}
+
+/** The chance a worker pupa carrying `load` is destroyed in `dt` seconds with `nurses` beside it, at `rate` a nurse (`pupaCull`): at most `PUPA_NURSES` count, at most a full load (ja-gb3t.6). */
+export function pupaCullChance(rate: number, nurses: number, load: number, dt: number): number {
+  return 1 - Math.exp(-rate * Math.min(PUPA_NURSES, nurses) * Math.min(1, load) * dt);
 }
 
 /**

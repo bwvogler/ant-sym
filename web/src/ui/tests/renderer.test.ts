@@ -20,6 +20,7 @@ import {
   minimapStage,
   paperStage,
   STAGES,
+  STAGE_NAMES,
   type Stage,
   voxelStage,
 } from "../field/renderer.ts";
@@ -242,6 +243,27 @@ test("the stage list is the frame's order, and a stage that returns false ends t
   new FieldRenderer([mk("a"), mk("b", true), mk("c")]).frame(s.fs);
   assert.deepEqual(seen, ["a", "b"], "ended at b");
   assert.equal(new FieldRenderer().stages, STAGES, "the default list");
+});
+
+test("a frame handed a timer reports each stage's time by its name; without one it reads no clock", () => {
+  const s = setup();
+  let t = 0;
+  const got: [string, number][] = [];
+  const timer = { now: () => (t += 2), draw: (stage: string, ms: number) => void got.push([stage, ms]) };
+  new FieldRenderer([() => undefined, () => false, () => undefined], ["a", "b", "c"]).frame(s.fs, timer);
+  assert.deepEqual(
+    got,
+    [
+      ["a", 2],
+      ["b", 2],
+    ],
+    "every stage drawn is timed, the one that ends the frame too",
+  );
+  assert.deepEqual(STAGE_NAMES, ["paper", "ground", "food", "heat", "fungus", "actors", "voxel", "labels", "marks", "minimap"]);
+  assert.deepEqual(new FieldRenderer().names, STAGE_NAMES, "the page's renderer names its stages");
+  const reads = t;
+  new FieldRenderer([() => undefined]).frame(s.fs);
+  assert.equal(t, reads, "untimed: no clock read");
 });
 
 test("each stage starts from the same stroke state, whatever the stage before it left set, and the rest of the state is still handed on", () => {

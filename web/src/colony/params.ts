@@ -660,6 +660,12 @@ export interface ColonyParams {
    */
   pupaInfection?: boolean;
   /**
+   * The chance a second that one nurse beside a worker pupa carrying the fungus destroys it, at a full load (× its load), from a load of `PUPA_CUE` and
+   * by at most `PUPA_NURSES` nurses (docs/odour-execution.md §3, ja-gb3t.6; the colony's social immunity, measured only in *L. neglectus*: Pull et al.
+   * 2018). 0 or absent: no cull. It acts only on a pupa carrying a load, which needs `pupaInfection`.
+   */
+  pupaCull?: number;
+  /**
    * How much each odour axis counts in the distance this colony's ants measure (S3 of docs/odour-space.md, PRD §91): d = sqrt(sum w_k (a_k − b_k)^2), one weight
    * per axis, each from 0 to 1 (recognition.ts checkOdourWeights says why not more), at least one above 0. Absent: every axis counts fully, the distance the
    * game ran before S3, bit for bit. A weight override in a spec's `colony` is NOT inherited by daughters: a founded colony is built from the species' weights.
