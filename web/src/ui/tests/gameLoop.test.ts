@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { GameLoop, MAX_STEP } from "../gameLoop.ts";
+import type { FrameFn } from "../pageProfile.ts";
 import { fakeEnv } from "./fakeFrames.ts";
 import { buildGame, DEFAULT_COLONY_CONTROLS } from "../useColony.ts";
 import type { Journal } from "../../colony/index.ts";
@@ -16,7 +17,7 @@ function make(over: { playing?: boolean; speed?: number } = {}) {
   const game = buildGame(SETTINGS);
   const clock = fakeEnv();
   const flights: number[] = [];
-  const frame = new Set<() => void>();
+  const frame = new Set<FrameFn>();
   const loop = new GameLoop(game, null, {
     playing: over.playing ?? true,
     speed: over.speed ?? 4,
@@ -411,6 +412,32 @@ test("a capture (?profile=1) times every step and frame until its time is up, th
   assert.equal(game.profile, null, "done: the game times nothing");
   clock.frames(3);
   assert.equal(reports.length, 1, "one report a capture");
+});
+
+test("a frame subscriber is handed the capture while one runs, and the report splits the drawing by the stages it timed", async () => {
+  const { PageProfile } = await import("../pageProfile.ts");
+  const { game, clock, loop, frame } = make({ speed: 4 });
+  const handed: unknown[] = [];
+  // A stand-in for the field's draw: it reports two stages a frame to whatever timer it is handed.
+  frame.add((timer) => {
+    handed.push(timer ?? null);
+    timer?.draw("ground", 3);
+    timer?.draw("actors", 1);
+  });
+  loop.start();
+  clock.frame(50);
+  assert.equal(handed.at(-1), null, "no capture: no timer");
+  const reports: import("../pageProfile.ts").PageReport[] = [];
+  const p = new PageProfile(game, {}, (r) => reports.push(r), clock.env.now, 1000);
+  loop.measure(p);
+  clock.frames(25, 50);
+  assert.ok(handed.includes(p), "the capture was handed to the frame");
+  const r = reports[0]!;
+  assert.equal(r.drawing.ground, 3, "mean ms a frame, by stage");
+  assert.equal(r.drawing.actors, 1);
+  assert.ok(r.drawing.other! >= 0, "the frame's work outside the stages is never below 0");
+  clock.frames(2);
+  assert.equal(handed.at(-1), null, "the capture over, the frame is handed none");
 });
 
 test("a finished capture is let go: the loop reads its clock no more (review of #449)", async () => {

@@ -4,6 +4,7 @@
 // its own drawer adds a stage to the list, not a branch to draw(). The stages leave the 2D context's state as the frame's old inline code did
 // (docs/field-split.md, "the canvas state"): a stage's last property set is the next one's first, so the order of the list is the picture.
 
+import type { DrawTimer } from "../pageProfile.ts";
 import { type AphidClump, isCurtainLayer, centreX, centreY, type Colony, groundHeat, OPEN, PLANE, R, sunDown } from "../../colony/index.ts";
 import { toScreen, visible } from "../camera.ts";
 import type { Followed } from "../follow.ts";
@@ -421,26 +422,34 @@ export const minimapStage: Stage = ({ fc, parts, vis, started }) => {
   publishDrawMs(fc.env.now() - started, parts.sinks);
 };
 
-/** The stages of a frame, in the order they draw. */
-export const STAGES: readonly Stage[] = [
-  paperStage,
-  groundStage,
-  foodStage,
-  heatStage,
-  fungusStage,
-  actorsStage,
-  voxelStage,
-  labelsStage,
-  marksStage,
-  minimapStage,
-];
+/** The stages of a frame, in the order they draw, by the name a performance capture gives each (ui/pageProfile.ts `draw`). */
+export const NAMED_STAGES = {
+  paper: paperStage,
+  ground: groundStage,
+  food: foodStage,
+  heat: heatStage,
+  fungus: fungusStage,
+  actors: actorsStage,
+  voxel: voxelStage,
+  labels: labelsStage,
+  marks: marksStage,
+  minimap: minimapStage,
+} as const satisfies Record<string, Stage>;
+export type StageName = keyof typeof NAMED_STAGES;
+export const STAGE_NAMES = Object.keys(NAMED_STAGES) as StageName[];
+export const STAGES: readonly Stage[] = Object.values(NAMED_STAGES);
 
 /** The renderer: a frame is its stages, in order, until one ends it. */
 export class FieldRenderer {
   readonly stages: readonly Stage[];
+  readonly names: readonly string[];
 
-  constructor(stages: readonly Stage[] = STAGES) {
+  constructor(
+    stages: readonly Stage[] = STAGES,
+    names: readonly string[] = stages === STAGES ? STAGE_NAMES : stages.map((_, k) => `stage ${k}`),
+  ) {
     this.stages = stages;
+    this.names = names;
   }
 
   /**
@@ -449,13 +458,17 @@ export class FieldRenderer {
    * draw with whatever the stage before it, or the frame before it, left (ja-fnd.6.3.10: the chamber labels' round join, which stayed on for every
    * stroke after them once the labels had been shown). The other state (the alpha, the smoothing, the styles) is still handed from stage to stage on purpose.
    */
-  frame(fs: FrameState): void {
+  frame(fs: FrameState, timer: DrawTimer | null = null): void {
     const { ctx } = fs.fc;
-    for (const stage of this.stages) {
+    for (let k = 0; k < this.stages.length; k++) {
       ctx.lineCap = "round";
       ctx.lineJoin = "miter";
       ctx.lineWidth = 1;
-      if (stage(fs) === false) return;
+      // Timed only while a capture runs (`?profile=1`); the clock is read, nothing else, so a timed frame draws as an untimed one.
+      const t0 = timer ? timer.now() : 0;
+      const go = this.stages[k]!(fs);
+      if (timer) timer.draw(this.names[k]!, timer.now() - t0);
+      if (go === false) return;
     }
   }
 }

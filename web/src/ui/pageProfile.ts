@@ -9,6 +9,15 @@ import { censusOf, snapshotOf, type AntSnapshot, type Census } from "./antCensus
 /** How long a capture runs, in ms of wall time. */
 export const CAPTURE_MS = 10_000;
 
+/** Where a frame's drawing reports its stages while a capture runs (field/renderer.ts FieldRenderer.frame): a clock, and each stage's ms by its name. */
+export interface DrawTimer {
+  now(): number;
+  draw(stage: string, ms: number): void;
+}
+
+/** A frame subscriber (GameLoop's frame set): the loop hands it the capture under way, if any, so the field can time its drawing by stage. */
+export type FrameFn = (timer?: DrawTimer | null) => void;
+
 export interface Spread {
   count: number;
   meanMs: number;
@@ -31,6 +40,8 @@ export interface PageReport {
   frameWork: Spread | null;
   /** the wall time between one frame and the next */
   frameGap: Spread | null;
+  /** each frame's drawing of the map by stage (field/renderer.ts STAGE_NAMES), mean ms a frame; `other` is the frame's work outside them (the field's prelude, the inspection, the codex, the tutorial) */
+  drawing: Record<string, number>;
   /** sim steps a frame, on average */
   stepsPerFrame: number;
   /** the tick by pass and the ant loop by stage; `passes.ticks` is `tick.count` plus the steps of the first frame, which starts the capture but is not in the wall time */
@@ -46,7 +57,7 @@ export function spread(values: number[]): Spread | null {
   return { count: sorted.length, meanMs, p95Ms: sorted[Math.ceil(0.95 * sorted.length) - 1]!, maxMs: sorted[sorted.length - 1]! };
 }
 
-export class PageProfile {
+export class PageProfile implements DrawTimer {
   readonly now: () => number;
   readonly passes: TickProfile;
   #game: Game;
@@ -64,6 +75,10 @@ export class PageProfile {
   #gaps: number[] = [];
   #steps = 0;
   #frames = 0;
+  /** ms by drawing stage, summed over the captured frames */
+  #stages: Record<string, number> = {};
+  /** ms by drawing stage in the frame under way (counted only once the capture has begun, as `frame` decides) */
+  #pending: Record<string, number> = {};
   #done = false;
 
   constructor(game: Game, scene: PageReport["scene"], onDone: (r: PageReport) => void, now: () => number, duration = CAPTURE_MS) {
@@ -90,13 +105,22 @@ export class PageProfile {
     this.#after.push(afterMs);
   }
 
+  /** A drawing stage of the frame under way took `ms` (FieldRenderer.frame). */
+  draw(stage: string, ms: number): void {
+    if (this.#done) return;
+    this.#pending[stage] = (this.#pending[stage] ?? 0) + ms;
+  }
+
   /** A frame stamped `stamp` (the frame source's time) ran `steps` sim steps, then drew for `workMs`. Ends the capture once its time is up. */
   frame(stamp: number, steps: number, workMs: number): void {
     if (this.#done) return;
+    const pending = this.#pending;
+    this.#pending = {};
     if (this.#start < 0) {
       this.#start = this.#lastFrame = stamp;
       return;
     }
+    for (const [k, v] of Object.entries(pending)) this.#stages[k] = (this.#stages[k] ?? 0) + v;
     this.#gaps.push(stamp - this.#lastFrame);
     this.#lastFrame = stamp;
     this.#steps += steps;
@@ -112,6 +136,19 @@ export class PageProfile {
     this.#game.profile = null;
   }
 
+  #drawing(): Record<string, number> {
+    const n = this.#frames || 1;
+    const out: Record<string, number> = {};
+    let staged = 0;
+    for (const [k, v] of Object.entries(this.#stages)) {
+      out[k] = v / n;
+      staged += v;
+    }
+    const work = this.#work.reduce((s, v) => s + v, 0);
+    out.other = Math.max(0, work - staged) / n;
+    return out;
+  }
+
   #finish(stamp: number): void {
     this.cancel();
     const wallSeconds = (stamp - this.#start) / 1000;
@@ -124,6 +161,7 @@ export class PageProfile {
       afterTick: spread(this.#after),
       frameWork: spread(this.#work),
       frameGap: spread(this.#gaps),
+      drawing: this.#drawing(),
       stepsPerFrame: this.#frames ? this.#steps / this.#frames : 0,
       passes: this.passes.report(),
       census: censusOf(this.#game, this.#before),
