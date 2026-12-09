@@ -10016,4 +10016,23 @@ Reach 3 and life 30 s are the defaults, with reach 6 as a second arm (a tip cros
 - **The food is in the jaws.** The larder is 9–51 for the first 300 s while the porters hold the rest, so little lies where the nurses feed.
 - **What it says for relay.** A carry's number is not bounded by the tunnel it uses. A wider reach starts many whole trips down the same tunnels at once. Short legs, with loads set down and picked up along the way, are what let many ants carry through one tunnel without all walking it. This is the case for M2, and it says M2 must cap how many ants are carrying at once or let a leg end where the tunnel is crowded.
 
-**Still open.** `LEG` and `PICK_LOAD`; how harvesters feed larvae from the seed chambers; whether a reach between 4 and 8 ends `ja-rvli` without the jam (4 already costs `nestFlow` seed 6 nine waiting).
+**The ablation again on today's main (2026-12-09, `0d4b12c5`, the same commands).** [`larvae` seeds 1–32](https://github.com/bwvogler/ant-sym/actions/runs/48395801726), [one-world `regulate`, `game1` and `nestFlow`, seeds 1–20](https://github.com/bwvogler/ant-sym/actions/runs/48395806616). One change in the test: `larvae` now plays on one world (world `((seed − 1) % 4) + 1`), where in November it played the bounded game, so its starvation and head counts are not comparable with the table above. Medians are true medians (November's `nestFlow` pile column took the 11th of 20 seeds: 390 / 191 / 6 as true medians).
+
+| `portReach` | `larvae`: seeds over 8 waiting | worst | workers starved (all seeds) | fewest workers | carries started a minute (median) | ants an idle carrier's reach covers |
+|---|---|---|---|---|---|---|
+| 0 | **0** | 6 | 82 | 34 | 40 | 1.16 |
+| 4 | **0** | **0** | 66 | 58 | 54 | 2.83 |
+| 8 | 1 (27) | 10 | 66 | 33 | 56 | 6.18 |
+
+| `portReach` | A5 worst ratio (guard 2.91) | A5 food stored (median) | G1 passing | `nestFlow`: most larvae waiting beside food | `nestFlow`: most porters held over 120 s | `nestFlow` reception's largest pile (median) |
+|---|---|---|---|---|---|---|
+| 0 | 2.37 | 1,242 | **17/20** | 1 | 5 | 0 |
+| 4 | 2.89 | 1,234 | 15/20 | **35 (seed 9)** | 39 (seed 17) | 0 |
+| 8 | **3.39 (seed 20)** | 1,208 | 14/20 | 9 (seed 7) | **147 (seed 1)** | 0 |
+
+- **The default now meets `ja-rvli`'s waiting bound.** At reach 0 no `larvae` seed has more than 8 larvae waiting over 120 s (worst 6), and `nestFlow`'s worst is 1, against 1 seed over 8 and 2 in November. Reception no longer piles up (median 0, was 390). What changed is not the reach: something merged since November moves the food on (not traced to one change; `larvae` also changed world, above).
+- **Starvation is world 4, not the reach.** Every worker who dies hungry is on seeds 4, 8, … 32, world 4, at every reach (colonies of 33–98 by the end); that collapse is `ja-1gwy`. Reach 4 trims it (82 → 66) and reach 8 does not trim it further.
+- **A wider reach now costs more than it buys.** Reach 4 clears the last waiting larvae on `larvae` but jams `nestFlow` seed 9 (35 waiting, 89 porters at once on seed 7). Reach 8 breaks the A5 guard (3.39 against 2.91) and holds 147 porters over 120 s on `nestFlow` seed 1. G1 passes fewer games as the reach grows (17 → 15 → 14). The November finding stands: more carries down the same tunnels jam; short legs (M2) remain the way to more supply.
+- **Decision for `ja-rvli`:** the reach stays 0. The bug's measure is met on main without it; `ja-rvli` is left to the owner to close, and M2 (`ja-ukac.4`) is no longer needed to clear it, only to replace the porter's chamber table (`wanted`).
+
+**Still open.** `LEG` and `PICK_LOAD`; how harvesters feed larvae from the seed chambers; world 4's collapse (`ja-1gwy`), which no reach fixes.
