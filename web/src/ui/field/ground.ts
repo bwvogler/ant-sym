@@ -286,9 +286,10 @@ export class Ground {
     const laid = this.laidOf(cc);
     const [ax, ay] = toScreen(c, v, cx * CHUNK, cy * CHUNK * R);
     const [bx, by] = toScreen(c, v, (cx + 1) * CHUNK + 0.5, (cy + 1) * CHUNK * R); // the half cell the odd rows are shifted by
-    const dx = Math.round(ax);
+    // x unrounded (review of #542, S1): a rounded width could end the even rows a pixel short of the next chunk's start, a seam at one zoom in five.
+    // Unrounded, the even rows end exactly where the next chunk's begin, and with smoothing off the fractional edge is not blended.
     const dy = Math.round(ay);
-    ctx.drawImage(laid.canvas, 0, 0, LAID_W, CHUNK, dx, dy, Math.round(bx) - dx, Math.round(by) - dy);
+    ctx.drawImage(laid.canvas, 0, 0, LAID_W, CHUNK, ax, dy, bx - ax, Math.round(by) - dy);
   }
 
   /** The chunk's rows laid as bricks, two pixels a cell, odd rows a pixel over; built again only when the chunk was painted since. */

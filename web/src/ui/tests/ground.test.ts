@@ -457,12 +457,12 @@ test("draw, zoomed out: each chunk in view is a canvas of its own, painted once,
   const draws = f.log.filter((l) => l.startsWith("drawImage("));
   const [ax, ay] = toScreen(f.k.c, f.k.v, 0, 0);
   const [bx, by] = toScreen(f.k.c, f.k.v, CHUNK + 0.5, CHUNK * R);
-  const dx = Math.round(ax);
   const dy = Math.round(ay);
+  assert.equal(laid.rec.state.imageSmoothingEnabled, false, "the bricks are stretched cell by cell, never blended (review of #542, N3)");
   assert.deepEqual(
     draws,
-    [`drawImage(${laid}, 0, 0, 129, 64, ${dx}, ${dy}, ${Math.round(bx) - dx}, ${Math.round(by) - dy})`],
-    "one draw for the chunk",
+    [`drawImage(${laid}, 0, 0, 129, 64, ${ax}, ${dy}, ${bx - ax}, ${Math.round(by) - dy})`],
+    "one draw for the chunk, its x unrounded (review of #542, S1)",
   );
   assert.equal(f.paths.length, 0, "no hexagon");
   assert.deepEqual([f.ground.paints, f.ground.hits], [1, 0]);
@@ -941,9 +941,8 @@ test("draw, zoomed out across chunks: each chunk is drawn once, from its own bri
       const laid = f.ground.chunks.get(`${cx},${cy}`)!.laid!.canvas;
       const [ax, ay] = toScreen(c, f.k.v, cx * CHUNK, cy * CHUNK * R);
       const [bx, by] = toScreen(c, f.k.v, (cx + 1) * CHUNK + 0.5, (cy + 1) * CHUNK * R);
-      const dx = Math.round(ax);
       const dy = Math.round(ay);
-      expected.push(`drawImage(${laid}, 0, 0, 129, 64, ${dx}, ${dy}, ${Math.round(bx) - dx}, ${Math.round(by) - dy})`);
+      expected.push(`drawImage(${laid}, 0, 0, 129, 64, ${ax}, ${dy}, ${bx - ax}, ${Math.round(by) - dy})`);
     }
   assert.deepEqual(draws, expected, "chunk row 0, then chunk row 1, each chunk once from its own bricks");
 });

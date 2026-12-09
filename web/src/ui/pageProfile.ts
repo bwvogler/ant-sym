@@ -13,6 +13,8 @@ export const CAPTURE_MS = 10_000;
 export interface DrawTimer {
   now(): number;
   draw(stage: string, ms: number): void;
+  /** the frame's ground left `n` chunks on show with their old picture (field/ground.ts REPAINTS) */
+  deferred?(n: number): void;
 }
 
 /** A frame subscriber (GameLoop's frame set): the loop hands it the capture under way, if any, so the field can time its drawing by stage. */
@@ -42,6 +44,8 @@ export interface PageReport {
   frameGap: Spread | null;
   /** each frame's drawing of the map by stage (field/renderer.ts STAGE_NAMES), mean ms a frame; `other` is the frame's work outside them (the field's prelude, the inspection, the codex, the tutorial) */
   drawing: Record<string, number>;
+  /** chunks on show the ground left with their old picture, a frame on average: how far behind its repaints run (field/ground.ts REPAINTS) */
+  groundDeferred: number;
   /** sim steps a frame, on average */
   stepsPerFrame: number;
   /** the tick by pass and the ant loop by stage; `passes.ticks` is `tick.count` plus the steps of the first frame, which starts the capture but is not in the wall time */
@@ -79,6 +83,8 @@ export class PageProfile implements DrawTimer {
   #stages: Record<string, number> = {};
   /** ms by drawing stage in the frame under way (counted only once the capture has begun, as `frame` decides) */
   #pending: Record<string, number> = {};
+  #deferred = 0;
+  #pendingDeferred = 0;
   #done = false;
 
   constructor(game: Game, scene: PageReport["scene"], onDone: (r: PageReport) => void, now: () => number, duration = CAPTURE_MS) {
@@ -111,16 +117,24 @@ export class PageProfile implements DrawTimer {
     this.#pending[stage] = (this.#pending[stage] ?? 0) + ms;
   }
 
+  /** The ground left `n` chunks waiting this frame. */
+  deferred(n: number): void {
+    if (!this.#done) this.#pendingDeferred += n;
+  }
+
   /** A frame stamped `stamp` (the frame source's time) ran `steps` sim steps, then drew for `workMs`. Ends the capture once its time is up. */
   frame(stamp: number, steps: number, workMs: number): void {
     if (this.#done) return;
     const pending = this.#pending;
+    const deferred = this.#pendingDeferred;
     this.#pending = {};
+    this.#pendingDeferred = 0;
     if (this.#start < 0) {
       this.#start = this.#lastFrame = stamp;
       return;
     }
     for (const [k, v] of Object.entries(pending)) this.#stages[k] = (this.#stages[k] ?? 0) + v;
+    this.#deferred += deferred;
     this.#gaps.push(stamp - this.#lastFrame);
     this.#lastFrame = stamp;
     this.#steps += steps;
@@ -162,6 +176,7 @@ export class PageProfile implements DrawTimer {
       frameWork: spread(this.#work),
       frameGap: spread(this.#gaps),
       drawing: this.#drawing(),
+      groundDeferred: this.#frames ? this.#deferred / this.#frames : 0,
       stepsPerFrame: this.#frames ? this.#steps / this.#frames : 0,
       passes: this.passes.report(),
       census: censusOf(this.#game, this.#before),

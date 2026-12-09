@@ -423,6 +423,7 @@ test("a frame subscriber is handed the capture while one runs, and the report sp
     handed.push(timer ?? null);
     timer?.draw("ground", 3);
     timer?.draw("actors", 1);
+    timer?.deferred?.(5);
   });
   loop.start();
   clock.frame(50);
@@ -435,6 +436,7 @@ test("a frame subscriber is handed the capture while one runs, and the report sp
   const r = reports[0]!;
   assert.equal(r.drawing.ground, 3, "mean ms a frame, by stage");
   assert.equal(r.drawing.actors, 1);
+  assert.equal(r.groundDeferred, 5, "the ground's chunks left waiting, a frame on average");
   assert.ok(r.drawing.other! >= 0, "the frame's work outside the stages is never below 0");
   clock.frames(2);
   assert.equal(handed.at(-1), null, "the capture over, the frame is handed none");

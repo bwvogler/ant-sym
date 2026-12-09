@@ -217,6 +217,7 @@ export function useFieldFrame({
         ),
         timer,
       );
+      timer?.deferred?.(ground.deferred);
     };
     binding.load(draw);
     const off = onFrame(draw);

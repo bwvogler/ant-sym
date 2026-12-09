@@ -94,7 +94,9 @@ export function PerformancePanel({ loop, game, scene, playing }: Props) {
           <p className="my-1">
             drawing {ms(report.frameWork)} · frame gap {ms(report.frameGap)}
           </p>
-          <p className="my-1">drawing by stage: {parts(report.drawing)}</p>
+          <p className="my-1">
+            drawing by stage: {parts(report.drawing)} · {report.groundDeferred.toFixed(1)} ground chunks waiting a frame
+          </p>
           <p className="my-1">tick by pass: {parts(report.passes.parts)}</p>
           <p className="my-1">ant loop by stage: {parts(report.passes.stages)}</p>
           <p className="my-1">
