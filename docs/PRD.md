@@ -8754,6 +8754,18 @@ A slice buys smooth frames with 25–35 % of the pace (the owner chose pace over
 
 **The frozen game, and the ant census (2026-12-02, `ja-qpv.5.7`).** The owner reported a late game (endless, Amber, Ink, Slate and Rust 100 % infected, about 5,400 ants stepped) whose ants stand still, even zoomed in, while the clock runs, "sometimes running a little and then freezing". Its `?profile=1` capture showed the sim running (14.2 game-seconds in 10 s, pace 1.40×, tick 16.2 ms, after-tick 5.6 ms, drawing 7.5 ms, 71 frames): not a stall and not a starved render. The colonies are not asleep (the Learn drawer's nest cards show no "Asleep" note). Not reproduced offline or in the page (40 game-minutes with two colonies; the canvas follows the sim). So the capture now carries an **ant census** (`ui/antCensus.ts`): per colony whether the game steps it, ants alive, ants that **moved** over the capture and ants that stood still (with their modes, how many are below, held at the gate, hosts), and the panel prints it, so one capture of a frozen game says whether its ants are alive and still, in which mode, and where.
 
+**The freeze is the drawing (2026-12-09, `ja-qpv.5.7`).** The census settled it. A capture of the owner's frozen game (desktop, 3644×2076 at dpr 1, 12 colonies, 5 awake) shows:
+- **The sim is running:** the awake colonies moved 4,460 of 4,500 ants, with a 13.1 ms tick.
+- **The drawing is not keeping up:** a frame takes 248 ms to draw, with 362 ms between frames, about 3 a second. The map barely changes, so the game looks frozen.
+
+The capture now splits a frame's drawing by renderer stage (`PageReport.drawing`). In headless Chromium at the same canvas size, a game fast-forwarded to 5, 10 and 15 game-minutes, zoomed out, spent **49–67 ms a frame in the ground stage alone**. Every other stage stayed under 2 ms.
+
+The ground laid each chunk one row at a time: 64 `drawImage` calls a chunk, about 13,000 a frame with some 200 chunks in view. Two cuts, on the page only (the goldens are unaffected):
+- **One draw a chunk.** Each chunk keeps its rows laid as bricks (odd rows half a cell over) on a canvas of its own. That canvas is rebuilt only when the chunk is painted again, and is drawn whole.
+- **At most 12 repaints of chunks already on show a frame** (`REPAINTS`), stalest first. Every chunk where something is sensed or a trail lies changes each step, and repainting one costs about 1 ms. A chunk never painted, a theme change and a change of what is shown (the builder's fog, a layer) still paint at once.
+
+Measured at 3644×2076, early in a game, zoomed far out: **ground 33.3 → 9.6 ms, the frame's drawing 34.6 → 10.7 ms.** The owner's late-game reading on the PR preview is the check. The review of #542 found a 1 px seam at chunk edges at about one zoom in five (the chunk's width rounded); the chunk's x is drawn unrounded. The capture also reports how many chunks on show wait for a repaint each frame (`groundDeferred`).
+
 **Beads.** `ja-xsqv` and children `.1`–`.5`; related `ja-zqya`, `ja-qpv.5.6`, `ja-qpv.5.7`, `ja-qpv.4.9`, `ja-lp4.18`, `ja-vu6n`.
 
 ## 96. The mutation tree is fogged, and its names say what they control (design, ja-77si, 2026-11-30)

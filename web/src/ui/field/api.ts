@@ -7,6 +7,7 @@ import type { SensedMap } from "../fungusSight.ts";
 import type { FieldProbe } from "../lensStore.ts";
 import type { Specimen } from "../specimens.ts";
 import type { AntTraces } from "../trace.ts";
+import type { FrameFn } from "../pageProfile.ts";
 import type { FieldPen } from "./ctx.ts";
 
 /** The builder on the field (ja-kjj8.3, ja-kjj8.4). */
@@ -48,7 +49,7 @@ export interface FieldProps {
   fungus: Fungus;
   /** what the fungus's hosts have sensed (PRD §65): every colony's trails and alarm show only there, fading */
   sensed: SensedMap;
-  onFrame: (fn: () => void) => () => void;
+  onFrame: (fn: FrameFn) => () => void;
   showFoodTrail: boolean;
   showHomeTrail: boolean;
   followed: Followed | null;

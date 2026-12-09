@@ -1,6 +1,6 @@
 import type { Game, Journal } from "../colony/index.ts";
 import { decisionsOf, statsOf, type ColonyStats } from "./stats.ts";
-import type { PageProfile } from "./pageProfile.ts";
+import type { FrameFn, PageProfile } from "./pageProfile.ts";
 
 // The game's animation loop as a plain class (ja-fnd.6.1, docs/refactor.md S5.1): it steps the game each frame, takes the stats every
 // 150 ms and counts frames a second, and tells whoever subscribed. Before, it was one effect in useColony that tore itself down and
@@ -33,7 +33,7 @@ export interface LoopOptions {
   /** a new queen has flown (ja-lo8.9): the game waits for the page to found her, so the page pauses play */
   onFlight(): void;
   /** called after every frame (the renderer, the sight map, the history), in order of subscription; the page shares one set across games */
-  frame?: Set<() => void>;
+  frame?: Set<FrameFn>;
   env?: FrameEnv;
   /** the loop of the game before, when the page builds a new game: its stats and frame count stay on show until this one's first frame (as they did when they were React state) */
   carry?: GameLoop;
@@ -49,7 +49,7 @@ export class GameLoop {
    * steps, and returns whether one is left that needs the page (a pen that opens). Only then does play stop. Unset: every flight stops play.
    */
   settleFlights: (() => boolean) | null = null;
-  #frame: Set<() => void>;
+  #frame: Set<FrameFn>;
   #playing: boolean;
   #speed: number;
   #raf = 0;
@@ -212,7 +212,7 @@ export class GameLoop {
     if (changed) this.#notify();
     const p = this.#profile;
     const w0 = p ? p.now() : 0;
-    for (const fn of this.#frame) fn();
+    for (const fn of this.#frame) fn(p);
     if (p) {
       p.frame(t, this.#stepsThisFrame, p.now() - w0);
       if (p.done) this.#profile = null;
