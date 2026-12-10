@@ -10,6 +10,7 @@ import { Minimap } from "./field/minimap.ts";
 import { prepareFrame } from "./field/prelude.ts";
 import { beginFrame, type FieldParts, FieldRenderer } from "./field/renderer.ts";
 import type { FrameSinks } from "./field/result.ts";
+import type { DrawTimer, FrameFn } from "./pageProfile.ts";
 import type { CameraRig } from "./field/rig.ts";
 import { followedColony, type Followed } from "./follow.ts";
 import type { SensedMap } from "./fungusSight.ts";
@@ -69,7 +70,7 @@ export function useFieldFrame({
   fungus: Fungus;
   sensed: SensedMap;
   world: OneWorld;
-  onFrame: (fn: () => void) => () => void;
+  onFrame: (fn: FrameFn) => () => void;
   /** no colony is the player's (you are the fungus): this one only gives what every colony shares, the map and the holes */
   anyColony: Colony;
   refs: FieldFrameRefs;
@@ -171,7 +172,7 @@ export function useFieldFrame({
     // What the renderer draws with, and the renderer (field/renderer.ts): a frame is its stages, in order.
     const parts: FieldParts = { ground, minimap, voxelMap, sinks };
     const renderer = new FieldRenderer();
-    const draw = () => {
+    const draw = (timer: DrawTimer | null = null) => {
       const started = env.dev ? env.now() : 0;
       binding.bind();
       const d = env.dpr();
@@ -214,7 +215,9 @@ export function useFieldFrame({
             ? { started, f: null, fcol: null, fHere: false }
             : { started, f, fcol, fHere },
         ),
+        timer,
       );
+      timer?.deferred?.(ground.deferred);
     };
     binding.load(draw);
     const off = onFrame(draw);

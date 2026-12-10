@@ -49,7 +49,7 @@ PR #<n> (<head sha7> on <base>) — <first review | re-review since <sha7>>
 - [ ] 1. Read: body vs diffstat, comments, cited beads, CLAUDE.md rules touched
 - [ ] 2. Merge: merge-check vs main and every open PR; stack base
 - [ ] 3. Route: inline (< ~300 lines) or one helper + my fast checks
-- [ ] 4. Check: fast-checks.sh (tsc, test, lint vs main, build, goldens, versions)
+- [ ] 4. Check: fast-checks.sh (tsc, unit tests, lint vs main, build, goldens, versions)
 - [ ] 5. Verify: mutations, measurements, every blocker re-read in code
 - [ ] 6. Post: one review (COMMENT), body = whole review + footer, inline suggestions for one-liners
 - [ ] 7. Relay: owner summary; decisions → short PR comment + beads
@@ -99,7 +99,7 @@ Pass the base branch and the other open PR numbers from stage 0 (git alone can't
 "${CLAUDE_SKILL_DIR}/scripts/fast-checks.sh" "$W"        # W = the PR head's worktree
 ```
 
-Typecheck, `npm test` pass/fail counts, lint warnings compared with main's count, `vite build`, the goldens and precache diffstat, and a hint when brain or legend files changed without a `*_VERSION` bump. Goldens must be bit-exact unless the PR says why they moved.
+Typecheck, `test:unit` pass/fail counts (the whole suite is CI's: read the PR's check runs), lint warnings compared with main's count, `vite build`, the goldens and precache diffstat, and a hint when brain or legend files changed without a `*_VERSION` bump. Goldens must be bit-exact unless the PR says why they moved.
 
 ## 5. Verify
 

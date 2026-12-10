@@ -4,6 +4,7 @@
 // context. It leaves the 2D context's state as the frame's old inline code did (docs/field-split.md, "the canvas state": the next colony's
 // nest stage sets its own widths and alpha, and the strip's ants after the last colony set theirs).
 
+import { PAINTS } from "../paints.ts";
 import { BINS, bandKey, binCentre, binOf, type Colony, INFECTED } from "../../colony/index.ts";
 import { toScreen } from "../camera.ts";
 import { decayStage } from "../cadaverVisual.ts";
@@ -136,6 +137,22 @@ export function drawAnts(fc: FieldCtx, f: AntFrame, col: Colony): void {
       if (!col.alive[i] || l < lo || l >= hi || col.layer[i] !== lv || !inView(col.x[i], col.y[i])) continue;
       const [x, y] = toScreen(c, v, col.x[i], col.y[i]);
       ctx.fillRect(x - dot / 2, y - dot / 2, dot, dot);
+    }
+  }
+  // Spray paint (builder.ts): a dot of the colour on the abdomen, the way researchers mark ants (Lehue et al. 2020). Looks only.
+  if (col.paints.size) {
+    ctx.globalAlpha = dim;
+    const r = Math.max(1.8, len * 0.42);
+    for (const [i, p] of col.paints) {
+      if (!col.alive[i] || p.gen !== col.gen[i] || col.layer[i] !== lv || !inView(col.x[i], col.y[i])) continue;
+      const [x, y] = toScreen(c, v, col.x[i], col.y[i]);
+      ctx.fillStyle = PAINTS[p.colour]?.css ?? "#ffffff";
+      ctx.strokeStyle = theme.ink;
+      ctx.lineWidth = Math.max(0.5, r * 0.25);
+      ctx.beginPath();
+      ctx.arc(x - Math.cos(col.heading[i]) * half * 0.45, y - Math.sin(col.heading[i]) * half * 0.45, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
   }
   ctx.globalAlpha = dim;

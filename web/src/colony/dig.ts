@@ -14,9 +14,8 @@ import {
   LOOSE_SPREAD_PICK,
   MIDDEN_MARK,
   MIDDEN_MIN,
+  NO_GAIN,
   PLANE_STEEP,
-  RECEPTION_ABOVE,
-  STORE_BELOW,
   SWELL,
 } from "./tuning.ts";
 import { FAINT, PLANE } from "./vocab.ts";
@@ -36,7 +35,8 @@ export function chamberDug(self: Colony, i: number, x: number, y: number): void 
   const ch = self.map.chambers!;
   let id = self.chamberFor[i] - 1;
   if (id < 0) {
-    if (!self.chamberRoom(x, y, y - self.soilTop(x)) || !self.chamberSpot(null, x, y)) return; // another was started near it meanwhile: a tunnel stub
+    // Sensed start (S2b): no gap read from the chamber table; only the physical check (not joining another chamber) holds.
+    if ((!self.params.senseStart.on && !self.chamberRoom(x, y, y - self.soilTop(x))) || !self.chamberSpot(null, x, y)) return; // another was started near it meanwhile: a tunnel stub
     id = ch.add(self.params.nest, y, roleFor(self, y)).id;
   } else {
     const c = ch.list[id];
@@ -64,13 +64,17 @@ export function backfill(self: Colony, i: number, cx: number, cy: number, enemy 
   const { map } = self;
   const home = self.ph.fields.home;
   const food = self.ph.fields.food;
+  const bf = self.params.backfill;
+  // Stalled with its load (ja-ksqx.6.26): any dead end beside it will do, however busy it smells. Not when it
+  // fills to wall out enemies (enemy): that is defence, judged by its own rules, not a lost carrier unloading.
+  const stalled = bf.stall > 0 && !enemy && (self.since[i] >= bf.stall || self.noGain[i] >= NO_GAIN);
   for (let d = 0; d < 6; d++) {
     const tx = stepX(cx, cy, d);
     const ty = stepY(cy, d);
     if (cellKey(tx, ty) === self.lastDug[i]) continue; // the cell it just dug: not straight back in
-    if (self.time - map.dugAt.get(tx, ty) < self.params.backfill.young && !floorGround(map, tx, ty)) continue; // dug lately: the live frontier, not excess
-    if (rockAt(map, tx, ty) !== OPEN || !stub(map, tx, ty, self.params.backfill.maxOpen)) continue;
-    if (map.food.get(tx, ty) > 0 || home.get(tx, ty) + food.get(tx, ty) >= staleBelow(self, cx, cy, tx, ty)) continue;
+    if ((!stalled || bf.stallYoung) && self.time - map.dugAt.get(tx, ty) < bf.young && !floorGround(map, tx, ty)) continue; // dug lately: the live frontier, not excess
+    if (rockAt(map, tx, ty) !== OPEN || !stub(map, tx, ty, bf.maxOpen)) continue;
+    if (map.food.get(tx, ty) > 0 || (!stalled && home.get(tx, ty) + food.get(tx, ty) >= staleBelow(self, cx, cy, tx, ty))) continue;
     self.enemies?.look?.(self.odour, i * self.odourAxes, -1, self.odourW); // any ant of another colony, stranger or not (a tolerance below 0 counts every band)
     if ((self.friends?.get(tx, ty) ?? 0) > 0 || (self.enemies?.get(tx, ty) ?? 0) > 0) continue;
     if (byANest(self, tx, ty)) continue;
@@ -223,6 +227,7 @@ export function chamberGoal(self: Colony, id: number): Nest {
   const ch = self.map.chambers;
   const c = ch?.list[id];
   if (!ch || !c || c.cells === 0) return self.nest;
+  self.scriptedReads.chamberGoal++;
   let g = self.goalCells.get(id);
   if (!g || g.cells !== c.cells) {
     const mx = c.sumX / c.cells;
@@ -249,11 +254,12 @@ export function chamberGoal(self: Colony, id: number): Nest {
 /** The role a new chamber with its floor on row y takes (its column plays no part): the colony's first one well above the royal chamber is reception; below it, store; else brood. */
 export function roleFor(self: Colony, y: number): Role {
   const ch = self.map.chambers!;
+  self.scriptedReads.roleFor++;
   const mine = ch.list.filter((c) => c.colony === self.params.nest && c.cells > 0);
   const royal = mine.find((c) => c.role === "royal");
   if (!royal) return "brood";
-  if (y < royal.floorRow - RECEPTION_ABOVE && !mine.some((c) => c.role === "reception")) return "reception";
-  if (y > royal.floorRow + STORE_BELOW) return "store";
+  if (y < royal.floorRow - self.params.digging.receptionAbove && !mine.some((c) => c.role === "reception")) return "reception";
+  if (y > royal.floorRow + self.params.digging.storeBelow) return "store";
   return "brood";
 }
 

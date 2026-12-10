@@ -135,6 +135,7 @@ const NOT_IN_GIT: Record<string, string> = {
   "hooks/policy.ts": "in the sibling repo ../jev-router",
   "data/jev-budget.json": "the server's ledger, written at run time",
   "assays.json": "assays.yml's artifact",
+  "experiments/nest-lab/variants.json": "an idea PR's own, optional (the nest-lab skill)",
 };
 test("the agent docs name files that exist", () => {
   const tracked = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);

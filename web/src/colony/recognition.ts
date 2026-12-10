@@ -2,7 +2,7 @@ import { decode, encode } from "./save.ts";
 import { BLOCK_BITS, ChunkLayer } from "./chunks.ts";
 import { TOLERANCE } from "./vocab.ts";
 import type { Colony, Layer } from "./colony.ts";
-import { CELL, cellOf, discOffsets } from "./hex.ts";
+import { CELL, cellOf, discOffsets, hexDistance } from "./hex.ts";
 import { clampCol, clampRow, hash01, inBounds, type Bounds } from "./world.ts";
 
 // Recognition, pure (ja-t4d.3, docs/fungus-policy.md §4.B). Who is an enemy
@@ -65,6 +65,88 @@ export function binCentre(b: number): number {
  * this a host could be a stranger to its own nestmates.
  */
 export const STRANGER_EPS = 1e-6;
+
+/**
+ * Whether ant i of colony c takes its living queen for a stranger, judged as it judges any ant (`battle.ts`): the centre of the band her odour
+ * is in, against the ant's own odour (weighted by `odourW`), further than the ant's own tolerance + STRANGER_EPS. The cue the ants at her side
+ * read (docs/odour-execution.md §1); the response to it is the bite (ja-gb3t.4). Never with no queen or a dead one.
+ */
+export function queenStrangerTo(c: Colony, i: number): boolean {
+  if (!c.queen?.alive) return false;
+  return queenStrangerAt(c, i, queenBand(c));
+}
+
+/** The band key (`bandKey`) the queen's odour is in: what an ant reads her by. Once for a colony's step, then `bandStrangerTo` for each ant. */
+export function queenBand(c: Colony): number {
+  const K = c.odourAxes;
+  return bandKey(queenOdour(c, new Float64Array(K)), 0, K);
+}
+
+/** Whether ant i takes the odour in band `key` for a stranger: the band's centre further from its own odour than its own tolerance + STRANGER_EPS. */
+export function bandStrangerTo(c: Colony, i: number, key: number): boolean {
+  return keyDistance(key, c.odourAxes, c.odour, i * c.odourAxes, c.odourW) > c.tolerance[i]! + STRANGER_EPS;
+}
+
+/**
+ * Whether ant i takes the queen, her odour in band `key` (`queenBand`), for a stranger: as `bandStrangerTo`, but by `params.queenTolerance` where the species
+ * sets one (its nestmates never take each other for strangers, yet the queen's odour is judged), else by the ant's own tolerance.
+ */
+export function queenStrangerAt(c: Colony, i: number, key: number): boolean {
+  const tol = c.params.queenTolerance ?? c.tolerance[i]!;
+  return keyDistance(key, c.odourAxes, c.odour, i * c.odourAxes, c.odourW) > tol + STRANGER_EPS;
+}
+
+/**
+ * Whether ant i of colony c bites its queen when it may (ja-gb3t.4): alive on its home layer, not itself a stranger to its colony (the odour weapon's
+ * host does not judge her), within one cell of her (her cell `qx`, `qy`), and taking her, in band `key` (`queenBand`), for a stranger. The one test the
+ * bite (nestWork.ts), the assay `q3` and the ant card read. It does not check that her odour is shifted: the callers do, once.
+ */
+export function bitesQueen(c: Colony, i: number, qx: number, qy: number, key: number): boolean {
+  if (!c.alive[i] || c.layer[i] !== c.home || c.estrange[i]! > 0) return false;
+  c.antCell(i);
+  return hexDistance(qx, qy, CELL[0]!, CELL[1]!) <= 1 && queenStrangerAt(c, i, key);
+}
+
+/** Whether ant i of colony c is biting its living queen now: her odour shifted by the fungus, and `bitesQueen` (for the ant card). */
+export function bitingQueen(c: Colony, i: number): boolean {
+  const q = c.queen;
+  if (!q?.alive || (q.shift ?? 0) <= 0) return false;
+  cellOf(q.x, q.y);
+  return bitesQueen(c, i, CELL[0]!, CELL[1]!, queenBand(c));
+}
+
+/**
+ * The queen's odour in colony c's odour space, into `out` (K axes; docs/odour-execution.md §1, PRD §97, ja-gb3t.3). She is at the nest's odour, moved
+ * by `Queen.shift` the way an ant is moved by `estrange`: `shift × 0.5` along the line from the nest's odour through the fungal point (clamped to
+ * the space, as an ant's is). With no shift (0, or absent in an older save) it is the nest's odour exactly, so a queen is never a stranger as today.
+ * The ants' own odours are set in `step`; this reads the same push there (a test holds the two equal).
+ */
+export function queenOdour(c: Colony, out: Float64Array): Float64Array {
+  const K = c.odourAxes;
+  const nest = c.nestVec;
+  const push = (c.queen?.shift ?? 0) * 0.5;
+  let dist = 0;
+  for (let a = 0; a < K; a++) dist += (FUNGAL - nest[a]) ** 2;
+  dist = Math.sqrt(dist);
+  for (let a = 0; a < K; a++) {
+    const unit = dist > 0 ? (FUNGAL - nest[a]) / dist : 0;
+    out[a] = Math.min(1, Math.max(0, nest[a] + push * unit));
+  }
+  return out;
+}
+
+/**
+ * A summary, not the ants' cue: whether the colony's ants at the default tolerance would take its living queen for a stranger, her raw odour
+ * further from the nest's than `params.tolerance` (a stranger is further than tolerance + STRANGER_EPS). It ignores each ant's own tolerance
+ * (`c.tolerance[i]`), the band an odour is read in, the axis weights and the perceiver's own odour, so the bite must read `queenStrangerTo`.
+ * Never with no shift, and never without a queen.
+ */
+export function queenIsStranger(c: Colony): boolean {
+  if (!c.queen?.alive) return false;
+  const K = c.odourAxes;
+  const o = queenOdour(c, new Float64Array(K));
+  return odourDistance(K, o, 0, c.nestVec, 0) > c.params.tolerance + STRANGER_EPS;
+}
 
 /**
  * The learned foe (S4, docs/odour-space.md §5, PRD §91). EVERY number below is DESIGN, not a measurement. What the source gives is a sign and a place: an

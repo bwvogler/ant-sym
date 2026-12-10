@@ -19,6 +19,8 @@ export interface GameSettings {
   generation: number;
   /** which world the game is on (PRD §66 E6): absent in a save from before the endless world, which is bounded (`worldOf`, worldKind.ts); `buildGame` reads absent as bounded too */
   world?: WorldKind;
+  /** a second species among the wild colonies (docs/species-mix.md, ja-xolq.14.6); absent in a save without one, which reads as none */
+  mix?: string;
 }
 
 /** The player's side of the game: the fungus's policy, and the colonies' doctrines as they stand. */
@@ -134,7 +136,7 @@ export function readable(r: SaveRecord): boolean {
 
 /**
  * What the page says when Game.load refuses a save it listed (useColony): in words a player can use, not the error's own. A save made with another number
- * of odour axes carries the same SAVE_VERSION as this game's (a one-axis game from before the odour space has version 16 like a four-axis one), so the
+ * of odour axes carries the same SAVE_VERSION as this game's (a one-axis game from before the odour space has the same version as a four-axis one), so the
  * version check lets it through and the load refuses it: say that its odour space differs. `e` is whatever the load threw.
  */
 export function loadFailure(e: unknown): string {

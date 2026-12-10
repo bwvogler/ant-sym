@@ -9,6 +9,7 @@ import {
   type Stance,
   type Unity,
   UPGRADES,
+  EVOLUTION_FLAGS,
 } from "../colony/index.ts";
 import { landingOf } from "./landing.ts";
 import { colonyName } from "./names.ts";
@@ -72,6 +73,8 @@ export interface ColonyStats {
   chapter: ChapterView;
   /** new queens flown and waiting to found (Game.flights): the game pauses for them (ja-lo8.9) */
   flights: number;
+  /** wild colonies woken in this game (Game.wokenCount): Era 5's milestone */
+  woken: number;
   /** the game's fungus's body and evolution (ja-lo8.12); null before it lands (a game built without Game.land's evolve, as tests do, has none) */
   evolution: EvolutionStats | null;
 }
@@ -106,7 +109,8 @@ function evolutionStats(game: Game): EvolutionStats | null {
     mutations: Math.floor(e.mutations),
     pools: { ants: Math.floor(e.pools.ants), free: Math.floor(e.pools.free) },
     perMinute: 60 * e.rate,
-    levels: Object.fromEntries(UPGRADES.map((u) => [u.id, e.level(u.id)])),
+    // The upgrades' levels, and the species flags a need may name (the tree reads both: ui/upgradeFog.ts).
+    levels: Object.fromEntries([...UPGRADES.map((u) => u.id), ...EVOLUTION_FLAGS].map((id) => [id, e.level(id)])),
   };
 }
 
@@ -198,6 +202,7 @@ export function statsOf(game: Game, rate: number, pace: number): ColonyStats {
     pace,
     chapter: chapterFor(game),
     flights: game.flights.length,
+    woken: game.wokenCount,
     evolution: evolutionStats(game),
   };
 }

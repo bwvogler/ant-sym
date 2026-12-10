@@ -1,0 +1,72 @@
+{
+  "variants": {
+    "sensed": {
+      "colony": {
+        "senseDig": {
+          "on": 1
+        }
+      }
+    },
+    "deafRoom": {
+      "colony": {
+        "senseDig": {
+          "on": 1,
+          "deafRoom": 1
+        }
+      }
+    },
+    "spoil": {
+      "colony": {
+        "senseSpoil": {
+          "on": 1
+        }
+      }
+    },
+    "deafSpoil": {
+      "colony": {
+        "senseSpoil": {
+          "on": 1,
+          "deaf": 1
+        }
+      }
+    },
+    "brood": {
+      "colony": {
+        "senseBrood": {
+          "on": 1
+        }
+      }
+    },
+    "deafBrood": {
+      "colony": {
+        "senseBrood": {
+          "on": 1,
+          "deaf": 1
+        }
+      }
+    },
+    "start": {
+      "colony": {
+        "senseStart": {
+          "on": 1
+        }
+      }
+    },
+    "deafQuiet": {
+      "colony": {
+        "senseStart": {
+          "on": 1,
+          "deafQuiet": 1
+        }
+      }
+    },
+    "deafStartBrood": {
+      "colony": {
+        "senseStart": {
+          "on": 1,
+          "deafBrood": 1
+        }
+      }
+    }
+  }
+}

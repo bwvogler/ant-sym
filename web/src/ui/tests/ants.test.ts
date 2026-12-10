@@ -46,6 +46,9 @@ interface Ant {
   died?: number;
   alive?: boolean;
   layer?: number;
+  /** spray paint (Colony.paints): its colour, and the generation it was put on (default: the ant's own) */
+  paint?: number;
+  paintGen?: number;
 }
 
 interface Opts {
@@ -73,6 +76,8 @@ function setup(ants: Ant[], o: Opts = {}) {
     time: 100,
     alive: get((a) => (a.alive === false ? 0 : 1), 1),
     layer: get((a) => a.layer, 1),
+    gen: ants.map(() => 5),
+    paints: new Map(ants.flatMap((a, i) => (a.paint === undefined ? [] : [[i, { gen: a.paintGen ?? 5, colour: a.paint }] as const]))),
     x: ants.map((a) => a.x),
     y: ants.map((a) => a.y),
     heading: get((a) => a.heading, 0),
@@ -168,6 +173,30 @@ test("the dead, the other layer's and the out of view are left out; with no ant 
   assert.equal(s.rec.log.filter((l) => l.startsWith("moveTo(")).length, 2, "one body stroke and its tail mark: one ant");
   const none = run([{ x: 50, y: 40, layer: 0 }]);
   assert.equal(none.rec.log.filter((l) => l === "stroke()").length, 1, "only the empty pellet stroke at the end");
+});
+
+test("a painted ant wears a dot of its colour on the abdomen; paint on the dead, on a later ant in the slot, on the other layer or out of view is not drawn", () => {
+  const s = run(
+    [
+      { x: 50, y: 40, heading: 0, paint: 0 },
+      { x: 51, y: 40, paint: 2, alive: false },
+      { x: 52, y: 40, paint: 1, paintGen: 4 },
+      { x: 53, y: 40, paint: 3, layer: 0 },
+      { x: 54, y: 40, paint: 4 },
+      { x: 55, y: 40 },
+    ],
+    { inView: (x) => x !== 54 },
+  );
+  const [x0, y0] = screen(50, 40);
+  const arcs = s.rec.log.filter((l) => l.startsWith("arc("));
+  assert.equal(arcs.length, 1, "one painted ant on show");
+  assert.equal(
+    arcs[0],
+    `arc(${fmt(x0 - HALF * 0.45)}, ${fmt(y0)}, ${fmt(Math.max(1.8, LEN * 0.42))}, 0, ${fmt(Math.PI * 2)})`,
+    "behind the middle, on the abdomen",
+  );
+  assert.ok(s.rec.log.includes("fillStyle = #e63946"), "in red, the first paint");
+  assert.equal(run([{ x: 50, y: 40 }]).rec.log.filter((l) => l.startsWith("arc(")).length, 0, "no paint: nothing drawn");
 });
 
 test("an infected ant has a spore dot, faint for a light load and full for a heavy one; none under the threshold or from 2 up", () => {

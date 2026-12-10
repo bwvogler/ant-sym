@@ -16,7 +16,7 @@ import {
 import { toScreen } from "../camera.ts";
 import type { FieldCtx, FieldInputs, FieldTheme } from "../field/ctx.ts";
 import type { FieldEnv } from "../field/env.ts";
-import { EVICT_MARGIN, Ground, peekCell, type GroundShow } from "../field/ground.ts";
+import { EVICT_MARGIN, Ground, peekCell, REPAINTS, type GroundShow } from "../field/ground.ts";
 import { beginFrame, FieldRenderer, foodStage, groundStage, paperStage, type FieldParts, type FrameRefs } from "../field/renderer.ts";
 import { extentOf } from "../field/rig.ts";
 import { SENSED_FADE } from "../fungusSight.ts";
@@ -384,7 +384,7 @@ test("no false edge: an endless plane's rows run on above row 0, so the window, 
     .filter((l) => l.startsWith("drawImage("))
     .map((l) => l.slice("drawImage(".length, -1).split(", "))
     .filter((a) => Number(a[6]) < row0);
-  assert.ok(above.length > 40, `rows of the chunks above row 0 are laid on the canvas (${above.length})`);
+  assert.ok(above.length >= 2, `the chunks above row 0 are laid on the canvas, one draw each (${above.length})`);
   assert.ok(f.ground.chunks.has("0,-1") && f.ground.chunks.has("-1,-2"), "chunks of negative rows have canvases");
   const img = f.ground.chunks.get("0,-1")!.img.data;
   assert.equal(img[(63 * CHUNK + 5) * 4 + 3], 255, "and are painted (a chunk above row 0 is not clipped to clear)");
@@ -456,4 +456,94 @@ test("on a real endless game, drawing the ground and the food makes no chunk, ne
       assert.ok(plane.rock.peek(cc.cx, cc.cy) !== undefined, "a canvas only for a chunk the game made");
   }
   assert.ok(held > 0, "some of the ground near the start nests was made, and drawn");
+});
+
+test("a chunk is laid as bricks in one draw a frame, and its bricks are built again only when it was painted again (ja-qpv.5.7)", () => {
+  const p = plain();
+  p.make(0, 0);
+  const f = field(p.m, { cam: { x: 32, y: 32 * R, zoom: 2 } });
+  frame(f);
+  const cc = f.ground.chunks.get("0,0")!;
+  const laid = cc.laid!;
+  assert.ok(laid, "the chunk was laid");
+  assert.equal(laid.version, cc.version, "from the chunk as painted");
+  const lays = (log: string[]) => log.filter((l) => l.startsWith("drawImage(") && l.includes(`${2 * CHUNK + 1}, ${CHUNK},`)).length;
+  assert.ok(lays(f.rec.log) >= 1 && lays(f.rec.log) <= f.ground.chunks.size, "one draw a chunk, not one a row");
+  const built = laid.version;
+  frame(f);
+  assert.equal(cc.laid, laid, "the same bricks next frame");
+  assert.equal(laid.version, built, "not built again: nothing was painted");
+  p.rock.peek(0, 0)![5] = 0;
+  p.rock.peek(0, 0)![6 * CHUNK + 7] = 2;
+  frame(f);
+  assert.equal(laid.version, cc.version, "a chunk painted again has its bricks built again");
+  assert.notEqual(laid.version, built);
+});
+
+test("a frame paints again at most REPAINTS chunks already on show, the longest-kept first; a new chunk, or a change of what is shown, paints them all (ja-qpv.5.7)", () => {
+  const p = plain();
+  const n = REPAINTS + 6;
+  for (let cx = 0; cx < n; cx++) p.make(cx, 0);
+  const f = field(p.m, { cam: { x: (n * CHUNK) / 2, y: 32 * R, zoom: 0.25 } });
+  // The page begins each of the ground's frames (useFieldFrame): its counters and its frame count.
+  const step = (extra: Partial<FieldCtx> = {}) => (f.ground.beginFrame(), frame(f, extra));
+  step();
+  assert.equal(f.ground.paints, n, "every chunk is painted the first time, past the limit");
+  assert.equal(f.ground.deferred, 0);
+  const change = () => {
+    for (let cx = 0; cx < n; cx++) p.rock.peek(cx, 0)![f.ground.chunks.get(`${cx},0`)!.version % 64] ^= 1;
+  };
+  change();
+  step();
+  assert.equal(f.ground.paints, REPAINTS, "all changed: only so many repaint");
+  assert.equal(f.ground.deferred, n - REPAINTS, "the rest wait");
+  const waited = [...f.ground.chunks.values()].filter((c) => c.version === 1).map((c) => `${c.cx},${c.cy}`);
+  assert.equal(waited.length, n - REPAINTS);
+  step();
+  for (const key of waited) assert.equal(f.ground.chunks.get(key)!.version, 2, `${key}: the ones that waited go first next frame`);
+  step({ smellAll: true });
+  assert.equal(f.ground.deferred, 0, "what is shown changed: every chunk is checked at once");
+});
+
+test("with every chunk changing every frame, none waits more than ⌈n / REPAINTS⌉ frames; a theme change paints all at once; a new chunk paints whatever the limit (review of #542, S2)", () => {
+  const p = plain();
+  const n = 40;
+  for (let cx = 0; cx < n; cx++) p.make(cx, 0);
+  const f = field(p.m, { cam: { x: (n * CHUNK) / 2, y: 32 * R, zoom: 0.25 } });
+  const step = () => (f.ground.beginFrame(), frame(f));
+  const cc = (cx: number) => f.ground.chunks.get(`${cx},0`)!;
+  step();
+  // Every chunk changes every frame, as one where something is sensed does (its tag carries the clock).
+  let tick = 0;
+  const changeAll = () => {
+    tick++;
+    for (let cx = 0; cx < n; cx++) p.rock.peek(cx, 0)![tick % (CHUNK * CHUNK)] ^= 1;
+  };
+  const bound = Math.ceil(n / REPAINTS);
+  const lastPaint = new Array<number>(n).fill(0);
+  let longest = 0;
+  for (let t = 1; t <= 60; t++) {
+    changeAll();
+    const before = Array.from({ length: n }, (_, cx) => cc(cx).version);
+    step();
+    for (let cx = 0; cx < n; cx++)
+      if (cc(cx).version !== before[cx]) {
+        longest = Math.max(longest, t - lastPaint[cx]!);
+        lastPaint[cx] = t;
+      }
+    assert.equal(f.ground.paints, REPAINTS, `frame ${t}: so many repaint, no more`);
+  }
+  for (let cx = 0; cx < n; cx++) assert.ok(60 - lastPaint[cx]! < bound, `chunk ${cx} repainted lately (last at ${lastPaint[cx]})`);
+  assert.ok(longest <= bound, `the longest wait between repaints, ${longest} frames, is within ⌈n / REPAINTS⌉ = ${bound}`);
+  // A theme change: every chunk at once.
+  f.ground.clearTiles();
+  step();
+  assert.equal(f.ground.deferred, 0, "after clearTiles no chunk waits");
+  assert.equal(f.ground.paints, n);
+  // A new chunk in a frame whose repaints run out still paints.
+  changeAll();
+  p.make(n, 0);
+  step();
+  assert.equal(f.ground.deferred, n - REPAINTS, "the old ones beyond the limit wait");
+  assert.ok(cc(n).version > 0, "the new chunk is painted all the same");
 });

@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "big": { "world": { "fence": 52 } },
+    "bigTipAllStall60Young": {
+      "world": { "fence": 52 },
+      "colony": {
+        "digging": { "through": 0, "tip": 1, "widen": 1, "newChamber": 0.12, "roomyDig": 0.03 },
+        "backfill": { "stall": 60, "stallYoung": 0 }
+      }
+    }
+  }
+}

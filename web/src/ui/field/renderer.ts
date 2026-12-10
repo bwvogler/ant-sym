@@ -4,6 +4,7 @@
 // its own drawer adds a stage to the list, not a branch to draw(). The stages leave the 2D context's state as the frame's old inline code did
 // (docs/field-split.md, "the canvas state"): a stage's last property set is the next one's first, so the order of the list is the picture.
 
+import type { DrawTimer } from "../pageProfile.ts";
 import { type AphidClump, isCurtainLayer, centreX, centreY, type Colony, groundHeat, OPEN, PLANE, R, sunDown } from "../../colony/index.ts";
 import { toScreen, visible } from "../camera.ts";
 import type { Followed } from "../follow.ts";
@@ -11,7 +12,7 @@ import type { SensedMap } from "../fungusSight.ts";
 import { type InspectionOrbit, mapCameraOrbit } from "../inspectionOrbit.ts";
 import { drawMapTerrainGrain } from "../mapTerrain.ts";
 import { canTiltMap, type MapVoxelPass } from "../mapVoxel.ts";
-import { drawResourceSprite, FOOD_SPOTS, foodDensity, foodKind } from "../resourceSprites.ts";
+import { drawResourceSprite, FOOD_SPOTS, foodKind, foodMarks } from "../resourceSprites.ts";
 import type { Specimen } from "../specimens.ts";
 import type { AntTraces } from "../trace.ts";
 import { workerLod } from "../workerSprites.ts";
@@ -20,7 +21,7 @@ import type { FieldCtx, FieldInputs } from "./ctx.ts";
 import { drawFungusGround, drawStalksRaised } from "./fungus.ts";
 import { type Ground, groundPaper } from "./ground.ts";
 import { peekCell, seenRock } from "../groundPeek.ts";
-import { drawAphids, drawFollowed, drawInspection, drawSpecimens, drawTraces, type MarkFrame } from "./marks.ts";
+import { drawAphids, drawFever, drawFollowed, drawInspection, drawSpecimens, drawTraces, type MarkFrame } from "./marks.ts";
 import { drawNest, drawRememberedCorpses, type NestFrame } from "./nests.ts";
 import type { Minimap } from "./minimap.ts";
 import { UNKNOWN } from "../fog/knowledge.ts";
@@ -222,7 +223,7 @@ export const foodStage: Stage = ({ fc, cellWindow, resourceImage, resourceLod })
     for (let x = rx0; x <= rx1; x++) {
       const amount = foodAt(x, y);
       if (!(amount > 0) || terrainAt(m, x, y) !== OPEN) continue;
-      const density = foodDensity(amount),
+      const density = foodMarks(amount, qualityAt(x, y)),
         kind = foodKind(qualityAt(x, y));
       if (lv === PLANE && kind === "plain") {
         const tiles = surfaceLeaves.get(x, y, (a, b) =>
@@ -246,12 +247,18 @@ export const heatStage: Stage = ({ fc }) => {
   const { ctx, v, lv, theme, colonies } = fc;
   const hp = colonies[0]?.params;
   if (hp && hp.heatDay > 0 && lv === PLANE) {
-    const k = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.time) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
-    ctx.globalAlpha = 0.28 * k;
-    ctx.fillStyle = theme.warn;
-    ctx.fillRect(0, 0, v.w, v.h);
+    // The warm wash only where the ground's heat matters to an ant (a species with body heat); every world's night darkens (PRD §107).
+    const warm = hp.heatBody;
+    const dark = sunDown(hp, colonies[0]!.sky);
+    if (!warm && !dark) return;
+    if (warm) {
+      const k = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.sky) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
+      ctx.globalAlpha = 0.28 * k;
+      ctx.fillStyle = theme.warn;
+      ctx.fillRect(0, 0, v.w, v.h);
+    }
     // Night (the sun down): a dark wash; the desert ants are in. Black in both themes: the ink is pale in dark mode (review of #155, S1).
-    if (sunDown(hp, colonies[0]!.time)) {
+    if (dark) {
       ctx.globalAlpha = 0.3;
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, v.w, v.h);
@@ -339,12 +346,16 @@ export const voxelStage: Stage = (fs) => {
     // Alates keep their existing body/wing atlas until the shared mesh contains their separate wings.
     for (const drawAlates of fs.alateOverlays) drawAlates();
     const hp = colonies[0]?.params;
-    if (hp && hp.heatDay > 0 && lv === PLANE) {
-      const heat = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.time) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
-      ctx.globalAlpha = voxel.alpha * 0.28 * heat;
-      ctx.fillStyle = theme.warn;
-      ctx.fillRect(0, 0, v.w, v.h);
-      if (sunDown(hp, colonies[0]!.time)) {
+    const hpDark = hp && hp.heatDay > 0 && lv === PLANE && sunDown(hp, colonies[0]!.sky);
+    if (hp && hp.heatDay > 0 && lv === PLANE && (hp.heatBody || hpDark)) {
+      // As the heat stage: the warm wash for a species with body heat, the night's dark one in every world (PRD §107).
+      if (hp.heatBody) {
+        const heat = Math.max(0, Math.min(1, (groundHeat(hp, colonies[0]!.sky) - hp.heatDawn) / (hp.heatNoon - hp.heatDawn)));
+        ctx.globalAlpha = voxel.alpha * 0.28 * heat;
+        ctx.fillStyle = theme.warn;
+        ctx.fillRect(0, 0, v.w, v.h);
+      }
+      if (hpDark) {
         ctx.globalAlpha = voxel.alpha * 0.3;
         ctx.fillStyle = "#000";
         ctx.fillRect(0, 0, v.w, v.h);
@@ -389,7 +400,7 @@ export const labelsStage: Stage = ({ fc, refs, inView: viewed }) => {
   ctx.textBaseline = "alphabetic";
 };
 
-/** The marks over everything on the map: aphids, a moved ant's trace, the specimens, the followed ant, the hole badges, the queen's pen, the inspection overlay. */
+/** The marks over everything on the map: aphids, a moved ant's trace, the specimens, a fevered host, the followed ant, the hole badges, the queen's pen, the inspection overlay. */
 export const marksStage: Stage = (fs) => {
   const { fc, refs, inputs, f, fcol, fHere, inView, voxel } = fs;
   const { lv } = fc;
@@ -397,6 +408,7 @@ export const marksStage: Stage = (fs) => {
   drawAphids(fc, markFrame, refs.aphids, voxel!.alpha);
   drawTraces(fc, refs.traces);
   drawSpecimens(fc, refs.specimens, f);
+  drawFever(fc);
   drawFollowed(fc, f, fcol, fHere);
   // The hole badges last of the map's marks, so a followed ant at its hole draws under its colony's badge (review of #189, N3).
   if (lv === PLANE) drawHoleNames(fc, exploredCull(fc, inView));
@@ -410,26 +422,34 @@ export const minimapStage: Stage = ({ fc, parts, vis, started }) => {
   publishDrawMs(fc.env.now() - started, parts.sinks);
 };
 
-/** The stages of a frame, in the order they draw. */
-export const STAGES: readonly Stage[] = [
-  paperStage,
-  groundStage,
-  foodStage,
-  heatStage,
-  fungusStage,
-  actorsStage,
-  voxelStage,
-  labelsStage,
-  marksStage,
-  minimapStage,
-];
+/** The stages of a frame, in the order they draw, by the name a performance capture gives each (ui/pageProfile.ts `draw`). */
+export const NAMED_STAGES = {
+  paper: paperStage,
+  ground: groundStage,
+  food: foodStage,
+  heat: heatStage,
+  fungus: fungusStage,
+  actors: actorsStage,
+  voxel: voxelStage,
+  labels: labelsStage,
+  marks: marksStage,
+  minimap: minimapStage,
+} as const satisfies Record<string, Stage>;
+export type StageName = keyof typeof NAMED_STAGES;
+export const STAGE_NAMES = Object.keys(NAMED_STAGES) as StageName[];
+export const STAGES: readonly Stage[] = Object.values(NAMED_STAGES);
 
 /** The renderer: a frame is its stages, in order, until one ends it. */
 export class FieldRenderer {
   readonly stages: readonly Stage[];
+  readonly names: readonly string[];
 
-  constructor(stages: readonly Stage[] = STAGES) {
+  constructor(
+    stages: readonly Stage[] = STAGES,
+    names: readonly string[] = stages === STAGES ? STAGE_NAMES : stages.map((_, k) => `stage ${k}`),
+  ) {
     this.stages = stages;
+    this.names = names;
   }
 
   /**
@@ -438,13 +458,17 @@ export class FieldRenderer {
    * draw with whatever the stage before it, or the frame before it, left (ja-fnd.6.3.10: the chamber labels' round join, which stayed on for every
    * stroke after them once the labels had been shown). The other state (the alpha, the smoothing, the styles) is still handed from stage to stage on purpose.
    */
-  frame(fs: FrameState): void {
+  frame(fs: FrameState, timer: DrawTimer | null = null): void {
     const { ctx } = fs.fc;
-    for (const stage of this.stages) {
+    for (let k = 0; k < this.stages.length; k++) {
       ctx.lineCap = "round";
       ctx.lineJoin = "miter";
       ctx.lineWidth = 1;
-      if (stage(fs) === false) return;
+      // Timed only while a capture runs (`?profile=1`); the clock is read, nothing else, so a timed frame draws as an untimed one.
+      const t0 = timer ? timer.now() : 0;
+      const go = this.stages[k]!(fs);
+      if (timer) timer.draw(this.names[k]!, timer.now() - t0);
+      if (go === false) return;
     }
   }
 }

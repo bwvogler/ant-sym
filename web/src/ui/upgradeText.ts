@@ -4,6 +4,8 @@
 // fails when an upgrade, a level or a lever has no explanation.
 import {
   ANTS_START,
+  EVOLUTION_FLAGS,
+  DIGEST,
   KNOT,
   LEVERS,
   STALK,
@@ -65,11 +67,19 @@ const WHY: Record<string, string> = {
   royal:
     "Widens how far it can change the queen's royal mark: what she lays, and what nurses perceive of it. Only where there is a nest. It is the route to new queens.",
   weapon:
-    "Lethal, and off until you turn it on. Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. Without both a host runs as is, so no power comes free.",
+    "Off until you turn it on. Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. Without both a host runs as is, so no power comes free.",
+  lastwalk:
+    "Some fungi that kill ants send a host off to die where the fungus will do best: Ophiocordyceps makes ants climb and bite a leaf, and Pandora sends them up grass near the nest. Nobody has shown this for Metarhizium, the fungus this game is modelled on, so it is borrowed, a design. Once kept, you can take one host that carries a lot of the fungus and choose where it goes: up a trail, to the nest's mound, to rock, or away from the trails. It wanders off, walks there, holds still and dies, and the fungus grows out of it where it lies. It costs an ant and cannot be used again for a little while.",
+  fever:
+    "Fungi that infect ants do change what they sense, but over days and for good: ants carrying the fungus Rickia take strangers for nestmates more readily, and ants infected by Ophiocordyceps forage worse and, near death, leave the trails their nestmates walk. Nobody has shown a fungus bend one sense of one ant for a few seconds, or a change that wears off, so this is borrowed, a design. So are two of its kinds: no ant has been shown to cling to a trail, and the one study of aggression found Metarhizium-infected ants more aggressive to strangers, not calmer. Once kept, you can take one host carrying enough of the fungus and bend one of its senses as far as the fungus reaches: blur who it takes for a stranger, lose the food trail, cling to the food trail, or hush its alarm. It lasts a few seconds, costs the host some of its fungus, and one fever runs at a time. The ant still chooses for itself from what it now senses.",
+  commit:
+    "Real Metarhizium does not burst: a cadaver outgrows a day or more after death, in warm, wet air, and a dry spell cuts what it makes. Nobody has shown the fungus choosing when, so this is borrowed, a design. Once kept, a corpse it has colonised is held for a short while (it puts nothing out), then waits for you to open it where ants are passing. If you do not, it opens by itself after a while with only half its spores. It costs nothing, and you can open one only every little while.",
   lichen:
     "A free-pool upgrade, after the borer. Scarce alga films lie on rock beside open ground, and a few wild lichens. A hypha that reaches one takes the alga: its rock cell becomes lichen, which then spreads over the rock from its rim. Not built yet: what lichen gives (light, soil from rock) comes in later steps.",
+  queenshift:
+    "Off until you turn it on, and only in a species whose workers are known to kill their own queens (here the invasive garden ant, by analogy with the Argentine ant: a design licence, no study shows a fungus doing it). Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. It moves the queen's own odour away from her nest's: once far enough, nurses beside her take her for a stranger and bite her, a few of them, over minutes. Only where there is a nest, and only after the queen's own signal and scent levels.",
   crown:
-    "Lethal, and off until you turn it on. Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. Without both a host runs as is. Only where there is a nest.",
+    "Off until you turn it on. Two keys: putting it on the menu is your permission, and this upgrade is the fungus's power to use it. Without both a host runs as is. Only where there is a nest.",
 };
 
 const pct = (x: number): string => `${+(x * 100).toFixed(1)} %`;
@@ -81,7 +91,13 @@ const SPREAD: Record<Trait, (v: number) => string> = {
     v === 0
       ? "a host never clears it on its own: only grooming takes it off"
       : `a host clears ${pct(v)} of its load a second on its own (half of it in about ${Math.round(Math.LN2 / v)} s), on top of grooming`,
-  capacity: (v) => `its patch holds up to ${v} units of mycelium`,
+  // A hungry body on litter is not bounded by the capacity (PRD §93): the levels name the form and what its hyphae digest (litter.ts DIGEST, ja-a2no.13).
+  capacity: (v) =>
+    v >= 120
+      ? `its hyphae thicken into cords, dead ends fade, and they digest at least ${DIGEST[2]} of mass from any ground off rock where it lives on litter: poor ground costs little, so it reaches far past the rich patches`
+      : v >= 60
+        ? `its hyphae bore on, digest at least ${DIGEST[1]} of mass from any ground off rock where it lives on litter (poor ground costs less to cross), and Knots can follow`
+        : "thin hyphae that spread from its landing and live on the richer litter",
   spores: (v) => `${pct(v)} of the mycelium's mass becomes spores on the ground each second`,
   knots: (v) =>
     v === 0
@@ -95,6 +111,18 @@ const SPREAD: Record<Trait, (v: number) => string> = {
     v === 0
       ? "a colonised corpse puts its spores out on its own cell"
       : `a colonised corpse outside grows a stalk after ${STALK.delay[v]} s and spreads its spores over the open cells within ${STALK.radius[v]} of it`,
+  lastwalk: (v) =>
+    v === 0
+      ? "a host dies where it dies: in a fight, or of age"
+      : "you can take one host that carries much of the fungus and choose where it goes (a trail, the nest's mound, rock, away from trails): it wanders, walks there, holds still and dies, and the fungus grows out of it",
+  fever: (v) =>
+    v === 0
+      ? "a host senses what the fungus's levers make it sense, no more"
+      : "you can bend one host's sense of strangers, food trails or alarm to the strongest the fungus reaches, for a few seconds, paid from its fungus",
+  commit: (v) =>
+    v === 0
+      ? "a colonised corpse puts its spores out at once"
+      : "a colonised corpse is held a little while, then waits for you to open it; left too long it opens by itself with half its spores",
   lichen: (v) =>
     v === 0
       ? "an alga on rock beside a hypha stays as it is"
@@ -142,6 +170,7 @@ export const UPGRADE_IDS_WITH_WHY: readonly string[] = Object.keys(WHY);
 
 /** A level another needs, in words: "Persistence: clears slowly". */
 export function needText(n: Need): string {
+  if (EVOLUTION_FLAGS.includes(n.id)) return "a species whose queens are replaced";
   const u = upgrade(n.id);
   return `${u.name}: ${u.steps[n.level]}`;
 }
@@ -158,9 +187,9 @@ export function nextLevelTip(
 
 /** Tooltips for the panel's two top figures. */
 export const MUTATION_TIP =
-  "A mutation is one change the fungus can keep. Every bit of new fungus (its mycelium growing on the ground, and load passing from ant to ant) is a chance to mutate, so the faster it grows, the faster they come. They come in two pools: fungus made in ants pays for the levels that act on ants, and fungus made on the ground and in corpses pays for the fungus's own (mycelium, knots, stalks, fruiting). You choose which upgrade gets them. Some levels need others kept first (a level of one pool can need a level of the other), and each pool has its own price, which rises with each level you keep from it. In real fungi mutations are random and selection keeps what works; here you do the keeping. The figure after is how many a minute it is making now, in both pools.";
-export const ANTS_TIP = `Mutations from fungus made in ants (load passed from ant to ant): they pay for infectivity, persistence, immune evasion, stealth, senses, recognition, trails, royal, the odour weapon and the crown. Their price rises with each of those levels you keep. The fungus lands with ${ANTS_START} of them, so the spread can start; after that this pool fills only from fungus passed between ants.`;
+  "A mutation is one change the fungus can keep. Every bit of new fungus (its mycelium growing on the ground, and load passing from ant to ant) is a chance to mutate, so the faster it grows, the faster they come. They come in two pools: fungus made in ants pays for the levels that act on ants, and fungus made on the ground and in corpses pays for the fungus's own. You choose which upgrade gets them. Some levels need others kept first (a level of one pool can need a level of the other), and each pool has its own price, which rises with each level you keep from it. In real fungi mutations are random and selection keeps what works; here you do the keeping. The figure after is how many a minute it is making now, in both pools.";
+export const ANTS_TIP = `Mutations from fungus made in ants (load passed from ant to ant): they pay for the levels that act on ants. Their price rises with each of those levels you keep. The fungus lands with ${ANTS_START} of them, so the spread can start; after that this pool fills only from fungus passed between ants.`;
 export const FREE_TIP =
-  "Mutations from fungus made on the ground and in corpses: they pay for the fungus's own levels: mycelium, knots, stalks and fruiting. Their price rises with each of those levels you keep. This pool earns less than the ants': most fungus is made in ants.";
+  "Mutations from fungus made on the ground and in corpses: they pay for the fungus's own levels. Their price rises with each of those levels you keep. This pool earns less than the ants': most fungus is made in ants.";
 export const BODY_TIP =
   "Mycelium: the fungus growing on the ground by the hole, which puts out spores. In ants: the fungus carried by hosts, in all. Both are in units of fungus; the mycelium's mass is capped by the Mycelium upgrade.";

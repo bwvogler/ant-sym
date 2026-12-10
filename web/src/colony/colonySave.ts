@@ -52,15 +52,18 @@ export const COLONY_STATE = [
 /** Colony fields a save leaves out: what the game wires (the map, the nest, other colonies' scent and grids, raid aims: Game saves those as indices), the layers (the maps and scents again) and the policies. */
 export const COLONY_SKIP: ReadonlySet<string> = new Set([
   ...COLONY_STATE,
+  "skyShift", // how far the game's clock is ahead of the colony's (a world day): the game sets it every tick (Game.#syncSky), never state
   "plumeTurn", // smellsFood's answer, read in the same tick
   "plumeBox", // an endless plane's plume window: derived from the nest at the first read (plume.ts plumeFrame)
   "foeVec", // the learned foe's arrays, saved under `foe` when the colony has them (S4)
   "foeStr",
   "odourW", // the checked odourWeights, derived from params at construction (S3, PRD §91): species config, not state
+  "paints", // the builder's spray paint (looks only): Game saves and loads it as `paints`, only while any ant is painted
   "aphidOdour", // the game's, wired in and rebuilt from its saved clumps (aphids.ts)
   "policyDrew", // set and read within one ask (policyDraw)
   "policyDraw", // code: the draw handed to the mode policy
   "profile", // the game's tick profile while something times it (tickProfile.ts): handed in each tick, never state
+  "scriptedReads", // the nest lab's counts (nestMetrics.ts, PRD §98): never read by the game, so a loaded game counts from 0
   "rng",
   "own",
   "map",
@@ -75,6 +78,8 @@ export const COLONY_SKIP: ReadonlySet<string> = new Set([
   "responses",
   "onBury",
   "onDie",
+  "onPupaDie",
+  "lastBorn", // set and read within one hatching (spawnHome, nestLife)
   "enemies",
   "foreign",
   "friends",

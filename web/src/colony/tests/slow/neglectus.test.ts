@@ -1,9 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { N3_DISTANCES, N3_TRIALS, classN3, neglectusImmunisation, neglectusTolerance, runAssay } from "../../experiment.ts";
+import {
+  N3_DISTANCES,
+  N3_TRIALS,
+  classN3,
+  neglectusDisinfection,
+  neglectusImmunisation,
+  neglectusProtection,
+  neglectusTolerance,
+  runAssay,
+} from "../../experiment.ts";
 
 // The invasive garden ant's assays (ja-e668.2, PRD §64.2): landed before the species, so today they measure the generic ant, which fails
-// each. N2 and N4 have no assay yet: the game's brood carries no fungus and no colony buds; each comes with its mechanic.
+// each. N2 and N2P measure the pupae catching the fungus and the nurses' cull (ja-gb3t.6); N4 has no assay yet: no colony buds.
 
 test(
   "N1 a sick nestmate's fungus spreads thin through its nestmates",
@@ -16,8 +25,34 @@ test(
   },
 );
 
-test("N2 infected pupae are destroyed before they sporulate", { todo: "ja-e668.5: the game's brood carries no fungus yet" }, () => {
-  assert.fail("no assay until brood can carry the fungus (ja-e668.5)");
+// N2 (ja-gb3t.6, PRD §97): without the cull a median 67 % of infected pupae of known fate sporulate (seeds 1-20); with it (PUPA_CULL 1.5) a median 0 and a
+// worst seed 0.08, Pull et al. 2018's cut of about 95 % (3 % of 65 %) on the median.
+test("N2 infected pupae are destroyed before they sporulate", () => {
+  const share = (seeds: number[], pupaCull?: number) =>
+    seeds.map((seed) => {
+      return runAssay(neglectusDisinfection, seed, pupaCull === undefined ? {} : { colony: { pupaCull } }).metrics.sporulated!;
+    });
+  const median = (v: number[]) => [...v].sort((a, b) => a - b)[v.length >> 1]!;
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const base = share(seeds, 0);
+  const cull = share(seeds);
+  assert.ok(median(base) >= 0.4, `without the cull: median ${median(base)}`);
+  assert.ok(median(cull) <= 0.65 * 0.05, `with the cull: median ${median(cull)}`);
+  assert.ok(Math.max(...cull) <= 0.15, `with the cull, the worst seed: ${Math.max(...cull)}`);
+});
+
+// N2P: what the cull protects. Without it, 8 of seeds 1-20 end with most workers infected (65-84 of 60+ ants: the sporulating corpses and hatched carriers
+// of an epidemic, Pull's 42 %); with it, 1. The outcome is two-valued, so the gate counts epidemic seeds rather than naming them (review of #538, N3).
+test("N2P the cull keeps workers from being infected by pupae that were", () => {
+  const seeds = Array.from({ length: 20 }, (_, i) => i + 1);
+  const epidemics = (pupaCull?: number) =>
+    seeds.filter(
+      (seed) => runAssay(neglectusProtection, seed, pupaCull === undefined ? {} : { colony: { pupaCull } }).metrics.workersShare! > 0.5,
+    ).length;
+  const without = epidemics(0);
+  const withCull = epidemics();
+  assert.ok(without >= 5, `epidemic seeds without the cull: ${without} of 20`);
+  assert.ok(withCull <= 2, `epidemic seeds with the cull: ${withCull} of 20`);
 });
 
 test(

@@ -11,11 +11,12 @@ import { persisted } from "./storage.ts";
 /** A tray tool: Move pans the map with one finger; the tweezers lift an ant; the rest are strokes. */
 export type TrayTool = "move" | "tweezers" | BuildTool;
 
-/** The full tray (the 7-year-old's), in order. The crayon appears once per colony (up to CRAYONS). */
+/** The full tray (the 7-year-old's), in order. */
 export const FULL: readonly TrayTool[] = [
   "move",
   "tweezers",
-  "dig",
+  "shovel",
+  "pick",
   "dirt",
   "rock",
   "sugar",
@@ -23,9 +24,10 @@ export const FULL: readonly TrayTool[] = [
   "aphids",
   "crayon",
   "noEntry",
+  "paint",
   "rain",
 ];
-/** The little-hands tray: four tools only, bigger still (owner, PRD §73). */
+/** The little-hands tray: four tools only, bigger still (owner, PRD §73). Its Dig opens soil and rock alike: no shovel and pick to tell apart. */
 export const LITTLE: readonly TrayTool[] = ["move", "sugar", "dig", "rain"];
 /** Crayon colours offered at most, besides the rainbow: one per colony, the first few. */
 export const CRAYONS = 4;
@@ -37,13 +39,15 @@ export interface CrayonChoice {
   key: string;
   colour: CrayonColour;
   label: string;
+  /** the colour's short name, said in the crayon button's name ("Trail crayon, Rainbow") */
+  name: string;
 }
 
 /** The crayon's colours: the rainbow first (every colony known), then each colony's own. */
 export function crayonChoices(names: readonly string[]): CrayonChoice[] {
   return [
-    { key: "rainbow", colour: "rainbow", label: "Rainbow: every colony's trail" },
-    ...names.slice(0, CRAYONS).map((name, colony) => ({ key: `colony-${colony}`, colour: colony, label: name })),
+    { key: "rainbow", colour: "rainbow", label: "Rainbow: every colony's trail", name: "Rainbow" },
+    ...names.slice(0, CRAYONS).map((name, colony) => ({ key: `colony-${colony}`, colour: colony, label: name, name })),
   ];
 }
 
@@ -57,12 +61,15 @@ export const LABEL: Record<TrayTool, string> = {
   tweezers: "Tweezers: pick up an ant",
   noEntry: "No entry sign",
   dig: "Dig",
+  shovel: "Shovel: dig soil",
+  pick: "Pick: break rock",
   dirt: "Dirt",
   rock: "Rock",
   sugar: "Sugar",
   crumb: "Crumbs",
   aphids: "Aphids",
   crayon: "Trail crayon",
+  paint: "Spray paint: colour the ants",
   rain: "Rain",
 };
 
@@ -72,12 +79,15 @@ export const PICTURE: Record<TrayTool, string> = {
   tweezers: "tweezers",
   noEntry: "no-entry",
   dig: "dig",
+  shovel: "shovel",
+  pick: "pick",
   dirt: "dirt",
   rock: "rock",
   sugar: "sugar",
   crumb: "crumb",
   aphids: "aphids",
   crayon: "trail-crayon",
+  paint: "spray-paint",
   rain: "rain",
 };
 
@@ -88,6 +98,30 @@ export const EXTRA_PICTURE = {
   little: "little-hands",
 } as const;
 
+/** The pointer's image is the tool's picture at this many CSS px (public/ui-icons/cursors: the builder pictures, 48 px, nearest-neighbour). */
+export const CURSOR_PX = 48;
+
+/**
+ * Where on a tool's pointer image it works, in its CSS px (the image's top left is 0, 0): the blade of a shovel, the head of a pick, the
+ * crayon's point, the spray can's nozzle. A tool not listed works at its picture's centre: the stamps and pours (dirt, rock, sugar, crumbs, aphids, the no-entry sign, rain) and the tweezers.
+ */
+export const CURSOR_HOTSPOT: Partial<Record<TrayTool, readonly [number, number]>> = {
+  dig: [6, 42],
+  shovel: [6, 42],
+  pick: [44, 31],
+  crayon: [8, 41],
+  paint: [17, 12],
+};
+
+/**
+ * The CSS `cursor` for a tool in hand on a desktop: its picture, hot where it works, with the crosshair for a browser that will not draw
+ * the image (Chrome skips one over 32 px near the window's edge). A touch screen has no pointer, so it shows nothing of this.
+ */
+export function toolCursor(tool: TrayTool, base?: string): string {
+  const [x, y] = CURSOR_HOTSPOT[tool] ?? [CURSOR_PX / 2, CURSOR_PX / 2];
+  return `url("${iconUrl("cursors", PICTURE[tool], base)}") ${x} ${y}, crosshair`;
+}
+
 /** The URL of a tray tool's (or extra button's) icon. */
 export const trayIconUrl = (picture: string): string => iconUrl("builder", picture);
 
@@ -97,12 +131,15 @@ export const GESTURE: Record<TrayTool, "tap" | "drag"> = {
   tweezers: "drag",
   noEntry: "drag",
   dig: "drag",
+  shovel: "drag",
+  pick: "drag",
   dirt: "drag",
   rock: "tap",
   sugar: "tap",
   crumb: "tap",
   aphids: "tap",
   crayon: "drag",
+  paint: "drag",
   rain: "drag",
 };
 
@@ -138,6 +175,8 @@ export function trayItems(little: boolean, trails = true, tends = true, view?: "
       out.push({ tool, key: tool, label: LABEL.crayon, picture: PICTURE.crayon });
     } else if (tool === "noEntry" && !trails)
       continue; // the sign turns trail followers: no trails, nothing to turn
+    else if (tool === "shovel" && view === "above")
+      continue; // the surface has no soil to shovel: the Pick breaks its rock
     else if (tool === "dirt" && view === "above")
       continue; // dirt on a map with no soil is rock (builder.ts #apply): the Rock button already does that
     else if (tool === "aphids" && (!tends || view === "below"))

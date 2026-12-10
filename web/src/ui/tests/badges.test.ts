@@ -6,7 +6,7 @@ import { antTag, badgeParts, nestBadge, shownParts } from "../badges.ts";
 // The map's words over each nest and by the followed ant (PRD §69.2).
 
 const fungus = (infected: number, living: number) => ({ census: () => ({ infected, living }) }) as unknown as Fungus;
-const colony = (queen: { alive: boolean; load: number } | null, mode: number[] = []) =>
+const colony = (queen: { alive: boolean; load: number; harm?: number; shift?: number } | null, mode: number[] = []) =>
   ({ queen, mode: Uint8Array.from(mode) }) as unknown as Colony;
 
 test("a nest's badge: its name, the fungus's share only once it is in, and its queen", () => {
@@ -19,6 +19,18 @@ test("a nest's badge: its name, the fungus's share only once it is in, and its q
   assert.equal(nestBadge(colony({ alive: false, load: 0.5 }), 0, fungus(3, 100)).queen, "lost", "a dead queen is lost, carrier or not");
   assert.equal(nestBadge(colony({ alive: true, load: INFECTED / 2 }), 0, fungus(3, 100)).queen, "clean", "a trace under INFECTED is clean");
   assert.equal(nestBadge(colony(null), 0, fungus(0, 0)).queen, null, "no queen at all");
+  const bitten = { alive: true, load: 0.5, harm: 0.1, shift: 1 };
+  assert.equal(
+    nestBadge(colony(bitten), 0, fungus(3, 100)).queen,
+    "bitten",
+    "her own nurses bite her (PRD §97): said over the crown's colour",
+  );
+  assert.equal(nestBadge(colony({ ...bitten, alive: false }), 0, fungus(3, 100)).queen, "lost", "dead of it: lost");
+  assert.equal(
+    nestBadge(colony({ ...bitten, shift: 0 }), 0, fungus(3, 100)).queen,
+    "infected",
+    "groomed clean of the odour shift: the crown's colour again",
+  );
   assert.equal(nestBadge(colony(null), 0, fungus(4, 0)).infected, null, "no living ants: no share");
 });
 
@@ -37,6 +49,7 @@ test("its parts: the share as a percent (at least 1 once any ant carries it), th
     { text: "no queen", tone: "warn" },
   ]);
   assert.deepEqual(badgeParts({ name: "Rust", infected: null, queen: null }), [{ text: "Rust", tone: "ink" }]);
+  assert.deepEqual(badgeParts({ name: "Ink", infected: 0.5, queen: "bitten" }).slice(2), [{ text: "♛ bitten", tone: "warn" }]);
 });
 
 test("the followed ant's tag: its number and its mode", () => {

@@ -140,7 +140,10 @@ export default function PolicyTab(own: PolicyProps & { focus?: string; ping: obj
         <blockquote className="rounded-md border border-line bg-paper px-2 py-1.5 text-[13px] leading-snug text-fg-2" aria-label="your aim">
           {props.aim.text}
         </blockquote>
-        <p className="text-xs text-fg-3">Change it in the aim bar under the map (on a narrow screen, in The fungus drawer).</p>
+        <p className="text-xs text-fg-3">
+          Change it in the aim bar under the map (on a narrow screen, in The fungus drawer). Its own words open in era 4; the Lab always has
+          them.
+        </p>
         <p className="text-xs text-fg-3">
           Jev sets, for each situation the fungus senses in a host, a level for every lever on the menu, under your aim. Where Jev has not
           answered, the strain does what it was bred for, within the menu and the local rule's two settings.
@@ -391,9 +394,9 @@ function FungusExplainer(props: Words) {
                   ? LEVER_KIND[v.kind].what
                   : menu.has(v.id)
                     ? reach?.[v.id] === 0
-                      ? `lethal, on, held off until you keep ${upgradeFor(v.id)?.name ?? "its upgrade"}`
-                      : "lethal, on"
-                    : "lethal, off"}
+                      ? `on, held off until you keep ${upgradeFor(v.id)?.name ?? "its upgrade"}`
+                      : "on"
+                    : "off"}
                 )
               </span>{" "}
               — {v.blurb}. <span className="text-xs text-fg-3">{v.words.join(" · ")}</span>

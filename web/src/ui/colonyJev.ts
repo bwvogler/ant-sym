@@ -294,6 +294,8 @@ export class ColonyJev {
   #driven: Driven[] = [];
   /** the species of the colonies driven (one per game: GameParams.species), whose lane words the colony lanes ask in */
   #species: Species = GENERIC_ANT;
+  /** each driven colony's species by index (a mixed world's colonies differ, docs/species-mix.md, ja-xolq.14.4); the game's where none is named */
+  #speciesBy: Species[] = [];
   /** each colony's doctrine, by index (kept across games: a new world keeps the colonies' natures) */
   #doctrines: string[] = [];
   #store: CacheStore | null;
@@ -573,7 +575,7 @@ export class ColonyJev {
   explain(s: Situation, k = 0): { mode: Mode; by: DecidedBy; weights: [Mode, number][] } {
     const d = this.#driven[k];
     if (!d?.modes) {
-      const mode = (this.#species.policy ?? localPolicy)(s);
+      const mode = ((this.#speciesBy[k] ?? this.#species).policy ?? localPolicy)(s);
       return { mode, by: "local", weights: [[mode, 1]] };
     }
     const e = this.#explain(d.modes, s);
@@ -731,11 +733,12 @@ export class ColonyJev {
    * Drive these colonies, each under its own doctrine (a new world is new colonies; the caches carry over:
    * situations depend on neither the colony nor the map). Each colony's policies become its own lanes.
    */
-  attachColonies(colonies: readonly Colony[], species: Species = GENERIC_ANT, actions = false): void {
+  attachColonies(colonies: readonly Colony[], species: Species = GENERIC_ANT, actions = false, speciesOf?: (k: number) => Species): void {
     this.#species = species;
+    this.#speciesBy = colonies.map((_, k) => speciesOf?.(k) ?? species);
     this.#driven = colonies.map((colony, k) => {
       const words = this.#doctrines[k] ?? this.#doctrines[0] ?? "";
-      const d: Driven = { colony, ...colonyLanes(words, species, actions) };
+      const d: Driven = { colony, ...colonyLanes(words, this.#speciesBy[k] as Species, actions) };
       // A lane the species lacks is never asked: the colony keeps the policy the Game gave it (its local rule).
       const { modes, steers } = d;
       if (modes) colony.bindPolicy("mode", this.#modePolicy(modes));

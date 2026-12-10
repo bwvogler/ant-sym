@@ -48,11 +48,34 @@ export const T_LARVA = 20;
 
 export const T_PUPA = 20;
 
+/**
+ * The chance a second a pupa dies of the fungus in it, at a full load (× its load; ja-gb3t.6, `pupaInfection`): design. *Metarhizium* kills a pupa it
+ * grows in and its corpse sporulates (Pull et al. 2018); the game's fungus kills no worker by load, so this is the one body it kills. A chance and
+ * not a threshold: pupal loads level off near one value (the spores they lie on against their nurses' grooming), so a threshold killed every one
+ * or none (N2: at 0.7, 97 % of infected pupae died; at 0.9, none). Set by the N2 assay.
+ */
+export const PUPA_DEATH = 0.08;
+
+/**
+ * Brood immunity (ja-gb3t.6; owner, 2026-12-07: by the pupa's load, not by days; worker pupae only). The cue a worker pupa gives off is its load (Pull et
+ * al. 2018: infected pupae's cuticular hydrocarbons rose, and unpacking rose with the dose, hazard ratios 18, 53 and 111 for low, medium and high): a
+ * nurse beside it perceives it from `PUPA_CUE` (the fungus's INFECTED, 0.05) and unpacks it by a chance a second, `PUPA_CULL` per nurse at a full cue
+ * (× its load), up to `PUPA_NURSES` of them (a pair unpacked about half the pupae in 4 hours and groups of three cut sporulation, Pull 2018; a game
+ * day is 7-10 s, so about half within 2 s). Design numbers, set by the N2 assay. Queen pupae are never culled: they did not send the signal (Dawson et
+ * al. 2025). A destroyed pupa sporulates nothing (Pull: pupae after destructive disinfection infected none).
+ */
+export const PUPA_CUE = 0.05;
+export const PUPA_CULL = 1.5;
+export const PUPA_NURSES = 3;
+
 /** At most one egg this often (seconds), while there is food and room. */
 export const LAY_INTERVAL = 0.5;
 
 /** The fungus's crown (nest slice 8): the chance a second that a host by the queen, or by a brood item, kills it, at full load (× its load). */
 export const CROWN_RATE = 0.05;
+
+/** The harm one bite does the queen, of 1 (she dies at 1): ten bites. DESIGN. */
+export const BITE_HARM = 0.1;
 
 /** Food a larva takes per second with two nurses or more by it. */
 export const FEED_RATE = 0.5;

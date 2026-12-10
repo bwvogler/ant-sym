@@ -44,7 +44,9 @@ import {
   MIDDEN_MARK,
   PICK_BROOD,
   PICK_CORPSE,
+  BITE_HARM,
   PORT_RATE,
+  PORT_REACH,
   QUEEN_FIGHT,
   QUEEN_MARK,
   QUEEN_STOCK,
@@ -54,9 +56,13 @@ import {
   T_EGG,
   T_LARVA,
   T_PUPA,
+  PUPA_CUE,
+  PUPA_DEATH,
+  PUPA_NURSES,
 } from "./tuning.ts";
 import { ENEMY, EXPLORE, FIGHT, FOLLOW, RETURN } from "./vocab.ts";
 import { restFetches } from "./tunnel.ts";
+import { bitesQueen, queenBand } from "./recognition.ts";
 import { isSky, rockAt, OPEN } from "./world.ts";
 import { climbOut } from "./homing.ts";
 import { around, touch, perceivedPlace } from "./sense.ts";
@@ -290,7 +296,7 @@ export function port(col: Colony, i: number, dt: number, enemy = false): boolean
   };
   if (!stocked(here)) {
     here = -1;
-    const o = discOffsets(2)[cy & 1] as Int16Array;
+    const o = discOffsets(col.params.portReach || PORT_REACH)[cy & 1] as Int16Array;
     for (let k = 2; k < o.length && here < 0; k += 2) {
       const id = ch.at(cx + o[k], cy + o[k + 1]);
       if (stocked(id)) here = id;
@@ -485,6 +491,20 @@ export function nestLife(col: Colony, dt: number): void {
       for (let k = 0; k < o.length; k += 2) strangers += g.get(qx + o[k], qy + o[k + 1]);
       if (strangers >= ENEMY && col.rng() < 1 - Math.exp(-QUEEN_FIGHT * strangers * dt)) q.alive = false;
     }
+    // Her own colony turns on her (docs/odour-execution.md §2, PRD §97, ja-gb3t.4): while the fungus has shifted her odour, a nurse beside her that takes
+    // her for a stranger (the ants' own test, `bitesQueen`) bites her by a chance a second; each bite is a tenth of her life. A host the colony itself
+    // takes for a stranger (the odour weapon's) does not judge her. Nothing runs, and nothing is drawn, until her odour is shifted.
+    if (p.queenBite > 0 && (q.shift ?? 0) > 0 && q.alive) {
+      const key = queenBand(col);
+      const bite = 1 - Math.exp(-p.queenBite * dt);
+      for (let i = 0; i < col.n && q.alive; i++) {
+        if (!bitesQueen(col, i, qx, qy, key)) continue;
+        if (col.rng() < bite) {
+          q.harm = (q.harm ?? 0) + BITE_HARM;
+          if (q.harm >= 1 - 1e-9) q.alive = false;
+        }
+      }
+    }
   }
   // Brood odour (ja-k4k.15, docs/brood-odour.md): each brood item lying in the nest gives off its own short-range scent.
   if (p.broodOdour > 0) for (const b of col.brood.items) if (b.held < 0) col.ph.depositCell("broodOdour", b.x, b.y, p.broodOdour * dt);
@@ -559,6 +579,33 @@ export function nestLife(col: Colony, dt: number): void {
   for (let k = col.brood.items.length - 1; k >= 0; k--) {
     const b = col.brood.items[k] as BroodItem;
     b.t += dt;
+    // Killed by the fungus in it (`pupaInfection`, ja-gb3t.6), by a chance a second with its load: only a pupa carries a load, and only while
+    // the setting is on, so nothing is drawn otherwise. One a nurse holds dies once it is put down, so no nurse is left holding nothing.
+    const sick = b.load ?? 0;
+    // Destroyed by its nurses (`pupaCull`, ja-gb3t.6): a worker pupa a nurse perceives sick, by the nurses beside it and its load. First, so a pupa
+    // culled in a tick does not also die in it, and sporulates nothing. A queen pupa is never culled (Dawson et al. 2025).
+    const cull = col.params.pupaCull ?? 0;
+    // (`held` and the null `friends` fallback of 2 mirror the kill below and the larva's feeding; neither is reached in play: review of #538, N4.)
+    if (cull > 0 && sick >= PUPA_CUE && b.held < 0 && b.caste !== GYNE) {
+      const nurses = col.friends ? around(col.friends, b.x, b.y) : 2;
+      if (nurses > 0 && col.rng() < pupaCullChance(cull, nurses, sick, dt)) {
+        b.fate = "culled";
+        if (b.chamber >= 0) ch.list[b.chamber]!.brood--;
+        col.eaten += 1 + b.fed;
+        col.pupaeCulled++;
+        col.brood.items.splice(k, 1);
+        continue;
+      }
+    }
+    if (sick > 0 && b.held < 0 && col.rng() < 1 - Math.exp(-PUPA_DEATH * sick * dt)) {
+      b.fate = "killed";
+      if (b.chamber >= 0) ch.list[b.chamber]!.brood--;
+      col.eaten += 1 + b.fed;
+      col.pupaeKilled++;
+      col.onPupaDie?.(b);
+      col.brood.items.splice(k, 1);
+      continue;
+    }
     if (b.stage === EGG && b.t >= T_EGG) {
       b.stage = LARVA;
       b.t = 0;
@@ -616,6 +663,17 @@ export function nestLife(col: Colony, dt: number): void {
     ) {
       if (b.chamber >= 0) ch.list[b.chamber]!.brood--;
       col.brood.items.splice(k, 1);
+      // It hatches carrying the fungus it caught as a pupa (ja-gb3t.6): a worker is a host, an alate carries it out.
+      if ((b.load ?? 0) > 0) {
+        const body = b.caste === GYNE ? col.alates[col.alates.length - 1] : undefined;
+        if (body) {
+          body.load = b.load!;
+          body.strain = b.strain ?? 0;
+        } else if (b.caste !== GYNE && col.lastBorn >= 0) {
+          col.load[col.lastBorn] = b.load!;
+          col.strain[col.lastBorn] = b.strain ?? 0;
+        }
+      }
       if (b.caste !== GYNE) {
         col.founding = false; // her first worker: the colony feeds its brood from now on
         if (!b.nanitic) col.incipient = false; // the first her workers reared: the queen nurses no more
@@ -623,6 +681,11 @@ export function nestLife(col: Colony, dt: number): void {
     }
   }
   if (col.alates.length) alatesOut(col, dt);
+}
+
+/** The chance a worker pupa carrying `load` is destroyed in `dt` seconds with `nurses` beside it, at `rate` a nurse (`pupaCull`): at most `PUPA_NURSES` count, at most a full load (ja-gb3t.6). */
+export function pupaCullChance(rate: number, nurses: number, load: number, dt: number): number {
+  return 1 - Math.exp(-rate * Math.min(PUPA_NURSES, nurses) * Math.min(1, load) * dt);
 }
 
 /**

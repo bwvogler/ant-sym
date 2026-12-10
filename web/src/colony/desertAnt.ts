@@ -1,6 +1,4 @@
-import { atGate } from "./crossing.ts";
-import { sunSeen } from "./heat.ts";
-import { PLANE } from "./vocab.ts";
+import { DEFAULT_DAY, sunSeenBy } from "./heat.ts";
 import { localResponses } from "./responses.ts";
 import { MARKS } from "./pheromone.ts";
 import { defineSchema, legendOf } from "./schema.ts";
@@ -91,6 +89,8 @@ export const DESERT_RULE_TEXT: ModeRuleText = {
 export const DESERT_ANT: Species = {
   id: "desert",
   name: "Desert ant",
+  // Its odour region in a mixed world (species-mix.md §2.1): the fourth axis held near the middle, 0.4 or more from a start colony's 0 and 1 (design numbers)
+  odour: { axis: 3, at: 0.5, spread: 0.05 },
   params: {
     maxAnts: 200,
     // No trail or alarm channel: only the nest's floor marks (it can tell its chambers apart: ja-fnd.5.14) and the brood's odour.
@@ -107,15 +107,15 @@ export const DESERT_ANT: Species = {
     tendDefend: 0,
     aphidPrey: 0,
     // Heat and the sun (ja-rf5.5, ja-rf5.12; docs/desert-heat.md, PRD §60.5): all design but the critical heat, 53.6 °C (C. bombycina, Gehring &
-    // Wehner 1995, read through later papers: a borrowing, unverified; the params.ts default). A 10-minute day, a third of it night (owner,
-    // 2026-11-13). The papers' direction (owner, review of #155 D1): out under the high sun, at the hottest hours, close to their limit; so the
+    // Wehner 1995, read through later papers: a borrowing, unverified; the params.ts default). A 20-minute day, a third of it night (owner,
+    // 2026-11-13: 10 minutes; owner 2026-12-07, review of #531 D1: the world day's 20, so the page and the assays agree, PRD §107). The papers' direction (owner, review of #155 D1): out under the high sun, at the hottest hours, close to their limit; so the
     // air at ant height at noon, 52 °C, stays just under the critical heat (Cataglyphis forage on ground near 54 °C, the air 6–7 °C cooler:
     // desert-heat.md §1, partly unverified). The ground is 25 °C from sunset to sunrise; the nest 30 °C; the body closes on its surroundings in
     // about 30 s and feels hot from 45 °C until back under 34 °C; the sun counts as high from 0.2 of its noon height, and a game opens then,
-    // a minute after sunrise. Chosen on D5 by the worst seed's colony.
-    heatDay: 600,
-    heatNight: 1 / 3,
-    heatStart: 60,
+    // two minutes after sunrise (one, on the 10-minute day). Chosen on D5 by the worst seed's colony (on the 10-minute day; re-measured on the 20).
+    heatDay: DEFAULT_DAY.heatDay,
+    heatNight: DEFAULT_DAY.heatNight,
+    heatStart: DEFAULT_DAY.heatStart,
     heatNoon: 52,
     heatTau: 30,
     heatFelt: 45,
@@ -137,7 +137,7 @@ export const DESERT_ANT: Species = {
   // nothing in its jaws fights a stranger it touches, whatever the odds; a carrier takes its load home (owner, review of #138 D1).
   // It senses its own heat (the sense table's own-body row): hot near the heat that kills it.
   // It sees the sun's height where the sky is in view: out on the plane, or at the top of its own shaft; deeper in, unseen (desert-heat.md §2).
-  sense: (c, i) => ({ hot: c.hot[i] === 1, sun: c.layer[i] === PLANE || atGate(c, i) ? sunSeen(c.params, c.time) : "unseen" }),
+  sense: (c, i) => ({ hot: c.hot[i] === 1, sun: sunSeenBy(c, i) }),
   responses: {
     ...localResponses,
     contact: (t) => (t.carrying === "none" ? "fight" : "flee"),

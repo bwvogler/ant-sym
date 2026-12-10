@@ -9,6 +9,7 @@ import { SEEN } from "./params.ts";
 import { MARKS, MAX_LEVEL, swapBroodStore, type Mark } from "./pheromone.ts";
 import { qualityOf, type Item, type Odds, type Touch, type DeliveryContextRole, type Where } from "./responses.ts";
 import { RETURNS_MANY } from "./tuning.ts";
+import { sunSeenBy } from "./heat.ts";
 import { ENEMY, MODES, PLANE, trailLevel, type CellCounts, type Mode } from "./vocab.ts";
 import { OPEN, blocked, inBounds, isSky, qualityAt, rockAt, topRow } from "./world.ts";
 
@@ -63,6 +64,7 @@ export function touchOn(c: Colony, i: number, enemy: boolean, mode: number, item
   if (c.params.invitePace > 0) t.returns = paceReturns(c.params, c.pace[i]);
   t.raid = raidSmelt(c, i);
   t.crowd = c.crowd[i] >= c.params.crowdAt ? "many" : "few";
+  t.sun = sunSeenBy(c, i);
   return t;
 }
 

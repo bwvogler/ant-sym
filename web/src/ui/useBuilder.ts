@@ -78,6 +78,8 @@ export function useBuilder({
   const tray = useMemo(() => trayItems(little, trails, tends, view), [little, trails, tends, view]);
   // The crayon's colour: the rainbow (every colony's trail at once) until a child picks one colony's.
   const [crayon, setCrayon] = useState<CrayonColour>("rainbow");
+  // The spray paint's colour (an index into PAINTS): red until a child picks another.
+  const [paint, setPaint] = useState(0);
   const crayonColours = useMemo(() => crayonChoices(Array.from({ length: colonyCount }, (_, k) => colonyName(k))), [colonyCount]);
   const picked: TrayItem = tray.find((it) => it.key === toolKey) ?? tray[0]!;
   const pickTool = useCallback((it: TrayItem) => {
@@ -139,7 +141,7 @@ export function useBuilder({
               // The crayon's rainbow is one stroke per colony, all in the one undo.
               let n = 0;
               for (const colony of picked.tool === "crayon" ? crayonColonies(crayon, game.colonies.length) : [0])
-                n += builder.apply({ tool: picked.tool, layer, points, colony }, true);
+                n += builder.apply({ tool: picked.tool, layer, points, colony, paint }, true);
               // A sound for the first touch, and now and then while a drag changes the ground.
               const now = performance.now();
               if (first || (n > 0 && now - lastSound.current > 220)) {
@@ -150,7 +152,7 @@ export function useBuilder({
             },
           }
         : null,
-    [building, picked, smell, little, builder, crayon, game],
+    [building, picked, smell, little, builder, crayon, paint, game],
   );
   // What the ants did with the builds (docs/builder.md "Slice 2"): read once a second, said as notices for the bell.
   // Builds stay in the game after the builder closes, so this runs whether or not it is open.
@@ -208,6 +210,8 @@ export function useBuilder({
     little,
     crayon,
     setCrayon,
+    paint,
+    setPaint,
     crayonColours,
     toggleLittle,
     smell,

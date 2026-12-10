@@ -20,7 +20,7 @@ const GARDEN = STRAINS.findIndex((s) => s.id === "garden");
 const OLD_LAW = { piErrorLaw: 0, searchScale: 0 };
 
 /** The flower rule tests run ungated (fociGate off) unless they say otherwise: the gate has its own tests below. */
-function game(hyphae: boolean, flow = false, fungus: { fociGate?: boolean } = {}): Game {
+function game(hyphae: boolean, flow = false, fungus: { fociGate?: boolean; hungry?: boolean; litter?: boolean } = {}): Game {
   const g = new Game(
     generateOneWorld(7, { plane: { size: { w: 160, h: 100 } } }),
     { autoFound: false, fungus: { hyphae, flow, fociGate: false, ...fungus } },
@@ -422,34 +422,56 @@ test("in the game, a hypha dug through in the curtain regrows from its stump int
 });
 
 test("with Knots bought, starved tips harden into knots in the game, paid from the body; dug open, a knot stays and fruits its store there (ja-2bw.9)", () => {
-  const g = game(true);
-  const e = g.fungus.evolution!;
-  e.growth = 2e7;
-  e.ground = 1e7; // mutations enough to buy it at once
-  assert.ok(keep(g.fungus, "knots"));
-  const moved: number[] = [];
-  const lose = e.lose.bind(e);
-  e.lose = (m: number) => {
-    moved.push(m);
-    lose(m);
+  /** The game to the first stocked knot in the curtain, its cell dug and 3 s run; `empty` first takes every knot's store away (the control). */
+  const fruit = (empty: boolean) => {
+    const g = game(true);
+    const e = g.fungus.evolution!;
+    e.growth = 2e7;
+    e.ground = 1e7; // mutations enough to buy it at once
+    assert.ok(keep(g.fungus, "knots"));
+    const moved: number[] = [];
+    const lose = e.lose.bind(e);
+    e.lose = (m: number) => {
+      moved.push(m);
+      lose(m);
+    };
+    const h = () => g.fungus.hyphaeOn(CURTAIN);
+    const stocked = () => [...(h()?.knots ?? [])].find(([, n]) => n.store > 0)?.[0];
+    for (let t = 0; t < 300 && stocked() === undefined; t++) runFor(g, 1);
+    const k = stocked();
+    assert.ok(k !== undefined, "no knot with a store formed in the curtain in 300 s");
+    // Its store came out of the body: what moved equals what the knots hold (none has fruited or been cut yet, or less).
+    const held = [PLANE, CURTAIN].flatMap((l) => [...(g.fungus.hyphaeOn(l)?.knots.values() ?? [])]).reduce((a, n) => a + n.store, 0);
+    assert.ok(held <= moved.reduce((a, m) => a + m, 0) + 1e-9);
+    // Dig the knot's own cell: it stays, and fruits its store onto it.
+    const [kx, ky] = keyCell(k);
+    const knot = h()!.knots.get(k)!;
+    if (empty) for (const n of h()!.knots.values()) n.store = 0;
+    const before = knot.store;
+    const stores = (): number => [...h()!.knots.values()].reduce((a, n) => a + n.store, 0);
+    const all = stores();
+    g.world!.curtain.rock.set(kx, ky, OPEN);
+    runFor(g, 3);
+    assert.ok(h()!.has(kx, ky), "the knot was cut");
+    const spores = g.fungus.sporesOn(CURTAIN)!.spores;
+    let ground = 0;
+    for (let y = Math.max(0, ky - 60); y <= ky + 60; y++) for (let x = kx - 60; x <= kx + 60; x++) ground += spores.get(x, y);
+    return { g, e, gave: before - knot.store, paid: all - stores(), there: spores.get(kx, ky), ground };
   };
-  const h = () => g.fungus.hyphaeOn(CURTAIN);
-  const stocked = () => [...(h()?.knots ?? [])].find(([, n]) => n.store > 0)?.[0];
-  for (let t = 0; t < 300 && stocked() === undefined; t++) runFor(g, 1);
-  const k = stocked();
-  assert.ok(k !== undefined, "no knot with a store formed in the curtain in 300 s");
-  // Its store came out of the body: what moved equals what the knots hold (none has fruited or been cut yet, or less).
-  const held = [PLANE, CURTAIN].flatMap((l) => [...(g.fungus.hyphaeOn(l)?.knots.values() ?? [])]).reduce((a, n) => a + n.store, 0);
-  assert.ok(held <= moved.reduce((a, m) => a + m, 0) + 1e-9);
-  // Dig the knot's own cell: it stays, and fruits its store onto it.
-  const [kx, ky] = keyCell(k);
-  const knot = h()!.knots.get(k)!;
-  const before = knot.store;
-  g.world!.curtain.rock.set(kx, ky, OPEN);
-  runFor(g, 3);
-  assert.ok(h()!.has(kx, ky), "the knot was cut");
-  assert.ok(knot.store < before, "the store put out nothing");
-  assert.ok(g.fungus.sporesOn(CURTAIN)!.spores.get(kx, ky) > 0, "no spores on the knot's dug cell");
+  const { g, e, gave, paid, there, ground } = fruit(false);
+  const none = fruit(true);
+  assert.ok(gave > 0, "the store put out nothing");
+  assert.ok(there > none.there, "no spores from the knot on its dug cell");
+  assert.equal(none.paid, 0, "an empty store paid");
+  // A knot's store buys spores at the evolution's spore cost (0.1 of mass for a hungry fungus, PRD §93). Against the same game with
+  // every store emptied, the ground holds what the knots paid divided by that cost, less a little fading in 3 s (reviews of #438
+  // and #512 S1: the path was under no test, then under one that a wrong cost passed).
+  assert.ok(e.hungry && e.sporeCost < 1, "the game's fungus is hungry, its spores cheap");
+  const bought = ground - none.ground;
+  assert.ok(
+    Math.abs(bought - paid / e.sporeCost) < (0.2 * paid) / e.sporeCost,
+    `the knots paid ${paid} mass at ${e.sporeCost} a spore, and the ground holds ${bought} spores more for it`,
+  );
   g.fungus.sporesOn(CURTAIN)!.spores.forEach((cx, cy) => assert.ok(cy >= 0, `a spore chunk off the map, at chunk (${cx}, ${cy})`));
 });
 
@@ -502,6 +524,7 @@ function buried(level: number): Game {
   e.growth = 2e7;
   e.ground = 1e7;
   for (let k = 0; k < level; k++) assert.ok(keep(g.fungus, "stalks"));
+  e.grow = () => 0; // the body puts no spores out (a hungry body's are cheap and many, PRD §93), so the ground's spores are the cadaver's
   g.colonies[0]!.onBury!({ x: 60, y: 40, held: -1, died: g.time, load: 0.5, strain: e.strain }, PLANE);
   return g;
 }
@@ -616,7 +639,9 @@ test("F2 (ja-tgw9): with flow on, the hyphae and their loads hold the body's mas
       if (h) held += h.length * HYPHA_MASS + h.loaded;
     }
     // From the first rounds on (the body's mass is placed at each round, TIP_STEP apart; at 8–9 s the seven-cell landing's body is 4.7 and one hypha is a tenth of it).
-    if (t >= 10) worst = Math.max(worst, Math.abs(held - e.mass) / e.mass);
+    // From 30 s on: a hungry body's income (litter, PRD §93) joins the mass at a round and is placed at the next, so the hyphae run one round's
+    // income behind, which is 19 % of the body at 10 s while the landing disc pours in, 5 % at 30 s and about 2 % from 80 s (review of #512, N3).
+    if (t >= 30) worst = Math.max(worst, Math.abs(held - e.mass) / e.mass);
     const down = g.fungus.hyphaeOn(CURTAIN);
     if (down && down.loaded > 0) curtainFed = true;
   }
@@ -899,7 +924,8 @@ test("with the Foci gate off, a closed flower is a patch as before, whatever is 
 });
 
 test("tips thickening in the curtain leave no list growing: every map's thickened cells are taken each round", () => {
-  const g = game(true);
+  // Not hungry: a hungry body's plane web is big enough by then to close a flower of its own (PRD §93), which is not this test's subject.
+  const g = game(true, false, { hungry: false, litter: false });
   g.fungus.bindPolicy("growth", () => "thicken");
   crossDown(g);
   const map = g.world!.curtain;

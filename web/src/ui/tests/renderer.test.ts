@@ -20,6 +20,7 @@ import {
   minimapStage,
   paperStage,
   STAGES,
+  STAGE_NAMES,
   type Stage,
   voxelStage,
 } from "../field/renderer.ts";
@@ -90,7 +91,7 @@ function setup(o: Opts = {}) {
     m,
     ext: { x0: o.x0 ?? 0, w: 200, h: 100 },
     world: o.world === null ? null : (o.world ?? {}),
-    colonies: o.colony === null ? [] : [{ params: { heatDay: 0 }, time: 0, ...(o.colony ?? {}) }],
+    colonies: o.colony === null ? [] : [{ params: { heatDay: 0 }, time: 0, sky: 0, ...(o.colony ?? {}) }],
     fungus: {},
     strip: false,
     smellAll: false,
@@ -244,6 +245,27 @@ test("the stage list is the frame's order, and a stage that returns false ends t
   assert.equal(new FieldRenderer().stages, STAGES, "the default list");
 });
 
+test("a frame handed a timer reports each stage's time by its name; without one it reads no clock", () => {
+  const s = setup();
+  let t = 0;
+  const got: [string, number][] = [];
+  const timer = { now: () => (t += 2), draw: (stage: string, ms: number) => void got.push([stage, ms]) };
+  new FieldRenderer([() => undefined, () => false, () => undefined], ["a", "b", "c"]).frame(s.fs, timer);
+  assert.deepEqual(
+    got,
+    [
+      ["a", 2],
+      ["b", 2],
+    ],
+    "every stage drawn is timed, the one that ends the frame too",
+  );
+  assert.deepEqual(STAGE_NAMES, ["paper", "ground", "food", "heat", "fungus", "actors", "voxel", "labels", "marks", "minimap"]);
+  assert.deepEqual(new FieldRenderer().names, STAGE_NAMES, "the page's renderer names its stages");
+  const reads = t;
+  new FieldRenderer([() => undefined]).frame(s.fs);
+  assert.equal(t, reads, "untimed: no clock read");
+});
+
 test("each stage starts from the same stroke state, whatever the stage before it left set, and the rest of the state is still handed on", () => {
   const s = setup();
   const state = (prop: string) => s.rec.state[prop];
@@ -381,9 +403,9 @@ test("surface food: nothing without the resource sheet; plain food on the plane 
 });
 
 test("the heat wash warms the plane toward noon and darkens it when the sun is down, on the plane of a colony with a day only", () => {
-  const params = { heatDay: 100, heatStart: 0, heatDawn: 20, heatNoon: 40, heatNight: 0.3 };
+  const params = { heatDay: 100, heatStart: 0, heatDawn: 20, heatNoon: 40, heatNight: 0.3, heatBody: true };
   const wash = (time: number, lv = PLANE) => {
-    const s = setup({ colony: { params, time }, lv });
+    const s = setup({ colony: { params, time, sky: time }, lv });
     heatStage(s.fs);
     return s;
   };
@@ -396,7 +418,20 @@ test("the heat wash warms the plane toward noon and darkens it when the sun is d
   const dark = wash(night!);
   assert.ok(dark.rec.log.includes("globalAlpha = 0.3") && dark.rec.log.includes("fillStyle = #000"), "and then the dark wash too");
   assert.deepEqual(wash(50, CURTAIN).rec.log, [], "not below ground");
-  const flat = setup({ colony: { params: { heatDay: 0 }, time: 50 } });
+  // A species with no body heat (the generic ant under the world day, PRD §107): no warm wash, the night's dark one only.
+  const cool = { ...params, heatBody: false };
+  const coolWash = (time: number) => {
+    const s = setup({ colony: { params: cool, time, sky: time } });
+    heatStage(s.fs);
+    return s.rec.log;
+  };
+  assert.deepEqual(coolWash(50), [], "no wash at all by day without body heat");
+  assert.deepEqual(
+    coolWash(night!),
+    ["globalAlpha = 0.3", "fillStyle = #000", "fillRect(0, 0, 800, 600)", "globalAlpha = 1"],
+    "the night darkens every world",
+  );
+  const flat = setup({ colony: { params: { heatDay: 0 }, time: 50, sky: 50 } });
   heatStage(flat.fs);
   assert.deepEqual(flat.rec.log, [], "a colony with no day");
   const empty = setup({ colony: null });
@@ -439,10 +474,10 @@ test("the voxel stage reports what the frame found out, and a tilted map ends th
 });
 
 test("over a voxel mesh the alates draw again, and the heat over it is faded with it; under no mesh neither is", () => {
-  const params = { heatDay: 100, heatStart: 0, heatDawn: 20, heatNoon: 40, heatNight: 0.3 };
+  const params = { heatDay: 100, heatStart: 0, heatDawn: 20, heatNoon: 40, heatNight: 0.3, heatBody: true };
   let drawn = 0;
   const run = (alpha: number) => {
-    const s = setup({ voxel: { alpha, renderer: "voxel-webgl" }, colony: { params, time: 50 }, world: null });
+    const s = setup({ voxel: { alpha, renderer: "voxel-webgl" }, colony: { params, time: 50, sky: 50 }, world: null });
     drawn = 0;
     s.fs.alateOverlays.push(() => drawn++);
     voxelStage(s.fs);
@@ -454,11 +489,25 @@ test("over a voxel mesh the alates draw again, and the heat over it is faded wit
   assert.ok(over.rec.log.includes(`globalAlpha = ${fmt(0.5 * 0.28 * k)}`), "the heat, faded with the mesh");
   assert.ok(over.rec.log.includes("fillStyle = #warn"));
   const night = [...Array(100).keys()].find((t) => sunDown(params as never, t))!;
-  const dark = setup({ voxel: { alpha: 0.5, renderer: "voxel-webgl" }, colony: { params, time: night }, world: null });
+  const dark = setup({ voxel: { alpha: 0.5, renderer: "voxel-webgl" }, colony: { params, time: night, sky: night }, world: null });
   voxelStage(dark.fs);
   assert.ok(
     dark.rec.log.includes("globalAlpha = 0.15") && dark.rec.log.includes("fillStyle = #000"),
     "the night's wash, faded with the mesh",
+  );
+  // A species with no body heat (the generic ant under the world day, PRD §107; review of #531, S1): no warm wash by day, the night's wash only.
+  const cool = { ...params, heatBody: false };
+  const coolAt = (t: number) => {
+    const s = setup({ voxel: { alpha: 0.5, renderer: "voxel-webgl" }, colony: { params: cool, time: t, sky: t }, world: null });
+    voxelStage(s.fs);
+    return s.rec.log;
+  };
+  assert.ok(!coolAt(50).includes("fillStyle = #warn") && !coolAt(50).includes("fillStyle = #000"), "no wash by day without body heat");
+  const coolNight = coolAt(night);
+  assert.ok(!coolNight.includes("fillStyle = #warn"), "no warm wash at night either");
+  assert.ok(
+    coolNight.includes("globalAlpha = 0.15") && coolNight.includes("fillStyle = #000"),
+    "the night's wash in every world, over the mesh",
   );
   const bare = run(0);
   assert.equal(drawn, 0, "no mesh, no second draw");

@@ -1,7 +1,7 @@
 import projection from "../assets/inspection/projection.json" with { type: "json" };
 import lifecycleProjection from "../assets/inspection/lifecycle-manifest.json" with { type: "json" };
 import type { CellInspectionState } from "./cellInspection.ts";
-import { APHID_SPOTS, FOOD_SPOTS, foodDensity, foodKind, aphidDensity } from "./resourceSprites.ts";
+import { APHID_SPOTS, FOOD_SPOTS, foodMarks, foodKind, aphidDensity } from "./resourceSprites.ts";
 import { workerDirection } from "./workerSprites.ts";
 import { ALARM_SHOWN, TRAIL_SHOWN } from "./lens.ts";
 
@@ -158,7 +158,7 @@ export function drawCellInspection(
     ctx.fillStyle = "#7a4fa0";
     ctx.fillRect(b[0] - 4 * scale, b[1] - 3 * scale, 8 * scale, 6 * scale);
   }
-  const food = foodDensity(p.food);
+  const food = foodMarks(p.food, state.quality);
   ctx.globalAlpha = food.alpha;
   for (let i = 0; i < food.marks; i++) sprite("food-" + foodKind(state.quality), ...FOOD_SPOTS[i]);
   ctx.globalAlpha = 1;

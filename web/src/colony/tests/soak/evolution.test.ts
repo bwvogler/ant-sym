@@ -12,6 +12,7 @@ import {
   MUTATION,
   pathTo,
   price,
+  QUEEN_TURNOVER,
   unmet,
   UPGRADES,
   upgrade,
@@ -171,6 +172,7 @@ test("mutations: a fixed share of growth in two pools, each level costs its pool
   assert.equal(e.traits().transmission, upgrade("infectivity").values![1]);
   e.replicate(1e7);
   e.feed(1e7);
+  e.setFlag(QUEEN_TURNOVER, 1); // a species with the queen-turnover story: its whole tree can be reached
   for (let moved = true; moved;) {
     moved = false;
     for (const u of UPGRADES) while (e.buy(u.id)) moved = true;
@@ -453,10 +455,14 @@ test("the fungus's save holds every private field it declares, or the field is d
     links: "links",
   } as Record<string, string>;
   // menuSeq counts menu changes for readers caching the menu (ja-d87): a load sets the menu, which bumps it.
-  const derived = ["reach", "evade", "listed", "menuSeq"];
-  const scratch = ["made", "nb", "seen", "sporeSpots"];
+  // queenTurnover is the species' (Species.queenTurnover): the Game sets it on a new Fungus, so a load has it already (PRD §97).
+  const derived = ["reach", "evade", "listed", "menuSeq", "queenTurnover"];
+  // marks: the player's growth marks (ja-xolq.4.2); nothing in the game sets one yet, and ja-xolq.4.5 saves them when it does.
+  const scratch = ["made", "marks", "nb", "pupa", "seen", "sporeSpots"];
   // The lichen (ja-vlla.11.3) is saved as `lichen` (with `elapsed` inside it) only once the fungus has kept the upgrade, so a game without it saves as it always has (the goldens hash the save).
-  const conditional = ["lichen", "elapsed"];
+  // The corpses opened under Commit, and when the player last opened one, are saved (`corpseOpened`, `openedAgo`) only once a corpse has been opened (PRD §104), for the same reason.
+  // The litter drawn down and its clock (PRD §93, ja-a2no.10) are saved only once a hungry fungus on litter has drawn some.
+  const conditional = ["lichen", "elapsed", "corpseOpen", "openedAt", "litter", "litterClock"];
   // Each map's spores, base and step grids (ja-lp4.3): layer 0's spore cells and base are saved; its grids are per-step scratch.
   const layered = { layers: ["sporeCells", "base"] } as Record<string, string[]>;
   assert.deepEqual(
@@ -508,8 +514,11 @@ test("the tree's edges are the design note's table (docs/mutation-tree.md, ja-52
     "knots1<mycelium1",
     "knots2<mycelium2",
     "foci1<knots1",
+    "lastwalk1<infectivity2",
+    "fever1<recognition1",
     "stalks1<fruiting1",
     "stalks2<fruiting2",
+    "commit1<stalks1",
     "lichen1<mycelium1",
     "evasion1<persistence1",
     "evasion2<persistence2",
@@ -518,6 +527,8 @@ test("the tree's edges are the design note's table (docs/mutation-tree.md, ja-52
     "senses1<trails1",
     "royal1<recognition2",
     "royal2<trails2",
+    "queenshift1<royal2",
+    "queenshift1<species:queenTurnover1",
     "weapon1<infectivity2",
     "crown1<royal2",
     "crown1<weapon1",

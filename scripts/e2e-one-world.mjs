@@ -278,6 +278,9 @@ try {
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
   });
+  // The aim's own words open in era 4 (ja-xolq.9): the contexts that type them start with the profile at that era; section 9a checks a fresh browser's is closed.
+  const ERA4 = () => localStorage.setItem("jev-ants:profile", JSON.stringify({ version: 1, era: 4 }));
+  await ctx.addInitScript(ERA4);
   const page = await ctx.newPage();
   await page.addInitScript(`window.__clampCam = ${clampCam.toString()};`);
   await page.addInitScript(`window.__onField = ${onField.toString()};`);
@@ -302,7 +305,7 @@ try {
   check((await page.evaluate(() => window.jevAnts.game.landed.colony)) === 1, "and the fungus lands there");
   check((await page.evaluate(() => window.jevAnts.view())) === "above", "a one-world game opens above");
   check((await page.getByRole("button", { name: "above", exact: true }).getAttribute("aria-pressed")) === "true", "the switch shows above");
-  check((await page.getByLabel("sun", { exact: true }).count()) === 0, "a generic game has no sun in the HUD (it has no day)");
+  check((await page.getByLabel("sun", { exact: true }).count()) > 0, "every world has a day (PRD §107): the HUD shows the sun");
   const canvas = page.locator("canvas").first();
   check(/click the line to look below/.test((await canvas.getAttribute("aria-label")) ?? ""), "the field's label is the top view's");
   await sleep(1500); // mid-game
@@ -827,6 +830,13 @@ try {
   const mutations = (p) => p.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "Mutations", exact: true });
   await mutations(page).click();
   check((await mutations(page).getAttribute("aria-pressed")) === "true", "the rail opens the Mutations drawer");
+  // PRD §96: a fresh fungus's tree has only its roots; nothing later is named, and no later level has a box.
+  const tree = await page.getByLabel("upgrades").innerText();
+  check(
+    !/crown|odour weapon|odour shift|royal|queen|lethal|knots|stalks|foci|lichen/i.test(tree),
+    `a fresh tree names nothing ahead (${JSON.stringify(tree.slice(0, 120))})`,
+  );
+  check(/infectivity/i.test(tree), "a fresh tree shows its roots");
   await firstUpgrade(page).hover();
   await until(async () => (await tips(page)) === 1, "a hover opens a level's tooltip", 3000, 50);
   await page.keyboard.press("Escape");
@@ -1176,12 +1186,49 @@ try {
   );
   await dctx.close();
 
+  section("9a. the aim's own words wait for era 4 (ja-xolq.9)");
+  {
+    const ectx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    await ectx.route("**/api/health", (r) => r.fulfill({ json: { ok: true, hasKey: true } }));
+    await ectx.route(/\/api\/(?!health)/, () => {}); // never answered
+    const ep = await ectx.newPage();
+    ep.on("pageerror", (e) => errors.push(String(e)));
+    await ep.goto(url);
+    await ep.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
+    const box = ep.getByRole("textbox", { name: "aim", exact: true }).locator("visible=true");
+    await box.waitFor({ timeout: 10_000 });
+    check(await box.isDisabled(), "a fresh browser (era 1) cannot type the aim's words");
+    check(((await box.getAttribute("title")) ?? "").includes("era 4"), "and the box says when they open");
+    check(await ep.getByRole("group", { name: "aim presets" }).first().isVisible(), "the presets are there");
+    // The Lab sees all: with it open the words are open at era 1, and shut again with it closed.
+    await ep.keyboard.press("l");
+    await until(() => box.isEnabled(), "the Lab opens the aim's words at era 1", 5000, 100);
+    await ep.keyboard.press("l");
+    await until(() => box.isDisabled(), "and closing it shuts them again", 5000, 100);
+    await ectx.close();
+    // The same on a narrow screen, where the aim lives in The fungus drawer: the box is disabled and the drawer says when it opens.
+    const nctx = await browser.newContext({ viewport: { width: 800, height: 900 }, deviceScaleFactor: 1 });
+    await nctx.route("**/api/health", (r) => r.fulfill({ json: { ok: true, hasKey: true } }));
+    await nctx.route(/\/api\/(?!health)/, () => {});
+    const np = await nctx.newPage();
+    np.on("pageerror", (e) => errors.push(String(e)));
+    await np.goto(url);
+    await np.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
+    await np.getByRole("navigation", { name: "panels" }).getByRole("button", { name: "The fungus", exact: true }).click();
+    const nbox = np.getByRole("textbox", { name: "aim", exact: true }).locator("visible=true");
+    await nbox.waitFor({ timeout: 10_000 });
+    check(await nbox.isDisabled(), "on a narrow screen the drawer's aim words are closed at era 1");
+    check(await np.getByText("Your own words open in era 4", { exact: false }).first().isVisible(), "and the drawer says when they open");
+    await nctx.close();
+  }
+
   // ——— 9. The aim bar's keys with Jev readable (review of #189, N7) ———
   // The dev server here has no key, so elsewhere the aim is locked and can't take focus. This page is told a key is
   // set, and every other API call is left unanswered: nothing reaches Jev and nothing is spent, and the page's own start
   // stays on the wire, which keeps the aim open (a failed start would lock it, policyLock.ts).
   section("9. the aim bar's keys");
   const kctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+  await kctx.addInitScript(ERA4);
   await kctx.route("**/api/health", (r) => r.fulfill({ json: { ok: true, hasKey: true } }));
   await kctx.route(/\/api\/(?!health)/, () => {}); // never answered
   const kp = await kctx.newPage();
@@ -1565,7 +1612,10 @@ try {
     const g = (expr) => bp.evaluate(expr);
     /** Pick a tray button; a tool is in hand once the field shows its cursor and a frame has passed (a finger takes longer). */
     const tool = async (name) => {
-      await bp.getByRole("navigation", { name: "builder tools" }).getByRole("button", { name, exact: true }).tap();
+      await bp
+        .getByRole("navigation", { name: "builder tools" })
+        .getByRole("button", { name, exact: !/^(Trail crayon|Spray paint)/.test(name) })
+        .tap();
       if (["Undo", "Done building", "Move"].includes(name)) return;
       await until(
         () => bp.evaluate(() => document.querySelector("canvas").classList.contains("cursor-crosshair")),
@@ -1598,6 +1648,65 @@ try {
     await drag(mx - 90, my - 50, mx + 90, my - 50);
     const walls1 = await g(() => window.jevAnts.game.layers[0].filled);
     check(walls1 > walls0 + 5, `a drag with rock builds a wall (${walls1 - walls0} cells)`);
+    // On the surface there is no soil: the tray has the Pick and no Shovel, and the Pick breaks the wall just built.
+    check((await bp.getByRole("button", { name: "Shovel: dig soil", exact: true }).count()) === 0, "above, the tray has no shovel");
+    const dugAbove = await g(() => window.jevAnts.game.layers[0].dug);
+    await tool("Pick: break rock");
+    // On a desktop the tool in hand is the pointer (its picture, hot at its working end), the crosshair behind it.
+    const pointer = await g(() => getComputedStyle(document.querySelector("canvas")).cursor);
+    check(/ui-icons\/cursors\/pick\.png/.test(pointer) && /crosshair/.test(pointer), `the pick in hand is the pointer (${pointer})`);
+    await drag(mx - 90, my - 50, mx + 90, my - 50);
+    check((await g(() => window.jevAnts.game.layers[0].dug)) > dugAbove + 5, "above, a drag with the pick breaks the wall");
+    // Move is no tool: the pointer is the hand again, not a picture.
+    await tool("Move");
+    await until(
+      async () => /grab/.test(await g(() => getComputedStyle(document.querySelector("canvas")).cursor)),
+      "Move gives the hand back",
+      3000,
+      50,
+    );
+    // Spray paint: ants under the brush wear the colour (looks only); Rain rinses it off.
+    await tool("Spray paint: colour the ants");
+    await bp.getByRole("button", { name: "Paint colour: Blue", exact: true }).tap();
+    const painted = () => g(() => window.jevAnts.game.colonies.reduce((n, c) => n + c.paints.size, 0));
+    // The game is paused in this step (see above), so no ant moves between measuring and spraying. The ant to spray: the one nearest the middle of
+    // the field whose whole sweep (a short stroke each way, rows tighter than the brush is wide) lies on the canvas: a notice floats over the map
+    // as a button that takes a press (ja-w7ef.24), and a stroke that starts on one paints nothing. Its screen point is worked out as the pick's below.
+    const at = await bp.evaluate(() => {
+      const cam = window.jevAnts.camera("above");
+      const cv = document.querySelector("canvas");
+      const box = cv.getBoundingClientRect();
+      const k = cv.clientWidth / cv.width;
+      let best = null;
+      for (const c of window.jevAnts.game.colonies)
+        for (let i = 0; i < c.n; i++) {
+          if (!c.alive[i] || c.layer[i] !== 0) continue;
+          const sx = box.x + ((c.x[i] - cam.x) * cam.zoom + cv.width / 2) * k;
+          const sy = box.y + ((c.y[i] - cam.y) * cam.zoom + cv.height / 2) * k;
+          const d = Math.hypot(sx - (box.x + box.width / 2), sy - (box.y + box.height * 0.4));
+          if (!(sx > box.x + 60 && sx < box.right - 60 && sy > box.y + 160 && sy < box.y + box.height * 0.6) || (best && d >= best.d))
+            continue;
+          let clear = true;
+          for (const [dx, dy] of [
+            [-30, -24],
+            [30, -24],
+            [-30, 24],
+            [30, 24],
+            [0, 0],
+          ])
+            if (document.elementFromPoint(sx + dx, sy + dy) !== cv) clear = false;
+          if (clear) best = { x: sx, y: sy, d };
+        }
+      return best;
+    });
+    check(at !== null, "an ant on the top view to spray, with clear canvas round it");
+    for (let k = -4; k <= 4; k++) await drag(at.x - 30, at.y + 6 * k, at.x + 30, at.y + 6 * k);
+    const sprayed = await painted();
+    check(sprayed > 0, `a spray over the nest paints the ants under it (${sprayed})`);
+    await tool("Rain");
+    for (let k = -4; k <= 4; k++) await drag(at.x - 30, at.y + 6 * k, at.x + 30, at.y + 6 * k);
+    const rinsed = await painted();
+    check(rinsed < sprayed, `rain rinses paint off (${sprayed} down to ${rinsed})`);
     await tool("Trail crayon");
     // One crayon, and its colour defaults to the rainbow: a drag lays a line for every colony, and one undo takes them all back.
     const rainbow = bp.getByRole("button", { name: "Crayon colour: Rainbow: every colony's trail" });
@@ -1610,6 +1719,10 @@ try {
     check((await g(() => window.jevAnts.game.crayons.length)) === 0, "one undo takes the whole crayon drag back");
     // One colony's colour draws that colony's line only.
     await bp.getByRole("button", { name: "Crayon colour: Amber", exact: true }).tap();
+    check(
+      (await bp.getByRole("button", { name: "Trail crayon, Amber", exact: true }).count()) === 1,
+      "the crayon button's name says its colour",
+    );
     await drag(mx - 90, my + 40, mx + 90, my + 40);
     check((await g(() => window.jevAnts.game.crayons.map((l) => l.colony).join())) === "1", "Amber's colour draws Amber's line only");
     await tool("Undo");
@@ -1827,9 +1940,10 @@ try {
     check((await g(() => window.jevAnts.game.crayons.length)) === lines0 + 1, "one finger dragging with the crayon still draws a line");
     await bp.getByRole("button", { name: "below", exact: true }).tap();
     const dug0 = await g(() => window.jevAnts.game.layers[1].dug);
-    await tool("Dig");
+    await tool("Shovel: dig soil");
     await drag(mx - 60, my + 60, mx + 60, my + 90);
-    check((await g(() => window.jevAnts.game.layers[1].dug)) > dug0, "below, a drag with dig opens the soil");
+    check((await g(() => window.jevAnts.game.layers[1].dug)) > dug0, "below, a drag with the shovel opens the soil");
+    check((await bp.getByRole("button", { name: "Pick: break rock", exact: true }).count()) === 1, "and the pick is there beside it");
     await tool("Done building");
     check(await bp.getByRole("navigation", { name: "panels" }).isVisible(), "Done building gives the tab bar back");
     // Save to a slot, reload, Continue: the wall is still there.
@@ -2586,13 +2700,6 @@ try {
       const m = window.jevAnts.game.world.plane;
       return x > m.x0 + 30 && x < m.x0 + m.size.w - 30 && y > 30 && y < m.size.h - 30;
     }, c);
-  let there = null;
-  for (const c of seen)
-    if ((await stateAt(...c)) === 1 && (await interior(c))) {
-      there = c;
-      break;
-    }
-  check(there !== null, "a remembered cell well inside the map is found to look at");
   /** [colony, slot] of the first living ant on the plane that is a host, or of one that is not. */
   const antWhere = (host) =>
     gp.evaluate((host) => {
@@ -2606,6 +2713,32 @@ try {
   const hostAnt = await antWhere(true);
   check(lone !== null && hostAnt !== null, "a plain ant and a host are found to move");
   const far = [0.5, 0.5]; // unknown ground, out of the crop
+  // A remembered cell well inside the map, made on purpose: the cells the hosts happened to stand on lie near the holes, often within 30 of the
+  // plane's edge, so looking among them failed on some runs (ja-avkn). A host is put on a cell near the middle (live), then sent to a corner and
+  // given the grace time to turn it remembered. Two more cells are tried in case a host of the game is by the first.
+  const cornerOf = await gp.evaluate(() => {
+    const m = window.jevAnts.game.world.plane;
+    return {
+      corner: [m.x0 + m.size.w - 5, m.size.h - 5],
+      tries: [
+        [m.x0 + m.size.w * 0.5, m.size.h * 0.5],
+        [m.x0 + m.size.w * 0.35, m.size.h * 0.4],
+        [m.x0 + m.size.w * 0.65, m.size.h * 0.6],
+      ],
+    };
+  });
+  let there = null;
+  for (const c of cornerOf.tries) {
+    await putAnt(hostAnt, c);
+    await gp.evaluate(() => window.jevAnts.step(1));
+    await putAnt(hostAnt, cornerOf.corner);
+    await gp.evaluate(() => window.jevAnts.step(60));
+    if ((await stateAt(...c)) === 1 && (await interior(c))) {
+      there = c;
+      break;
+    }
+  }
+  check(there !== null, "a remembered cell well inside the map is made to look at");
   const twoFrames = () => gp.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
   // The picture of the field at the middle of the screen, once it holds still: two crops in a row are the same (the game is paused, so what
@@ -3279,6 +3412,12 @@ try {
     await mp.keyboard.press("Space");
     await until(async () => (await play.count()) === 0, "Space again resumes and the Play button goes", 3000, 50);
     check(before === 0, "a running game shows no Play button while building");
+    // A lens left on has its off switch while building (the bar is otherwise gone): the key turns it on, the button turns it off.
+    await mp.keyboard.press("i");
+    const lensButton = mp.getByRole("button", { name: /^Lens: say what is under the pointer/ });
+    await until(async () => (await lensButton.count()) === 1, "a lens left on shows its button while building", 3000, 50);
+    await lensButton.click();
+    await until(async () => (await lensButton.count()) === 0, "and the button turns it off, and goes", 3000, 50);
     // Done, and a new world in the same session does not open the tray again.
     await mp.getByRole("button", { name: "Done building" }).click();
     await until(async () => !(await trayUp()), "Done building closes the tray", 3000, 50);

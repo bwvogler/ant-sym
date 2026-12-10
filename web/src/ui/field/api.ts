@@ -7,6 +7,7 @@ import type { SensedMap } from "../fungusSight.ts";
 import type { FieldProbe } from "../lensStore.ts";
 import type { Specimen } from "../specimens.ts";
 import type { AntTraces } from "../trace.ts";
+import type { FrameFn } from "../pageProfile.ts";
 import type { FieldPen } from "./ctx.ts";
 
 /** The builder on the field (ja-kjj8.3, ja-kjj8.4). */
@@ -48,13 +49,15 @@ export interface FieldProps {
   fungus: Fungus;
   /** what the fungus's hosts have sensed (PRD §65): every colony's trails and alarm show only there, fading */
   sensed: SensedMap;
-  onFrame: (fn: () => void) => () => void;
+  onFrame: (fn: FrameFn) => () => void;
   showFoodTrail: boolean;
   showHomeTrail: boolean;
   followed: Followed | null;
   onFollow: (f: Followed | null) => void;
   /** with chamber labels on, a click on a chamber (no ant under it): colony k's chamber `id` (the Learn drawer's Nest tab) */
   onChamber?: (k: number, id: number) => void;
+  /** Commit (PRD §104): a tap on a ripe held corpse of the shown layer, at its cell; the page opens it and says what came of it */
+  onCorpse?: (layer: number, x: number, y: number) => void;
   /** one world: the plane and the curtain, drawn one at a time (`view`) */
   world: OneWorld;
   /** which of one world's layers to show: PLANE (above) or CURTAIN (below) */

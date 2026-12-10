@@ -13,6 +13,10 @@ import {
   STEER_NEUTRAL,
   STEER_WEIGHTS,
   type SteerWeight,
+  type Site,
+  FEVER_KINDS,
+  type FeverKind,
+  bitingQueen,
 } from "../colony/index.ts";
 import { followedColony, sideIndex, type Followed } from "./follow.ts";
 import LeverName from "./LeverName.tsx";
@@ -27,6 +31,8 @@ import type { JevSession } from "./jevSession.ts";
 import { useSimTick } from "./session.ts";
 import { antOdour, distanceText } from "./odourLens.ts";
 import { OdourBars, OdourSwatch } from "./OdourBars.tsx";
+import { SITE_ORDER, SITE_TEXT, type LastWalkState } from "./lastWalk.ts";
+import { FEVER_TEXT, type FeverState } from "./fever.ts";
 import { antCardView } from "./antCardView.ts";
 
 // The followed ant, up close: what it is doing, the situation it was in
@@ -48,6 +54,21 @@ interface Props {
   /** whether this ant is one of the specimens (PRD §69.5), and the button that pins or unpins it */
   pinned?: boolean;
   onPin?: () => void;
+  /** the Last walk button (PRD §99): what it shows for an ant now, and what pressing it does; absent, no button */
+  lastWalk?: {
+    state: (k: number, i: number) => LastWalkState;
+    take: (k: number, i: number) => void;
+    /** where the host goes (lastWalk.ts SITE_TEXT) and the player's change of it */
+    site: Site;
+    onSite: (site: Site) => void;
+  };
+  /** the Fever control (PRD §106): what it shows for an ant now with the kind chosen, and what pressing it does; absent, no control */
+  fever?: {
+    state: (k: number, i: number) => FeverState;
+    press: (k: number, i: number) => void;
+    kind: FeverKind;
+    onKind: (kind: FeverKind) => void;
+  };
   /** the Lab is open: the card shows the ant's insides and where its choices came from (PRD §94; antCardView.ts) */
   full?: boolean;
 }
@@ -59,7 +80,18 @@ const BY: Record<DecidedBy, string> = {
   local: "the local rule",
 };
 
-export default function AntCard({ followed, colonies, fungus, onClose, fields, pinned = false, onPin, full = false }: Props) {
+export default function AntCard({
+  followed,
+  colonies,
+  fungus,
+  onClose,
+  fields,
+  pinned = false,
+  onPin,
+  full = false,
+  lastWalk,
+  fever,
+}: Props) {
   const { explain, explainFungus } = useJevSession();
   useSimTick(250);
   const col = followedColony(colonies, followed);
@@ -67,6 +99,8 @@ export default function AntCard({ followed, colonies, fungus, onClose, fields, p
   if (!col) return null;
   const mode = MODES[col.mode[i]] as Mode;
   const carrying = col.carrying[i] === 1;
+  // Beside a queen whose odour the fungus has shifted, taking her for a stranger: it bites her (PRD §97). What the ant does, so it shows in play.
+  const biting = bitingQueen(col, i);
   const since = col.since[i];
   // Tiredness is the ant's fatigue (seconds of unsuccessful search, less rest), not its time out (review of #36).
   const fatigue = col.fatigue[i];
@@ -83,6 +117,7 @@ export default function AntCard({ followed, colonies, fungus, onClose, fields, p
         <span className="font-mono text-xs text-fg-2">
           {mode}
           {carrying ? " · carrying food" : ""}
+          {biting ? " · biting its queen: she smells like a stranger" : ""}
           {show.internals && (
             <>
               {" "}
@@ -94,7 +129,68 @@ export default function AntCard({ followed, colonies, fungus, onClose, fields, p
             </>
           )}
         </span>
-        <span className="ml-auto flex gap-1.5">
+        <span className="flex w-full flex-wrap gap-1.5 sm:ml-auto sm:w-auto">
+          {(() => {
+            const w = lastWalk?.state(k, i);
+            return w?.show ? (
+              <>
+                <select
+                  className="rounded-md border border-line bg-panel px-1 py-0.5 text-xs text-fg-2"
+                  aria-label="Where a host taken for its last walk goes"
+                  title={SITE_TEXT[lastWalk!.site].hint}
+                  value={lastWalk!.site}
+                  onChange={(e) => lastWalk!.onSite(e.target.value as Site)}
+                >
+                  {SITE_ORDER.map((s) => (
+                    <option key={s} value={s}>
+                      {SITE_TEXT[s].label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="rounded-md border border-line px-2 py-0.5 text-xs whitespace-nowrap text-fg-2 hover:bg-raised aria-disabled:opacity-60"
+                  aria-disabled={w.disabled}
+                  onClick={() => lastWalk?.take(k, i)}
+                  title={w.hint}
+                >
+                  {w.label}
+                </button>
+              </>
+            ) : null;
+          })()}
+          {(() => {
+            const w = fever?.state(k, i);
+            if (!w?.show) return null;
+            return (
+              <>
+                {w.why === null && w.disabled ? null : (
+                  <select
+                    className="rounded-md border border-line bg-panel px-1 py-0.5 text-xs text-fg-2"
+                    aria-label="Which of the host's senses a fever bends"
+                    title={FEVER_TEXT[fever!.kind].hint}
+                    value={fever!.kind}
+                    onChange={(e) => fever!.onKind(e.target.value as FeverKind)}
+                  >
+                    {FEVER_KINDS.map((x) => (
+                      <option key={x} value={x}>
+                        {FEVER_TEXT[x].label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  type="button"
+                  className="rounded-md border border-line px-2 py-0.5 text-xs whitespace-nowrap text-fg-2 hover:bg-raised aria-disabled:opacity-60"
+                  aria-disabled={w.disabled}
+                  onClick={() => fever?.press(k, i)}
+                  title={w.hint}
+                >
+                  {w.label}
+                </button>
+              </>
+            );
+          })()}
           {onPin && (
             <button
               type="button"
@@ -111,6 +207,17 @@ export default function AntCard({ followed, colonies, fungus, onClose, fields, p
           </button>
         </span>
       </div>
+      {(() => {
+        const home = lastWalk?.state(k, i);
+        return home?.show && home.home ? (
+          <p
+            className="mt-2 text-xs text-fg-3"
+            title="The farther from its nest a host is when the fungus takes it for its last walk, the farther the fungus is carried."
+          >
+            {home.home}
+          </p>
+        ) : null;
+      })()}
       {show.note && <p className="mt-2 text-xs text-fg-3">{show.note}</p>}
       {show.situation && !carrying && col.params.deliveryLane > 0 && col.deliveryState[i] > 0 && (
         <p className="mt-2 text-xs text-fg-3">{deliveryExplanation(col, i)}</p>
@@ -255,7 +362,7 @@ function Fungal({
                 key={lever.id}
                 kind={lever.kind}
                 className={`rounded bg-raised px-1.5 py-0.5 font-mono ${stale ? "opacity-50" : ""}`}
-                title={`${LEVER_KIND[lever.kind].what}: ${lever.blurb}${by ? `. Its policy wants ${lever.words[level]}; your fungus reaches ${lever.words[runs]}: keep ${by.name} to go further.` : ""}`}
+                title={`${LEVER_KIND[lever.kind].what}: ${lever.blurb}${by ? `. Its policy wants ${lever.words[level]}; your fungus reaches ${lever.words[runs]}.` : ""}`}
               >
                 {lever.name}: {lever.words[runs]}
                 {by && <span className="text-fg-3"> (wants {lever.words[level]})</span>}
