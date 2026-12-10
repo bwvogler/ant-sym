@@ -80,3 +80,17 @@ test(
     assert.equal(c.diedHungry, 0, "no worker starved");
   },
 );
+
+test(
+  "world 3, seeding + 1, the game that collapsed after #201 (ja-097s): the larvae fed, the size held, none starved",
+  { timeout: 600_000 },
+  () => {
+    // After #201 (BROOD_MIN) this game collapsed: 83 larvae waiting, 26 workers starved beside 246 stored food. On main
+    // 9f0a0913 it ends with 162 workers, none starved, 0 larvae waiting beside food and 503 in the larder (PRD §109).
+    const { ants, c, stranded } = hour(3, 1);
+    assert.ok(c.births >= c.diedOld, `born ${c.births} against ${c.diedOld} dead of age`);
+    assert.ok(stranded <= 5, `${stranded} larvae at once waited over two minutes, with food enough for them lying in the nest`);
+    assert.ok(c.population >= ants, `alive at 3,600 s: ${c.population} (started with ${ants})`);
+    assert.equal(c.diedHungry, 0, "no worker starved");
+  },
+);

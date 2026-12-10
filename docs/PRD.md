@@ -10044,8 +10044,8 @@ Reach 3 and life 30 s are the defaults, with reach 6 as a second arm (a tip cros
 | 3 | 0, 0, 0, 0 | 162–164 | 490–738 | 0 |
 | 4 | 0, 2, 0, 2 | 87–98 | 1–6 | 2 (nudge 1) |
 
-- **`ja-rvli` is met and closed:** no game over 8 (worst 2), against 2–3 of 16 when it was filed (worst 30).
-- **`ja-097s` too:** world 3 nudge 1, which after #201 collapsed (83 larvae waiting, 26 workers starved), ends the hour with 162 workers, none starved and 503 food in the larder.
-- **World 4 runs out of food, not out of delivery:** its larder is empty at the hour, so its waiting larvae are not counted as stranded; that is `ja-1gwy`.
+- **`ja-rvli` is met and closed:** no game over 8 (worst 2), against 2–3 of 16 when it was filed (worst 19; 30 with scentReach and restFetch off). Its "no worker starved" is read as delivery's part: the 2 workers starved on world 4 nudge 1 are put on `ja-1gwy`, below.
+- **`ja-097s` too:** world 3 nudge 1, which after #201 collapsed (83 larvae waiting, 26 workers starved), ends the hour with 162 workers, none starved and 503 food in the larder. One seed healthy is not the cause shown fixed (the random stream has moved since), so `slow/economy.test.ts` gains `hour(3, 1)` as its third case, as the bead's acceptance asks (+93 s on `test:slow`).
+- **World 4 runs out of food:** it ends the hour with 87–98 workers and a larder of 1–6, and at most 4 larvae waited at any sample, with food or without; that is `ja-1gwy`.
 
 **Still open.** `LEG` and `PICK_LOAD`; how harvesters feed larvae from the seed chambers; world 4's collapse (`ja-1gwy`), which no reach fixes.
