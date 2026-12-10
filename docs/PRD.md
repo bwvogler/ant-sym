@@ -9933,7 +9933,7 @@ D5 over the ten seeds, main → branch: ants out at noon 26-38 → 32-57; in the
 **Problem.** The campaign's fourth direct verb (`docs/campaign.md`): the player marks ground and the hyphal tips lean toward it, as one more input beside ant traffic (§88). Today a tip leans only toward ants, on every 4th cell it grows (`trafficTropism`); the player's only say in where the mycelium goes is the aim in words. The old free spore brush was removed because one drag skipped the progression (§50.15), so this mark must be priced.
 
 **The note** is [growth-brush.md](growth-brush.md). What the sources show:
-- Tips of some fungi turn on a gradient, decided at the tip: *Aspergillus nidulans* turns toward acid pH and away from ammonium and nitrate in a channel 100 µm wide (Yamamoto et al. 2024, full text); *Trichoderma atroviride* grows toward root compounds (Moreno-Ruiz et al. 2020, ABS) and two *Trichoderma* species chose a prey "at a distance" (Stange et al. 2024, ABS; distance not read).
+- Tips of some fungi turn on a gradient, decided at the tip: *Aspergillus nidulans* turns toward acid pH and away from ammonium and nitrate in a channel 100 µm wide (Yamamoto et al. 2024, full text); *Trichoderma atroviride* grows toward root compounds (Moreno-Ruiz et al. 2020, ABS) and two *Trichoderma* species chose a prey "at a distance" (Stange et al. 2024, full text; the tube's length is in the supplement, not read).
 - **No paper shows *Metarhizium* or *Beauveria* steering toward anything.** What is measured is germination in root exudate, genes switched on beside roots, and persistence near roots (Hu & St. Leger 2002; Pava-Ripoll 2011; Fang & St. Leger 2010; all ABS).
 - Contact is the best-proven cue (Held et al. 2019, full text); a mycelium showed no direction preference before a bait was added and moved to it above a size (Fukasawa et al. 2020, full text). The nearest real counterpart of "the player marks a place" is a researcher's bait.
 - No hydrotropism or hyphal CO₂ tropism was found; tip speed in microfluidic channels is 1-4 µm a minute in the abstract and from under 1 to 6 in the body, none of the species an insect killer (Hopke et al. 2021, full text).
@@ -10051,5 +10051,18 @@ Reach 3 and life 30 s are the defaults, with reach 6 as a second arm (a tip cros
 - **Starvation is world 4, not the reach.** Every worker who dies hungry, and every larva starved, is on a world 4 seed (hunger deaths on seeds 8, 12, 16, 24 at reach 0; 8, 16, 28 at 4; 8, 12, 16, 28 at 8), colonies of 33–98 by the end; that is probably `ja-1gwy`'s collapse (measured there on `economy.test`'s map). The totals rest on three or four seeds that change from arm to arm (seed 28: 0 → 34 → 42; seed 24: 23 → 0 → 0), so 82 → 66 → 66 says nothing about the reach.
 - **A wider reach now costs more than it buys.** Reach 4 clears the last waiting larvae on `larvae` but jams `nestFlow` seed 9 (35 waiting) and holds 89 porters over 120 s on seed 7. Reach 8 takes one A5 seed past the guard (seed 20, 3.39 against 2.91; the next worst is 2.54, and the slow test's seeds 1 and 2 pass at 1.27 and 1.94) and leaves 147 foragers holding food over 120 s on `nestFlow` seed 1 (porters held: 7; not traced). G1's 17 → 15 → 14 is within noise on 20 seeds (November moved the other way, 10 → 17). The November finding stands at reach 4: more carries down the same tunnels jam; short legs (M2) remain the way to more supply.
 - **Decision for `ja-rvli`:** the reach stays 0. The waiting bound is met at reach 0 on `larvae` and `nestFlow`; the `larvae` assay passes 28 of 32, its four failures world 4's hunger deaths (`ja-1gwy`). The bug's own measure, the 16-game `hour()` probe (`scripts/lab/hour-probe.mjs`), was not re-run. Closing `ja-rvli` is the owner's; if it closes, M2 (`ja-ukac.4`) is no longer needed to clear it, only to replace the porter's chamber table (`wanted`).
+
+**`ja-rvli`'s own probe on main (2026-12-10, `9f0a0913`, owner: "run the probe first").** `scripts/lab/hour-probe.mjs` went in #294, so the probe was rebuilt in scratch from `economy.test`'s `hour()` (one world, 110 workers on 0.3 of the food, an hour), worlds 1–4 × nudges 0–3, reach 0. The measure is the bug's: the most larvae at once waiting over 120 s while the nest holds food enough for them.
+
+| world | larvae waiting beside food (nudges 0–3) | workers at 3,600 s | larder at 3,600 s | workers starved |
+|---|---|---|---|---|
+| 1 | 0, 0, 0, 0 | 161–165 | 1,004–1,229 | 0 |
+| 2 | 0, 0, 0, 0 | 160–162 | 144–203 | 0 |
+| 3 | 0, 0, 0, 0 | 162–164 | 490–738 | 0 |
+| 4 | 0, 2, 0, 2 | 87–98 | 1–6 | 2 (nudge 1) |
+
+- **`ja-rvli` is met and closed:** no game over 8 (worst 2), against 2–3 of 16 when it was filed (worst 19; 30 with scentReach and restFetch off). Its "no worker starved" is read as delivery's part: the 2 workers starved on world 4 nudge 1 are put on `ja-1gwy`, below.
+- **`ja-097s` too:** world 3 nudge 1, which after #201 collapsed (83 larvae waiting, 26 workers starved), ends the hour with 162 workers, none starved and 503 food in the larder. One seed healthy is not the cause shown fixed (the random stream has moved since), so `slow/economy.test.ts` gains `hour(3, 1)` as its third case, as the bead's acceptance asks (+93 s on `test:slow`).
+- **World 4 runs out of food:** it ends the hour with 87–98 workers and a larder of 1–6, and at most 4 larvae waited at any sample, with food or without; that is `ja-1gwy`.
 
 **Still open.** `LEG` and `PICK_LOAD`; how harvesters feed larvae from the seed chambers; world 4's collapse (`ja-1gwy`), which no reach fixes.
