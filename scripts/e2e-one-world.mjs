@@ -58,6 +58,9 @@
 //  21. the Menu (PRD §94 D3): New world and Restart ask first and the focus lands on Keep playing, Escape and Keep playing clear the question, Yes begins
 //     a new world at once; the start screen's "Build a world" opens a started game's builder with no tutorial; a later new world, and a plain Start, do not open it.
 //  22. the colony size on the start screen (PRD §95, ja-xsqv): 600 ants a colony by default; choosing 200 starts both colonies with 200, also from "Build a world".
+//  23. the Last walk button (PRD §99, ja-xolq.1.9): with the upgrade not kept the followed ant's card has no button; kept (mutations granted through the page's game), it
+//     shows "Take for its last walk"; a press takes the host (the game's taken flag and the chosen site, not only the label), raises the notice, the card says "On its last walk",
+//     and stepped on, the host dies and the fungus roots a new patch where it lay.
 // Sections 1–18 are the bounded game's: they open the page with `?world=bounded`.
 // Steps 1–6 start without the tutorial (each context is a fresh browser, where Start would run it).
 // No fixed waits before a camera is read: each is polled until it holds still or is where it should be.
@@ -73,7 +76,7 @@ import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { binCentre, binOf } from "../web/src/colony/index.ts";
+import { binCentre, binOf, cellKey, pathTo, PLANE, SITE, TAKEN } from "../web/src/colony/index.ts";
 import { nestRgb, odourRgb, odourToneRgb, quantiseTone } from "../web/src/ui/field/colour.ts";
 import { helpAndExit } from "./lib/usage.mjs";
 import { setColonySize, setSeed, setSpecies } from "./lib/startScreen.mjs";
@@ -3469,6 +3472,120 @@ try {
       `Build a world starts both colonies with the chosen 200 (${built.join(", ")})`,
     );
     await bc.close();
+  }
+  section("23. the Last walk button (PRD §99, ja-xolq.1.9)");
+  {
+    const lc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const lp = await lc.newPage();
+    lp.on("pageerror", (e) => errors.push(String(e)));
+    await lp.goto(url);
+    await setColonySize(lp, 200);
+    await lp.getByRole("button", { name: "Start without the tutorial", exact: true }).click();
+    await until(() => lp.evaluate(() => !!window.jevAnts?.game.world && window.jevAnts.game.landed !== null), "the Last walk game, landed");
+    await lp.getByRole("button", { name: "Pause", exact: true }).click(); // nothing moves but by the steps below
+    // A host: an ant of colony 0 outside on the plane, carrying the player's strain at 0.8 (the node test's host(), ui/tests/lastWalkPage.test.ts).
+    const host = await lp.evaluate((plane) => {
+      const { game } = window.jevAnts;
+      const c = game.colonies[0];
+      for (let n = 0; n < 120; n++) {
+        for (let i = 0; i < c.n; i++) {
+          if (!c.alive[i] || c.layer[i] !== plane) continue;
+          c.load[i] = 0.8;
+          c.strain[i] = game.fungus.evolution.strain;
+          window.jevAnts.follow(0, i);
+          return { i, gen: c.gen[i] };
+        }
+        window.jevAnts.step(30);
+      }
+      return null;
+    }, PLANE);
+    check(host !== null, "an ant of the first colony is outside on the plane within 120 s of game time (a host to follow)");
+    const card = lp.getByRole("region", { name: "followed ant" });
+    await card.waitFor({ timeout: 5000 });
+    const walkButton = (name) => card.getByRole("button", { name, exact: true });
+    const siteSelect = card.getByLabel("Where a host taken for its last walk goes");
+    check(
+      (await walkButton("Take for its last walk").count()) === 0 && (await siteSelect.count()) === 0,
+      "with Last walk not kept, the followed ant's card has no Last walk button and no place to choose (the player cannot see ahead)",
+    );
+    // Keep Last walk: mutations to spend (as section 8's panel does), then each upgrade on its path, through the game's own fungus.
+    const levels = await lp.evaluate(() => {
+      const e = window.jevAnts.game.fungus.evolution;
+      e.growth = 2e7;
+      e.ground = 1e7;
+      return e.save().levels;
+    });
+    const bought = await lp.evaluate((ids) => ids.every((id) => window.jevAnts.game.fungus.upgrade(id)), pathTo(levels, "lastwalk"));
+    check(bought, "the dev page's game keeps Last walk and the upgrades it needs");
+    check(await lp.evaluate(() => window.jevAnts.game.lastWalkKept), "game.lastWalkKept is true once Last walk is kept");
+    await until(
+      async () => (await walkButton("Take for its last walk").count()) === 1,
+      "the 'Take for its last walk' button on the card, once kept",
+      5000,
+      100,
+    );
+    check((await siteSelect.count()) === 1, "and the place a host goes is chosen beside it");
+    await siteSelect.selectOption({ label: "to rock" }); // the site is wired too: SITE.rock is 3, the default (a trail) 1
+    await noNotices(lp, "an empty field before the press raises its notice");
+    const state = (h) =>
+      lp.evaluate(
+        ([k, i]) => {
+          const c = window.jevAnts.game.colonies[k];
+          return {
+            alive: c.alive[i] === 1,
+            taken: c.taken[i],
+            kind: c.takenKind[i],
+            corpses: window.jevAnts.game.fungus.corpsesOn(0).size,
+          };
+        },
+        [0, h.i],
+      );
+    const before = await state(host);
+    check(before.taken === TAKEN.none, "the host is not taken before the press");
+    await walkButton("Take for its last walk").click();
+    // The wiring first: the press must reach Game.takeHost (an unplugged button or handler leaves the ant as it was, whatever the page says).
+    const taken = await state(host);
+    check(
+      taken.alive && taken.taken === TAKEN.loosen,
+      `pressing the button takes the host in the game (c.taken[${host.i}] is ${taken.taken}, wanted ${TAKEN.loosen}): the button's onClick or the page's take did not reach Game.takeHost`,
+    );
+    check(taken.kind === SITE.rock, `and it goes where the place chose (c.takenKind is ${taken.kind}, wanted ${SITE.rock}, to rock)`);
+    await until(
+      () =>
+        lp.evaluate(
+          (i) => new RegExp(`Ant #${i} is on its last walk, to rock`).test(document.querySelector("[role=status]")?.textContent ?? ""),
+          host.i,
+        ),
+      "the notice 'Ant #i is on its last walk, to rock'",
+      3000,
+      100,
+    );
+    await until(async () => (await walkButton("On its last walk").count()) === 1, "the card's button saying 'On its last walk'", 3000, 100);
+    check((await walkButton("Take for its last walk").count()) === 0, "the card's button no longer offers to take it");
+    // Stepped on, the host wanders, walks, holds and dies (LAST_WALK: 4 + 8 + 4 s), and the fungus roots where it lay.
+    const end = await lp.evaluate(
+      ([k, i, gen]) => {
+        const c = window.jevAnts.game.colonies[k];
+        let cell = [c.cellX[i], c.cellY[i]];
+        for (let t = 0; t < 1200 && c.alive[i] && c.gen[i] === gen; t++) {
+          cell = [c.cellX[i], c.cellY[i]];
+          window.jevAnts.step(1);
+        }
+        return { gone: !c.alive[i] || c.gen[i] !== gen, cell };
+      },
+      [0, host.i, host.gen],
+    );
+    check(end.gone, "the taken host is gone within 40 s of game time (it died on its walk)");
+    const keys = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => cellKey(end.cell[0] + dx, end.cell[1] + dy)));
+    const patch = await lp.evaluate((keys) => {
+      const corpses = window.jevAnts.game.fungus.corpsesOn(0);
+      return { size: corpses.size, at: keys.some((k) => corpses.has(k)) };
+    }, keys);
+    check(
+      patch.size > before.corpses && patch.at,
+      `the fungus rooted a new patch where the host lay, cell (${end.cell.join(", ")}) (${before.corpses} corpse patches before, ${patch.size} after)`,
+    );
+    await lc.close();
   }
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   console.log(`e2e-one-world: all passed in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
