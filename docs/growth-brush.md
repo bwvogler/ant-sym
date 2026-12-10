@@ -1,6 +1,6 @@
 # Growth brush: some fungi steer their hyphal tips by gradients and by touch; none shows a player-like hand, and Metarhizium is not shown to steer at all
 
-*Research note for epic `ja-xolq.4` (campaign verb 4, PRD §108, docs/campaign.md). Written 2026-12-07, against code at `f338961e`. Searched through Europe PMC and PubMed from a cloud session; DOIs were checked against Crossref (one, Moreno-Ruiz 2020, through Europe PMC instead). **Full text read:** Yamamoto 2024, Fukasawa et al. 2020, Fukasawa & Ishii 2023, Held 2019, Hopke 2021, Brand & Gow 2009. Everything else is an abstract, and its numbers are marked **unverified**. Two papers' distances (Stange 2024, Mihail & Bruhn 2005) were not read. Older classical papers (Boddy, Bebber, Hynes, Dowson) did not surface: Europe PMC's ranking favours recent work.*
+*Research note for epic `ja-xolq.4` (campaign verb 4, PRD §108, docs/campaign.md). Written 2026-12-07, against code at `f338961e`. Searched through Europe PMC and PubMed from a cloud session; DOIs were checked against Crossref (one, Moreno-Ruiz 2020, through Europe PMC instead). **Full text read:** Yamamoto 2024, Fukasawa et al. 2020, Fukasawa & Ishii 2023, Held 2019, Hopke 2021, Brand & Gow 2009, Stange et al. 2024 (read 2026-12-10, `ja-xolq.4.1`). Everything else is an abstract, and its numbers are marked **unverified**. One paper's distances (Mihail & Bruhn 2005) were not reachable: its full text is not open access and is not in Europe PMC. Older classical papers (Boddy, Bebber, Hynes, Dowson) did not surface: Europe PMC's ranking favours recent work.*
 
 The verb the owner asked for (`ja-xolq.4`, 2026-11-28): the player paints a bias the tips sense, as one more input beside ant traffic (PRD §88) and food; the tips still decide by their growth policy. Today a tip leans only toward ant traffic, on every 4th cell it grows (`trafficTropism`), and the player has no say in where the mycelium goes beyond the aim in words. The question this note answers: **what orients a hypha's growth, and could a mark on the ground stand for it?**
 
@@ -44,7 +44,7 @@ The verb the owner asked for (`ja-xolq.4`, 2026-11-28): the player paints a bias
 
 - Any measurement of *Metarhizium*, *Beauveria*, *Pandora* or *Entomophthora* hyphae growing toward anything but a plant root's exudate by germination or expression; any hydrotropism or CO₂ tropism in hyphae; a centimetre-scale gradient range for a soil fungus; a hyphal growth rate for these fungi in soil; cord or rhizomorph rates (Boddy, Bebber).
 - Anything showing a fungus steered by an agent that *places* a cue, other than a researcher's bait.
-- Stange 2024's race-tube distance and Mihail & Bruhn's distances (abstracts only).
+- Mihail & Bruhn's distances (the paper is not open access and not in Europe PMC, so the abstract is all that was reachable; checked 2026-12-10). Stange 2024's tube **length** is also not in the main text: the tube is two 220 ml cups joined by a 50 ml serological pipette, and the length is in the paper's supplement (Methods S1), which was not read.
 
 ## The mechanic (design; steering only)
 
@@ -80,7 +80,7 @@ Proposed here, to be put to the owner after the assay (each filed as a bead unde
 - Which target the oracle arms favour, and whether any beats the price-only control (assay A); which, if any, ships.
 - Whether the lean reaches rich litter that the mycelium would not have reached anyway (the hungry game's litter patches are map content, PRD §93): measured by hyphae on rich cells.
 - Whether a mark near a tunnel pulls tips into the nest sooner than the player means (the web in tunnels is where ants cut it).
-- Stange 2024's race-tube distance and the cord-former distances (a full-text read) would tighten D2.
+- Mihail & Bruhn's distances (not reachable, above) and the length of Stange 2024's race tube (supplement, not read). Stange's result itself, read in full text (n = 5): in a two-way race tube, *Trichoderma harzianum* WM24a1 and *T. atrobrunneum* grew toward the plant pathogens *Fusarium graminearum* and *Alternaria alternata* (positive growth-direction values against a self-confrontation near 0) and **away** from two ectomycorrhizal fungi, both with the partner's medium in contact (MC) and with air contact only (AC, so by volatiles), over 48 to 144 h; the authors call it chemotropism "taking effect already at comparably long distances". That is a soil-fungus decision over more than a channel's width, but the distance is not stated in the main text, and *Trichoderma* is not an insect pathogen. It does not move D2's 3 to 6 cells: it says only that a longer range exists for volatiles in one genus.
 
 ## Sources
 
@@ -88,7 +88,7 @@ Titles, journals, volumes and pages are as Crossref gives them (checked 2026-12-
 
 - Yamamoto, Miki, Itani, Takeshita et al. (2024). Hyphae of the fungus *Aspergillus nidulans* demonstrate chemotropism to nutrients and pH. *PLOS Biol* 22:e3002726. https://doi.org/10.1371/journal.pbio.3002726 (FT)
 - Moreno-Ruiz, Lichius, Turrà, Di Pietro, Zeilinger (2020). Chemotropism assays for plant symbiosis and mycoparasitism related compound screening in *Trichoderma atroviride*. *Front Microbiol* 11:601251. https://doi.org/10.3389/fmicb.2020.601251 (ABS; title and authors from Europe PMC, Crossref gave no answer)
-- Stange, Kersting, Sivaprakasam Padmanaban, Schnitzler et al. (2024). The decision for or against mycoparasitic attack by *Trichoderma* spp. is taken already at a distance in a prey-specific manner and benefits plant-beneficial interactions. *Fungal Biol Biotechnol* 11:14. https://doi.org/10.1186/s40694-024-00183-4 (ABS)
+- Stange, Kersting, Sivaprakasam Padmanaban, Schnitzler et al. (2024). The decision for or against mycoparasitic attack by *Trichoderma* spp. is taken already at a distance in a prey-specific manner and benefits plant-beneficial interactions. *Fungal Biol Biotechnol* 11:14. https://doi.org/10.1186/s40694-024-00183-4 (full text read, 2026-12-10)
 - Hu, St. Leger (2002). Field studies using a recombinant mycoinsecticide (*Metarhizium anisopliae*) reveal that it is rhizosphere competent. *Appl Environ Microbiol* 68:6383-6387. https://doi.org/10.1128/aem.68.12.6383-6387.2002 (ABS)
 - Pava-Ripoll, Angelini, Fang, Wang et al. (2011). The rhizosphere-competent entomopathogen *Metarhizium anisopliae* expresses a specific subset of genes in plant root exudate. *Microbiology* 157:47-55. https://doi.org/10.1099/mic.0.042200-0 (ABS)
 - Wyrebek, Huber, Sasan, Bidochka (2011). Three sympatrically occurring species of *Metarhizium* show plant rhizosphere specificity. *Microbiology* 157:2904-2911. https://doi.org/10.1099/mic.0.051102-0 (ABS)
