@@ -86,7 +86,7 @@ Three options, in the order the biology supports them. All are **picture only** 
 - **Owner:** whether Option 2 is wanted at all, and at what radius, once Assay B′ prices it. My recommendation is Option 1 now (supported, small, and it fixes the 0 of 70) and Option 2 only if B′ shows foreknowledge at R ≤ 32 recovers most of the oracle's gain (R = 16 and 32 are the radii with a measured scale behind them).
 - **Owner:** hole cell or nest ground for "known" (`ja-xolq.1.14.7`).
 - **To read in full text:** Cammaerts & Cammaerts 1998 and 2001 (the entrance mark's radius and its read-by-contact detail); Devigne & Detrain 2006; Lenoir et al. 2009 (the numbers).
-- **To fix in our own notes:** `nest-search.md` cites Huber & Knaden 2015 (*J Comp Physiol A* 201) for "the plume was used within about 0.3 m downwind", but the DOI the project gives resolves to a navigation paper on long foraging paths, not a nest-plume study, and the figure was not found in anything read here (`ja-xolq.1.14.8`).
+- **Fixed in our own notes (`ja-xolq.1.14.8`):** `nest-search.md` cited Huber & Knaden 2015 (*J Comp Physiol A* 201) for "the plume was used within about 0.3 m downwind", but the DOI the project gives resolves to a navigation paper on long foraging paths, not a nest-plume study, and the figure was not found in anything read here. `nest-search.md` now cites the figure to Buehlmann et al. 2012 (the thesis reprint, as `desert-ant.md` does), drops the Huber & Knaden reference and gives the 0.5 m release distance of Spehr et al. 2026 (full text) beside it.
 
 ## What was built
 
