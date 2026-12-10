@@ -65,7 +65,7 @@ So the question is: **how does a homing ant search when its vector runs out at n
 
 - **Cataglyphis.** Homing *C. fortis* run upwind along their nest's plume, and CO₂ alone triggers it. They **only respond when their path integrator says they are near the nest**: ants with a full vector, released next to their own nest, ignored it (Buehlmann, Hansson & Knaden 2012, *Curr Biol* 22).
   - Ants that have begun a nest search **always** follow the plume (Spehr et al. 2026, *iScience* 29).
-  - The plume was used within about 0.3 m downwind, in desert wind. Searches centre on cues found only at the nest (Huber & Knaden 2015, *J Comp Physiol A* 201).
+  - The ants in Spehr et al. 2026 were released 0.5 m downwind of their own nest entrance (full text read); how far downwind a plume is used was not found. An earlier version of this note gave "about 0.3 m" and cited Huber & Knaden 2015, but that DOI is a navigation paper on long foraging paths, and no 0.3 m figure was found in it or in the other papers read; the figure is struck (ja-xolq.1.14.8).
 
   All **unverified**.
 - **Without wind: the colony's own marks on its mound.** *Pogonomyrmex barbatus* coat the pebbles of their 1–2 m mound with colony hydrocarbons, in a gradient that grows stronger toward the entrance. Diluting it with unscented pebbles slowed returning foragers (Sturgis, Greene & Gordon 2011, *J Chem Ecol* 37). That paper measured return speed, not whether ants climb the gradient.
@@ -256,7 +256,6 @@ So the shape is sourced (the search's size grows with the vector's own error, se
 - Bonavita et al. (2026). Discovering search behaviour in black garden ant trajectories. *PLOS ONE* e0327957. [PLOS](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0327957) (abstract only)
 - Buehlmann C, Hansson BS, Knaden M (2012). Path integration controls nest-plume following in desert ants. *Curr Biol* 22:645–649. [doi:10.1016/j.cub.2012.02.029](https://doi.org/10.1016/j.cub.2012.02.029) (abstract only)
 - Spehr et al. (2026). Context-dependent influence of path integration on nest plume following in desert ants. *iScience* 29:116523. [doi:10.1016/j.isci.2026.116523](https://doi.org/10.1016/j.isci.2026.116523) (abstract and highlights only)
-- Huber R, Knaden M (2015). *J Comp Physiol A* 201:609–616 (title not confirmed). [Springer](https://link.springer.com/article/10.1007/s00359-015-0998-3) (a citing paper's summary only)
 - Steck K, Knaden M, Hansson BS (2010). Do desert ants smell the scenery in stereo? *Anim Behav* 79:939–945. [doi:10.1016/j.anbehav.2010.01.011](https://doi.org/10.1016/j.anbehav.2010.01.011) (abstract only)
 - Sturgis SJ, Greene MJ, Gordon DM (2011). Hydrocarbons on harvester ant (*Pogonomyrmex barbatus*) middens guide foragers to the nest. *J Chem Ecol* 37:514–524. [doi:10.1007/s10886-011-9947-y](https://doi.org/10.1007/s10886-011-9947-y) (abstract only)
 - Devigne C, Detrain C (2002). Collective exploration and area marking in the ant *Lasius niger*. *Insectes Soc* 49:357–362. [Springer](https://link.springer.com/article/10.1007/PL00012659) (abstract only)
