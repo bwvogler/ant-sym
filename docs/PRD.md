@@ -10035,4 +10035,16 @@ Reach 3 and life 30 s are the defaults, with reach 6 as a second arm (a tip cros
 - **A wider reach now costs more than it buys.** Reach 4 clears the last waiting larvae on `larvae` but jams `nestFlow` seed 9 (35 waiting) and holds 89 porters over 120 s on seed 7. Reach 8 takes one A5 seed past the guard (seed 20, 3.39 against 2.91; the next worst is 2.54, and the slow test's seeds 1 and 2 pass at 1.27 and 1.94) and leaves 147 foragers holding food over 120 s on `nestFlow` seed 1 (porters held: 7; not traced). G1's 17 → 15 → 14 is within noise on 20 seeds (November moved the other way, 10 → 17). The November finding stands at reach 4: more carries down the same tunnels jam; short legs (M2) remain the way to more supply.
 - **Decision for `ja-rvli`:** the reach stays 0. The waiting bound is met at reach 0 on `larvae` and `nestFlow`; the `larvae` assay passes 28 of 32, its four failures world 4's hunger deaths (`ja-1gwy`). The bug's own measure, the 16-game `hour()` probe (`scripts/lab/hour-probe.mjs`), was not re-run. Closing `ja-rvli` is the owner's; if it closes, M2 (`ja-ukac.4`) is no longer needed to clear it, only to replace the porter's chamber table (`wanted`).
 
+**`ja-rvli`'s own probe on main (2026-12-10, `9f0a0913`, owner: "run the probe first").** `scripts/lab/hour-probe.mjs` went in #294, so the probe was rebuilt in scratch from `economy.test`'s `hour()` (one world, 110 workers on 0.3 of the food, an hour), worlds 1–4 × nudges 0–3, reach 0. The measure is the bug's: the most larvae at once waiting over 120 s while the nest holds food enough for them.
+
+| world | larvae waiting beside food (nudges 0–3) | workers at 3,600 s | larder at 3,600 s | workers starved |
+|---|---|---|---|---|
+| 1 | 0, 0, 0, 0 | 161–165 | 1,004–1,229 | 0 |
+| 2 | 0, 0, 0, 0 | 160–162 | 144–203 | 0 |
+| 3 | 0, 0, 0, 0 | 162–164 | 490–738 | 0 |
+| 4 | 0, 2, 0, 2 | 87–98 | 1–6 | 2 (nudge 1) |
+
+- **`ja-rvli` is met and closed:** no game over 8 (worst 2), against 2–3 of 16 when it was filed (worst 30).
+- **World 4 runs out of food, not out of delivery:** its larder is empty at the hour, so its waiting larvae are not counted as stranded; that is `ja-1gwy`.
+
 **Still open.** `LEG` and `PICK_LOAD`; how harvesters feed larvae from the seed chambers; world 4's collapse (`ja-1gwy`), which no reach fixes.
