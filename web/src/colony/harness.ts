@@ -501,7 +501,8 @@ export function withFirstColony(spec: RunSpec, patch: { colony?: Partial<ColonyP
 /**
  * Overrides over a colony's options, one level deep: `{ backfill: { stallYoung: 0 } }` changes `stallYoung` and keeps the rest
  * of `backfill` (from `a`, else the default). The colony merges its params shallowly, so before 2026-12-11 a partial group
- * here dropped its other fields (`--set colony.backfill.stallYoung=0` turned the stall rule off; PRD §103).
+ * here dropped its other fields (`--set colony.backfill.stallYoung=0` turned the stall rule off; PRD §103). No species sets
+ * an object-valued param today; if one does, a partial override here fills from the default, not the species (as `deepColony`).
  */
 function mergeColony(a: ColonyOptions = {}, b: ColonyOptions = {}): ColonyOptions {
   const channels: NonNullable<ColonyOptions["channels"]> = { ...a.channels };
