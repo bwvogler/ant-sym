@@ -51,6 +51,8 @@ This is the budget the policy may draw on. Each row points to the research secti
 
 **Not yet researched:** corpse odour for the generic ant, which matters for the midden (termites have theirs, [termites §5](termites.md#5-the-dead-eaten-fresh-buried-old-and-the-switch-is-smelled); the Argentine ant removes corpses on the loss of a life cue, [lasius-neglectus §7](lasius-neglectus.md#7-the-argentine-ant-the-same-tolerance-at-continental-scale-and-war-at-its-borders)). Write a note, with primary sources, before building on it. What a fungus senses inside its host is in [fungus-policy §11](fungus-policy.md#11-what-the-fungus-senses-inside-an-ant-and-its-levers); the tip sense, ants near a hypha tip, is a row of the sense table above, with its mechanism research in [hyphal-traffic](hyphal-traffic.md) (design, built, `ja-ogph`). Most of it is marked design: no paper shows a fungus reading those cues.
 
+**Candidate sense, not admitted:** *air at an opening* (CO₂ and humidity, where a leaf-cutter's workers add or close openings). The only measured worker-level cue for opening or closing a hole is there, from one lab colony; the game models no air. [entrance-dynamics §3](entrance-dynamics.md#3-where-a-cue-is-measured-it-is-gas-and-water-at-the-opening-in-leaf-cutters) holds the sources; a row waits on the owner's call (`ja-x6yb`).
+
 ## Where the code is today
 
 **The policy surface.**
