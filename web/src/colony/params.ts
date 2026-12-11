@@ -32,7 +32,7 @@ import { DIG_ALONE, DIG_CROWD, FORK, START, START_HUG } from "./tuning/dig.ts";
  * home) fills a dead end beside it however busy it smells: soil is dropped and handled on in stages, not carried
  * to the surface in one trip (Pielström & Roces 2013; Tschinkel et al. 2015; docs/nest-wayfinding.md item 3, a
  * design trigger). `stallYoung` 1 still spares cells dug in the last `young` seconds, 0 fills those too.
- * `stall` 0 is off (ja-ksqx.6.26).
+ * `stall` 0 is off (ja-ksqx.6.26); 60 with `stallYoung` 0 is the default since 2026-12-11 (owner, PRD §103).
  */
 export const BACKFILL = Object.freeze({
   after: 2.5,
@@ -44,8 +44,8 @@ export const BACKFILL = Object.freeze({
   maxOpen: 5,
   hold: 600,
   young: 200,
-  stall: 0,
-  stallYoung: 1,
+  stall: 60,
+  stallYoung: 0,
 } as const);
 
 /**
@@ -87,10 +87,10 @@ export const DIGGING = Object.freeze({
   /** a new chamber more than this many rows above the royal one is reception; more than storeBelow under it, a store */
   receptionAbove: RECEPTION_ABOVE,
   storeBelow: STORE_BELOW,
-  /** 1: a wall with open ground straight beyond it is dug through (as before); 0: only a tunnel's end is dug (grid.ts diggable) */
-  through: 1,
-  /** 1: an ant at a tunnel's tip digs the face ahead whatever lies beyond it (grid.ts tipFace: joining by collision); 0: as before */
-  tip: 0,
+  /** 1: a wall with open ground straight beyond it is dug through (the default until 2026-12-11); 0: only a tunnel's end is dug (grid.ts diggable) */
+  through: 0,
+  /** 1: an ant at a tunnel's tip digs the face ahead whatever lies beyond it (grid.ts tipFace: joining by collision); 0: the default until 2026-12-11 */
+  tip: 1,
 } as const);
 
 /**

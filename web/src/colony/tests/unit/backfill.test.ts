@@ -386,7 +386,7 @@ test("refilled and besideRefill take the hold they are given: a cell filled 100 
 test("a stalled carrier (backfill.stall) fills a dead end beside it however busy it smells; off, or not yet stalled, it leaves it (ja-ksqx.6.26)", () => {
   const busy = (_x: number, y: number) => (y === 6 ? 1 : 0.8); // the side cell about as busy as the path: in use
   const off = build([[12, 5]]);
-  run(carrierOn(off, busy));
+  run(carrierOn(off, busy, 2, { backfill: { ...BACKFILL, stall: 0 } }));
   assert.equal(rockAt(off, 12, 5), OPEN, "stall off: in use, left");
   const fresh = build([[12, 5]]);
   run(carrierOn(fresh, busy, 2, { backfill: { ...BACKFILL, stall: 60 } }));
@@ -408,7 +408,7 @@ test("a carrier stalled by NO_GAIN wall releases fills too, and stallYoung 1 spa
   assert.equal(rockAt(walled, 12, 5), SOIL, "stalled by its walls: filled");
   const young = build([[12, 5]]);
   young.dugAt.set(12, 5, 0);
-  run(carrierOn(young, busy, 2, { backfill: { ...BACKFILL, stall: 5 } }));
+  run(carrierOn(young, busy, 2, { backfill: { ...BACKFILL, stall: 5, stallYoung: 1 } }));
   assert.equal(rockAt(young, 12, 5), OPEN, "stallYoung 1: a fresh cell is spared");
   const fresh = build([[12, 5]]);
   fresh.dugAt.set(12, 5, 0);

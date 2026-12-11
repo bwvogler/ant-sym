@@ -5,8 +5,8 @@ import { loseFlights, nestLabGame } from "../../nestLab.ts";
 
 // Every key of ColonyParams.digging is read from the colony's own params by the game (PRD §98, ja-ksqx.2; review of #484, S1).
 // At the defaults a use site that went back to its constant is equal to the setting, so the golden masters cannot see it: only a
-// swept value, or a record of what the game reads, does. This is the record: a lab game of 2.5 minutes (the last key is first
-// read at 110 s) with the colony's `digging` wrapped to log each key read, and every key must have been read. Mutations
+// swept value, or a record of what the game reads, does. This is the record: a lab game of 4 minutes (the last key, storeBelow, is
+// first read after 2.5 min under the 2026-12-11 digging default, which starts fewer chambers) with the colony's `digging` wrapped to log each key read, and every key must have been read. Mutations
 // checked when written: `fork`, `widen` or `receptionAbove` back on a literal, a key added to DIGGING that no use site reads,
 // one of a function's two reads of a key back on a literal. (digChance's tuning argument is now required by the type.)
 //
@@ -16,7 +16,7 @@ import { loseFlights, nestLabGame } from "../../nestLab.ts";
 // moves, and the failure says so.
 
 test("every key of ColonyParams.digging is read from the colony's params during a game", () => {
-  const g = nestLabGame({ seed: 1, workers: 150, minutes: 2.5 });
+  const g = nestLabGame({ seed: 1, workers: 150, minutes: 4 });
   const c = g.colonies[0]!;
   // key -> function -> the source lines of it that read the key (the frame above the proxy's getter)
   const read = new Map<string, Map<string, Set<string>>>();
@@ -32,7 +32,7 @@ test("every key of ColonyParams.digging is read from the colony's params during 
       return Reflect.get(target, key, receiver);
     },
   });
-  for (let t = 0; t < 2.5 * 60 * 30; t++) {
+  for (let t = 0; t < 4 * 60 * 30; t++) {
     g.tick(1 / 30);
     if (g.flights.length) loseFlights(g);
   }
