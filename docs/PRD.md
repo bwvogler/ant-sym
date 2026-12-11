@@ -9723,6 +9723,22 @@ Seed 27 at 600 workers, fence 52, traced every 30 s for 12 minutes in both arms 
 - **Tests re-set:** every golden master and the scene call logs re-recorded; `int/diggingReads` plays 4 minutes, not 2.5 (`storeBelow` is first read later with fewer chambers); the slow two-colony chamber check needs ≥ 3 chambers a world at 200 s, not ≥ 6 (world 2 digs 3).
 - **Still unlike a real nest:** the new nest is a lattice of crossing tunnels, not Tschinkel's few vertical shafts with chambers off them. That is the next step (`ja-ksqx.6`).
 
+### The lattice: forks and tunnel starts make the mesh (2026-12-11, draft #554)
+
+Real nests are trees a few centimetres down: one to four descending shafts with chambers off them, looped only near the surface (Tschinkel 2004). The game's nest is a mesh of crossing tunnels. Three digging habits make it: a digging tip forks into a Y (`digging.fork`, 0.15 per dead-end cell dug), ants start side tunnels off chamber walls (`startHug` 0.1) and head-on (`start` 0.05), and tips that meet join.
+
+**Sweep** (`experiments/nest-lab/lattice.json`, fence 52, 60 min, 300 and 600 workers, seeds 1–20, against the new default `big`): cutting forks or side starts alone, or both to a third, moves the mesh little (600 workers: loops 62 → 51–61). Turning all three off (`fork0hug0`) does: loops 62 → 22, junctions 109 → 41, dead ends 25 → 11, dug cells 1,300 → 923, chambers 17 → 13, population unchanged. In the casts it digs one or two shafts from the royal chamber with stores off them, twice as deep; the main flaw left is doubled shafts joined by short rungs.
+
+**80 seeds, 600 workers** (`shafts.json`; seeds 1–80, medians):
+
+| Arm | Dug cells | Loops | Junctions | Dead ends | Chambers | Workers | Food stored | Carrier diff, 95 % upper |
+|---|---|---|---|---|---|---|---|---|
+| default (`big`) | 1,344 | 62 | 110 | 29 | 17 | 1,747 | 72,200 | — |
+| fork 0.02, startHug 0.02, start 0.01 | 1,240 | 47 | 78 | 21 | 16 | 1,748 | 72,800 | +0.0007 |
+| fork 0, startHug 0, start 0 | 936 | 22 | 45 | 11 | 14 | 1,747 | 73,300 | +0.0003 |
+
+Both pass the carrier criterion (at most +0.02) with room to spare. No seed of either stores less than half the default's food (the default itself has 5 such seeds against `big`'s RNG stream; `fork0hug0` none). The literature pulls both ways: Tschinkel's casts argue for few, rarely branching shafts; Gautrais et al. (2014) measured side tunnels starting at a constant rate per wall length, which argues against zero. Next: the whole-game assays on both, once #555 makes `--set` on a group keep the group's other fields.
+
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
 **Problem.** Today a colonised corpse puts out its spores the moment it is rooted (`CORPSE.spores` at `CORPSE.rate`, no wait, no choice of moment). The campaign's first direct verb after the Last walk (`docs/campaign.md`) was "Sporulate here: burst a patch's or cadaver's spores now, by the player's choice".
