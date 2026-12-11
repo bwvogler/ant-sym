@@ -9980,6 +9980,29 @@ Reach 3 and life 30 s are the defaults, with reach 6 as a second arm (a tip cros
 
 **Reading for the owner (`ja-xolq.4.4`).** The data cannot say whether the mark moves pace: any effect is under about 5 s on ten seeds at 150 s. The options are to accept "a weak or unmeasurable lever, shipped only as a placement verb (a picture and a place) with a small price", or to ask for a longer or larger run first (a 600 s game is about four times the 150 s cost, and more seeds scale it again; slow, so it needs the owner's say-so).
 
+### 108.2 Assay A at 600 s: no demonstrated gain from the mark, and a noisy trend to a lower web (ja-xolq.4.3, owner-asked rerun, 2026-12-11)
+
+The owner's choice for `ja-xolq.4.4` (2026-12-10) was to run the assay once at 600 s before deciding. `progression.mjs --evolve --hyphae --seconds 600 --lean <arm>`, seeds 1-10, the same oracle as §108.1 with reach 6 (`rival`: the rival's hole; `litter`: the nearest rich litter), against `none` and the price-matched `price`. Seeds 11-20 were not run.
+
+| arm (seeds 1-10, 600 s) | quarter mean / worst | queen mean / worst | mycelium mass, mean | hyphae cells, mean | flowers, mean | reads → turns |
+|---|---|---|---|---|---|---|
+| none | 47.7 / 65 s | 68.5 / 81 s | 4,210 | 17,273 | 817 | 0 |
+| price | 50.0 / 58 s | 67.1 / 78 s | 2,848 | 12,478 | 564 | 0 |
+| rival, reach 6 | 49.4 / 60 s | 66.5 / 76 s | 1,211 | 6,101 | 278 | 10,997 → 109 |
+| litter, reach 6 | 50.4 / 61 s | 67.4 / 81 s | 1,380 | 7,846 | 338 | 13,438 → 83 |
+
+(The quarter and queen times equal the §108.1 reach-6 figures exactly: the runs are deterministic and share their first 150 s, so this is the same measurement, not a second confirmation. Every mark arm places its first mark at 0 s, so the marks are in play from the start.)
+
+- **The chapters are not separable and the web is not larger.** Worst quarter times are 58-65 s and worst queens 76-81 s across the arms, but per seed `none` and `price` already differ by up to 28 s (seed 8's queen, 81 against 53 s), and §108.1 puts the smallest effect this assay can see at about 5 s, so it cannot tell. Mass, cells and flowers at 600 s are lower with a mark on than with `price` (mass 1,211 and 1,380 against 2,848), and `price` is lower than `none` (4,210).
+- **That is a trend, not a result.** The seeds differ by orders of magnitude (cells from 242 to 52,639 on `none`), so each mean rests on two or three seeds: on `none` seeds 6, 8 and 9 hold about 75 % of the cells. Two of those seeds shrink under `price` alone (seed 8's mass 9,392 → 164, seed 9's 9,929 → 3,201; seed 6 hardly, 14,770 → 12,998), a control that marks nothing and pays 20 mass over the run, so the run's chaos moves a big web as much as the mark does. Paired by seed, `rival` has less mass than `price` on 7 seeds, more on 1 and the same on 2 (seeds 7 and 10, where the mark never turned, so the runs are identical; sign test without ties p = 0.07 two-sided, borderline), and `litter` less on 6 and more on 4 (p = 0.75). Against `none`, `rival` is less on 8 seeds and `litter` on 5. Ten seeds, dominated by three, give a hint, not a result.
+- **The mark turns about 1.0 % and 0.6 % of the steps where it is read** (109 of 10,997 reads; 83 of 13,438). (A read counts every grow step on which the cue was read, in reach or not, so the share that turns is a floor on how often a tip near a mark turns.)
+- **Rival's first infection:** `none` seed 7 never reaches it, so on the nine common seeds the means are 79.0 s (`none`), 107.4 (`price`), 102.2 (`rival`) and 96.4 (`litter`); per-seed values range from 43 to 477 s. The no-mark control is the slowest, which fits the run's chaos, not any mark effect.
+- **Reading (not measured):** a mark steers the tips that would have grown straight toward one place; with litter the web's food, a tip pulled off straight-ahead litter may find less. The harness does not attribute mass to cause, so that is a hypothesis.
+- **What this does not show:** a player's placement (the oracle places the same disc every 30 s whether or not it helps); seeds 11-20; more than one mark at a time; the brush as a picture and a place, which the assay cannot value.
+
+**Reading for the owner (`ja-xolq.4.4`).** The mark has shown no gain on pace or on the web at 150 s (§108.1) or at 600 s, and the 600 s means are lower with it on, on a trend too noisy to call. Options: (a) build `.4.5` anyway as a placement verb, with its value in where the player chooses the web to grow and a small price; (b) park the verb and reopen it if the Fever or Last walk verbs show players want to steer the web; (c) first run 11-20 at 600 s (about 20 minutes an arm, so 45-90 minutes for two to four arms). My recommendation is (b), as a cost judgment: no demonstrated gain after two assays, a noisy possible loss, and a large cost to build the upgrade, the ring, the card and the Codex entry. This is not evidence that the mark does nothing (§108.1), only that nothing measured justifies the build. (The bead's note letters the options differently: its (b) is the 600 s run, now done.)
+
+
 ## 109. Relay in stages: food reaches the brood by short carries (design, ja-ukac, 2026-11-15)
 
 **Research basis:** [relay-transport.md](relay-transport.md):
