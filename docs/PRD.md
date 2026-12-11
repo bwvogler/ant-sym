@@ -9881,6 +9881,56 @@ Time (s) to the first host in the rival colony ("never": not in 600 s):
 
 So with this aim no kind reliably brings the first host in the rival colony sooner; lost and trail rescue the one seed where the colonies barely meet and are as often later elsewhere. Strangers and hush do not move this measure at all. The decision on which kinds stay is the owner's (`ja-xolq.3.13`).
 
+### 106.3 Assay B at R=6 and R=12, and what strangers and hush act on (ja-xolq.3.14, 2026-12-11)
+
+**Asked (owner, 2026-12-11).** Measure what the kinds `strangers` and `hush` act on (fights, alarm), and see whether assay B's null result depends on R=6.
+
+**The measure** (`progression.mjs --fever-measure`, reads only; the game is the same bit for bit, and with the flag off the output is byte for byte main's, checked on seeds 1-2 at 60 s, plain and `--fever strangers --fever-aim contact:6`). It uses the game's own headless hook, the combat observer (`combatObservation.ts`, "observers never participate"), on colonies 0 and 1: `exposure` gives, per ant in reach of a stranger each tick, the pressure (at 0.5 or more: **fight ant-seconds**) and whether it died (**fight losses**, equal to `Colony.losses`: 17 = 11 + 6 on seed 2 at 60 s); `contact` gives each ant's answer to a stranger in reach (attack, ignore, withdraw, continue) and the alarm level it smelt (**contacts smelling alarm**, and what they did). The same counts are kept for the fevered host alone while it is fevered. Not counted: alarm *emissions* (they follow fight ant-seconds one for one when `raiseAlarm` is on) and alarm smelt by an ant with no stranger in reach (a hush host's mode lane may read it, but no hook sees it without changing game code); so "alarm answered" here means "answered at a meeting".
+
+**Run.** `--seeds 1-10 --seconds 600 --evolve --hyphae --fever <arm> --fever-aim contact:R --fever-measure`, as assay B (§106), about 1200 s an arm on 4 cores. Arms done: none, price, strangers, hush at R=6 and R=12 (none never casts, so R does not apply). **Not run** (the set was over three hours: 14 arms at about 20 min): R=3 for every kind, and lost and trail at R=3 and R=12. The assay B rival times at R=6 are reproduced exactly (price: 93 64 111 65 53 44 never 114 57 120).
+
+| arm (seeds 1-10) | casts a game | rival's first, mean (never = 600) / worst | fight losses a minute, mean (seed range) | fight ant-s a minute | alarm contacts a minute | losses colony 0 / 1 (a game) |
+|---|---|---|---|---|---|---|
+| none | 0 | 131.1 / never (seed 7) | 9.0 (0.1-19.4) | 5.3 | 14.7 | 52.5 / 37.7 |
+| price R6 | 38.9 | 132.1 / never | 8.7 (0.0-22.1) | 5.4 | 25.4 | 50.0 / 37.4 |
+| strangers R6 | 38.8 | 132.1 / never | 9.6 (0.0-23.8) | 5.8 | 23.0 | 57.4 / 38.5 |
+| hush R6 | 38.5 | 132.1 / never | 9.5 (0.0-23.7) | 5.8 | 31.8 | 54.9 / 40.0 |
+| price R12 | 42.0 | 126.9 / 558 | 9.9 (0.1-20.7) | 5.9 | 44.9 | 60.7 / 38.6 |
+| strangers R12 | 41.5 | 126.9 / 558 | 8.9 (0.1-19.6) | 5.5 | 17.4 | 51.6 / 37.1 |
+| hush R12 | 42.0 | 126.9 / 558 | 9.8 (0.1-20.6) | 5.9 | 44.6 | 60.7 / 37.7 |
+
+Paired against price at the same R, per seed (arm minus price; seeds up / down / equal). An "equal" seed is an exact 0.0 difference: the arm's game is likely identical to price's there, or has almost no fights (seed 7), so the counts do not measure a null effect and the effective n is 5-8 seeds (hush R12's -0.09 is a mean over 10 seeds of which 5 are identical to price):
+
+| | strangers R6 | strangers R12 | hush R6 | hush R12 |
+|---|---|---|---|---|
+| rival's first, s | none differ | none differ | none differ | none differ |
+| fight losses a minute | +0.85 (7/1/2) | -1.06 (1/7/2) | +0.75 (4/2/4) | -0.09 (2/3/5) |
+| fight ant-seconds a minute | +0.34 (7/1/2) | -0.42 (3/5/2) | +0.36 (4/2/4) | -0.05 (3/3/4) |
+| alarm contacts a minute | -2.4 (4/4/2) | -27.5 (5/3/2) | +6.3 (3/2/5) | -0.3 (2/4/4) |
+
+The fevered host alone, while fevered (pooled over seeds; the price arm has no fevered host, so there is no baseline for these):
+
+| arm | fevered s | contacts with a stranger | per fevered s | attacked | contacts smelling alarm | of them attacked | fight s | died |
+|---|---|---|---|---|---|---|---|---|
+| strangers R6 | 2198 | 1527 | 0.69 | 0 | 10 | 0 | 13.1 | 29 |
+| strangers R12 | 2394 | 1671 | 0.70 | 0 | 38 | 0 | 12.4 | 22 |
+| hush R6 | 2197 | 2467 | 1.12 | 11 | 13 | 0 | 12.3 | 25 |
+| hush R12 | 2415 | 2834 | 1.17 | 72 | 37 | 16 | 12.4 | 20 |
+
+**What moved.**
+- **Nothing moved the time to the rival's first host**, at R=6 or R=12: strangers and hush equal price to the second on all 10 seeds at both radii, as assay B found at R=6 on 20. So the null holds at the two radii run (R=3 not run; lost and trail not rerun). It is a fact about the trajectory (neither kind changed the first-host time before it happened), not a statistical null, and says nothing about timing effects after the first host.
+- **R=12 against R=6 changes the price arm itself**, not the kinds. Only seed 7 is a clear radius effect: it reaches the rival at 558 s instead of never, from 24 casts instead of 6 (more casts reach a colony that barely meets the other). On seed 5, price R12 equals none at 43 s, so it is the R=6 price arm (53 s) that is the outlier.
+- **Suggestive only: strangers may act on the host's meetings, not on the colony's fights.** A strangers-fevered host has 0.69-0.70 contacts with a stranger per fevered second against 1.12-1.17 for a hush-fevered one, the same at both radii, about 40 % fewer, and it attacked none of 3198 contacts while the hush hosts attacked 83 of 5301 (1.6 %). The zero may follow from how the kind works (it removes recognition), and the hush hosts' attack rate (1.6 % at R=6, 2.5 % at R=12) matches the colony-wide rate in the price arms (1.6 %, 2.2 %), so hush hosts are not unusual. This compares two arms' hosts (different picks after the first divergence), not a host against itself, so it is suggestive: no arm has the same host fevered and not.
+- **The colony's fights did not move beyond what a price-matched control moves.** Strangers' fight losses a minute are +0.85 over price at R=6 (7 seeds up, 1 down; colony 0 loses 57.4 a game against 50.0, as assay B's 56.0 against 48.3 on 20 seeds) and **-1.06 at R=12 (1 up, 7 down)**: the sign flips with the radius, so there is no consistent effect and it cannot be told from the price control's own noise (the paired standard deviation is about 1.2 a minute at R=6 and 2.1 at R=12; the price arm alone swings 50.0 to 60.7 colony-0 losses between R=6 and R=12, so "51.6 against 60.7" mostly reflects a high price R=12). Hush is +0.75 and -0.09. Alarm contacts a minute differ between arms by up to 27 (strangers R12 -27.5 on a mean of 45), with sign counts of 4/4 and 5/3; the -27.5 is driven by one seed (a difference of 289).
+
+**The noise an arm must beat.** Fight losses a minute differ by seed from 0 to 24, and the same seed moves by up to 8 between two arms that differ only in R (price R12 against price R6, seed 4: +8.4; mean 1.2, standard deviation 3.0 over seeds); price against none, which differ only in the 0.1 load paid, by -2.8 to +4.3 (standard deviation 2.1; these are population values, the sample values are 3.1 and 2.2). The rival's first time moves by 10 s between none and price on seed 5 (43 against 53 at R=6), as the price-matched control did in assay A; that threshold rests on one seed, and the 4 a minute is roughly two standard deviations. So, as a rough bar, an arm has to move a seed's fight losses by more than about 4 a minute, or its rival time by more than about 10 s, in the same direction on most seeds, at more than one radius. Strangers' paired difference is under 1.1 a minute on the mean and its sign changes with R; hush's is under 0.8.
+
+**What was found about the harness.** The ants answer almost every meeting with **withdraw**: attack is 0.8-2.2 % of contacts in every arm (hush R12's host: 3 %). A fight is a rare event here (about 5 ant-seconds under fight pressure a minute for two colonies of about 600), and this is what strangers can act on: a host that is not recognised as a stranger is not attacked and does not attack, but with 98 % of meetings ending in a withdrawal there is little for either kind to change. Whether a player's colony, or the fungus policy's own answers, would fight more is not measured here. Alarm: 10-38 contacts per arm of the fevered host smelt alarm, too few to say anything (hush R12: 16 of 37 attacked, strangers: 0 of 48, with no baseline).
+
+**Not measured.** R=3 for every kind; lost and trail at R=12 and R=3 and at all with this measure; seeds 11-20; the 60 s windows after a cast cover 86-90 % of the run (casts come every 12-ish seconds while the colonies meet), so "in the windows" against "outside" mostly separates meeting time from non-meeting time and is not a fever effect (in-window losses 9.0-10.4 a minute, outside 4.7-7.8 for every arm, price included); alarm laid and alarm smelt away from a stranger; a fevered host against the same host unfevered; any aim but a rival ant within R cells; a player's choice of moment.
+
+**Against earlier text.** Nothing in §106 or `docs/fever.md` is contradicted: assay B's rival times at R=6 and its strangers losses reproduce. Two statements are narrowed: "why the time does not move on the rest was not measured" (§106 assay B) is now partly answered, since strangers and hush hosts meet few strangers and almost all meetings end in withdrawal; and "strangers ... change who dies in fights (colony 0 loses 56 against 48)" holds at R=6 and does not at R=12 (51.6 against 60.7), so it is not a property of the kind.
+
 ## 107. Every world has a day (ja-xolq.16, 2026-12-07)
 
 **Decided (owner, 2026-12-07):** "I want every world to have a day. We are advancing to one long multi-species game." The day is **longer than 10 minutes so the night is a felt phase**: 1200 s (20 min), the last third night (about 7 min), a game opening two minutes after sunrise (the same tenth of the day as the 600 s day's one minute: at one minute the desert ants waited about 40 s for a high sun, and the scenes' desert ant was never out), so the first night falls at 680-1080 s and a 45-minute game sees two (680-1080 s, 1880-2280 s). The length is a play rhythm (design; Minecraft's day is 20 min, Terraria's 24), not the biological time scale: the fungus's clocks (latency, Fever) still shrink a real day to seconds.
