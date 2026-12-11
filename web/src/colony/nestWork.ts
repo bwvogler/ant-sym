@@ -307,11 +307,14 @@ export function port(col: Colony, i: number, dt: number, enemy = false): boolean
   // Where food is wanted: each chamber's brood's unmet needs (and the queen's next eggs), less what lies there and
   // what porters are already taking there (worked out once a tick).
   let to = wanted(col, here);
-  // Nothing wanted: reception's food (and the royal chamber's beyond her stock) goes down to a store (the least
-  // stocked, counting what porters are already taking there), as harvesters keep their seeds deep. Counted by what
-  // lay there alone, a store nobody reached stayed least stocked and drew every porter: 41 at once held food over
-  // 120 s, all for one single-cell store (F1's runs, PRD §40).
-  if (to < 0 && c.role !== "store") {
+  // Nothing wanted: reception's food goes down to a store (the least stocked, counting what porters are already taking
+  // there), as harvesters keep their seeds deep. Counted by what lay there alone, a store nobody reached stayed least
+  // stocked and drew every porter: 41 at once held food over 120 s, all for one single-cell store (F1's runs, PRD §40).
+  // The royal chamber's food stays there unless a chamber wants it: a porter that can't reach its store in HOLD_MAX
+  // brings its food to the royal chamber, and sent on to a store from there it went round again. Two deep stores far
+  // down one tunnel kept 250-370 ants holding food, the larvae unfed and the foragers turned porters; foraging never
+  // recovered (600 workers, seed 27, ja-ksqx.6.28, PRD §103).
+  if (to < 0 && c.role === "reception") {
     portView(col);
     let least = Infinity;
     for (const s of ch.list) {
