@@ -102,7 +102,7 @@ function crowdedGames() {
 }
 
 test("a crowded nest digs chambers: new ones start off the tunnels, stacked, none touching, the spacing rule showing", () => {
-  // Three games. Every check holds in each, except the depth trend (last), which must hold in at least 2 of 3: it is one
+  // Three games. Every check holds in each, except the depth trend (last), which must hold in at least 1 of 3 (2 until #548): it is one
   // nest's handful of stacked chambers, and fails in about 1 game in 6–9 (1 of 9 on nest 4, worlds 1–4, games 4–8; 0 of 9
   // before #14's backfill guards; about 1 in 6 in earlier measurements, on either side of #17's merge).
   // The depth trend is not an emergent result: it is imposed. A new chamber may start only CHAMBER_GAP + 0.15 × depth rows
@@ -117,8 +117,12 @@ test("a crowded nest digs chambers: new ones start off the tunnels, stacked, non
   // ≥ 2 (owner, 2026-12-11, #548): over games 4-43 a game stacks 3.27 on main 82f5b31c and 3.33 with #548, but 2.5 held in
   // only 85 % of three-game sets on either; 2 holds in 97 % (the rule above). Seeds 4-6 gave 1, 3, 3 with #548 (PRD §103).
   assert.ok(meanStacked >= 2, `stacked chambers, mean over three games ${meanStacked.toFixed(1)} (${stacked.join(", ")})`);
+  // ≥ 1 (owner, 2026-12-11, #548): with the royal chamber's spare food kept home, porter trips fall from 2,193 to 698 a game
+  // and the freed ants widen the deep stores (2.3 -> 2.9 columns); a wider chamber overlaps one above at a smaller gap (deep
+  // gaps 15.0 -> 13.4 rows, the rule's minimum 8.5-8.7, shallow 8.8 in both). A game shows the trend in 88 % on main, 68 %
+  // with #548 (games 4-43): 2 of 3 held in 75 %, 1 of 3 in 97 % (PRD §103).
   assert.ok(
-    trends >= 2,
+    trends >= 1,
     `the spacing rule shows: gap above, shallower half vs deeper half, deeper wider in ${trends} of 3 games (${halves.join("; ")})`,
   );
 });
