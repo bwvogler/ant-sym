@@ -103,8 +103,8 @@ function crowdedGames() {
 
 test("a crowded nest digs chambers: new ones start off the tunnels, stacked, none touching, the spacing rule showing", () => {
   // Three games. Every check holds in each, except the depth trend (last), which must hold in at least 1 of 3 (2 until #548): it is one
-  // nest's handful of stacked chambers, and fails in about 1 game in 6–9 (1 of 9 on nest 4, worlds 1–4, games 4–8; 0 of 9
-  // before #14's backfill guards; about 1 in 6 in earlier measurements, on either side of #17's merge).
+  // nest's handful of stacked chambers, and a game shows it in 68 % with #548 (88 % on main 82f5b31c; games 4–43). It does not catch a
+  // lost spacing rule (with the depth term removed it shows in 3 of 3 games, review of #548): `tight` above catches that in every game.
   // The depth trend is not an emergent result: it is imposed. A new chamber may start only CHAMBER_GAP + 0.15 × depth rows
   // from another (#chamberRoom), so the gap to the one above grows with depth by rule, as Tschinkel measured in real nests.
   // What this checks is that the rule takes effect in the nest the ants dig (chambers widen after they start, so it could
