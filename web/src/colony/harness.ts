@@ -8,6 +8,7 @@ import { type ColonySpec, DEFAULT_COLONIES, Game, type GameParams, gameRng, isOn
 import { CELL, cellOf, centreX, centreY, nx, ny, R } from "./hex.ts";
 import type { Journal } from "./journal.ts";
 import { generateOneWorld, oneWorldOn, type OneWorld } from "./oneWorld.ts";
+import { DEFAULT_COLONY } from "./params.ts";
 import { localResponses, type Responses } from "./responses.ts";
 import type { Channel, ChannelParams } from "./pheromone.ts";
 import { dropFood, OPEN, ROCK, rockAt, type Nest, type WorldMap, type WorldSize, worldFromArrays } from "./world.ts";
@@ -497,10 +498,23 @@ export function withFirstColony(spec: RunSpec, patch: { colony?: Partial<ColonyP
   return { ...spec, colonies: [patched, ...rest], ...(spec.colonies ? {} : { defaultColonies: true }) };
 }
 
+/**
+ * Overrides over a colony's options, one level deep: `{ backfill: { stallYoung: 0 } }` changes `stallYoung` and keeps the rest
+ * of `backfill` (from `a`, else the default). The colony merges its params shallowly, so before 2026-12-11 a partial group
+ * here dropped its other fields (`--set colony.backfill.stallYoung=0` turned the stall rule off; PRD §103).
+ */
 function mergeColony(a: ColonyOptions = {}, b: ColonyOptions = {}): ColonyOptions {
   const channels: NonNullable<ColonyOptions["channels"]> = { ...a.channels };
   for (const [ch, cp] of Object.entries(b.channels ?? {}) as [Channel, Partial<ChannelParams>][]) channels[ch] = { ...channels[ch], ...cp };
-  return { ...a, ...b, channels };
+  const out: Record<string, unknown> = { ...a, ...b, channels };
+  const from = a as Record<string, unknown>;
+  const defaults = DEFAULT_COLONY as unknown as Record<string, unknown>;
+  for (const [k, v] of Object.entries(b)) {
+    if (k === "channels" || !v || typeof v !== "object" || Array.isArray(v)) continue;
+    const base = from[k] ?? defaults[k];
+    if (base && typeof base === "object" && !Array.isArray(base)) out[k] = { ...base, ...v };
+  }
+  return out as ColonyOptions;
 }
 
 /** A journal (journal.ts, ja-8tb) as a probe: it observes after every tick and adds no metrics. */
