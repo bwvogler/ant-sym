@@ -61,9 +61,10 @@ test("food is conserved when carriers put it down anywhere (behaviour MR 2: on t
         return "put down";
       },
     },
-    210,
-  ); // 210 s of the 300 (review of #35: the file stays inside its limit). With piErrorLaw 1 the player's first porter trip
+    270,
+  ); // 270 s of the 300 (review of #35: the file stays inside its limit). With piErrorLaw 1 the player's first porter trip
   // came at ~165 s here, not ~105 s (food home by 150 s: 380, against 462 by the odometer law), so 150 s saw none.
+  // 270 s, not 210, since the 2026-12-11 digging default (PRD §103): in 210 s no porter put food down in a chamber.
   assert.ok(where.has("forager out") && where.has("forager tunnel") && where.has("porter chamber"), [...where].join(", "));
   assert.ok(g.colonies[0]!.portTrips > 0, "food still moved");
   assert.ok(worst < 1e-6, `food drifted by ${worst}`);

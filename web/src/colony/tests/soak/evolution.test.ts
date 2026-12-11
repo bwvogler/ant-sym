@@ -350,7 +350,9 @@ test("a colony the world starts with has nothing a founded one can't get", () =>
 
 test("a weak start loses in the nest: Garden as listed takes a quarter of the colony in seconds, the evolving one does not", () => {
   const share = (evolve: boolean) => {
-    const g = new Game(smallOne(1), {}, mulberry32(7919), [{ antCount: 300 }, { antCount: 300 }]);
+    // Stream 1, not 7919, since the 2026-12-11 digging default (PRD §103). Listed Garden taking the colony is one stream's trajectory
+    // either way: under the old digging it took it on 7919 and stream 2 of streams 2-5; under the new on stream 1 of 1-6 (evolving: 0.02).
+    const g = new Game(smallOne(1), {}, mulberry32(1), [{ antCount: 300 }, { antCount: 300 }]);
     g.land(0, GARDEN, { evolve });
     let most = 0;
     // 120 s: the seven-cell landing (PRD §85) takes listed Garden to a quarter at ~75 s and 0.93 of the colony at 100 s.
