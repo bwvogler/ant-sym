@@ -61,6 +61,12 @@
 // `price` pays the same mass at the same times (aimed at the rival's hole) and marks nothing: the price-matched control. `none` never marks.
 // --fever-aim contact[:R] (assay B, ja-xolq.3.11) aims as a player watching where colonies meet might: the eligible host with a colony-1 ant nearest it, cast only
 // when that ant is within R cells (default 6, design); no host that near, no cast that second. The default `hole` is assay A's rule.
+// --fever-measure (reads only; ja-xolq.3.14, PRD §106.3; with --fever) counts what strangers and hush act on through the game's own headless hook, the combat observer
+// (combatObservation.ts: "observers never participate"): `exposure` is called for every ant in reach of a stranger each tick (pressure >= ENEMY: in a fight; killed: a fight loss) and
+// `contact` for every ant with a stranger in reach with the answer it took (attack, ignore, withdraw, continue) and the alarm level it smelt. Counted per second, colonies 0 and 1 (the
+// start colonies; one world has no others): fight ant-seconds, fight losses, contacts by answer, contacts smelling alarm by answer, in the whole run, inside the union of the 60 s after each
+// cast and outside it; and for the fevered host alone, while fevered: its contacts by answer, those smelling alarm, its fight seconds and whether it died in a fight. Off, the output is
+// byte for byte as before; on, the game is unchanged (the seed's other fields match).
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -111,6 +117,7 @@ if (isMainThread) {
     lastwalk: opt("lastwalk", null),
     fever: opt("fever", null),
     feverAim: opt("fever-aim", "hole"),
+    feverMeasure: flag("fever-measure"),
     lean: opt("lean", null),
     leanReach: Number(opt("lean-reach", 3)),
     leanLife: Number(opt("lean-life", 30)),
@@ -201,6 +208,7 @@ if (isMainThread) {
       console.log(
         `  fever (${r.fever.kind}): ${r.fever.casts} casts${r.fever.first >= 0 ? ` (first at ${r.fever.first} s)` : ""}; losses in fights: colony 0 ${r.fever.losses[0] ?? 0}, colony 1 ${r.fever.losses[1] ?? 0}`,
       );
+    if (r.measure) console.log(measureLine(r.measure));
     if (r.walk)
       console.log(
         `  last walk (${r.walk.site}): ${r.walkKept ? `kept at ${r.walkKept.split(" ")[0]}` : "not kept"}, ${r.walk.takes} hosts taken${r.walk.first >= 0 ? ` (first at ${r.walk.first} s)` : ""}; losses in fights: colony 0 ${r.walk.losses[0] ?? 0}, colony 1 ${r.walk.losses[1] ?? 0}`,
@@ -216,6 +224,7 @@ if (isMainThread) {
   const { fungalKey } = await import("../../web/src/colony/fungusBrain.ts");
   const { LAST_WALK } = await import("../../web/src/colony/lastWalk.ts");
   const { FEVER } = await import("../../web/src/colony/fever.ts");
+  const { combatObservers } = await import("../../web/src/colony/combatObservation.ts");
   const { STRAIN_DEFAULT } = await import("../../web/src/colony/fungalPolicy.ts");
   const { generateOneWorld } = await import("../../web/src/colony/oneWorld.ts");
   const { generateEndlessWorld } = await import("../../web/src/colony/endlessWorld.ts");
@@ -557,6 +566,10 @@ if (isMainThread) {
   const queue = [...order];
   const feverKind = workerData.fever;
   const fever = { last: -1e9, casts: 0, first: -1 };
+  // --fever-measure (ja-xolq.3.14): reads only, through the combat observer hook. Per whole second of game time: counts at index floor(time).
+  const castTimes = [];
+  const feverMeasure = workerData.feverMeasure ? feverMeasureProbe(g, castTimes, combatObservers) : null;
+  if (workerData.feverMeasure && !feverKind) throw new Error("--fever-measure needs --fever (any arm, none included)");
   // --lean (ja-xolq.4.3): one oracle-placed mark at a time, `reach` cells wide, fading over `life` s, each paid in mass.
   // price: the same mass paid, nothing marked. The target is what the oracle knows: the rival's hole, or the nearest rich litter.
   const leanKind = workerData.lean;
@@ -581,6 +594,7 @@ if (isMainThread) {
       }
     }
     g.tick(DT);
+    feverMeasure?.afterTick(DT);
     if (g.colonies.length > wildSeen) {
       wild.woken += g.colonies.length - wildSeen;
       if (wild.first < 0) wild.first = Math.round(g.time);
@@ -679,6 +693,7 @@ if (isMainThread) {
       } else if (best) cast = g.fever(best.q, best.i, feverKind, { force: true }) === null;
       if (cast) {
         fever.last = g.time;
+        castTimes.push(g.time);
         fever.casts++;
         if (fever.first < 0) fever.first = Math.round(g.time);
       }
@@ -812,6 +827,7 @@ if (isMainThread) {
     };
   }
   if (feverKind) r.fever = { kind: feverKind, ...fever, losses: g.colonies.map((c) => c.losses) };
+  if (feverMeasure) r.measure = feverMeasure.result(seconds);
   if (workerData.lastwalk) {
     r.walk = {
       site: workerData.lastwalk,
@@ -821,6 +837,115 @@ if (isMainThread) {
     r.walkKept = r.bought.find((b) => b.endsWith(" lastwalk")) ?? null;
   }
   parentPort.postMessage(r);
+}
+
+/** The --fever-measure line: key=value tokens, one seed. */
+function measureLine(m) {
+  const f = (v) => (Number.isFinite(v) ? v.toFixed(2) : "nan");
+  const parts = [];
+  for (const [name, a] of Object.entries(m.arms)) {
+    parts.push(
+      `${name}[s=${a.secs.toFixed(0)} fightSec=${a.fightSec.toFixed(1)} kills=${a.kills} fightSecMin=${f((a.fightSec * 60) / a.secs)} killsMin=${f((a.kills * 60) / a.secs)} contacts=${a.contacts} attack=${a.attack} ignore=${a.ignore} withdraw=${a.withdraw} continue=${a.cont} alarmContacts=${a.alarm} alarmAttack=${a.alarmAttack} alarmIgnore=${a.alarmIgnore} alarmWithdraw=${a.alarmWithdraw}]`,
+    );
+  }
+  const h = m.host;
+  parts.push(
+    `host[feverSec=${h.secs.toFixed(1)} contacts=${h.contacts} attack=${h.attack} ignore=${h.ignore} withdraw=${h.withdraw} continue=${h.cont} alarmContacts=${h.alarm} alarmAttack=${h.alarmAttack} fightSec=${h.fightSec.toFixed(2)} kills=${h.kills}]`,
+  );
+  return `  measure: ${parts.join(" ")}`;
+}
+
+/**
+ * --fever-measure (ja-xolq.3.14): a read-only count through the combat observer hook, on colonies 0 and 1 (the whole of a one-world game).
+ * Nothing it does reaches the game: the callbacks only add to counters. result(seconds) splits the run into the union of the 60 s after each cast and the rest.
+ */
+function feverMeasureProbe(g, castTimes, combatObservers) {
+  const DT = 1 / 30;
+  const ENEMY_PRESSURE = 0.5; // vocab.ts ENEMY: a fight is an ant under at least half an enemy of pressure
+  const bins = new Map(); // whole second -> counts
+  const counts = () => ({
+    fightSec: 0,
+    kills: 0,
+    contacts: 0,
+    attack: 0,
+    ignore: 0,
+    withdraw: 0,
+    cont: 0,
+    alarm: 0,
+    alarmAttack: 0,
+    alarmIgnore: 0,
+    alarmWithdraw: 0,
+  });
+  const at = () => {
+    const t = Math.max(0, Math.floor(g.time));
+    let b = bins.get(t);
+    if (!b) bins.set(t, (b = counts()));
+    return b;
+  };
+  const host = { secs: 0, contacts: 0, attack: 0, ignore: 0, withdraw: 0, cont: 0, alarm: 0, alarmAttack: 0, fightSec: 0, kills: 0 };
+  let lastTime = 0;
+  const isHost = (q, ant) => {
+    const fv = g.fevered;
+    return fv !== null && fv.k === q && fv.i === ant;
+  };
+  g.colonies.forEach((c, q) => {
+    if (q > 1) return;
+    combatObservers.set(c, {
+      contact(action, ant, sensed) {
+        const b = at();
+        const m = action.movement === "continue" ? "cont" : action.movement;
+        b.contacts++;
+        b[m]++;
+        const alarmed = sensed.alarm !== "none";
+        if (alarmed) {
+          b.alarm++;
+          if (m === "attack") b.alarmAttack++;
+          if (m === "ignore") b.alarmIgnore++;
+          if (m === "withdraw") b.alarmWithdraw++;
+        }
+        if (isHost(q, ant)) {
+          host.contacts++;
+          host[m]++;
+          if (alarmed) {
+            host.alarm++;
+            if (m === "attack") host.alarmAttack++;
+          }
+        }
+      },
+      exposure(pressure, _allies, killed, ant) {
+        const b = at();
+        const fighting = pressure >= ENEMY_PRESSURE;
+        if (fighting) b.fightSec += DT;
+        if (killed) b.kills++;
+        if (isHost(q, ant)) {
+          if (fighting) host.fightSec += DT;
+          if (killed) host.kills++;
+        }
+      },
+    });
+  });
+  return {
+    /** Called by the loop after each g.tick: the seconds a fever is in force, and how far the game has run. */
+    afterTick(dt) {
+      if (g.fevered !== null) host.secs += dt;
+      lastTime = g.time;
+    },
+    result(seconds) {
+      const covered = new Set();
+      for (const t of castTimes) for (let s = Math.floor(t); s < Math.floor(t) + 60; s++) covered.add(s);
+      const secs = () => ({ secs: 0, ...counts() });
+      const arms = { all: secs(), in: secs(), out: secs() };
+      const end = Math.floor(Math.min(seconds, lastTime));
+      for (let s = 0; s < end; s++) {
+        const b = bins.get(s);
+        for (const a of [arms.all, covered.has(s) ? arms.in : arms.out]) {
+          a.secs++;
+          if (b) for (const k of Object.keys(b)) a[k] += b[k];
+        }
+      }
+      return { arms, host, casts: castTimes.length };
+    },
+  };
 }
 
 /** One ledger line (--ledger): where the mass came from and went, and what the mycelium holds now. Reads only. */
