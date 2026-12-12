@@ -34,7 +34,8 @@ export const STORE_BELOW = 2;
 export const FLOOR_PER_ANT = 0.1;
 
 /** Chance an explorer touching its crowded chamber's wall widens it there; brood lying in it makes it likelier (× 1 + BROOD_PULL per brood, up to 10). */
-export const WIDEN = 0.3;
+// tipAll + stall 60 is the default (owner, 2026-12-11, PRD §103, ja-ksqx.6.16): 0.3 -> 1, NEW_CHAMBER 0.04 -> 0.12, ROOMY_DIG 0.15 -> 0.03.
+export const WIDEN = 1;
 
 export const BROOD_PULL = 0.2;
 
@@ -42,7 +43,7 @@ export const BROOD_PULL = 0.2;
 export const WIDEN_DEPTH = 30;
 
 /** Chance per tunnel cell (at the surface; × exp(−depth / CHAMBER_DEPTH)) that a crowded explorer starts a new chamber there. */
-export const NEW_CHAMBER = 0.04;
+export const NEW_CHAMBER = 0.12;
 
 export const CHAMBER_DEPTH = 40;
 
@@ -56,7 +57,7 @@ export const CHAMBER_GAP_GROWTH = 0.15;
 export const CHAMBER_SPREAD = 10;
 
 /** A roomy nest digs this share as often as before (tunnels at dead ends, starts off walls, head-on). */
-export const ROOMY_DIG = 0.15;
+export const ROOMY_DIG = 0.03;
 
 /**
  * Ants in the nest are bodies (docs/nurse-crowding.md, ja-k4k.15.7.1): with `cellCap` on, a step into a cell already at the cap
