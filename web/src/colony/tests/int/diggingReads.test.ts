@@ -16,7 +16,9 @@ import { loseFlights, nestLabGame } from "../../nestLab.ts";
 // moves, and the failure says so.
 
 test("every key of ColonyParams.digging is read from the colony's params during a game", () => {
-  const g = nestLabGame({ seed: 1, workers: 150, minutes: 4 });
+  // Forks and tunnel starts at their rates of before 2026-12-12 (PRD §103): at a fifth, 150 ants reach only one of walkTunnel's
+  // two reads of roomyDig even in 8 minutes. What is checked is where each key is read from, which the values don't change.
+  const g = nestLabGame({ seed: 1, workers: 150, minutes: 4, colony: { digging: { ...DIGGING, fork: 0.15, start: 0.05, startHug: 0.1 } } });
   const c = g.colonies[0]!;
   // key -> function -> the source lines of it that read the key (the frame above the proxy's getter)
   const read = new Map<string, Map<string, Set<string>>>();
