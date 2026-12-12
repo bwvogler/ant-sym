@@ -9,8 +9,8 @@ import { PERTURB, SENSE_SPOIL } from "../../params.ts";
 
 // The ground read at the drop (arrive.ts `readsSpoil`) and the mound measure: a pellet put down on a cell with spoil slides
 // to a neighbour, so heaps are tall and cells few; read from the ground, carriers drop at the mound's edge and the heap
-// spreads: more cells for the same pellets. Measured (seeds 1-3, 4 minutes, 60 workers): cells per pellet heaped 0.96-0.99
-// with the ground read, 0.83-0.85 deaf. Mutations to check: `readsSpoil` always true, or `corpse` only; `moundShape` zeros.
+// spreads: more cells for the same pellets. Measured before 2026-12-11 (seeds 1-3, 4 minutes, 60 workers): cells per
+// pellet heaped 0.96-0.99 with the ground read, 0.83-0.85 deaf; the test now plays 150 workers (numbers below). Mutations to check: `readsSpoil` always true, or `corpse` only; `moundShape` zeros.
 test("senseSpoil on: carriers drop on bare ground, so the mound spreads wider than when deaf to it", () => {
   const spread = (deaf: number, perturb: Record<keyof typeof PERTURB, number> = PERTURB) => {
     // 150 workers, not 60, since the 2026-12-11 digging default (PRD §103): 60 heap only ~56 pellets in 4 minutes and the deaf heap barely

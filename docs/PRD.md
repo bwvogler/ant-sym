@@ -9734,6 +9734,43 @@ Seed 27 at 600 workers, fence 52, traced every 30 s for 12 minutes in both arms 
   The choice of the richer source doesn't separate them (the default fails 6 seeds main passes and passes 2 main fails). The default stores about 7 % less food early, from the nest numbers, not the stall rule. **Owner (2026-12-12):** keep the new default; A2b's slow guard becomes a count, at least 3 of seeds 1–6 (main 5, the default 3: fails 2, 4, 5), as A5b's.
 - **Still unlike a real nest:** the new nest is a lattice of crossing tunnels, not Tschinkel's few vertical shafts with chambers off them. That is the next step (`ja-ksqx.6`).
 
+
+### The lattice: forks and tunnel starts make the mesh (2026-12-11, #554)
+
+Real nests are trees a few centimetres down: one to four descending shafts with chambers off them, looped only near the surface (Tschinkel 2004). The game's nest is a mesh of crossing tunnels. Three digging habits make it: a digging tip forks into a Y (`digging.fork`, 0.15 per dead-end cell dug), ants start side tunnels off chamber walls (`startHug` 0.1) and head-on (`start` 0.05), and tips that meet join.
+
+**Sweep** (`experiments/nest-lab/lattice.json`, fence 52, 60 min, 300 and 600 workers, seeds 1–20, against the new default `big`): cutting forks or side starts alone, or both to a third, moves the mesh little (600 workers: loops 62 → 51–61). Turning all three off (`fork0hug0`) does: loops 62 → 22, junctions 109 → 41, dead ends 25 → 11, dug cells 1,300 → 923, chambers 17 → 13, population unchanged. In the casts it digs one or two shafts from the royal chamber with stores off them, twice as deep; the main flaw left is doubled shafts joined by short rungs.
+
+**80 seeds, 600 workers** (`shafts.json`; seeds 1–80, medians):
+
+| Arm | Dug cells | Loops | Junctions | Dead ends | Chambers | Workers | Food stored | Carrier diff, 95 % upper |
+|---|---|---|---|---|---|---|---|---|
+| default (`big`) | 1,344 | 62 | 110 | 29 | 17 | 1,747 | 72,200 | — |
+| fork 0.02, startHug 0.02, start 0.01 | 1,240 | 47 | 78 | 21 | 16 | 1,748 | 72,800 | +0.0007 |
+| fork 0, startHug 0, start 0 | 936 | 22 | 45 | 11 | 14 | 1,747 | 73,300 | +0.0003 |
+
+Both pass the carrier criterion (at most +0.02) with room to spare. No seed of either stores less than half the default's food (the default itself has 5 such seeds against `big`'s RNG stream; `fork0hug0` none). The literature pulls both ways: Tschinkel's casts argue for few, rarely branching shafts; Gautrais et al. (2014) measured side tunnels starting at a constant rate per wall length, which argues against zero. **Whole-game assays** (every one-world assay, seeds 1–20 on the new default, then the seven that moved on seeds 21–40; `--set` merged per group since #555). About 40 assays don't move. Pooled over 40 seeds, passes and the paired sign test against the default:
+
+| Assay | default | fork 0, starts 0 | fork 0.02, starts at a fifth |
+|---|---|---|---|
+| G1 (game1) | 30/40 | 27/40 (−10/+7, p 0.63) | 30/40 (−6/+6, p 1.0) |
+| G1, food to the royal chamber after 60 s held (gameRoyalRecovery) | 35/40 | **26/40 (−11/+2, p 0.02)** | **27/40 (−9/+1, p 0.02)** |
+| G1, food to the royal chamber at once (gameRoyalDelivery) | 22/40 | 28/40 (−6/+12, p 0.24) | 29/40 (−4/+11, p 0.12) |
+| D2 (a desert finder invites nestmates out) | 34/40 | 26/40 (−13/+5, p 0.10) | 28/40 (−10/+4, p 0.18) |
+| richPoor (A2b) | 29/40 | 35/40 (−2/+8, p 0.11) | 30/40 (−4/+5, p 1.0) |
+| wall, defendHome | 9/40, 14/40 | 6/40, 18/40 | 12/40, 11/40 |
+
+The one real loss is gameRoyalRecovery, whose pass is at most 2 food loads held stuck at once in either colony (`maxHeld`): with fewer side tunnels more seeds peak at 3–5 (the default's 40 seeds: 35 at ≤ 2; fork 0: 26). Food stored is the same or higher (medians 2,760 / 2,762 / 2,828) and porter trips rise (1,849 → 2,278 / 2,053), so food still arrives; some loads wait longer on the way to the royal chamber.
+
+**The trace (2026-12-12).** The eleven seeds the default passes and fork 0 fails split in two:
+- **Underground royal traps, seeds 6 and 39** (8 and 35 loads at once). The assay sends a load "to royal" after 60 s held underground. In the forkless nest about 40% of plane-picked loads (62 of 148 on seed 39) drift down past the royal chamber into the deep stores before that choice, where the royal mark (laid only by ants just out of the royal chamber, 6 s decay) never reaches. Once the role is royal, `nestWork.ts` lets the load go only in a royal chamber, which turns off the store-after-60-s rescue and the stalled-vector fallback; the assay sets `deliveryReconsider` 0, so the choice is never undone and the ant searches for ever. game1 (no royal routing) with fork 0 passes both seeds. This is the royal-delivery override's flaw (an unbounded commitment), not the nest's: it is filed as `ja-ksqx.6.36` against the default-off failed-search sense of `ja-g7nz.3.2.2`.
+- **Surface stalls, the other nine.** On 8, 9, 14, 17, 20, 33 and 38 the peak is loads held on the plane, which the royal override never touches; game1 with fork 0 already fails 4, 9, 14 and 17. They move with the game's divergence.
+- A trial fix (a delivering ant with no royal mark ahead follows the home trail) passed only 3 of the 11 and made seed 31 worse (3 → 14); not kept.
+
+**Decision (owner, 2026-12-12: "fix that if it's a real flaw, then make forks/starts off the default").** The flaw is in the assay-only royal override, not in digging, so `FORK`, `START` and `START_HUG` are 0 by default (`tuning/dig.ts`). Golden masters and the scene call logs are re-recorded. Gautrais et al. 2014 measured a steady side-start rate along walls, so 0 is below the literature; whether a small rate (the `fifth` arm) comes back is left open under `ja-ksqx.6`. Jev cost: no lane's words change, $0/h difference.
+
+
+
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
 **Problem.** Today a colonised corpse puts out its spores the moment it is rooted (`CORPSE.spores` at `CORPSE.rate`, no wait, no choice of moment). The campaign's first direct verb after the Last walk (`docs/campaign.md`) was "Sporulate here: burst a patch's or cadaver's spores now, by the player's choice".

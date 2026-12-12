@@ -645,7 +645,7 @@ test("F2 (ja-tgw9): with flow on, the hyphae and their loads hold the body's mas
     const down = g.fungus.hyphaeOn(CURTAIN);
     if (down && down.loaded > 0) curtainFed = true;
   }
-  // < 7 %, not 6 %, since the 2026-12-11 digging default (PRD §103): the worst is still the round's lag at 30 s, 6.2 % (4.9 % under
+  // < 7 %, not 6 %, since the 2026-12-11 digging default (PRD §103): the worst is still the round's lag at 30 s, 6.1 % (4.9 % under
   // the old digging); from 60 s it is 1.5-3.3 % either way, so no mass goes missing.
   assert.ok(worst < 0.07, `the hyphae held ${(worst * 100).toFixed(1)} % off the body's mass`);
   assert.ok(curtainFed, "no mass reached the curtain");

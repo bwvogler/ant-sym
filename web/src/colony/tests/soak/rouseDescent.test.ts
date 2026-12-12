@@ -28,7 +28,7 @@ function passes(level: number, seconds: number, rng: number): { met: number; too
 
 // Retuned with the brood-odour climb on by default (odour fade 0.1): with the odour channel running, the fungus infects only one or two hosts, and on
 // most streams (1-3, 6, 7, 9, 10: also with the odour off) none of them comes down its shaft, so rouse changes nothing there (equal, never fewer). The
-// property (a roused host coming down adds finders) holds where one does, so it plays 480 s on streams 4 and 5 (a third, 8, was left out to keep the file under the soak limit: it shows 384 and 417), each of which must show more passes roused.
+// property (a roused host coming down adds finders) holds where one does, so it played 480 s on streams 4 and 5 (a third, 8, was left out to keep the file under the soak limit: it shows 384 and 417), each of which must show more passes roused.
 // Streams 5 and 6, not 4 and 5, since the 2026-12-11 digging default (PRD §103): whether the landing takes is a stream's luck, and under the
 // new digging it takes on 5 and 6 of streams 1-10 (about 180 infected where it does), not on 4, where roused and not tie at 561 (review of #553).
 // The test now checks the landing took, so a retune that moves it fails with that, not a tie.
