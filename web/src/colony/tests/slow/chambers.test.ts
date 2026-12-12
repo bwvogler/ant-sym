@@ -159,7 +159,7 @@ test("two crowded colonies on several maps: no chamber touches another, of eithe
         c.age[i] = ((YOUNG + MIDDLE) / 2) * LIFESPAN;
         c.lifespan[i] = Infinity;
       }
-    for (let k = 0; k < 30 * 200; k++) {
+    for (let k = 0; k < 30 * 400; k++) {
       g.tick(1 / 30);
       if (k % 600) continue;
       const t = touching(map);
@@ -169,6 +169,8 @@ test("two crowded colonies on several maps: no chamber touches another, of eithe
     }
     // ≥ 3 since the 2026-12-11 digging default (tipAll + stall, PRD §103), which starts fewer, larger chambers: at 200 s world 1
     // digs 6 and world 2 digs 3 (≥ 6 before). The check is that the touch and depth guards above had chambers to see.
+    // 400 s, not 200, since forks and tunnel starts went to a fifth (2026-12-12, PRD §103): early digging is slower, and world 2
+    // digs 2 by 200 s, 3 by 300 s and 4 by 400 s. The guards are now checked over twice the game.
     assert.ok(map.chambers!.list.filter((c) => c.cells > 0 && c.role !== "royal").length >= 3, `world ${world}: chambers dug`);
   }
 });
