@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "big": { "world": { "fence": 52 } },
+    "fork05": { "world": { "fence": 52 }, "colony": { "digging": { "fork": 0.05 } } },
+    "fork0": { "world": { "fence": 52 }, "colony": { "digging": { "fork": 0 } } },
+    "hug03": { "world": { "fence": 52 }, "colony": { "digging": { "startHug": 0.03, "start": 0.015 } } },
+    "fork05hug03": { "world": { "fence": 52 }, "colony": { "digging": { "fork": 0.05, "startHug": 0.03, "start": 0.015 } } },
+    "fork0hug0": { "world": { "fence": 52 }, "colony": { "digging": { "fork": 0, "startHug": 0, "start": 0 } } }
+  }
+}

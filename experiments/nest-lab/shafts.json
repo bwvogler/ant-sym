@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "big": { "world": { "fence": 52 } },
+    "fork0hug0": { "world": { "fence": 52 }, "colony": { "digging": { "fork": 0, "startHug": 0, "start": 0 } } },
+    "fork02hug02": { "world": { "fence": 52 }, "colony": { "digging": { "fork": 0.02, "startHug": 0.02, "start": 0.01 } } }
+  }
+}

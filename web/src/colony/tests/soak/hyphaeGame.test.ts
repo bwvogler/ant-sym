@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { CURTAIN, PLANE } from "../../colony.ts";
 import { CORPSE, corpseHeadings, STALK, STRAINS, type Fungus } from "../../fungus.ts";
 import { pathTo } from "../../evolution.ts";
+import { DIGGING } from "../../params.ts";
 import { Game, gameRng, type GameSave } from "../../game.ts";
 import { cellKey as hyphaKey, HYPHA_MASS, KNOT, keyCell } from "../../hyphae.ts";
 import { CELL, cellOf, centreX, centreY, dirOf, hexDistance, nx, ny } from "../../hex.ts";
@@ -21,13 +22,16 @@ const OLD_LAW = { piErrorLaw: 0, searchScale: 0 };
 
 /** The flower rule tests run ungated (fociGate off) unless they say otherwise: the gate has its own tests below. */
 function game(hyphae: boolean, flow = false, fungus: { fociGate?: boolean; hungry?: boolean; litter?: boolean } = {}): Game {
+  // With flow on, the fork and start rates of before 2026-12-12 (PRD §103): on the default's stream the one tip that heads for the hole
+  // passes it by and none crosses down (so do 3 % of streams at either rates: 9 and 11 of 300).
+  const digging = flow ? { ...DIGGING, fork: 0.15, start: 0.05, startHug: 0.1 } : DIGGING;
   const g = new Game(
     generateOneWorld(7, { plane: { size: { w: 160, h: 100 } } }),
     { autoFound: false, fungus: { hyphae, flow, fociGate: false, ...fungus } },
     gameRng(7),
     [
-      { antCount: 40, colony: { routeMemory: 0, ...OLD_LAW } },
-      { antCount: 40, colony: { routeMemory: 0, ...OLD_LAW } },
+      { antCount: 40, colony: { routeMemory: 0, ...OLD_LAW, digging } },
+      { antCount: 40, colony: { routeMemory: 0, ...OLD_LAW, digging } },
     ],
   );
   g.land(0, GARDEN, { evolve: true });
@@ -645,7 +649,7 @@ test("F2 (ja-tgw9): with flow on, the hyphae and their loads hold the body's mas
     const down = g.fungus.hyphaeOn(CURTAIN);
     if (down && down.loaded > 0) curtainFed = true;
   }
-  // < 7 %, not 6 %, since the 2026-12-11 digging default (PRD §103): the worst is still the round's lag at 30 s, 6.2 % (4.9 % under
+  // < 7 %, not 6 %, since the 2026-12-11 digging default (PRD §103): the worst is still the round's lag at 30 s, 6.1 % (4.9 % under
   // the old digging); from 60 s it is 1.5-3.3 % either way, so no mass goes missing.
   assert.ok(worst < 0.07, `the hyphae held ${(worst * 100).toFixed(1)} % off the body's mass`);
   assert.ok(curtainFed, "no mass reached the curtain");

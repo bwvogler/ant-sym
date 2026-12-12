@@ -47,7 +47,7 @@ test("a homing ant whose vector is nearly right never searches: blocked anywhere
   const trips = new Set<string>(); // distinct trips sampled: each trip draws its own drift (review of #264, S2)
   for (let t = 0; t < 30 * 135; t++) {
     g.tick(1 / 30);
-    // Three times a second over 90 s: by the distance out (piErrorLaw 1) fewer homing ants are within 3 cells than under
+    // Three times a second over 135 s (90 s until 2026-12-11, below): by the distance out (piErrorLaw 1) fewer homing ants are within 3 cells than under
     // the odometer law, so the run is twice the old 45 s, and the floor is on distinct trips, not repeat samples of one.
     if (t % 10 === 0)
       for (let i = 0; i < c.n; i++) {
@@ -63,8 +63,8 @@ test("a homing ant whose vector is nearly right never searches: blocked anywhere
       }
   }
   assert.ok(samples > 50, `${samples} samples`);
-  // 135 s, not 90, since the 2026-12-11 digging default (PRD §103): in 90 s seeds 1, 5, 6 sampled 33, 45, 46 trips (0 searching);
-  // in 135 s 49, 58, 57 (0 searching).
+  // 135 s, not 90, since the 2026-12-11 digging default (PRD §103): this run (stream 1) sampled 33 trips in 90 s and
+  // 49 in 135 s; streams 5 and 6, measured alongside, 45/46 and 58/57 (0 searching in all).
   assert.ok(trips.size > 40, `${trips.size} distinct trips`); // 53 measured (main, odometer law, 45 s once a second: 46)
   assert.equal(searching, 0, `${searching} of ${samples} were searching`);
 });

@@ -9734,6 +9734,45 @@ Seed 27 at 600 workers, fence 52, traced every 30 s for 12 minutes in both arms 
   The choice of the richer source doesn't separate them (the default fails 6 seeds main passes and passes 2 main fails). The default stores about 7 % less food early, from the nest numbers, not the stall rule. **Owner (2026-12-12):** keep the new default; A2b's slow guard becomes a count, at least 3 of seeds 1–6 (main 5, the default 3: fails 2, 4, 5), as A5b's.
 - **Still unlike a real nest:** the new nest is a lattice of crossing tunnels, not Tschinkel's few vertical shafts with chambers off them. That is the next step (`ja-ksqx.6`).
 
+
+### The lattice: forks and tunnel starts make the mesh (2026-12-11, #554)
+
+Real nests are trees a few centimetres down: one to four descending shafts with chambers off them, looped only near the surface (Tschinkel 2004). The game's nest is a mesh of crossing tunnels. Three digging habits make it: a digging tip forks into a Y (`digging.fork`, 0.15 per dead-end cell dug), ants start side tunnels off chamber walls (`startHug` 0.1) and head-on (`start` 0.05), and tips that meet join.
+
+**Sweep** (`experiments/nest-lab/lattice.json`, fence 52, 60 min, 300 and 600 workers, seeds 1–20, against the new default `big`): cutting forks or side starts alone, or both to a third, moves the mesh little (600 workers: loops 62 → 51–61). Turning all three off (`fork0hug0`) does: loops 62 → 22, junctions 109 → 41, dead ends 25 → 11, dug cells 1,300 → 923, chambers 17 → 13, population unchanged. In the casts it digs one or two shafts from the royal chamber with stores off them, twice as deep; the main flaw left is doubled shafts joined by short rungs.
+
+**80 seeds, 600 workers** (`shafts.json`; seeds 1–80, medians):
+
+| Arm | Dug cells | Loops | Junctions | Dead ends | Chambers | Workers | Food stored | Carrier diff, 95 % upper |
+|---|---|---|---|---|---|---|---|---|
+| default (`big`) | 1,344 | 62 | 110 | 29 | 17 | 1,747 | 72,200 | — |
+| fork 0.02, startHug 0.02, start 0.01 | 1,240 | 47 | 78 | 21 | 16 | 1,748 | 72,800 | +0.0007 |
+| fork 0, startHug 0, start 0 | 936 | 22 | 45 | 11 | 14 | 1,747 | 73,300 | +0.0003 |
+
+Both pass the carrier criterion (at most +0.02) with room to spare. No seed of either stores less than half the default's food (the default itself has 5 such seeds against `big`'s RNG stream; `fork0hug0` none). The literature pulls both ways: Tschinkel's casts argue for few, rarely branching shafts; Gautrais et al. (2014) measured side tunnels starting at a constant rate per wall length, which argues against zero.
+
+**Whole game, 40 seeds, both colonies** (assays.yml on `main` 309894b1 and on this branch 5291a771, 2026-12-12; the branch's default is the one-fifth rates, so no `--set`):
+
+| Assay | main | one-fifth rates (both colonies) | lost / gained, sign test |
+|---|---|---|---|
+| G1 (game1) | 30/40 | 33/40 | within chance |
+| G1, food to the royal chamber after 60 s held (gameRoyalRecovery) | 35/40 | 28/40 | −11 / +4, p 0.12 |
+| G1, food to the royal chamber at once (gameRoyalDelivery) | 22/40 | 25/40 | within chance |
+| D2 (a desert finder invites nestmates out) | 34/40 | 28/40 | −10 / +4, p 0.18 |
+| richPoor (A2b) | 29/40 | 30/40 | within chance |
+| wall, defendHome | 9/40, 14/40 | 12/40, 12/40 | within chance |
+
+No assay moves beyond chance. In game1 the food stored and the colony's size are unchanged (medians 2,687 → 2,715 and 891 → 892) and porter trips fall (1,981 → 1,638). gameRoyalRecovery's worst seed holds 7 loads at once (main's passes need at most 2; the branch's 40 seeds: 13 at 1, 15 at 2, 6 at 3, then 4, 4, 5, 6, 6, 7).
+
+**Correction (review of #554, B2).** An earlier table and a trace here (2026-12-12 07:18 runs) set the digging with `--set colony.digging.*`, which changes only the first colony; the rival kept the old rates. Their "underground royal trap" (seed 39: 35 loads held; seed 6: 8) belongs to that mixed game: with both colonies on one setting, seed 39 holds 3 loads on the plane and there is no trap. Those numbers are withdrawn and `ja-ksqx.6.36` is closed as not occurring in the shipped game. `--set both.<param>` is the form for a default change.
+
+**Why not 0 (2026-12-12).** With `FORK`, `START` and `START_HUG` at 0 the nest lab's 600-worker nest is the most shaft-like (22 loops), but CI's food soak fails: a 300-ant colony digs no store chamber in 20 minutes (porter trips 0), since new chambers start off side tunnels. At the one-fifth rates the same game digs two stores (trips 1,055 at 300 s). Gautrais et al. 2014 also measured a steady rate of side starts along walls, against 0.
+
+**Decision (owner, 2026-12-12).** The one-fifth rates are the default: `FORK` 0.02, `START` 0.01, `START_HUG` 0.02 (`tuning/dig.ts`). Golden masters and the scene call logs are re-recorded. Early digging is slower, so tests whose subject is not the default (wiring, the Y fork's shape, saves, the 3D view) keep the earlier rates for their colony, each with its reason in a comment. Jev cost (pr-notes, offline): modes $0.152 → $0.144/h (−5.7 %), fungus $0.035 → $0.038/h (+8.9 %), response lanes $0.290 → $0.303/h (+4.5 %); no legend, question or schema changes, the game asks at a different rate.
+
+**Next.** Tuning the start rates only sets how much mesh is dug (47 loops at 600 workers). Removing a loop or an unused passage needs restructuring: backfill beyond dead ends, by a sensed cue. No plan exists yet; Tschinkel, Rink & Kwapich 2015 report frequent backfilling and re-excavation in *P. badius* with no trigger identified.
+
+
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
 **Problem.** Today a colonised corpse puts out its spores the moment it is rooted (`CORPSE.spores` at `CORPSE.rate`, no wait, no choice of moment). The campaign's first direct verb after the Last walk (`docs/campaign.md`) was "Sporulate here: burst a patch's or cadaver's spores now, by the player's choice".

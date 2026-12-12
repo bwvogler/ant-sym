@@ -91,7 +91,8 @@ export function moundStreams(streams: number[]): void {
       const cells = spoilCells(plane);
       for (const s of cells) assert.ok(s.h <= capOf(s.x, s.y, holes), `(${s.x}, ${s.y}): within its ring's cap`);
       for (const c of g.colonies) {
-        // Colony 1 digs less than colony 0 (200 s, streams 8-15: colony 0 123-194, colony 1 26-70), so its floor is 20; colony 0's stays 40.
+        // Floors kept from 150 ants and the old digging (200 s, streams 8-15: colony 0 123-194, colony 1 26-70); at 300 ants under
+        // the 2026-12-11 digging default colony 1 brings out 86-111, so both clear them with room.
         const floor = c === g.colonies[0] ? 40 : 20;
         assert.ok(c.soilOut > floor, `colony ${c.params.nest}: ${c.soilOut} pellets brought out`);
         assert.equal(c.moundLost, 0);
@@ -109,7 +110,7 @@ export function moundStreams(streams: number[]): void {
           sy += s.h * (centreY(s.y) - centreY(h.py));
           far.push(d);
         }
-        // Colony 1's floor is 30 (owner, 2026-11-24, PR #402): with the floor-mark max rule colony 1 has 62, 39, 48 and 51 pellets on its mound on streams
+        // Colony 1's floor is 30 (owner, 2026-11-24, PR #402; the counts here are from 150 ants and the old digging): with the floor-mark max rule colony 1 has 62, 39, 48 and 51 pellets on its mound on streams
         // 8-11 (colony 0: 199, 194, 184, 184), so 40 failed stream 9 by one and 30 holds with 9 to spare. Its soil floor above is 20.
         assert.ok(n > (c === g.colonies[0] ? 40 : 30), `colony ${c.params.nest}: ${n} pellets on its mound`);
         assert.ok(

@@ -83,7 +83,7 @@ Near bands are in the code. The literature is summarised in [nest-and-home.md](n
 - **Locally:**
   - `node scripts/nest-lab.mjs run --sizes 200 --seeds 1 --minutes 10 --png out/nest`;
   - `--set colony.<path>=v1,v2` (also `game.`, `world.`, `cap`) runs each value beside `default`; the nest's own tuning is `colony.digging.<name>` (`widen`, `chamberGap`, `floorPerAnt`, `roomyDig`, `fork` and the rest of `DIGGING` in `colony/params.ts`, each the constant of `tuning/nest.ts` or `tuning/dig.ts` it is named for), several at once with several `--set`;
-  - `--variants experiments/nest-lab/<file>.json` runs named bundles;
+  - `--variants experiments/nest-lab/<file>.json` runs named bundles; a bundle is a set of overrides on the current default, so since the 2026-12-11 digging default (PRD §103) the older files (`stall.json`'s `tipAllStall60` and the like) mean something else when re-run; `big.json`'s `bigOldDefault` plays the old digging;
   - `merge` and `report` join and print JSON from separate runs.
   - `--help` has the rest.
 - **On a PR:** add the label `nest-lab`.

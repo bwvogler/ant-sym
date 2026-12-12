@@ -722,7 +722,16 @@ test("meander: tunnels from one start wander off in many directions, yet stay on
     const m = worldFromArrays({ w: 120, h: 80 }, [nestAt(60, 40, 1.5)], { rock });
     const c = new Colony(
       m,
-      { antCount: 3, maxAnts: 3, deposit: 0, patience: 1e9, ...(tunnelDrift === undefined ? {} : { tunnelDrift }) },
+      {
+        antCount: 3,
+        maxAnts: 3,
+        deposit: 0,
+        patience: 1e9,
+        // the fork and start rates of before 2026-12-12 (PRD §103): this is the one test of the Y fork, and at the default's fifth
+        // 8 seeds reach 3 junctions, too few to tell a Y from a one-armed fork
+        digging: { ...DIGGING, fork: 0.15, start: 0.05, startHug: 0.1 },
+        ...(tunnelDrift === undefined ? {} : { tunnelDrift }),
+      },
       mulberry32(seed),
       () => "explore",
     );

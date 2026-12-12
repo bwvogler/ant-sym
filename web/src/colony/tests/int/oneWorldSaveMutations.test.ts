@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CURTAIN, PLANE } from "../../colony.ts";
 import { STRAINS } from "../../fungus.ts";
+import { DIGGING } from "../../params.ts";
 import { Game, gameRng, type GameSave } from "../../game.ts";
 import { centreX, centreY } from "../../hex.ts";
 import { CRUST, generateOneWorld } from "../../oneWorld.ts";
@@ -14,8 +15,15 @@ import { DT, run } from "../builders.ts";
 
 const GARDEN = STRAINS.findIndex((s) => s.id === "garden");
 
+/** The fork and start rates of before 2026-12-12 (PRD §103): at the default's fifth no spoil is on the plane by the save, and it needs a mound. */
+const digging = { ...DIGGING, fork: 0.15, start: 0.05, startHug: 0.1 };
+/** The founded colony takes the same rates (a founding takes no colony params, and a save holds none). */
+const pin = (g: Game): void => g.colonies.forEach((c) => Object.assign(c.params.digging, digging));
 const small = (seed = 7, w = 160): Game =>
-  new Game(generateOneWorld(seed, { plane: { size: { w, h: 100 } } }), {}, gameRng(seed), [{ antCount: 60 }, { antCount: 60 }]);
+  new Game(generateOneWorld(seed, { plane: { size: { w, h: 100 } } }), {}, gameRng(seed), [
+    { antCount: 60, colony: { digging } },
+    { antCount: 60, colony: { digging } },
+  ]);
 const copy = (s: GameSave): GameSave => JSON.parse(JSON.stringify(s)) as GameSave;
 
 /**
@@ -35,6 +43,7 @@ function setUp(): { saved: GameSave; unbroken: string } {
   const v = g.world!.line.holes[0]!;
   g.addColony({ x: centreX(v.x, v.y) - 20, y: centreY(v.y), antCount: 40, odour: 1 });
   assert.equal(g.founded[0]?.spot?.end, "start", "founded beyond V₀");
+  pin(g);
   run(g, 45);
   for (let death = 0; death < 1; death++) {
     let last = g.unity().deathsPerMinute;
@@ -67,6 +76,7 @@ function outcome(s: GameSave): { hash?: string; error?: string } {
   } catch (e) {
     return { error: (e as Error).message };
   }
+  pin(g);
   run(g, 5);
   return { hash: hashGame(g) };
 }

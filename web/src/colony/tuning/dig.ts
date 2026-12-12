@@ -48,8 +48,11 @@ export const DIG_ALONE = 0.1;
 
 export const DIG_CROWD = 6;
 
-/** At a dead end, the chance an ant digs 60° to a side instead of on along the tunnel's run: how often tunnels fork. */
-export const FORK = 0.15;
+/**
+ * At a dead end, the chance an ant digs 60° to a side instead of on along the tunnel's run: how often tunnels fork.
+ * 0.02 since 2026-12-12 (was 0.15): with START and START_HUG at a fifth too, the nest grows fewer, longer tunnels (PRD §103).
+ */
+export const FORK = 0.02;
 
 /** Seconds an ant takes to dig one cell of soil open, at least (up to twice this, at random). */
 export const DIG_TIME = 1;
@@ -64,11 +67,15 @@ export const GLANCE = 2;
 /** A flat wall (a chamber's, or a tunnel's side) met head-on: where a new tunnel may start, now and then (START). */
 export const START_FACE = 4;
 
-/** The chance an explorer meeting a flat wall head-on starts a tunnel into it. */
-export const START = 0.05;
+/** The chance an explorer meeting a flat wall head-on starts a tunnel into it. 0.01 since 2026-12-12 (was 0.05; PRD §103). */
+export const START = 0.01;
 
-/** The chance, per cell of chamber wall an explorer walks along, that it starts a tunnel into the wall there. */
-export const START_HUG = 0.1;
+/**
+ * The chance, per cell of chamber wall an explorer walks along, that it starts a tunnel into the wall there. 0.02 since
+ * 2026-12-12 (was 0.1; PRD §103). Gautrais et al. 2014 find side tunnels start at a steady rate along walls; at 0 (the nest
+ * lab's `fork0hug0` arm) a 300-ant colony digs no store chamber in 20 minutes, since new chambers start off side tunnels.
+ */
+export const START_HUG = 0.02;
 
 /** Seconds an explorer keeps a hand on a chamber's wall after touching soil. */
 export const HUG_TIME = 8;
