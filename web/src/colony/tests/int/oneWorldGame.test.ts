@@ -518,6 +518,8 @@ test("one world: an old ant holding brood, and an old porter, at the top of a sh
   // At the top of the rival's shaft: lost in another nest's tunnels, a homing ant heads for the hole and climbs out (homeGoal),
   // so only this guard keeps brood and moved food in. (At its own, it homes to its chamber and is turned back for that.)
   const g = game();
+  // the fork and start rates of before 2026-12-12 (PRD §103): on the default's stream the egg's holder dies at the rival's shaft at 2.6 s
+  for (const k of g.colonies) Object.assign(k.params.digging, { fork: 0.15, start: 0.05, startHug: 0.1 });
   const c = g.colonies[0]!;
   ages(c, 0);
   const rival = c.holeCells[1] as HoleCell;

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cellKey, CURTAIN, PLANE, type Colony } from "../../colony.ts";
 import { STRAINS } from "../../fungus.ts";
+import { DIGGING } from "../../params.ts";
 import { Game, gameRng, type GameSave } from "../../game.ts";
 import { centreX, centreY } from "../../hex.ts";
 import { CRUST, generateOneWorld, growWorld } from "../../oneWorld.ts";
@@ -16,11 +17,13 @@ import { DT, run, stageFight } from "../builders.ts";
 
 const GARDEN = STRAINS.findIndex((s) => s.id === "garden");
 
+/** The fork and start rates of before 2026-12-12 (PRD §103): at the default's fifth no spoil is on the plane by 45 s, and the save needs a mound. */
+const digging = { ...DIGGING, fork: 0.15, start: 0.05, startHug: 0.1 };
 /** Seed 7's small plane (160 × 100): two nests well inside it, quick to run. */
 const small = (ants = 60, autoFound = true): Game =>
   new Game(generateOneWorld(7, { plane: { size: { w: 160, h: 100 } } }), { autoFound }, gameRng(7), [
-    { antCount: ants },
-    { antCount: ants },
+    { antCount: ants, colony: { digging } },
+    { antCount: ants, colony: { digging } },
   ]);
 /** Seed 1's default plane, where a founding beyond V₀ fits (the line grows at V₀: the curtain's x0 falls). */
 const big = (autoFound = true): Game => new Game(generateOneWorld(1), { autoFound }, gameRng(1), [{ antCount: 40 }, { antCount: 40 }]);

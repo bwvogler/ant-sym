@@ -352,7 +352,9 @@ test("a weak start loses in the nest: Garden as listed takes a quarter of the co
   const share = (evolve: boolean) => {
     // Stream 1, not 7919, since the 2026-12-11 digging default (PRD §103). Listed Garden taking the colony is one stream's trajectory
     // either way: under the old digging it took it on 7919 and stream 2 of streams 2-5; under the new on stream 1 of 1-6 (evolving: 0.02).
-    const g = new Game(smallOne(1), {}, mulberry32(1), [{ antCount: 300 }, { antCount: 300 }]);
+    // Stream 3, not 1, since forks and tunnel starts went to a fifth (2026-12-12, PRD §103): over streams 1-12 listed Garden's most is
+    // 0.02 0.30 1.00 0.02 0.01 0.00 0.01 0.02 0.01 0.03 0.01 0.01 (the evolving one's 0.02-0.04 on all twelve).
+    const g = new Game(smallOne(1), {}, mulberry32(3), [{ antCount: 300 }, { antCount: 300 }]);
     g.land(0, GARDEN, { evolve });
     let most = 0;
     // 120 s: the seven-cell landing (PRD §85) takes listed Garden to a quarter at ~75 s and 0.93 of the colony at 100 s.

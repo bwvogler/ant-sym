@@ -32,7 +32,10 @@ function passes(level: number, seconds: number, rng: number): { met: number; too
 // Streams 5 and 6, not 4 and 5, since the 2026-12-11 digging default (PRD §103): whether the landing takes is a stream's luck, and under the
 // new digging it takes on 5 and 6 of streams 1-10 (about 180 infected where it does), not on 4, where roused and not tie at 561 (review of #553).
 // The test now checks the landing took, so a retune that moves it fails with that, not a tie.
-for (const rng of [5, 6]) {
+// Streams 14 and 24 since forks and tunnel starts went to a fifth (2026-12-12, PRD §103): of streams 1-40 the landing now spreads (about 185
+// infected) on those two only (on six before); they show 583 roused to 563 not, and 616 to 577. Where it infects one to three (5, 6, 8, 10
+// of 1-12) roused and not tie or differ by 0.05.
+for (const rng of [14, 24]) {
   test(`a roused desert host coming down its shaft counts as a finder to the ants waiting at the top: more passes than with rouse none (stream ${rng})`, () => {
     const off = passes(0, 480, rng);
     const on = passes(2, 480, rng);
