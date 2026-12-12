@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loseFlights, nestLabGame } from "../../nestLab.ts";
-import { SENSE_BROOD, SENSE_DIG, SENSE_START } from "../../params.ts";
+import { DIGGING, SENSE_BROOD, SENSE_DIG, SENSE_START } from "../../params.ts";
 
 // Wiring of the sensed digging settings (PRD §103: S1 the gate, S4 the spoil drop, S2a the brood pull): each ticks a small lab
 // colony with a setting on and checks the code path reads what it should and not the scripted value. A file of their own so
@@ -44,7 +44,10 @@ test("senseBrood on: the widening pull reads no chamber table, and the default d
 // ignoring `broodHere`'s return (the table's count or 0 used instead).
 test("senseBrood on: hug's widening follows the brood the ant reads", () => {
   const widens = (read: number) => {
-    const g = nestLabGame({ seed: 1, workers: 60, minutes: 3, colony: { senseBrood: { ...SENSE_BROOD, on: 1 } } });
+    // widen 0.3 (the pre-2026-12-11 default): at the default 1 the chance saturates at 1 and brood adds nothing (ja-ksqx.6.31).
+    // 150 workers, not 60: under the 2026-12-11 digging default 60 widen no chamber in 3 minutes.
+    const colony = { senseBrood: { ...SENSE_BROOD, on: 1 }, digging: { ...DIGGING, widen: 0.3 } };
+    const g = nestLabGame({ seed: 1, workers: 150, minutes: 3, colony });
     g.colonies[0]!.broodHere = () => read;
     for (let i = 0; i < 3 * 60 * 30; i++) {
       g.tick(1 / 30);

@@ -9721,7 +9721,19 @@ Seed 27 at 600 workers, fence 52, traced every 30 s for 12 minutes in both arms 
 - **What it looked like** (600 workers, fence 52, 60 min, seeds 17, 21, 57, near the median of both arms on #548's code): dug cells about 4,800 → 1,300, loops about 180 → 60, dead ends about 50 → 29, chambers about 42 → 15, the same workers at the end. The old default hollows the top third of the soil into wide open areas; the new one leaves none.
 - **The fence-40 lab arena** is too small for 600 workers (the mound fills the plane); 600-worker runs are judged on fence 52 only (owner, 2026-12-11; `ja-ksqx.6.29` dropped).
 - **Tests re-set:** every golden master and the scene call logs re-recorded; `int/diggingReads` plays 4 minutes, not 2.5 (`storeBelow` is first read later with fewer chambers); the slow two-colony chamber check needs ≥ 3 chambers a world at 200 s, not ≥ 6 (world 2 digs 3).
+- **A2b and food, seeds 1–40** (rich vs poor source, 240 s, `npm run exp`; after #555 made a group `--set` keep the group's other fields; the GitHub runs before it played with the stall rule off and are void):
+
+  | Version | Picks the richer | Median food stored | Stored vs main, per seed (95 %) |
+  |---|---|---|---|
+  | main | 33/40 | 1,177 | — |
+  | the new default | 29/40 | 1,060 | −86 ± 81 |
+  | stall leaves fresh cells alone (`stallYoung` 1) | 32/40 | 1,051 | −98 ± 77 |
+  | old nest numbers (widen 0.3, newChamber 0.04, roomyDig 0.15) | 32/40 | 1,213 | +62 ± 76 |
+  | old nest numbers, `stallYoung` 1 | 35/40 | 1,216 | −29 ± 104 |
+
+  The choice of the richer source doesn't separate them (the default fails 6 seeds main passes and passes 2 main fails). The default stores about 7 % less food early, from the nest numbers, not the stall rule. **Owner (2026-12-12):** keep the new default; A2b's slow guard becomes a count, at least 3 of seeds 1–6 (main 5, the default 3: fails 2, 4, 5), as A5b's.
 - **Still unlike a real nest:** the new nest is a lattice of crossing tunnels, not Tschinkel's few vertical shafts with chambers off them. That is the next step (`ja-ksqx.6`).
+
 
 ### The lattice: forks and tunnel starts make the mesh (2026-12-11, draft #554)
 

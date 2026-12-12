@@ -73,7 +73,7 @@ test("one world: a save runs on exactly as the unbroken game: the plane with its
   const whole = make();
   whole.land(0, GARDEN, { evolve: true });
   sporesBelow(whole, whole.colonies[0]!);
-  run(whole, 30);
+  run(whole, 45); // 45 s, not 30: under the 2026-12-11 digging default the first spoil reaches the plane later
   // The midden doesn't fill in a short run: a pile and a corpse on the plane by hand, as the undertakers leave them.
   const c = whole.colonies[0]!;
   const h = c.holeCells[c.params.nest]!;
