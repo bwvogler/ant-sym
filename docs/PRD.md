@@ -10224,3 +10224,25 @@ The owner's choice for `ja-xolq.4.4` (2026-12-10) was to run the assay once at 6
 - **World 4 runs out of food:** it ends the hour with 87–98 workers and a larder of 1–6, and at most 4 larvae waited at any sample, with food or without; that is `ja-1gwy`.
 
 **Still open.** `LEG` and `PICK_LOAD`; how harvesters feed larvae from the seed chambers; world 4's collapse (`ja-1gwy`), which no reach fixes.
+
+## 110. Nest restructuring: carriers put spoil back underground (design, ja-ksqx.9, 2026-12-13)
+
+**Problem.** The nest is dug and almost never undone. The one fill rule takes dead ends only. With the stalled-carrier fill (the default since #553) it already fills 13–17 % of dug cells by fill events (70–136 of 497–795, nest lab, 200 workers, 30 minutes, seeds 1–4; 0.3–2 % with `backfill.stall` 0; review of #556), as much as the most any field study measured. But no rule closes a loop, and the default still has 47 loops at 600 workers (§103). The owner's goal is a nest that is "maintained rather than having wide open spaces, useless routes and islands" (2026-12-12: "the solution will be some flavor of restructuring/backfill").
+
+**What the research found** ([nest-restructuring.md](nest-restructuring.md)). Ants do put spoil back underground: 2.5 % of dug sand in *Pogonomyrmex badius* (about 1 % as backfill of chambers and shafts), 17 % in *Trachymyrmex septentrionalis*, standing when the nest was excavated, in existing chambers and shafts, as a by-product of digging elsewhere, and re-dug within days. No study shows an ant sensing that a passage is unused; the words exist only in two termite abstracts. The one ant study that looked saw almost no filling of spare room (*Camponotus fellah*, groups of 5–15); the paper most likely to say otherwise, Römer & Roces 2015, was not reached.
+
+**Plan** (each a body rule on a carrier's drop behind a setting, off = today's game bit for bit; no situation field, $0/h in every lane):
+- **R0, measures.** Nest lab: cells filled and still filled at the end over cells dug (ceiling 17 %), fill events beside it, cells re-dug after a fill, loops closed per hour, and a stranding guard (no ant, brood, food or chamber cut off from the hole by a fill: 0; a lab measure, not something an ant reads).
+- **R1, silting.** A carrier may put its pellet into a cell beside it whose filling leaves the way open (by touch), where spoil already lies or the space is wide, and no brood, food or nestmate is sensed. Outcome grounded, cue inferred and untested; it closes no loop and adds fills to a default already at the ceiling by events, so it is built only if R0 shows the standing fill well below 17 %.
+- **R2, plugging a quiet corridor (design; the owner's call).** A carrier fills a corridor cell that smells far fainter than its own path, with no brood, food or nestmate beyond it. This is what closes a loop; a blocked ant digs out by the tip rule.
+- **Scripted read kept:** every fill still passes `occupied` and `byANest` (vision gap row "Backfill and its safety", `ja-k4k.5`); R1 and R2 run it in more places and do not replace it.
+
+**Not proposed.** Soil fetched in order to fill, net shrinkage of the nest, sealing at a corpse or an enemy (termite behaviour).
+
+**Assays and targets.** Nest lab at 300 and 600 workers, 80 seeds, against the default: the carrier criterion (§103), standing fill not above 17 %, stranding 0, food stored and workers not below the default, loops down for R2. Whole game with `--set both.`.
+
+**Play.** Quiet passages close and may be opened again; no new player choice (the colony's nature), but where the fungus grows relative to traffic matters more. Risks: brood or the queen entombed, porters starved of routes, a free defence against the fungus's foothold.
+
+**Beads.** Epic `ja-ksqx.9`: `.9.1` fetch Römer & Roces 2015 (blocks R2), `.9.2` R0, `.9.3` R1, `.9.4` R2, `.9.5` the fill-and-fungus decision, `.9.6` the `dig.ts` citation.
+
+**Open (owner).** What the epic is for now that the default refills 13–17 % by events (review of #556, D1): R0 only and decide after; skip R1 and build R2 as design; or R1 then R2. What a fill does to hyphae, spores and corpses in the cell. Whether 17 % (sandy-soil species) is the right ceiling. To fetch by hand: Römer & Roces 2015, Rasse & Deneubourg 2001.
