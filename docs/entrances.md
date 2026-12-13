@@ -4,6 +4,8 @@
 
 *Research (bead `ja-nzx`). The question: can the game's undiggable crust become a choice an ant makes from what it senses, and can colonies open new entrances? Today the side view's crust (`#crust`, `colony.ts`) forbids digging soil that touches the sky, except at the hole. It was added after bugs, not from biology (PRD §27, §40). The searches were made on 2026-11-08. They reached abstracts, repository pages and summaries, not full texts, so figures are marked **unverified** where only a summary gave them.*
 
+*Update 2026-11-30: a second search for the trigger found none at the worker level, but added the entrance-count numbers (Gordon 2025, full text), repair to one after damage, measured cues at leaf-cutters' openings, evening closing and rival plugging. See [entrance-dynamics.md](entrance-dynamics.md) (`ja-x6yb`); `ja-4h2` stays deferred until the owner picks a trigger.*
+
 ## TL;DR
 
 - **Colonies do keep several entrances, and add them as they grow.** Older, larger harvester colonies have more entrances, with tunnels that all lead into one shared entrance chamber (Gordon 2025). Fire ants forage through underground tunnels that surface at many small exits, and most mounds are joined to others by such tunnels.
