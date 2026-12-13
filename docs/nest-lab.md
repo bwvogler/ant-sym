@@ -50,6 +50,11 @@ Until now the only ways to see a nest were a whole game or the slow chambers tes
 - the share of ants underground standing on one cell for 20 s;
 - `ageDepthR`: age against depth over the ants underground;
 - `idleTunnelShare` (and `idleTunnelCells`): tunnel cells no ant has stood in for 5 minutes (a cell is noted when an ant enters and when it leaves it, every tick); `idleChambers`: chambers no ant has stood in for as long;
+- **Fills** (R0 of [nest-restructuring.md](nest-restructuring.md), PRD §110; the probe reads the cells within two steps of each ant underground whenever the colony's fill counters move, and never writes to the game):
+  - `fillEvents`: fills seen below ground, and `fillEventShare`, over soil dug. `fillMissed`: fills counted by the colony that the probe could not place (the carrier died in the same tick).
+  - `fillStanding`: cells filled and still filled when read; `fillStandingShare`, over soil dug, is the field studies' measure (soil standing when a nest was excavated) and is scored against a 17 % ceiling. `fillRedug`: fills dug out again.
+  - What each fill closed: `fillsEnd` (a dead end, or the edge of a wide space), `fillsNarrow` (a way whose sides stay joined by a way round of under 6 steps), `fillsLoop` (the same with a way round of 6 steps or more: a loop closed; `loopsClosedPerHour`), `fillsCut` (an open neighbour is no longer joined to the hole).
+  - The stranding guard: `fillsCut` is scored against 0, and `strandedAnts`, `strandedBrood`, `strandedFood` and `strandedChamberCells` count what lay beyond each cut when it was made. A lab measure, not something an ant reads.
 - floor per worker is reported, not scored (see Targets);
 - births, population, stored food, soil dug, out and refilled.
 
