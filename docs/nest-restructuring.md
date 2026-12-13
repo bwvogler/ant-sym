@@ -73,7 +73,7 @@ The default on seeds 1–80 (#557; medians with the range; PRD §110 has the run
 | 300 (60 min) | 793 (0–1,048) | 150 (0–318) | **15.8 %** (7.7–40.8) | 33 of 79 | 10 % | 0 | 0 | 22 (0–40) |
 | 600 (60 min, fence 52) | 1,498 (0–1,925) | 343 (0–684) | **18.9 %** (10.3–44.0) | 59 of 79 | 12 % | 0 | 0 | 47 (0–78) |
 
-Almost every fill stays (6–12 % are dug out again). By the field's measure the default is under the 17 % ceiling at 200 and 300 workers and over it at 600, with a third to three quarters of seeds over it from 300 up. Every fill is a dead end; none closed a loop and none cut anything off. R1's gate (well below 17 %) is therefore not met, and the loops (11, 22 and 47 a nest) are untouched by filling.
+Almost every fill stays (6–12 % are dug out again). By the field's measure the default is under the 17 % ceiling at 200 and 300 workers and over it at 600, with two fifths to three quarters of seeds over it from 300 up. Every fill is a dead end; none closed a loop and none cut anything off. R1's gate (well below 17 %) is therefore not met, and the loops (11, 22 and 47 a nest) are untouched by filling.
 
 ## Play
 

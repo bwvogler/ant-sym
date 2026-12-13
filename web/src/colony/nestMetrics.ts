@@ -397,6 +397,7 @@ export function nestProbe(colony = 0): NestProbe {
     cut: 0,
     pocket: 0,
     redug: 0,
+    loops: 0,
     missed: 0,
     ants: 0,
     brood: 0,
@@ -410,9 +411,11 @@ export function nestProbe(colony = 0): NestProbe {
    *   beyond it are stranded;
    * - a fill in a pocket: none of its sides is joined to the hole, so it was made in a part already cut off (by an ant
    *   stranded there) and cuts nothing new;
-   * - else every side is still joined the other way round, and the ground between the sides says which: a loop closed when
-   *   each piece of ground the fill joined is LOOP_MIN cells or more (the island `loops` counts), a narrowing when one is
-   *   smaller (a wide space's ragged middle).
+   * - else every side is still joined the other way round, and the ground between the sides says which. The fill joins
+   *   those pieces of ground into one; `loops` counts a piece of LOOP_MIN cells or more, and the ground outside the nest
+   *   is always one such piece, so the loops closed are the pieces that large, less one. None closed is a narrowing (a
+   *   wide space's ragged middle, or a small island joined to its wall). A fill at a three-way junction can close two:
+   *   `fillsLoop` counts the fill, `loopsClosed` the loops.
    */
   const closed = (c: Colony, map: WorldMap, x: number, y: number) => {
     const open = (px: number, py: number) => py >= CRUST && rockAt(map, px, py) === OPEN && !isSky(map, px, py);
@@ -456,7 +459,8 @@ export function nestProbe(colony = 0): NestProbe {
       for (const b of c.brood.items) if (b.held < 0 && beyond.has(key(b.x, b.y))) fill.brood++;
       return;
     }
-    // Every side still joined: the fill has joined the pieces of ground that lay between them. The smallest decides.
+    // Every side still joined: the fill has joined the pieces of ground that lay between them.
+    let big = 0;
     for (const [gx, gy] of ground) {
       const seen = new Set<string>([key(x, y), key(gx, gy)]); // never back through the filled cell
       const queue: [number, number][] = [[gx, gy]];
@@ -470,9 +474,11 @@ export function nestProbe(colony = 0): NestProbe {
           queue.push([tx, ty]);
         }
       }
-      if (queue.length < LOOP_MIN) return void fill.narrow++;
+      if (queue.length >= LOOP_MIN) big++;
     }
+    if (big < 2) return void fill.narrow++;
     fill.loop++;
+    fill.loops += big - 1;
   };
   /**
    * New fills since the last tick. Every fill is an ant's (dig.ts backfill), made from the cell beside it, and the ant may
@@ -486,14 +492,14 @@ export function nestProbe(colony = 0): NestProbe {
     if (!c) return;
     const count = c.soilFilled + c.looseFilled;
     const since = fill.last;
-    fill.last = game.time;
+    fill.last = c.time; // a fill carries its colony's clock (dig.ts backfill)
     if (count === fill.seen) return;
     const map = curtainOf(game, c);
     let found = 0;
     const look = (tx: number, ty: number) => {
       if (ty < CRUST || rockAt(map, tx, ty) === OPEN) return;
       const at = map.filledAt.get(tx, ty);
-      if (!(at > since + 1e-3)) return; // not filled, or filled before this tick (the layer holds 32-bit times)
+      if (!(at > Math.fround(since))) return; // not filled, or filled before this tick (the layer holds 32-bit times)
       const k = cellKey(tx, ty);
       const was = fills.get(k);
       if (was?.at === at) return;
@@ -544,7 +550,8 @@ export function nestProbe(colony = 0): NestProbe {
       fillsEnd: fill.end,
       fillsNarrow: fill.narrow,
       fillsLoop: fill.loop,
-      loopsClosedPerHour: hours > 0 ? fill.loop / hours : NaN,
+      loopsClosed: fill.loops,
+      loopsClosedPerHour: hours > 0 ? fill.loops / hours : NaN,
       fillsCut: fill.cut,
       fillsPocket: fill.pocket,
       strandedAnts: fill.ants,

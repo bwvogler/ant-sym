@@ -285,6 +285,7 @@ const SHOWN = [
   "fillsEnd",
   "fillsNarrow",
   "fillsLoop",
+  "loopsClosed",
   "loopsClosedPerHour",
   "fillsPocket",
   "strandedAnts",

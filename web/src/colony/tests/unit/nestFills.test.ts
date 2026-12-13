@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { centreX, centreY, hexDistance, nx, ny } from "../../hex.ts";
-import { CURTAIN } from "../../colony.ts";
+import { CURTAIN, PLANE } from "../../colony.ts";
 import { digCell, fillCell, OPEN, openCell } from "../../world.ts";
 import { nestLabGame } from "../../nestLab.ts";
-import { NEST_TARGETS, nestCells, nestProbe, verdict, type NestProbe } from "../../nestMetrics.ts";
+import { NEST_TARGETS, nestArchitecture, nestCells, nestProbe, verdict, type NestProbe } from "../../nestMetrics.ts";
 import type { Game } from "../../game.ts";
 
 // The lab's fill measures (nestMetrics.ts nestProbe; R0 of docs/nest-restructuring.md, PRD §110) on nests dug and filled by
@@ -13,7 +13,9 @@ import type { Game } from "../../game.ts";
 // beside an ant (the fill two steps off is missed); LOOP_MIN − 1 in the island search (the 5-cell island reads as a loop);
 // a cut tallied without the search beyond it (the stranded ant and food are not found); re-dug counted without the cells
 // open now; the brood count dropped, and every brood item counted; the chamber-cell count dropped; a cut wherever any side
-// is lost (the pocket fill reads as a second cut); a fill of any age placed (the missed fill is placed a tick late).
+// is lost (the pocket fill reads as a second cut); a fill of any age placed (the missed fill is placed a tick late); an ant on
+// any layer counted beyond a cut; brood in an ant's jaws counted; only the last piece of ground looked at, and the smallest
+// piece deciding (the junction fill reads as a narrowing).
 
 const royal = (g: Game) => g.world.curtain.chambers!.list.find((c) => c.colony === 0 && c.role === "royal")!;
 
@@ -44,12 +46,12 @@ function dug(n: number, workers = 1) {
   };
   let t = 0;
   const tick = () => {
-    g.time = t += 0.5;
+    g.time = c.time = t += 0.5; // the colony's clock is the game's (colony 0), and a fill carries the colony's
     probe.tick(g, 0.5);
   };
   /** Fill (x, y) as a carrier's backfill does: in a new tick, at that tick's time. `seen` false: no probe tick after it. */
   const fill = (x: number, y: number, seen = true) => {
-    g.time = t += 0.5;
+    g.time = c.time = t += 0.5; // the colony's clock is the game's (colony 0), and a fill carries the colony's
     assert.ok(fillCell(g.world.curtain, x, y, g.time), `filled ${x},${y}`);
     c.soilFilled++;
     if (seen) probe.tick(g, 0.5);
@@ -103,10 +105,13 @@ test("a fill with no ant near it is counted as missed, not placed", () => {
 });
 
 test("a fill in a corridor with an ant, brood, food and a chamber cell beyond it is a cut, and they are stranded", () => {
-  const { g, c, xs, row, probe, at, fill } = dug(6, 2);
+  const { g, c, xs, row, probe, at, fill } = dug(6, 3);
   const map = g.world.curtain;
   at(0, xs[1]!, row);
   at(1, xs[5]!, row);
+  at(2, xs[5]!, row);
+  c.layer[2] = PLANE; // above ground, over the far end: not stranded
+  c.brood.add(xs[4]!, row, -1).held = 1; // in an ant's jaws: counted with its ant, not as brood
   map.food.set(xs[4]!, row, 3);
   c.brood.add(xs[3]!, row, -1);
   c.brood.add(xs[0]!, row, -1); // on the near side: not stranded
@@ -157,6 +162,14 @@ function ringRound(g: Game, n: number): { cells: [number, number][]; island: [nu
   const cy = r.floorRow + 5;
   const island: [number, number][] = [];
   for (let k = 0; k < n; k++) island.push([cx + k, cy]);
+  return { cells: ringOf(g, island), island };
+}
+
+/** The ring itself: every cell beside the island opened, and a shaft from the royal chamber's floor down to its top row. */
+function ringOf(g: Game, island: [number, number][]): [number, number][] {
+  const r = royal(g);
+  const cx = island[0]![0];
+  const cy = island[0]![1];
   const inIsland = (x: number, y: number) => island.some(([ix, iy]) => ix === x && iy === y);
   const cells: [number, number][] = [];
   for (const [ix, iy] of island)
@@ -169,8 +182,10 @@ function ringRound(g: Game, n: number): { cells: [number, number][]; island: [nu
     }
   const top = cells.filter(([, y]) => y === cy - 1).sort((a, b) => Math.abs(a[0] - cx) - Math.abs(b[0] - cx))[0]!;
   for (let y = r.floorRow + 1; y < cy - 1; y++) open(g, top[0], y);
-  return { cells, island };
+  return cells;
 }
+
+const loops = (g: Game) => nestArchitecture(g).loops;
 
 for (const [n, what] of [
   [1, "narrow"],
@@ -187,13 +202,60 @@ for (const [n, what] of [
     const beside = cells.find(([x, y]) => hexDistance(x, y, fx, fy) === 1)!;
     assert.ok(nestCells(g.world.curtain, c.holeCells[0]!).has(`${fx},${fy}`), "the ring is joined to the hole");
     at(0, beside[0], beside[1]);
+    const before = loops(g);
     fill(fx, fy);
     const m = read(g, probe);
     assert.deepEqual(
       [m.fillEvents, m.fillsNarrow, m.fillsLoop, m.fillsCut, m.fillsEnd],
       what === "loop" ? [1, 0, 1, 0, 0] : [1, 1, 0, 0, 0],
     );
+    assert.equal(before - loops(g), m.loopsClosed, "the lab's loops fell by the loops read as closed");
+    assert.equal(m.loopsClosed, what === "loop" ? 1 : 0);
     if (what === "loop") assert.equal(m.loopsClosedPerHour, 1 / (g.time / 3600));
+  });
+
+/**
+ * A three-way junction: the cell below and right of a row island's last cell, with a second island on its right and the
+ * wall below it. `second` is the second island's length along its row.
+ */
+function junction(g: Game, first: number, second: number) {
+  const r = royal(g);
+  const cx = Math.round((r.x0 + r.x1) / 2);
+  const cy = r.floorRow + 5;
+  const a: [number, number][] = [];
+  for (let k = 0; k < first; k++) a.push([cx + k, cy]);
+  const ring = ringOf(g, a);
+  const last = a[a.length - 1]!;
+  const east = (cells: [number, number][]) => cells.sort((p, q) => centreX(q[0], q[1]) - centreX(p[0], p[1]))[0]!;
+  const f = east(ring.filter(([x, y]) => y === cy + 1 && hexDistance(x, y, last[0], last[1]) === 1));
+  const b: [number, number][] = [];
+  for (let k = 1; k <= second; k++) b.push([f[0] + k, f[1]]);
+  for (const [bx, by] of b)
+    for (let d = 0; d < 6; d++) {
+      const x = nx(bx, by, d);
+      const y = ny(by, d);
+      if (b.some(([px, py]) => px === x && py === y)) continue;
+      open(g, x, y);
+    }
+  for (const [bx, by] of b) fillCell(g.world.curtain, bx, by, -1); // the island itself is ground (ringOf may have opened it)
+  return { f, west: [f[0] - 1, f[1]] as [number, number] };
+}
+
+for (const [second, closes] of [
+  [1, 1],
+  [6, 2],
+] as const)
+  test(`a fill at a junction between a 6-cell island, ${second === 1 ? "a 1-cell island" : "another"} and the wall closes ${closes === 1 ? "one loop" : "two loops, in one fill"}`, () => {
+    const { g, probe, at, fill, tick } = dug(1);
+    const { f, west } = junction(g, 6, second);
+    tick();
+    at(0, west[0], west[1]);
+    const before = loops(g);
+    fill(f[0], f[1]);
+    const m = read(g, probe);
+    assert.deepEqual([m.fillEvents, m.fillsNarrow, m.fillsLoop, m.fillsCut, m.fillsEnd], [1, 0, 1, 0, 0]);
+    assert.equal(m.loopsClosed, closes);
+    assert.equal(before - loops(g), closes, "as the lab's loops counts it");
   });
 
 test("the standing-fill ceiling: 17 % passes, a quarter is near, more fails", () => {
