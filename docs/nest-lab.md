@@ -50,10 +50,10 @@ Until now the only ways to see a nest were a whole game or the slow chambers tes
 - the share of ants underground standing on one cell for 20 s;
 - `ageDepthR`: age against depth over the ants underground;
 - `idleTunnelShare` (and `idleTunnelCells`): tunnel cells no ant has stood in for 5 minutes (a cell is noted when an ant enters and when it leaves it, every tick); `idleChambers`: chambers no ant has stood in for as long;
-- **Fills** (R0 of [nest-restructuring.md](nest-restructuring.md), PRD §110; the probe reads the cells within two steps of each ant underground whenever the colony's fill counters move, and never writes to the game):
-  - `fillEvents`: fills seen below ground, and `fillEventShare`, over soil dug. `fillMissed`: fills counted by the colony that the probe could not place (the carrier died in the same tick).
-  - `fillStanding`: cells filled and still filled when read; `fillStandingShare`, over soil dug, is the field studies' measure (soil standing when a nest was excavated) and is scored against a 17 % ceiling. `fillRedug`: fills dug out again.
-  - What each fill closed: `fillsEnd` (a dead end, or the edge of a wide space), `fillsNarrow` (a way whose sides stay joined by a way round of under 6 steps), `fillsLoop` (the same with a way round of 6 steps or more: a loop closed; `loopsClosedPerHour`), `fillsCut` (an open neighbour is no longer joined to the hole).
+- **Fills** (R0 of [nest-restructuring.md](nest-restructuring.md), PRD §110; whenever the colony's fill counters move, the probe reads the cells within two steps of each ant underground for a fill made in that tick, and never writes to the game):
+  - `fillEvents`: fills seen below ground, and `fillEventShare`, over `soilDug` (which counts a cell dug, filled and dug again twice, and leaves out the nest the colony starts with). `fillMissed`: fills counted by the colony that the probe could not place (the carrier died in the same tick); they are never placed later.
+  - `fillStanding`: cells filled and still filled when read. `fillStandingShare` is the field studies' figure, soil left below ground over all the soil taken out for the nest: standing fills over the nest's open cells (the starting nest among them) plus the standing fills. It is scored against a 17 % ceiling, seed by seed. `fillRedug`: fills dug out again.
+  - What each fill closed, read at the end of the tick it was made in: `fillsEnd` (a dead end, or the edge of a wide space), `fillsCut` (some of its sides are still joined to the hole and some no longer are), `fillsPocket` (none of its sides is joined to the hole: a fill made in a part already cut off, which cuts nothing new), and, when every side is still joined the other way round, `fillsLoop` (each piece of ground the fill joined is 6 cells or more, the island `loops` counts: a loop closed; `loopsClosedPerHour`) or `fillsNarrow` (one is smaller: a wide space's ragged middle).
   - The stranding guard: `fillsCut` is scored against 0, and `strandedAnts`, `strandedBrood`, `strandedFood` and `strandedChamberCells` count what lay beyond each cut when it was made. A lab measure, not something an ant reads.
 - floor per worker is reported, not scored (see Targets);
 - births, population, stored food, soil dug, out and refilled.
@@ -76,6 +76,8 @@ Until now the only ways to see a nest were a whole game or the slow chambers tes
 | `soilHeldMax` | 0 | no soil carrier holds its pellet past 120 s | `ja-k4k.15.8` |
 | `soilLoadsOver120` | ≤ 5 % | soil loads out within 120 s | `ja-cwu` (about 15 % of trips, 2026-11) |
 | `foodLoadsOver120` | ≤ 5 % | food carried underground delivered within 120 s | `ja-cwu`, `ja-3po` |
+| `fillStandingShare` | ≤ 17 % | soil put back and still there, over all the soil taken out for the nest (a ceiling, not a goal) | Tschinkel & Seal 2016; [nest-restructuring.md](nest-restructuring.md) |
+| `fillsCut` | 0 | no fill cuts open cells off from the hole | `ja-ksqx.9.2` |
 
 **Floor per worker is not scored.** The source (*Odontomachus brunneus*, J. Insect Sci. 10:64) is an absolute level, about 2 cm² of floor per worker whatever the nest's size, and turning it into cells needs the sim's real cell size, which is not known. A measure of floor per worker against its value at minute 10 was tried and dropped (review of #483): the colony is near its 3× cap by minute 10 (600 workers: 1,669 of 1,800), so it only measured the nest catching up. The growth table in the comment shows floor over time. `ja-rw75` stays open until the cell size is settled and the band can be absolute.
 

@@ -65,15 +65,15 @@ Not proposed: soil fetched in order to fill, and net shrinkage (§3: against *C.
 
 ## What R0 measured
 
-The default on seeds 1–80 (#557; medians with the range; PRD §110 has the runs):
+The default on seeds 1–80 (#557; medians with the range; PRD §110 has the runs). Standing fill is over all the soil taken out for the nest: the nest's open cells, the ones the colony started with among them, plus the fills still standing.
 
-| workers (run) | soil dug | fills | still standing, share of dug | seeds over 17 % | fills dug out again | fills that closed a loop | cuts | loops in the nest |
+| workers (run) | soil dug | fills | still standing, share of all soil taken out | seeds over 17 % | fills dug out again | fills that closed a loop | cuts | loops in the nest |
 |---|---|---|---|---|---|---|---|---|
-| 200 (30 min) | 521 (0–797) | 72 (0–163) | **13.4 %** (6.3–28.2) | 15 of 79 | 6 % | 0 | 0 | 11 (0–22) |
-| 300 (60 min) | 793 (0–1,048) | 150 (0–318) | **17.0 %** (8.4–43.6) | 40 of 79 | 10 % | 0 | 0 | 22 (0–40) |
-| 600 (60 min, fence 52) | 1,498 (0–1,925) | 343 (0–684) | **19.5 %** (10.8–45.0) | 64 of 79 | 12 % | 0 | 0 | 47 (0–78) |
+| 200 (30 min) | 521 (0–797) | 72 (0–163) | **11.5 %** (5.1–24.6) | 8 of 79 | 6 % | 0 | 0 | 11 (0–22) |
+| 300 (60 min) | 793 (0–1,048) | 150 (0–318) | **15.8 %** (7.7–40.8) | 33 of 79 | 10 % | 0 | 0 | 22 (0–40) |
+| 600 (60 min, fence 52) | 1,498 (0–1,925) | 343 (0–684) | **18.9 %** (10.3–44.0) | 59 of 79 | 12 % | 0 | 0 | 47 (0–78) |
 
-Almost every fill stays (6–12 % are dug out again), so by the field's measure the default is at or over the 17 % ceiling from 300 workers up. Every fill is a dead end; none closed a loop and none cut anything off. R1's gate is therefore not met, and the loops (11, 22 and 47 a nest) are untouched by filling.
+Almost every fill stays (6–12 % are dug out again). By the field's measure the default is under the 17 % ceiling at 200 and 300 workers and over it at 600, with a third to three quarters of seeds over it from 300 up. Every fill is a dead end; none closed a loop and none cut anything off. R1's gate (well below 17 %) is therefore not met, and the loops (11, 22 and 47 a nest) are untouched by filling.
 
 ## Play
 

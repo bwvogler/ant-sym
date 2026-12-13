@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { centreX, centreY, hexDistance, nx, ny } from "../../hex.ts";
 import { CURTAIN } from "../../colony.ts";
-import { digCell, fillCell, OPEN, openCell, rockAt } from "../../world.ts";
+import { digCell, fillCell, OPEN, openCell } from "../../world.ts";
 import { nestLabGame } from "../../nestLab.ts";
 import { NEST_TARGETS, nestCells, nestProbe, verdict, type NestProbe } from "../../nestMetrics.ts";
 import type { Game } from "../../game.ts";
@@ -10,8 +10,10 @@ import type { Game } from "../../game.ts";
 // The lab's fill measures (nestMetrics.ts nestProbe; R0 of docs/nest-restructuring.md, PRD §110) on nests dug and filled by
 // hand: each fill must read as what it closed. The game is not ticked; a fill is made as dig.ts makes one (fillCell at the
 // game's time, the colony's counter moved) with an ant beside it. Mutations checked when written, each failing a test here: reading only the cells
-// beside an ant (the fill two steps off is missed); LOOP_DETOUR 3 (the narrowing reads as a loop); a cut tallied without
-// the search beyond it (the stranded ant and food are not found); re-dug counted without the cells open now.
+// beside an ant (the fill two steps off is missed); LOOP_MIN − 1 in the island search (the 5-cell island reads as a loop);
+// a cut tallied without the search beyond it (the stranded ant and food are not found); re-dug counted without the cells
+// open now; the brood count dropped, and every brood item counted; the chamber-cell count dropped; a cut wherever any side
+// is lost (the pocket fill reads as a second cut); a fill of any age placed (the missed fill is placed a tick late).
 
 const royal = (g: Game) => g.world.curtain.chambers!.list.find((c) => c.colony === 0 && c.role === "royal")!;
 
@@ -45,11 +47,12 @@ function dug(n: number, workers = 1) {
     g.time = t += 0.5;
     probe.tick(g, 0.5);
   };
-  /** Fill (x, y) as a carrier's backfill does. */
-  const fill = (x: number, y: number) => {
+  /** Fill (x, y) as a carrier's backfill does: in a new tick, at that tick's time. `seen` false: no probe tick after it. */
+  const fill = (x: number, y: number, seen = true) => {
+    g.time = t += 0.5;
     assert.ok(fillCell(g.world.curtain, x, y, g.time), `filled ${x},${y}`);
     c.soilFilled++;
-    tick();
+    if (seen) probe.tick(g, 0.5);
   };
   c.soilDug = 10;
   tick();
@@ -69,8 +72,9 @@ test("a fill at a tunnel's end is a dead end closed and stands; dug out again it
     "one fill, of a dead end",
   );
   assert.equal(m.fillStanding, 1);
-  assert.equal(m.fillStandingShare, 0.1, "one cell standing of ten dug");
-  assert.equal(m.fillEventShare, 0.1);
+  const nest = nestCells(g.world.curtain, g.colonies[0]!.holeCells[0]!).size;
+  assert.equal(m.fillStandingShare, 1 / (nest + 1), "one cell standing of all the soil taken out: the open nest and the fill");
+  assert.equal(m.fillEventShare, 0.1, "one fill of ten cells dug");
   assert.equal(m.fillRedug, 0);
   digCell(g.world.curtain, xs[3]!, row, g.time);
   tick();
@@ -98,17 +102,23 @@ test("a fill with no ant near it is counted as missed, not placed", () => {
   assert.deepEqual([m.fillEvents, m.fillMissed, c.soilFilled], [0, 1, 1]);
 });
 
-test("a fill in a corridor with an ant and food beyond it is a cut, and they are stranded", () => {
+test("a fill in a corridor with an ant, brood, food and a chamber cell beyond it is a cut, and they are stranded", () => {
   const { g, c, xs, row, probe, at, fill } = dug(6, 2);
+  const map = g.world.curtain;
   at(0, xs[1]!, row);
   at(1, xs[5]!, row);
-  g.world.curtain.food.set(xs[4]!, row, 3);
+  map.food.set(xs[4]!, row, 3);
+  c.brood.add(xs[3]!, row, -1);
+  c.brood.add(xs[0]!, row, -1); // on the near side: not stranded
+  const store = map.chambers!.add(0, row, "store");
+  map.chambers!.claim(store.id, xs[5]!, row, openCell(map));
   fill(xs[2]!, row);
   const m = read(g, probe);
-  assert.deepEqual([m.fillEvents, m.fillsCut, m.fillsEnd, m.fillsLoop], [1, 1, 0, 0]);
+  assert.deepEqual([m.fillEvents, m.fillsCut, m.fillsEnd, m.fillsLoop, m.fillsPocket], [1, 1, 0, 0, 0]);
   assert.equal(m.strandedAnts, 1, "the ant at the far end");
   assert.equal(m.strandedFood, 1, "the cell with food");
-  assert.equal(m.strandedBrood, 0);
+  assert.equal(m.strandedBrood, 1, "the brood beyond the fill, not the one before it");
+  assert.equal(m.strandedChamberCells, 1, "the store's one cell");
   const joined = nestCells(g.world.curtain, c.holeCells[0]!);
   assert.ok(joined.has(`${xs[1]},${row}`) && !joined.has(`${xs[5]},${row}`), "the near side is joined to the hole, the far side is not");
   const guard = NEST_TARGETS.find((t) => t.metric === "fillsCut")!;
@@ -116,49 +126,75 @@ test("a fill in a corridor with an ant and food beyond it is a cut, and they are
   assert.equal(verdict(guard, 0), "pass");
 });
 
-/** A ring of tunnel `radius` steps round (cx, cy) under the royal chamber, joined to it by a shaft; the ring's cells. */
-function ring(g: Game, radius: number): { cells: [number, number][]; cx: number; cy: number } {
+test("a fill made inside a part already cut off is a fill in a pocket: no new cut, nothing stranded twice", () => {
+  const { g, xs, row, probe, at, fill } = dug(10, 3);
+  at(0, xs[1]!, row);
+  at(1, xs[5]!, row);
+  at(2, xs[9]!, row);
+  fill(xs[2]!, row);
+  assert.deepEqual([read(g, probe).fillsCut, read(g, probe).strandedAnts], [1, 2]);
+  fill(xs[7]!, row); // ant 1 and ant 2 are both within two steps of it; both sides were already cut off
+  const m = read(g, probe);
+  assert.deepEqual([m.fillEvents, m.fillsCut, m.fillsPocket, m.strandedAnts, m.fillsLoop], [2, 1, 1, 2, 0]);
+});
+
+test("a fill the probe missed is not placed in a later tick", () => {
+  const { g, c, r, xs, row, probe, at, fill, tick } = dug(6);
+  at(0, r.x0, r.floorRow);
+  fill(xs[5]!, row); // no ant near: missed
+  at(0, xs[3]!, row); // an ant comes by, and the counter moves again for a fill elsewhere, unplaced
+  g.time += 0.5;
+  c.soilFilled++;
+  tick();
+  const m = read(g, probe);
+  assert.deepEqual([m.fillEvents, m.fillMissed], [0, 2]);
+});
+
+/** A ring of tunnel round an island of ground (its cells in a row, `n` long) under the royal chamber, joined to it by a shaft. */
+function ringRound(g: Game, n: number): { cells: [number, number][]; island: [number, number][] } {
   const r = royal(g);
   const cx = Math.round((r.x0 + r.x1) / 2);
-  const cy = r.floorRow + radius + 4;
-  for (let y = r.floorRow + 1; y <= cy - radius; y++) open(g, cx, y);
+  const cy = r.floorRow + 5;
+  const island: [number, number][] = [];
+  for (let k = 0; k < n; k++) island.push([cx + k, cy]);
+  const inIsland = (x: number, y: number) => island.some(([ix, iy]) => ix === x && iy === y);
   const cells: [number, number][] = [];
-  for (let y = cy - radius - 1; y <= cy + radius + 1; y++)
-    for (let x = cx - 2 * radius; x <= cx + 2 * radius; x++)
-      if (hexDistance(cx, cy, x, y) === radius) {
-        open(g, x, y);
-        cells.push([x, y]);
-      }
-  return { cells, cx, cy };
+  for (const [ix, iy] of island)
+    for (let d = 0; d < 6; d++) {
+      const x = nx(ix, iy, d);
+      const y = ny(iy, d);
+      if (inIsland(x, y) || cells.some(([px, py]) => px === x && py === y)) continue;
+      open(g, x, y);
+      cells.push([x, y]);
+    }
+  const top = cells.filter(([, y]) => y === cy - 1).sort((a, b) => Math.abs(a[0] - cx) - Math.abs(b[0] - cx))[0]!;
+  for (let y = r.floorRow + 1; y < cy - 1; y++) open(g, top[0], y);
+  return { cells, island };
 }
 
-test("a fill in a ring round an island of ground closes a loop: both sides stay joined the long way round", () => {
-  const { g, c, probe, at, fill, tick } = dug(1);
-  const { cells, cy } = ring(g, 2);
-  tick();
-  const [fx, fy] = cells.find(([, y]) => y === cy + 2)!; // the ring's bottom row, away from the shaft
-  const beside = [0, 1, 2, 3, 4, 5]
-    .map((d) => [nx(fx, fy, d), ny(fy, d)] as const)
-    .find(([x, y]) => rockAt(g.world.curtain, x, y) === OPEN)!;
-  at(0, beside[0], beside[1]);
-  fill(fx, fy);
-  const m = read(g, probe);
-  assert.deepEqual([m.fillEvents, m.fillsLoop, m.fillsNarrow, m.fillsCut, m.fillsEnd], [1, 1, 0, 0, 0]);
-  assert.equal(m.loopsClosedPerHour, 1 / (g.time / 3600));
-  assert.ok(nestCells(g.world.curtain, c.holeCells[0]!).has(`${beside[0]},${beside[1]}`), "still joined to the hole");
-});
-
-test("a fill in the ring round one cell of ground is a narrowing, not a loop closed", () => {
-  const { g, probe, at, fill, tick } = dug(1);
-  const { cells, cy } = ring(g, 1);
-  tick();
-  const [fx, fy] = cells.find(([, y]) => y === cy + 1)!;
-  const beside = cells.find(([x, y]) => hexDistance(x, y, fx, fy) === 1)!;
-  at(0, beside[0], beside[1]);
-  fill(fx, fy);
-  const m = read(g, probe);
-  assert.deepEqual([m.fillEvents, m.fillsNarrow, m.fillsLoop, m.fillsCut], [1, 1, 0, 0]);
-});
+for (const [n, what] of [
+  [1, "narrow"],
+  [2, "narrow"],
+  [5, "narrow"],
+  [6, "loop"],
+] as const)
+  test(`a fill in the ring round an island of ${n} cell${n > 1 ? "s" : ""} of ground is a ${what === "loop" ? "loop closed, as the lab's loops counts it" : "narrowing, not a loop"}`, () => {
+    const { g, c, probe, at, fill, tick } = dug(1);
+    const { cells } = ringRound(g, n);
+    tick();
+    const low = Math.max(...cells.map(([, y]) => y));
+    const [fx, fy] = cells.find(([, y]) => y === low)!; // the ring's bottom row, away from the shaft
+    const beside = cells.find(([x, y]) => hexDistance(x, y, fx, fy) === 1)!;
+    assert.ok(nestCells(g.world.curtain, c.holeCells[0]!).has(`${fx},${fy}`), "the ring is joined to the hole");
+    at(0, beside[0], beside[1]);
+    fill(fx, fy);
+    const m = read(g, probe);
+    assert.deepEqual(
+      [m.fillEvents, m.fillsNarrow, m.fillsLoop, m.fillsCut, m.fillsEnd],
+      what === "loop" ? [1, 0, 1, 0, 0] : [1, 1, 0, 0, 0],
+    );
+    if (what === "loop") assert.equal(m.loopsClosedPerHour, 1 / (g.time / 3600));
+  });
 
 test("the standing-fill ceiling: 17 % passes, a quarter is near, more fails", () => {
   const t = NEST_TARGETS.find((x) => x.metric === "fillStandingShare")!;
