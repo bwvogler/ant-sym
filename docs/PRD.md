@@ -10245,4 +10245,19 @@ The owner's choice for `ja-xolq.4.4` (2026-12-10) was to run the assay once at 6
 
 **Beads.** Epic `ja-ksqx.9`: `.9.1` fetch Römer & Roces 2015 (blocks R2), `.9.2` R0, `.9.3` R1, `.9.4` R2, `.9.5` the fill-and-fungus decision, `.9.6` the `dig.ts` citation.
 
+**R0 baseline (2026-12-13, #557; nest lab, the default, seeds 1–80, medians with the range).**
+
+| workers (run) | soil dug | fills | still standing, share of dug | seeds over 17 % | fills dug out again | fills that closed a loop | cuts | loops in the nest |
+|---|---|---|---|---|---|---|---|---|
+| 200 (30 min) | 521 (0–797) | 72 (0–163) | **13.4 %** (6.3–28.2) | 15 of 79 | 6 % | 0 | 0 | 11 (0–22) |
+| 300 (60 min) | 793 (0–1,048) | 150 (0–318) | **17.0 %** (8.4–43.6) | 40 of 79 | 10 % | 0 | 0 | 22 (0–40) |
+| 600 (60 min, fence 52) | 1,498 (0–1,925) | 343 (0–684) | **19.5 %** (10.8–45.0) | 64 of 79 | 12 % | 0 | 0 | 47 (0–78) |
+
+- **Almost every fill stays.** 6–12 % of fills are dug out again (pooled over seeds), so the standing share is close to the share by events (14.5 %, 19.0 % and 22.0 %).
+- **By the field's own measure the default is at or over the ceiling from 300 workers up.** The share rises with colony size at the same run length (300 against 600, both 60 minutes); the 200-worker runs are half as long, so size and run length are not separated there. Seeds over 25 %: 1, 6 and 19.
+- **Every fill is a dead end** (46,190 of 46,191; one narrowed a wide space at 600 workers). None closed a loop and none cut anything off: the stranding guard reads 0 on all 240 runs, and the probe placed every fill (`fillMissed` 0).
+- **Seed 29 digs nothing** at any size (the colony grows as usual); it has no share and is left out of the counts.
+- **What it means for the plan.** R1 (silting) would add fills to a default already at the ceiling and closes no loop, so its gate (standing fill well below 17 %) is not met at 300 or 600 workers. Loops are untouched by filling: 11, 22 and 47 a nest. Only R2 addresses them.
+- Runs: 200 workers locally (`node scripts/nest-lab.mjs run --sizes 200 --seeds 1-80 --minutes 30`); 300 workers, Actions runs 49165726140 and 49169517441; 600 workers with `world.fence=52`, runs 49157960110 and 49161613218.
+
 **Open (owner).** What the epic is for now that the default refills 13–17 % by events (review of #556, D1): R0 only and decide after; skip R1 and build R2 as design; or R1 then R2. What a fill does to hyphae, spores and corpses in the cell. Whether 17 % (sandy-soil species) is the right ceiling. To fetch by hand: Römer & Roces 2015, Rasse & Deneubourg 2001.

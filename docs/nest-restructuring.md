@@ -63,6 +63,18 @@ Not proposed: soil fetched in order to fill, and net shrinkage (§3: against *C.
 
 **Assays and targets.** Nest lab, 300 and 600 workers, 80 seeds, against the default, judged by the owner's carrier criterion (PRD §103) plus: standing fill not above 17 % (a ceiling; a setting that breaks it says so); stranding 0; food stored and workers not below the default; loops down for R2. Whole game with `--set both.`.
 
+## What R0 measured
+
+The default on seeds 1–80 (#557; medians with the range; PRD §110 has the runs):
+
+| workers (run) | soil dug | fills | still standing, share of dug | seeds over 17 % | fills dug out again | fills that closed a loop | cuts | loops in the nest |
+|---|---|---|---|---|---|---|---|---|
+| 200 (30 min) | 521 (0–797) | 72 (0–163) | **13.4 %** (6.3–28.2) | 15 of 79 | 6 % | 0 | 0 | 11 (0–22) |
+| 300 (60 min) | 793 (0–1,048) | 150 (0–318) | **17.0 %** (8.4–43.6) | 40 of 79 | 10 % | 0 | 0 | 22 (0–40) |
+| 600 (60 min, fence 52) | 1,498 (0–1,925) | 343 (0–684) | **19.5 %** (10.8–45.0) | 64 of 79 | 12 % | 0 | 0 | 47 (0–78) |
+
+Almost every fill stays (6–12 % are dug out again), so by the field's measure the default is at or over the 17 % ceiling from 300 workers up. Every fill is a dead end; none closed a loop and none cut anything off. R1's gate is therefore not met, and the loops (11, 22 and 47 a nest) are untouched by filling.
+
 ## Play
 
 - **What the player sees.** A nest that is kept: quiet side passages silt up and close, wide spaces narrow, and a closed branch may be opened again when the colony needs it. Filled cells are already drawn as soil; the Learn guide gets a paragraph ("ants put some of what they dig back underground").
