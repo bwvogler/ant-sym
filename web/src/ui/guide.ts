@@ -766,6 +766,12 @@ export const NOTES: { note: string; title: string; covers: string }[] = [
     covers:
       "How an ant finds its way out of a dark nest: floor marks at junctions and a memory of a few goals, not a replayed route; soil loads handed on or dropped in the tunnel; stubs refilled.",
   },
+  {
+    note: "nest-restructuring",
+    title: "Putting soil back underground",
+    covers:
+      "Ants put some of what they dig back into old chambers and shafts while digging elsewhere, and dig it out again; no study shows what marks a passage as unused; nests are not shrunk.",
+  },
   { note: "trails", title: "Trails", covers: "The double bridge, trail amount by food quality, the “no entry” mark." },
   {
     note: "steering",
