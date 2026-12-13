@@ -10224,3 +10224,20 @@ The owner's choice for `ja-xolq.4.4` (2026-12-10) was to run the assay once at 6
 - **World 4 runs out of food:** it ends the hour with 87–98 workers and a larder of 1–6, and at most 4 larvae waited at any sample, with food or without; that is `ja-1gwy`.
 
 **Still open.** `LEG` and `PICK_LOAD`; how harvesters feed larvae from the seed chambers; world 4's collapse (`ja-1gwy`), which no reach fixes.
+
+## 110. Nest restructuring: carriers put spoil back underground (design, ja-ksqx.9, 2026-12-13)
+
+**Problem.** The nest is dug and almost never undone. The one fill rule takes dead ends only; under tip digging it puts back 1 % of dug soil (8 of 862 loads, 200 workers, 80 seeds; 11 % under the digging of before #553). No rule closes a loop, and the default still has 47 loops at 600 workers (§103). The owner's goal is a nest that is "maintained rather than having wide open spaces, useless routes and islands" (2026-12-12: "the solution will be some flavor of restructuring/backfill").
+
+**What the research found** ([nest-restructuring.md](nest-restructuring.md)). Ants do put spoil back underground: 2.5 % of dug sand in *Pogonomyrmex badius*, 17 % in *Trachymyrmex septentrionalis*, in existing chambers and shafts, as a by-product of digging elsewhere, and re-dug within days. No study shows an ant sensing that a passage is unused; the words exist only in two termite abstracts. Nests are not shrunk: *Camponotus fellah* with room to spare stops digging and does not fill.
+
+**Plan** (each a body rule on a carrier's drop behind a setting, off = today's game bit for bit; no situation field, $0/h in every lane):
+- **R0, measures.** Nest lab: refilled share of dug soil (target 2.5–17 %), cells re-dug after a fill, loops closed per hour, and a stranding guard (no ant, brood, food or chamber cut off from the hole by a fill: 0).
+- **R1, silting.** A carrier may put its pellet into a cell beside it whose filling leaves the way open (by touch), where spoil already lies or the space is wide, and no brood, food or nestmate is sensed. Outcome grounded, cue inferred.
+- **R2, plugging a quiet corridor (design; the owner's call).** A carrier fills a corridor cell that smells far fainter than its own path, with no brood, food or nestmate beyond it. This is what closes a loop; a blocked ant digs out by the tip rule.
+
+**Not proposed.** Soil fetched in order to fill, net shrinkage of the nest, sealing at a corpse or an enemy (termite behaviour).
+
+**Assays and targets.** Nest lab at 300 and 600 workers, 80 seeds, against the default: the carrier criterion (§103), refilled share in the band, stranding 0, food stored and workers not below the default, loops down for R2. Whole game with `--set both.`.
+
+**Open (owner).** Whether to build R2 though it is design; what a fill does to hyphae, spores and corpses in the cell; whether the 2.5–17 % band (sandy-soil species) is the right target. To fetch by hand: Römer & Roces 2015, Rasse & Deneubourg 2001.
