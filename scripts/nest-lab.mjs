@@ -276,6 +276,24 @@ const SHOWN = [
   "cutOffCells",
   "idleTunnelShare",
   "idleChambers",
+  // Fills (R0, PRD §110): fills seen below ground and their share of soil dug, those still standing, cells filled and dug
+  // out again, what each fill closed (a dead end or edge, a narrowing, a loop, a cut; fills in a part already cut off), what a cut stranded, fills not placed.
+  "fillEvents",
+  "fillEventShare",
+  "fillStanding",
+  "fillRedug",
+  "fillsEnd",
+  "fillsNarrow",
+  "fillsLoop",
+  "loopsClosed",
+  "loopsClosedPerHour",
+  "fillsPocket",
+  "strandedAnts",
+  "strandedBrood",
+  "strandedFood",
+  "strandedChamberCells",
+  "fillMissed",
+  "looseFilled",
 ];
 
 const median = (xs) => {

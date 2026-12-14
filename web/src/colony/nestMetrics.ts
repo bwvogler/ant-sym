@@ -385,6 +385,183 @@ export function nestProbe(colony = 0): NestProbe {
   });
   /** when an ant last stood in each curtain cell */
   const usedAt = new Map<number, number>();
+  // Fills (R0, docs/nest-restructuring.md): every cell an ant filled below ground, by its latest fill, and what each closed.
+  const fills = new Map<number, { x: number; y: number; at: number }>();
+  const fill = {
+    seen: 0,
+    last: -Infinity,
+    events: 0,
+    end: 0,
+    narrow: 0,
+    loop: 0,
+    cut: 0,
+    pocket: 0,
+    redug: 0,
+    loops: 0,
+    missed: 0,
+    ants: 0,
+    brood: 0,
+    food: 0,
+    chamber: 0,
+  };
+  /**
+   * What the fill of (x, y) closed, read at the end of the tick it was made in (so on the nest as the other ants left it):
+   * - a dead end or a wide space's edge: its open neighbours are one run;
+   * - a cut: some of its sides are still joined to the hole and some no longer are; the ants, brood, food and chamber cells
+   *   beyond it are stranded;
+   * - a fill in a pocket: none of its sides is joined to the hole, so it was made in a part already cut off (by an ant
+   *   stranded there) and cuts nothing new;
+   * - else every side is still joined the other way round, and the ground between the sides says which. The fill joins
+   *   those pieces of ground into one; `loops` counts a piece of LOOP_MIN cells or more, and the ground outside the nest
+   *   is always one such piece, so the loops closed are the pieces that large, less one. None closed is a narrowing (a
+   *   wide space's ragged middle, or a small island joined to its wall). A fill at a three-way junction can close two:
+   *   `fillsLoop` counts the fill, `loopsClosed` the loops.
+   */
+  const closed = (c: Colony, map: WorldMap, x: number, y: number) => {
+    const open = (px: number, py: number) => py >= CRUST && rockAt(map, px, py) === OPEN && !isSky(map, px, py);
+    const sides: [number, number][] = []; // the first cell of each run of open neighbours
+    const ground: [number, number][] = []; // the first cell of each run of ground between them
+    let prev = open(nx(x, y, 5), ny(y, 5));
+    for (let d = 0; d < 6; d++) {
+      const tx = nx(x, y, d);
+      const ty = ny(y, d);
+      const o = open(tx, ty);
+      if (o && !prev) sides.push([tx, ty]);
+      if (!o && prev) ground.push([tx, ty]);
+      prev = o;
+    }
+    if (sides.length < 2) return void fill.end++; // (all six open: no run starts, so that is here too)
+    const hole = holeOf(c);
+    const reach = hole ? nestCells(map, hole) : null;
+    const lost = reach ? sides.filter(([sx, sy]) => !reach.has(key(sx, sy))) : [];
+    if (lost.length === sides.length) return void fill.pocket++;
+    if (lost.length) {
+      fill.cut++;
+      const beyond = new Set<string>(lost.map(([sx, sy]) => key(sx, sy)));
+      const queue = [...lost];
+      for (let k = 0; k < queue.length; k++) {
+        const [qx, qy] = queue[k]!;
+        if (map.food.get(qx, qy) > 0) fill.food++;
+        if ((map.chambers?.at(qx, qy) ?? -1) >= 0) fill.chamber++;
+        for (let d = 0; d < 6; d++) {
+          const tx = nx(qx, qy, d);
+          const ty = ny(qy, d);
+          if (beyond.has(key(tx, ty)) || !open(tx, ty)) continue;
+          beyond.add(key(tx, ty));
+          queue.push([tx, ty]);
+        }
+      }
+      for (let i = 0; i < c.n; i++) {
+        if (!c.alive[i] || c.layer[i] !== CURTAIN) continue;
+        cellOf(c.x[i], c.y[i]);
+        if (beyond.has(key(CELL[0], CELL[1]))) fill.ants++;
+      }
+      for (const b of c.brood.items) if (b.held < 0 && beyond.has(key(b.x, b.y))) fill.brood++;
+      return;
+    }
+    // Every side still joined: the fill has joined the pieces of ground that lay between them.
+    let big = 0;
+    for (const [gx, gy] of ground) {
+      const seen = new Set<string>([key(x, y), key(gx, gy)]); // never back through the filled cell
+      const queue: [number, number][] = [[gx, gy]];
+      for (let k = 0; k < queue.length && queue.length < LOOP_MIN; k++) {
+        const [qx, qy] = queue[k]!;
+        for (let d = 0; d < 6; d++) {
+          const tx = nx(qx, qy, d);
+          const ty = ny(qy, d);
+          if (seen.has(key(tx, ty)) || open(tx, ty)) continue;
+          seen.add(key(tx, ty));
+          queue.push([tx, ty]);
+        }
+      }
+      if (queue.length >= LOOP_MIN) big++;
+    }
+    if (big < 2) return void fill.narrow++;
+    fill.loop++;
+    fill.loops += big - 1;
+  };
+  /**
+   * New fills since the last tick. Every fill is an ant's (dig.ts backfill), made from the cell beside it, and the ant may
+   * step once more in the same tick: so when the colony's fill counters move, the cells within two steps of each ant
+   * underground are read for a fill made since the last tick. One whose ant has gone by then (it died in the same tick) is
+   * counted in `fillMissed` and never placed later: only this tick's fills are read (a colony's clock moves on before its
+   * ants act, so a fill carries the time of the tick it was made in).
+   */
+  const noteFills = (game: Game) => {
+    const c = game.colonies[colony];
+    if (!c) return;
+    const count = c.soilFilled + c.looseFilled;
+    const since = fill.last;
+    fill.last = c.time; // a fill carries its colony's clock (dig.ts backfill)
+    if (count === fill.seen) return;
+    const map = curtainOf(game, c);
+    let found = 0;
+    const look = (tx: number, ty: number) => {
+      if (ty < CRUST || rockAt(map, tx, ty) === OPEN) return;
+      const at = map.filledAt.get(tx, ty);
+      if (!(at > Math.fround(since))) return; // not filled, or filled before this tick (the layer holds 32-bit times)
+      const k = cellKey(tx, ty);
+      const was = fills.get(k);
+      if (was?.at === at) return;
+      if (was) fill.redug++; // filled, dug out and filled again
+      fills.set(k, { x: tx, y: ty, at });
+      found++;
+      fill.events++;
+      closed(c, map, tx, ty);
+    };
+    for (let i = 0; i < c.n; i++) {
+      if (!c.alive[i] || c.layer[i] !== CURTAIN) continue;
+      cellOf(c.x[i], c.y[i]);
+      const ax = CELL[0];
+      const ay = CELL[1];
+      for (let d = 0; d < 6; d++) {
+        const tx = nx(ax, ay, d);
+        const ty = ny(ay, d);
+        look(tx, ty);
+        for (let e = 0; e < 6; e++) look(nx(tx, ty, e), ny(ty, e));
+      }
+    }
+    fill.missed += Math.max(0, count - fill.seen - found);
+    fill.seen = count;
+  };
+  /**
+   * The fills as measures: standing ones are still soil with that fill's time on them; an open one was dug out again.
+   * `fillStandingShare` is the field studies' figure, soil left below ground over all the soil ever taken out for the nest:
+   * standing fills over the nest's open cells (the nest the colony started with among them) plus the standing fills. A cell
+   * dug, filled and dug again is one open cell there, where `fillEventShare` (fills over `soilDug`) counts it dug twice.
+   */
+  const filled = (game: Game, c: Colony): Record<string, number> => {
+    const map = curtainOf(game, c);
+    let standing = 0;
+    let open = 0;
+    for (const f of fills.values()) {
+      if (rockAt(map, f.x, f.y) === OPEN) open++;
+      else if (map.filledAt.get(f.x, f.y) === f.at) standing++;
+    }
+    const hours = game.time / 3600;
+    const hole = holeOf(c);
+    const nest = hole ? nestCells(map, hole).size : 0;
+    return {
+      fillEvents: fill.events,
+      fillEventShare: c.soilDug > 0 ? fill.events / c.soilDug : NaN,
+      fillStanding: standing,
+      fillStandingShare: c.soilDug > 0 ? standing / (nest + standing) : NaN,
+      fillRedug: fill.redug + open,
+      fillsEnd: fill.end,
+      fillsNarrow: fill.narrow,
+      fillsLoop: fill.loop,
+      loopsClosed: fill.loops,
+      loopsClosedPerHour: hours > 0 ? fill.loops / hours : NaN,
+      fillsCut: fill.cut,
+      fillsPocket: fill.pocket,
+      strandedAnts: fill.ants,
+      strandedBrood: fill.brood,
+      strandedFood: fill.food,
+      strandedChamberCells: fill.chamber,
+      fillMissed: fill.missed,
+      looseFilled: c.looseFilled,
+    };
+  };
   const walk = (game: Game) => {
     const c = game.colonies[colony];
     if (!c) return;
@@ -443,6 +620,7 @@ export function nestProbe(colony = 0): NestProbe {
   return {
     tick(game) {
       walk(game);
+      noteFills(game);
       if (game.time < next) return;
       next = game.time + SAMPLE;
       const c = game.colonies[colony];
@@ -513,6 +691,7 @@ export function nestProbe(colony = 0): NestProbe {
         stillShare: stillN ? stillSum / stillN : NaN,
         ageDepthR: ageDepth(c),
         ...idle(game, c),
+        ...filled(game, c),
         population: c.population,
         brood: c.brood.size,
         births: c.births,
@@ -678,6 +857,24 @@ export const NEST_TARGETS: readonly NestTarget[] = [
     nearHi: 0.15,
     why: "food carried underground delivered within 120 s",
     source: "ja-cwu, ja-3po",
+  },
+  {
+    metric: "fillStandingShare",
+    lo: 0,
+    hi: 0.17,
+    nearLo: 0,
+    nearHi: 0.25,
+    why: "soil put back and still there, over all the soil taken out for the nest: no more than the most found standing in a field nest (a ceiling, not a goal)",
+    source: "Tschinkel & Seal 2016 (17 %); Tschinkel, Rink & Kwapich 2015 (about 1 % as backfill); docs/nest-restructuring.md",
+  },
+  {
+    metric: "fillsCut",
+    lo: 0,
+    hi: 0,
+    nearLo: 0,
+    nearHi: 0,
+    why: "no fill cuts open cells off from the hole (the stranding guard)",
+    source: "ja-ksqx.9.2; docs/nest-restructuring.md",
   },
 ];
 
