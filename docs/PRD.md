@@ -9773,6 +9773,23 @@ No assay moves beyond chance. In game1 the food stored and the colony's size are
 **Next.** Tuning the start rates only sets how much mesh is dug (47 loops at 600 workers). Removing a loop or an unused passage needs restructuring: backfill beyond dead ends, by a sensed cue. No plan exists yet; Tschinkel, Rink & Kwapich 2015 report frequent backfilling and re-excavation in *P. badius* with no trigger identified. (Planned in §110, then declined by the owner 2026-12-14: loops are to be avoided where they are dug.)
 
 
+### Where the loops come from, and which way tunnels run (ja-ksqx.6.39, 2026-12-14)
+
+**Measured** (default at `9455cd0e`, nest lab, 300 workers, 60 minutes, seeds 1–8; a one-off probe that reads each new dug cell, not kept in the repo):
+
+| kind of dig | cycles closed | loops made (the lab's `loops`) |
+|---|---|---|
+| a tunnel's tip into another passage | 228 | 145 (83 %) |
+| a cell in or beside a chamber | 62 | 30 (17 %) |
+| other | 2 | 0 |
+
+- 6,521 digs; 292 of them (4.5 %) closed a cycle. Loops made by depth under the crust: 12 in rows 0–5, 35 in rows 6–15, 81 in rows 16–30, 47 deeper. The nests ended with 11–30 loops.
+- **Tunnel headings** (four 30-minute games, 2,314 dug tunnel cells, by the heading each was dug at): steeply down 14 %, slanting down 28 %, level 31 %, slanting up 21 %, steeply up 6 %. A tunnel takes the way of the wall it starts from; nothing pulls it down.
+
+**Research** (`sensed-digging.md` §8): in every vertical lab set-up and every cast read, tunnels descend, at a slant that differs by species (*C. fellah* mostly 30–60° from horizontal; *P. badius* 20–30° steepening to 45–60°; *P. occidentalis* about 40°), and the deep nest is a tree. That the direction is sensed rests on one experiment (Sudd 1972, unverified). The rule the game copied (straight fronts, joins by collision) was fitted on horizontal discs with no gravity in the digging plane.
+
+**Proposed, not built (the owner's call):** a digger at a tunnel's tip turns its heading toward a downward slant, by the gravity sense the nest's walkers already use, and no tunnel is started upward from a wall. Off by default until measured; no situation field, so no Jev cost. Judged in the lab on 80 seeds at 300 and 600 workers against the default: loops and loops made by tip collisions down; the carrier criterion (above); food stored and workers not below the default; chambers still dug. Design, not biology: the slant chosen, the turn per cell, and the expectation that descending tunnels collide less in a side view.
+
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
 **Problem.** Today a colonised corpse puts out its spores the moment it is rooted (`CORPSE.spores` at `CORPSE.rate`, no wait, no choice of moment). The campaign's first direct verb after the Last walk (`docs/campaign.md`) was "Sporulate here: burst a patch's or cadaver's spores now, by the player's choice".
