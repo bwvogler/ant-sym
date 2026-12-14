@@ -1,6 +1,6 @@
 # Nest restructuring: ants put spoil back underground, but no study shows what makes one fill an unused passage
 
-*Research note for bead `ja-ksqx.9` (stage: plan, PRD §110). Written 2026-12-13, against code at `f27388ee` (#554). Searched through Europe PMC, PubMed and PMC E-utilities, Crossref, Semantic Scholar and OpenAlex; every DOI under Sources was checked with Crossref. **Not reached** (publisher bot walls, hosts not allowed): Römer & Roces 2015, Rasse & Deneubourg 2001, Buhl et al. 2005, Franks et al. 1992, Aleksiev et al. 2007, Tschinkel 2017, Bollazzi & Roces 2007 and 2010 (the *Insectes Sociaux* paper; the *J Ethol* 2010 one in §4 was read as an abstract), and the full texts of Halfen & Hasiotis 2010, Su & Lee 2009 and Tucker et al. 2004. Numbers read only in an abstract or a citing sentence are marked **unverified**.*
+*Research note for bead `ja-ksqx.9` (stage: R0 built in #557; R1 dropped and R2 declined by the owner 2026-12-14; PRD §110). Written 2026-12-13, against code at `f27388ee` (#554). Searched through Europe PMC, PubMed and PMC E-utilities, Crossref, Semantic Scholar and OpenAlex; every DOI under Sources was checked with Crossref. **Not reached** (publisher bot walls, hosts not allowed): Römer & Roces 2015, Rasse & Deneubourg 2001, Buhl et al. 2005, Franks et al. 1992, Aleksiev et al. 2007, Tschinkel 2017, Bollazzi & Roces 2007 and 2010 (the *Insectes Sociaux* paper; the *J Ethol* 2010 one in §4 was read as an abstract), and the full texts of Halfen & Hasiotis 2010, Su & Lee 2009 and Tucker et al. 2004. Numbers read only in an abstract or a citing sentence are marked **unverified**.*
 
 Today the nest is dug and almost never undone. One rule fills: a soil carrier fills a **dead end** beside it that smells far fainter than its own path (`dig.ts` `backfill`, `staleBelow`), or any dead end once it has stalled for 60 s (`BACKFILL.stall`). The stall half does almost all of it. In the nest lab at 200 workers for 30 minutes (`node scripts/nest-lab.mjs run --sizes 200 --seeds 1-4 --minutes 30` for the default, the same with `--set colony.backfill.stall=0` for the stall rule off; review of #556, 4 seeds), the default fills 70–136 cells of 497–795 dug, **13–17 %**; with the stall rule off it fills 1–13 of 327–685, 0.3–2 % (PRD §103's 80 seeds: 66–121 cells in the stall arms against 8 without). So the default already puts back as much as the most any field study measured (§1). What it never does is close a loop, since a loop has no dead end: the default still has 47 loops at 600 workers (PRD §103). The question: **what does an ant sense that makes it fill part of its nest, and do real ants remodel a nest at all?**
 
@@ -53,6 +53,8 @@ Today the nest is dug and almost never undone. One rule fills: a soil carrier fi
 
 ## The mechanic
 
+*The proposal as written 2026-12-13. R1 and R2 were not built: see Decided, below.*
+
 Three slices, best grounded first. Each is a **body rule on a carrier's drop**, never a policy question: no situation field is added and **the Jev cost is none** ($0/h in every lane). Each sits behind a setting whose off value is today's game bit for bit. All cues are in the sense table already (fresh spoil, encounter rate, brood odour, trail scent, touch at its own cell); none reads the chamber table, a loop count or the colony's size. One scripted read stays: every fill today passes `occupied` and `byANest` (`dig.ts`), the vision gap row "Backfill and its safety" (a scan of every ant and all brood; `ja-k4k.5`). R1 and R2 keep that check as it is and run it in more places; replacing it with the `col.friends` grid is `ja-k4k.5`'s work, not this epic's.
 
 1. **R0, the measures (no behaviour change).** The nest lab gains: cells filled and still filled at the end over cells dug (the field's measure; ceiling 17 %, §1) with fill events beside it, cells re-dug after a fill, loops closed per hour, and a **stranding guard**: no ant, brood, food or chamber is ever cut off from the hole by a fill (target 0). The guard is a lab measure, not something an ant reads. `idleTunnelCells` and `idleChambers` exist.
@@ -62,6 +64,12 @@ Three slices, best grounded first. Each is a **body rule on a carrier's drop**, 
 Not proposed: soil fetched in order to fill, and net shrinkage (§3: against *C. fellah*); sealing at a corpse or an enemy (§4: termites).
 
 **Assays and targets.** Nest lab, 300 and 600 workers, 80 seeds, against the default, judged by the owner's carrier criterion (PRD §103) plus: standing fill not above 17 % (a ceiling; a setting that breaks it says so); stranding 0; food stored and workers not below the default; loops down for R2. Whole game with `--set both.`.
+
+## Decided (owner, 2026-12-14): the epic ends at R0
+
+- **R1 is dropped:** the baseline below shows its gate (standing fill well below 17 %) is not met at 300 or 600 workers, and silting closes no loop.
+- **R2 is declined:** no ant study shows a passage filled because it is unused (§2), and *C. fellah* leaves spare room alone (§3). The owner: "I don't want to do something ants don't do."
+- **What stays:** R0's fill measures and the stranding guard. Loops are a matter of how tunnels are dug (`sensed-digging.md` §7, `ja-ksqx.6`): *P. badius* casts are trees below the top 10–15 cm, with no rejoining described (Tschinkel 2004), and no study counts loops closed by filling (What was not found), so the game avoids digging the joins and does not fill them afterwards.
 
 ## What R0 measured
 
@@ -77,6 +85,8 @@ Almost every fill stays (6–12 % are dug out again). By the field's measure the
 
 ## Play
 
+*The play case as written 2026-12-13 for R1 and R2, which were not built: see Decided, above.*
+
 - **What the player sees.** A nest that is kept: quiet side passages silt up and close, wide spaces narrow, and a closed branch may be opened again when the colony needs it. Filled cells are already drawn as soil; the Learn guide gets a paragraph ("ants put some of what they dig back underground").
 - **What the player chooses.** Nothing new directly: this is the colony's nature. It makes the fungus's choices matter more: hyphae and spores in a branch the colony stops using get walled off, so where the fungus grows relative to traffic matters. Whether a fill kills, buries or preserves a hypha is an open decision below.
 - **Progression and counterplay.** A fill is slow (one pellet a cell) and only happens while the colony digs, so it is a slope. Risk: a free defence if fills bury the fungus's early foothold.
@@ -85,11 +95,10 @@ Almost every fill stays (6–12 % are dug out again). By the field's measure the
 
 ## Open questions
 
-- **Owner (review of #556, D1):** what is the epic for, now that the default already refills 13–17 % by events? R0 only and decide after; skip R1 and build R2 as design (the only slice that closes a loop); or R1 then R2.
+- **Decided 2026-12-14** (above): what the epic is for. R1 dropped, R2 declined; it ends at R0.
 - **Owner:** what happens to hyphae, spores and corpses in a cell that is filled (buried and kept, or destroyed)?
 - **Owner:** is 17 % standing fill the right ceiling, given it comes from sandy-soil species?
 - **To fetch by hand:** Römer & Roces 2015 (the one ant paper likely to hold a refilling number) and Rasse & Deneubourg 2001; the owner may have access.
-- **To measure (R0):** the default's standing fill against its fill events, at 200, 300 and 600 workers; how often a filled cell is re-dug.
 
 ## Sources
 

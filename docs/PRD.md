@@ -9770,7 +9770,7 @@ No assay moves beyond chance. In game1 the food stored and the colony's size are
 
 **Decision (owner, 2026-12-12).** The one-fifth rates are the default: `FORK` 0.02, `START` 0.01, `START_HUG` 0.02 (`tuning/dig.ts`). Golden masters and the scene call logs are re-recorded. Early digging is slower, so tests whose subject is not the default (wiring, the Y fork's shape, saves, the 3D view) keep the earlier rates for their colony, each with its reason in a comment. Jev cost (pr-notes, offline): modes $0.152 → $0.144/h (−5.7 %), fungus $0.035 → $0.038/h (+8.9 %), response lanes $0.290 → $0.303/h (+4.5 %); no legend, question or schema changes, the game asks at a different rate.
 
-**Next.** Tuning the start rates only sets how much mesh is dug (47 loops at 600 workers). Removing a loop or an unused passage needs restructuring: backfill beyond dead ends, by a sensed cue. No plan exists yet; Tschinkel, Rink & Kwapich 2015 report frequent backfilling and re-excavation in *P. badius* with no trigger identified.
+**Next.** Tuning the start rates only sets how much mesh is dug (47 loops at 600 workers). Removing a loop or an unused passage needs restructuring: backfill beyond dead ends, by a sensed cue. No plan exists yet; Tschinkel, Rink & Kwapich 2015 report frequent backfilling and re-excavation in *P. badius* with no trigger identified. (Planned in §110, then declined by the owner 2026-12-14: loops are to be avoided where they are dug.)
 
 
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
@@ -10225,11 +10225,13 @@ The owner's choice for `ja-xolq.4.4` (2026-12-10) was to run the assay once at 6
 
 **Still open.** `LEG` and `PICK_LOAD`; how harvesters feed larvae from the seed chambers; world 4's collapse (`ja-1gwy`), which no reach fixes.
 
-## 110. Nest restructuring: carriers put spoil back underground (design, ja-ksqx.9, 2026-12-13)
+## 110. Nest restructuring: carriers put spoil back underground (R0 built, #557; R1 dropped and R2 declined 2026-12-14; ja-ksqx.9)
 
 **Problem.** The nest is dug and almost never undone. The one fill rule takes dead ends only. With the stalled-carrier fill (the default since #553) it already fills 13–17 % of dug cells by fill events (70–136 of 497–795, nest lab, 200 workers, 30 minutes, seeds 1–4; 0.3–2 % with `backfill.stall` 0; review of #556), as much as the most any field study measured. But no rule closes a loop, and the default still has 47 loops at 600 workers (§103). The owner's goal is a nest that is "maintained rather than having wide open spaces, useless routes and islands" (2026-12-12: "the solution will be some flavor of restructuring/backfill").
 
 **What the research found** ([nest-restructuring.md](nest-restructuring.md)). Ants do put spoil back underground: 2.5 % of dug sand in *Pogonomyrmex badius* (about 1 % as backfill of chambers and shafts), 17 % in *Trachymyrmex septentrionalis*, standing when the nest was excavated, in existing chambers and shafts, as a by-product of digging elsewhere, and re-dug within days. No study shows an ant sensing that a passage is unused; the words exist only in two termite abstracts. The one ant study that looked saw almost no filling of spare room (*Camponotus fellah*, groups of 5–15); the paper most likely to say otherwise, Römer & Roces 2015, was not reached.
+
+*The proposal as written 2026-12-13. R1 and R2 were not built: see Decided, below.*
 
 **Plan** (each a body rule on a carrier's drop behind a setting, off = today's game bit for bit; no situation field, $0/h in every lane):
 - **R0, measures.** Nest lab: cells filled and still filled at the end over all the soil taken out for the nest (ceiling 17 %), fill events beside it, cells re-dug after a fill, loops closed per hour, and a stranding guard (no ant, brood, food or chamber cut off from the hole by a fill: 0; a lab measure, not something an ant reads).
@@ -10243,7 +10245,7 @@ The owner's choice for `ja-xolq.4.4` (2026-12-10) was to run the assay once at 6
 
 **Play.** Quiet passages close and may be opened again; no new player choice (the colony's nature), but where the fungus grows relative to traffic matters more. Risks: brood or the queen entombed, porters starved of routes, a free defence against the fungus's foothold.
 
-**Beads.** Epic `ja-ksqx.9`: `.9.1` fetch Römer & Roces 2015 (blocks R2), `.9.2` R0, `.9.3` R1, `.9.4` R2, `.9.5` the fill-and-fungus decision, `.9.6` the `dig.ts` citation.
+**Beads.** Epic `ja-ksqx.9`: `.9.1` fetch Römer & Roces 2015 (blocks nothing now), `.9.2` R0 (done, #557), `.9.3` R1 and `.9.4` R2 (closed, not built), `.9.5` the fill-and-fungus decision, `.9.6` the `dig.ts` citation, `.9.7` the scorecard by the median.
 
 **R0 baseline (2026-12-13, #557; nest lab, the default, seeds 1–80, medians with the range).**
 
@@ -10261,4 +10263,6 @@ The owner's choice for `ja-xolq.4.4` (2026-12-10) was to run the assay once at 6
 - **What it means for the plan.** R1 (silting) would add fills to a default already near or over the ceiling and closes no loop: its gate (standing fill well below 17 %) is not met at 300 or 600 workers. Loops are untouched by filling: 11, 22 and 47 a nest. Only R2 addresses them.
 - Runs: 200 workers locally (`node scripts/nest-lab.mjs run --sizes 200 --seeds 1-80 --minutes 30`); 300 workers, Actions runs 49165726140 and 49169517441; 600 workers with `world.fence=52`, runs 49157960110 and 49161613218 (made at da980a4; the measure's later form is recomputed from their `fillStanding` and `nestCells`, and matches a fresh run of seeds 1–4 at 200 workers to four places).
 
-**Open (owner).** What the epic is for now that R0 shows the default at 12–19 % standing fill and no loop closed (review of #556, D1): skip R1 and build R2 as design; or stop at R0. Whether the ceiling judges the median over seeds or each seed (review of #557, D1). What a fill does to hyphae, spores and corpses in the cell. Whether 17 % (sandy-soil species) is the right ceiling. To fetch by hand: Römer & Roces 2015, Rasse & Deneubourg 2001.
+**Decided (owner, 2026-12-14).** R1 (silting) is dropped: its gate is not met at 300 or 600 workers and it closes no loop (`ja-ksqx.9.3` closed, not built). R2 (plugging a quiet corridor) is declined: put to the owner as design, with no ant study for it and *Camponotus fellah* against (filling of spare room "extremely rare", Rajendran et al. 2026), the answer was "I don't want to do something ants don't do" (`ja-ksqx.9.4` closed, not built). The epic ends at R0: the lab's fill measures and the stranding guard stay, and loops are to be avoided where they are dug (`ja-ksqx.6`), not filled afterwards. The 17 % ceiling judges the median over seeds, with the number of seeds over 25 % reported beside it (0, 4 and 16 of 79 at 200, 300 and 600 workers on the baseline); the scorecard still marks each seed until `ja-ksqx.9.7` changes it.
+
+**Open (owner).** What a fill does to hyphae, spores and corpses in the cell. Whether 17 % (sandy-soil species) is the right ceiling. To fetch by hand: Römer & Roces 2015, Rasse & Deneubourg 2001.
