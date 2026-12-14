@@ -63,6 +63,12 @@ Not proposed: soil fetched in order to fill, and net shrinkage (§3: against *C.
 
 **Assays and targets.** Nest lab, 300 and 600 workers, 80 seeds, against the default, judged by the owner's carrier criterion (PRD §103) plus: standing fill not above 17 % (a ceiling; a setting that breaks it says so); stranding 0; food stored and workers not below the default; loops down for R2. Whole game with `--set both.`.
 
+## Decided (owner, 2026-12-14): the epic ends at R0
+
+- **R1 is dropped:** the baseline below shows the default near or over the 17 % ceiling, and silting closes no loop.
+- **R2 is declined:** no ant study shows a passage filled because it is unused (§2), and *C. fellah* leaves spare room alone (§3). The owner: "I don't want to do something ants don't do."
+- **What stays:** R0's fill measures and the stranding guard. Loops are a matter of how tunnels are dug (`sensed-digging.md`, `ja-ksqx.6`): real nests are trees below the first few centimetres because few joins are dug, not because joins are filled.
+
 ## What R0 measured
 
 The default on seeds 1–80 (#557; medians with the range; PRD §110 has the runs). Standing fill is over all the soil taken out for the nest: the nest's open cells, the ones the colony started with among them, plus the fills still standing.
