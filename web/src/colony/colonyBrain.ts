@@ -399,7 +399,12 @@ export function validResponse(hook: ResponseHook, answer: string): boolean {
  * with no draw Jev's own answer; `get` and `drop` as booleans.
  */
 export function responseOf(hook: ResponseHook, key: string, answer: string, draw?: AntDraw): ResponseAnswer {
-  const a = pickFor(answer, draw, `${hook}|${key}`);
+  return responseFrom(hook, `${hook}|${key}`, answer, draw);
+}
+
+/** responseOf with the draw's salt (`${hook}|${key}`) already made: a ResponseSlot's. */
+export function responseFrom(hook: ResponseHook, salt: string, answer: string, draw?: AntDraw): ResponseAnswer {
+  const a = pickFor(answer, draw, salt);
   return hook === "get" || hook === "drop" ? a === "true" : (a as ResponseAnswer);
 }
 
@@ -408,18 +413,62 @@ export function responseOf(hook: ResponseHook, key: string, answer: string, draw
  * the returns (the other lanes aren't sent them, so they don't key on them: review of #38).
  */
 export function responseKey(hook: ResponseHook, t: Touch): string {
-  return hook === "carry"
-    ? CARRY_KEY.key(t)
-    : hook === "contact"
-      ? CONTACT_KEY.key(t)
-      : hook === "leave"
-        ? (t.mode === "fight" ? RAIDER_KEY : FORAGER_KEY).key(t)
-        : touchKey(t);
+  return hook === "carry" || hook === "contact" || hook === "leave" ? KEY_SCHEMAS[keySchemaOf(hook, t)]!.key(t) : touchKey(t);
 }
 const CARRY_KEY = touchSchemaOf([...TOUCH_KEY_FIELDS, "deliveryAttempt", "deliveryTarget", "deliveryPlace"]);
 const CONTACT_KEY = touchSchemaOf([...TOUCH_KEY_FIELDS, "alarm", "odds"]);
 const RAIDER_KEY = touchSchemaOf([...TOUCH_KEY_FIELDS, "raid"]);
 const FORAGER_KEY = touchSchemaOf([...TOUCH_KEY_FIELDS, "returns", "crowd"]);
+/** touchKey's fields as a schema (touchKey is TOUCH_KEY.key: the same fields in the same order) */
+const PLAIN_KEY = touchSchemaOf(TOUCH_KEY_FIELDS);
+/** the schemas a response key is made with, by index (keySchemaOf) */
+const KEY_SCHEMAS = [PLAIN_KEY, CARRY_KEY, CONTACT_KEY, RAIDER_KEY, FORAGER_KEY] as const;
+
+/** Which of KEY_SCHEMAS makes hook's key for t (as responseKey chooses). */
+function keySchemaOf(hook: ResponseHook, t: Touch): number {
+  return hook === "carry" ? 1 : hook === "contact" ? 2 : hook === "leave" ? (t.mode === "fight" ? 3 : 4) : 0;
+}
+
+/** A response situation's cache key and its draw's salt (`${hook}|${key}`). */
+export interface ResponseSlot {
+  readonly key: string;
+  readonly salt: string;
+}
+
+/**
+ * Each hook's slots by situation code, one map per key schema (PRD §95, ja-xsqv): the response hooks are asked many times an ant a tick,
+ * and building the key and the salt as new strings each time was about a quarter of the response path. A situation's code is a few
+ * integer steps; its key and salt are made once. A memo of a pure function of the code (the key reads only the schema's fields, and the
+ * code says each of them), so it cannot make one game differ from another; bounded, dropped whole when full, as weighted.ts's DRAWABLE.
+ */
+const SLOTS: Map<number, ResponseSlot>[] = [];
+const SLOTS_MAX = 1 << 16;
+const HOOK_INDEX: Readonly<Record<ResponseHook, number>> = Object.fromEntries(RESPONSE_HOOKS.map((h, k) => [h, k])) as Record<
+  ResponseHook,
+  number
+>;
+
+/** The key responseKey(hook, t) gives and its draw's salt, made once per situation. */
+export function responseSlot(hook: ResponseHook, t: Touch): ResponseSlot {
+  const k = keySchemaOf(hook, t);
+  const schema = KEY_SCHEMAS[k]!;
+  const code = schema.codeOf(t);
+  if (code < 0) {
+    // A value outside its field's list (not one a game makes): made fresh, as responseKey would.
+    const key = schema.key(t);
+    return { key, salt: `${hook}|${key}` };
+  }
+  const at = HOOK_INDEX[hook] * KEY_SCHEMAS.length + k;
+  const slots = (SLOTS[at] ??= new Map());
+  let slot = slots.get(code);
+  if (!slot) {
+    const key = schema.key(t);
+    slot = { key, salt: `${hook}|${key}` };
+    if (slots.size >= SLOTS_MAX) slots.clear();
+    slots.set(code, slot);
+  }
+  return slot;
+}
 
 /** Cached response answers per hook, keyed by responseKey (readResponse's form): what scripts/colony-live.mjs saves and the experiments replay. */
 export type ResponseCache = Partial<Record<ResponseHook, Record<string, string>>>;
@@ -440,10 +489,10 @@ export function responsesFromAnswers(
     if (!table) continue;
     const local = base[hook] as (t: Touch, draw?: AntDraw) => ResponseAnswer;
     (over as Record<ResponseHook, (t: Touch, draw?: AntDraw) => ResponseAnswer>)[hook] = (t, draw) => {
-      const key = responseKey(hook, t);
-      const a = table[key];
+      const slot = responseSlot(hook, t);
+      const a = table[slot.key];
       onLookup?.(hook, a !== undefined);
-      return a === undefined ? local(t, draw) : responseOf(hook, key, a, draw);
+      return a === undefined ? local(t, draw) : responseFrom(hook, slot.salt, a, draw);
     };
   }
   return responses({ ...base, ...over });

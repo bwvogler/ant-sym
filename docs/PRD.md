@@ -8766,7 +8766,15 @@ The ground laid each chunk one row at a time: 64 `drawImage` calls a chunk, abou
 
 Measured at 3644×2076, early in a game, zoomed far out: **ground 33.3 → 9.6 ms, the frame's drawing 34.6 → 10.7 ms.** The owner's late-game reading on the PR preview is the check. The review of #542 found a 1 px seam at chunk edges at about one zoom in five (the chunk's width rounded); the chunk's x is drawn unrounded. The capture also reports how many chunks on show wait for a repaint each frame (`groundDeferred`).
 
-**Beads.** `ja-xsqv` and children `.1`–`.5`; related `ja-zqya`, `ja-qpv.5.6`, `ja-qpv.5.7`, `ja-qpv.4.9`, `ja-lp4.18`, `ja-vu6n`.
+**M3f, the response path made once per situation (ja-xsqv.7, 2026-12-17).** The phone's capture of 2026-12-17 (448×846, two colonies of about 775 ants) reads 1.65× of 4×, with a 19.0 ms tick and 5.7 ms of drawing, so the tick is still the limit. A CPU profile of `page-bench --jev` (60 s, seed 1) put the response hooks (get, carry, drop, trail, contact, leave: the page's lanes over the shipped answers) at **about 20 % of the tick**. On every call, each hook built its situation's key as a new string, looked it up in a text `Map` (a new string is hashed in full), and built two more strings for the draw's salt, which it hashed again.
+- **The key and the salt are made once per situation.** `colonyBrain.responseSlot` keeps them in a memo keyed by the situation's code (`schema.codeOf`, a few integer steps; −1 for a value outside its field's list, which is keyed afresh). It is a memo of a pure function of the code, bounded as `weighted.ts`'s parsed answers are. The page's hooks and `responsesFromAnswers` use it.
+- **A draw hashes only its salt.** `Colony.antDraw` keeps each ant's FNV state after `|${epoch}|` until the epoch turns. FNV runs left to right, so this is the same hash.
+- **Bit-exact:** `page-bench --jev --hash` 300 s seed 1 endless `88cd6fac`, 180 s seed 3 bounded `d4efc60c`, and the local rule 120 s seed 2 `e842a073`, each as on main. `tests/unit/responseSlot.test.ts` holds the slot to `responseKey` over the whole schema and the draw to the hash of the whole string across epochs, new ants and a new salt.
+- **The hash helper skips gaps in a colony's `layers`** (`tests/saveHash.ts`). A colony founded mid-game on a later line's curtain has holes there, and `--hash` threw on any game that founds a third colony, on main too.
+- **Tick** (`page-bench --jev --profile`, 90 s, seed 1, three alternated pairs): median 12.58 / 12.59 / 12.57 → 11.26 / 11.00 / 11.04 ms (−12 %); mean 12.97 → 11.50 ms; the ants 9.74 → 8.29 ms, of which decide fell 1.66 → 1.26 ms and steer 3.97 → 3.05 ms.
+- **Not done:** integer draws (hashing the ant, the epoch, the hook and the code as numbers). Each option would still be drawn with Jev's probability, but every game played with the cached answers would differ from today's, and the `--jev` hashes would change: that needs the owner's choice. Building the shared situation's words (`sense.touch`, about 4 % of the tick) is also left as it is.
+
+**Beads.** `ja-xsqv` and children `.1`–`.5` and `.7`; related `ja-zqya`, `ja-qpv.5.6`, `ja-qpv.5.7`, `ja-qpv.4.9`, `ja-lp4.18`, `ja-vu6n`.
 
 ## 96. The mutation tree is fogged, and its names say what they control (design, ja-77si, 2026-11-30)
 

@@ -58,7 +58,9 @@ export function hashGame(g: Game): string {
   for (const c of g.colonies) {
     walk(c);
     // Its scent on every layer it lives on, and each layer's own way out and holes.
+    // `layers` is indexed by the game's layer: a colony founded on a later line's curtain has holes for the ones between (Colony.layers).
     for (const L of c.layers) {
+      if (!L) continue;
       for (const f of Object.values(L.ph.fields)) layer(f);
       text([L.holes, L.outCells, L.outVersion, L.outAt]);
       if (L.outDist) {

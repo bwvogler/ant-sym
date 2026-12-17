@@ -53,7 +53,8 @@ import {
   type Responses,
   type AntDraw,
   type ResponseAnswer,
-  responseOf,
+  responseFrom,
+  responseSlot,
 } from "../colony/index.ts";
 
 // The colonies' Jev client: the counterpart of JevScheduler for the colony
@@ -240,9 +241,19 @@ interface ActionTrace {
 }
 const actionTraces = new WeakMap<Colony, Map<number, Partial<Record<ResponseHook, ActionTrace>>>>();
 
-function recordAction(colony: Colony, hook: ResponseHook, choice: ResponseAnswer): void {
+/** A colony's action traces, made on first use: the bound hooks take it once, not on every answer. */
+function actionTracesOf(colony: Colony): Map<number, Partial<Record<ResponseHook, ActionTrace>>> {
   let ants = actionTraces.get(colony);
   if (!ants) actionTraces.set(colony, (ants = new Map()));
+  return ants;
+}
+
+function recordAction(
+  colony: Colony,
+  ants: Map<number, Partial<Record<ResponseHook, ActionTrace>>>,
+  hook: ResponseHook,
+  choice: ResponseAnswer,
+): void {
   const i = colony.ti;
   let actions = ants.get(i);
   if (!actions) ants.set(i, (actions = {}));
@@ -750,15 +761,17 @@ export class ColonyJev {
       const base = this.#baseResponses.get(colony) ?? colony.responses;
       this.#baseResponses.set(colony, base);
       const bound = { ...base };
+      const traces = actionTracesOf(colony);
       for (const hook of RESPONSE_HOOKS) {
         const l = d.actions[hook];
         if (!l) continue;
         (bound as Record<ResponseHook, (t: Touch, draw?: AntDraw) => ResponseAnswer>)[hook] = (t, draw) => {
-          // A response lane always asks (no `asks`), so #lookup would make this key first too.
-          const key = l.key(t);
-          const answer = this.#lookup(l, t, snapshotTouch, key);
+          // A response lane always asks (no `asks`), so #lookup would make this key first too. The slot is its key (l.key(t), which is
+          // responseKey) and the draw's salt, made once per situation (PRD §95).
+          const slot = responseSlot(hook, t);
+          const answer = this.#lookup(l, t, snapshotTouch, slot.key);
           if (!answer) return base[hook](t, draw);
-          const choice = responseOf(hook, key, answer, draw);
+          const choice = responseFrom(hook, slot.salt, answer, draw);
           if (
             hook === "carry" &&
             t.carrying === "food" &&
@@ -767,7 +780,7 @@ export class ColonyJev {
             colony.params.deliveryLane === 0
           )
             colony.params.deliveryLane = 1;
-          recordAction(colony, hook, choice);
+          recordAction(colony, traces, hook, choice);
           return choice;
         };
       }
