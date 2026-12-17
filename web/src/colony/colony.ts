@@ -629,6 +629,9 @@ export class Colony {
   #drawPartGen: Float64Array;
   #drawPartHash: Int32Array;
   #drawPartPhase: Float64Array;
+  /** each ant's FNV state after `${drawSalt}|${i}|${gen}|${epoch}|` and the epoch it is for (NaN: none yet): a draw then hashes only its salt */
+  #drawEpoch: Float64Array;
+  #drawEpochHash: Int32Array;
   #drawPartSalt = -1;
   readonly #antDraw: AntDraw = Object.defineProperty(
     (salt: string): number => {
@@ -645,11 +648,18 @@ export class Colony {
         this.#drawPartGen[i] = this.gen[i]!;
         this.#drawPartHash[i] = h;
         this.#drawPartPhase[i] = unitFrom(h);
+        this.#drawEpoch[i] = NaN;
       }
       // Its own clock: an ant draws afresh every `reroll` seconds, each ant at its own phase (not the whole colony at once).
       const r = this.params.reroll;
       const epoch = r > 0 ? Math.floor(this.time / r + this.#drawPartPhase[i]!) : 0;
-      return unitFrom(fnvOn(this.#drawPartHash[i]!, `|${epoch}|${salt}`));
+      // The hash of `|${epoch}|${salt}` from the ant's part, in two pieces (FNV runs left to right): the epoch's piece is kept until the
+      // epoch turns, so a draw hashes its salt alone and builds no string (PRD §95).
+      if (this.#drawEpoch[i] !== epoch) {
+        this.#drawEpoch[i] = epoch;
+        this.#drawEpochHash[i] = fnvOn(this.#drawPartHash[i]!, `|${epoch}|`);
+      }
+      return unitFrom(fnvOn(this.#drawEpochHash[i]!, salt));
     },
     "temperature",
     { get: () => this.params.sampleTemp },
@@ -760,6 +770,8 @@ export class Colony {
     this.#drawPartGen = new Float64Array(n).fill(-1);
     this.#drawPartHash = new Int32Array(n);
     this.#drawPartPhase = new Float64Array(n);
+    this.#drawEpoch = new Float64Array(n).fill(NaN);
+    this.#drawEpochHash = new Int32Array(n);
     this.odourAxes = this.params.odourAxes;
     this.odourW = checkOdourWeights(this.params.odourWeights, this.odourAxes);
     const foe = (this.params.foeMemory ?? 0) > 0;

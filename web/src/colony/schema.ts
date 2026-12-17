@@ -21,6 +21,8 @@ export interface Schema<S> {
   encode(s: S): number;
   /** the situation at an index: the inverse of encode */
   decode(code: number): S;
+  /** encode, or −1 when a field holds a value not in its list (encode would give a code that is another situation's) */
+  codeOf(s: S): number;
   /** the cache key: the fields' values in order, joined by "|" (a field whose `key` gives null is left out) */
   key(s: S): string;
   /** what a situation looks like in the request to Jev: just the schema's fields, in order */
@@ -45,6 +47,16 @@ export function defineSchema<S extends object>(fields: readonly FieldOf<S>[]): S
       for (let i = 0; i < fields.length; i++) {
         const f = fields[i] as FieldOf<S>;
         code += (f.values as readonly unknown[]).indexOf(read(s, f)) * (strides[i] as number);
+      }
+      return code;
+    },
+    codeOf(s) {
+      let code = 0;
+      for (let i = 0; i < fields.length; i++) {
+        const f = fields[i] as FieldOf<S>;
+        const k = (f.values as readonly unknown[]).indexOf(read(s, f));
+        if (k < 0) return -1;
+        code += k * (strides[i] as number);
       }
       return code;
     },
