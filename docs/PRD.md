@@ -9788,7 +9788,21 @@ No assay moves beyond chance. In game1 the food stored and the colony's size are
 
 **Research** (`sensed-digging.md` §8): in every vertical lab set-up and every cast read, tunnels descend, at a slant that differs by species (*C. fellah* mostly 30–60° from horizontal; *P. badius* 20–30° steepening to 45–60°; *P. occidentalis* about 40°), and the deep nest is a tree. That the direction is sensed rests on one experiment (Sudd 1972, unverified). The rule the game copied (straight fronts, joins by collision) was fitted on horizontal discs with no gravity in the digging plane.
 
-**Proposed, not built (the owner's call):** a digger at a tunnel's tip turns its heading toward a downward slant, by the gravity sense the nest's walkers already use, and no tunnel is started upward from a wall. Off by default until measured; no situation field, so no Jev cost. Judged in the lab on 80 seeds at 300 and 600 workers against the default: loops and loops made by tip collisions down; the carrier criterion (above); food stored and workers not below the default; chambers still dug. Design, not biology: the slant chosen, the turn per cell, and the expectation that descending tunnels collide less in a side view.
+**Built, off by default (`digging.dip`, `digging.dipTurn`, owner's yes 2026-12-14):** a digger at a tunnel's tip turns its heading toward a slant below level, at most `dipTurn` a cell, by the gravity sense; a heading that steep or steeper is kept; no tunnel is started upward from a wall; a forager's tunnel to food in the soil is not turned. No situation field, so no Jev cost. Off is main bit for bit (goldens unchanged).
+
+**Result: loops do not fall** ([run](https://github.com/bwvogler/ant-sym/actions/runs/49949546994): nest lab, 300 workers, 60 minutes, seeds 1–40, medians; differences are paired by seed against the default, mean with its 95 % interval):
+
+| slant | loops | loops, difference | loops per 100 tunnel cells | tunnel cells | deepest row | dead ends | chambers | standing fill | food stored |
+|---|---|---|---|---|---|---|---|---|---|
+| off | 22 | | 3.93 | 522 | 65.5 | 17 | 9 | 15.8 % | 65,800 |
+| 30° | 21 | −1.6 (−4.4 to +1.2) | 3.73 | 552 | 81 | 13 | 9 | 13.6 % | 66,700 |
+| 45° | 22 | −0.7 (−3.7 to +2.4) | 3.99 | 586 | 82.5 | 14 | 9 | 12.6 % | 66,000 |
+| 60° | 23.5 | +1.5 (−1.9 to +4.9) | 3.87 | 596 | 98 | 14 | 10 | 11.3 % | 67,300 |
+
+- No slant moves the loop count past noise. Per 100 tunnel cells, 30° is lower by 0.40 (0.08 to 0.73), about a tenth; 45° and 60° are not.
+- What does move: the nest is deeper (the deepest open row 65.5 to 81–98) and less of it is filled back (15.8 % to 11–14 %). Food stored, chambers and stalled soil carriers (0 at the median in every arm; paired difference within ±0.005) are unchanged.
+- **Reading (ours, untested):** in a side view a tunnel slanting down one way still crosses one slanting down the other way from a chamber further along; the casts avoid that with a third dimension and with very few shafts (one to four series a nest, rarely more than two branches a shaft, `sensed-digging.md` §8), where these nests have about 40 junctions.
+- **Decision pending (owner):** `dip` stays 0. Whether to keep the setting for the deeper nest it gives, and what to try next for loops.
 
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
