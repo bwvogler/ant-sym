@@ -286,6 +286,25 @@ export function chooseDig(
 }
 
 /**
+ * A tunnel's heading turned toward a downward slant (DIGGING.dip, sensed-digging.md §8): `dip` degrees below level, on the
+ * side the heading already leans, by at most `turn` radians. A heading at that slant or steeper is kept as it is; `dip` 0
+ * is off. Down is +y, so a heading's sine is how steeply it descends. It reads nothing but the heading: gravity, no map.
+ */
+export function descend(aim: number, dip: number, turn: number): number {
+  if (!(dip > 0)) return aim;
+  const slant = (dip * Math.PI) / 180;
+  if (Math.sin(aim) >= Math.sin(slant) - 1e-9) return aim;
+  const target = Math.cos(aim) >= 0 ? slant : Math.PI - slant;
+  const off = angleDiff(target, aim);
+  return aim + Math.max(-turn, Math.min(turn, off));
+}
+
+/** Whether way `d` runs upward in a side view (its sine below zero: ways 4 and 5). */
+export function upward(d: number): boolean {
+  return Math.sin(DIR_ANGLE[d]) < -1e-9;
+}
+
+/**
  * Whether cell (x, y) is in a tunnel: one cell wide wherever it is, so no two of its neighbours next to
  * each other are both open (three open cells round a corner are a chamber's, the hex grid's 2×2).
  * Junctions and crossings of tunnels count; a chamber's edge doesn't.

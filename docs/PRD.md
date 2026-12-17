@@ -9781,6 +9781,38 @@ No assay moves beyond chance. In game1 the food stored and the colony's size are
 **Next.** Tuning the start rates only sets how much mesh is dug (47 loops at 600 workers). Removing a loop or an unused passage needs restructuring: backfill beyond dead ends, by a sensed cue. No plan exists yet; Tschinkel, Rink & Kwapich 2015 report frequent backfilling and re-excavation in *P. badius* with no trigger identified. (Planned in §110, then declined by the owner 2026-12-14: loops are to be avoided where they are dug.)
 
 
+### Where the loops come from, and which way tunnels run (ja-ksqx.6.39, 2026-12-14)
+
+**Measured** (default at `9455cd0e`, nest lab, 300 workers, 60 minutes, seeds 1–8; a one-off probe that reads each new dug cell, not kept in the repo):
+
+| kind of dig | cycles closed | loops made (the lab's `loops`) |
+|---|---|---|
+| a tunnel's tip into another passage | 228 | 145 (83 %) |
+| a cell in or beside a chamber | 62 | 30 (17 %) |
+| other | 2 | 0 |
+
+- 6,521 digs; 292 of them (4.5 %) closed a cycle. Loops made by depth under the crust: 12 in rows 0–5, 35 in rows 6–15, 81 in rows 16–30, 47 deeper. The nests ended with 11–30 loops.
+- **Tunnel headings** (four 30-minute games, 2,314 dug tunnel cells, by the heading each was dug at): steeply down 14 %, slanting down 28 %, level 31 %, slanting up 21 %, steeply up 6 %. A tunnel takes the way of the wall it starts from; nothing pulls it down.
+
+**Research** (`sensed-digging.md` §8): in every vertical lab set-up where the ants start at the surface, and every cast read, tunnels descend, at a slant that differs by species (*C. fellah* mostly 30–60° from horizontal; *P. badius* 20–30° steepening to 45–60°; *P. occidentalis* about 40°), and the deep nest is a tree. That the direction is sensed rests on one experiment (Sudd 1972, unverified). The rule the game copied (straight fronts, joins by collision) was fitted on horizontal discs with no gravity in the digging plane.
+
+**Built, off by default (`digging.dip`, `digging.dipTurn`, owner's yes 2026-12-14):** a digger at a tunnel's tip turns its heading toward a slant below level, at most `dipTurn` a cell, by the gravity sense; a heading that steep or steeper is kept; no tunnel is started upward from a wall; a forager's tunnel to food in the soil is not turned, though it too cannot start upward from a wall (both settings are off by default); a fork's arm may still leave upward and is turned back cell by cell. No situation field, so no Jev cost. Off is main bit for bit (goldens unchanged).
+
+**Result: loops do not fall** ([run](https://github.com/bwvogler/ant-sym/actions/runs/49949546994): nest lab, 300 workers, 60 minutes, seeds 1–40, medians; differences are paired by seed against the default, mean with its 95 % interval):
+
+| slant | loops | loops, difference | loops per 100 tunnel cells | tunnel cells | deepest row | dead ends | chambers | standing fill | food stored |
+|---|---|---|---|---|---|---|---|---|---|
+| off | 22 | | 3.93 | 522 | 65.5 | 17 | 9 | 15.8 % | 65,800 |
+| 30° | 21 | −1.6 (−4.4 to +1.2) | 3.73 | 552 | 81 | 13 | 9 | 13.6 % | 66,700 |
+| 45° | 22 | −0.7 (−3.7 to +2.4) | 3.99 | 586 | 82.5 | 14 | 9 | 12.6 % | 66,000 |
+| 60° | 23.5 | +1.5 (−1.9 to +4.9) | 3.87 | 596.5 | 98 | 14 | 10 | 11.3 % | 67,300 |
+
+- Seed 29 dug nothing in any arm (9 tunnel cells, no loops, the same on the default), so the paired differences rest on 39 seeds that differ.
+- No slant moves the loop count past noise. Per 100 tunnel cells, 30° is lower by 0.40 (0.08 to 0.73), about a tenth; 45° and 60° are not.
+- What does move: the nest is deeper (the deepest open row 65.5 to 81–98) and less of it is filled back (15.8 % to 11–14 %). Food stored, chambers and stalled soil carriers (0 at the median in every arm; paired difference within ±0.005) are unchanged.
+- **Reading (ours, untested):** in a side view a tunnel slanting down one way still crosses one slanting down the other way from a chamber further along; the casts avoid that with a third dimension and with very few shafts (typically at most four series a nest, rarely more than two branches a shaft, `sensed-digging.md` §8), where these nests have about 40 junctions.
+- **Decision pending (owner):** `dip` stays 0. Whether to keep the setting for the deeper nest it gives, and what to try next for loops.
+
 ## 104. Sporulate here: opening a cadaver after its latency (design, ja-xolq.2, 2026-12-04)
 
 **Problem.** Today a colonised corpse puts out its spores the moment it is rooted (`CORPSE.spores` at `CORPSE.rate`, no wait, no choice of moment). The campaign's first direct verb after the Last walk (`docs/campaign.md`) was "Sporulate here: burst a patch's or cadaver's spores now, by the player's choice".

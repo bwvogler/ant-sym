@@ -91,6 +91,15 @@ export const DIGGING = Object.freeze({
   through: 0,
   /** 1: an ant at a tunnel's tip digs the face ahead whatever lies beyond it (grid.ts tipFace: joining by collision); 0: the default until 2026-12-11 */
   tip: 1,
+  /**
+   * The slant below level, in degrees (0–90), that a tunnel's heading is turned toward as it is dug on in a side view, by the gravity
+   * sense (sensed-digging.md §8: where ants start at the surface, tunnels descend in every vertical set-up and cast read; C. fellah mostly 30–60°, P. badius
+   * 20–30° steepening to 45–60°). A heading already that steep or steeper is kept. With it on, no tunnel is started upward
+   * from a wall. 0: off (a tunnel keeps the way of the wall it started from). The value and `dipTurn` are design.
+   */
+  dip: 0,
+  /** the most a tunnel's heading turns toward `dip` per cell dug, in radians */
+  dipTurn: 0.35,
 } as const);
 
 /**
