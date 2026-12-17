@@ -71,7 +71,7 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
         )
       : NO_FACE;
   if (face === START_FACE && map.sky && col.params.digging.dip > 0 && upward(dirOf(h)))
-    face = GLANCE; // no tunnel is started upward in a side view (digging.dip, sensed-digging.md §8)
+    face = GLANCE; // no tunnel is started upward from a wall in a side view (digging.dip, sensed-digging.md §8)
   else if (face === START_FACE)
     face =
       digging || (col.digs(i) && rng() < col.params.digging.start * (col.needsRoom(i) ? 1 : col.params.digging.roomyDig))
