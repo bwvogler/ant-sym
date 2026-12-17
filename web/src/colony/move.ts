@@ -3,8 +3,8 @@ import { NO_KEY } from "./ants.ts";
 import type { Colony } from "./colony.ts";
 import { crossUp, mayCrossUp } from "./crossing.ts";
 import { chamberDug, crust } from "./dig.ts";
-import { cellKey, crossedDir, gauss, NO_CELL, refilled, soilFace, tunnel, wallSide } from "./grid.ts";
-import { CELL, cellOf, centreX, centreY, DIR_ANGLE } from "./hex.ts";
+import { cellKey, crossedDir, gauss, NO_CELL, refilled, soilFace, tunnel, upward, wallSide } from "./grid.ts";
+import { CELL, cellOf, centreX, centreY, DIR_ANGLE, dirOf } from "./hex.ts";
 import { touchProbe } from "./sense.ts";
 import type { AntStep } from "./step.ts";
 import { CELL_SQUEEZE, DIG_FACE, DIG_TIME, GLANCE, HUG_TIME, NO_FACE, START_FACE, WALL_LOST, WALL_PROBE } from "./tuning.ts";
@@ -70,7 +70,9 @@ export function moveDig(col: Colony, i: number, s: AntStep): boolean {
           col.params.digging.tip !== 0,
         )
       : NO_FACE;
-  if (face === START_FACE)
+  if (face === START_FACE && map.sky && col.params.digging.dip > 0 && upward(dirOf(h)))
+    face = GLANCE; // no tunnel is started upward in a side view (digging.dip, sensed-digging.md §8)
+  else if (face === START_FACE)
     face =
       digging || (col.digs(i) && rng() < col.params.digging.start * (col.needsRoom(i) ? 1 : col.params.digging.roomyDig))
         ? DIG_FACE

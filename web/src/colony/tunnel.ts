@@ -20,6 +20,8 @@ import {
   tunnel,
   tunnelEnd,
   walkable,
+  descend,
+  upward,
 } from "./grid.ts";
 import { CELL, DIR_ANGLE, centreX, centreY, dirOf, hexDistance, nx as stepX, ny as stepY } from "./hex.ts";
 import { ADULT_BEG_BELOW, NEED_FETCH, THETA_OLD } from "./hunger.ts";
@@ -379,6 +381,9 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
       // rather than run straight along the grid. Now and then it forks, 60° to one side.
       const run = tunnelHeading(map, cx, cy);
       let aim = (Number.isNaN(run) ? DIR_ANGLE[dir] : run) + gauss(col.rng) * col.params.tunnelDrift;
+      // In a side view the heading is turned toward a downward slant, by gravity (digging.dip, sensed-digging.md §8); a
+      // forager's tunnel to food in the soil follows the smell, not the slant.
+      if (map.sky && !col.forageDigs(i)) aim = descend(aim, col.params.digging.dip, col.params.digging.dipTurn);
       // A fork is a Y: this arm 60° to one side, the other 60° to the other, dug by the next digger to pass.
       let forkSide = 0;
       if (col.rng() < col.params.digging.fork) {
@@ -494,6 +499,7 @@ export function hug(col: Colony, i: number, cx: number, cy: number, fresh: boole
     col.mayDig(cx, cy) &&
     col.digs(i) &&
     startable(map, wx, wy, wallDir) &&
+    !(map.sky && col.params.digging.dip > 0 && upward(wallDir)) && // no tunnel is started upward (digging.dip)
     !refilled(map, wx, wy, col.time, col.params.backfill.hold)
   ) {
     dir = wallDir;
