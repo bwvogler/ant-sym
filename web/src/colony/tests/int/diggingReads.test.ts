@@ -63,8 +63,6 @@ test("every key of ColonyParams.digging is read from the colony's params during 
     storeBelow: ["roleFor:1"],
     through: ["moveDig:1", "walkTunnel:1"],
     tip: ["moveDig:1", "walkTunnel:1"],
-    dip: ["hug:1", "moveDig:1", "walkTunnel:1"],
-    dipTurn: ["walkTunnel:1"],
   };
 
   assert.deepEqual(Object.keys(SITES).sort(), Object.keys(DIGGING).sort(), "SITES names every key of DIGGING");
