@@ -267,6 +267,7 @@ const SHOWN = [
   "emptyChambers",
   "emptyChamberShare",
   "largestChamber",
+  "broodAreaRatio",
   "wideCells",
   "wideTunnelCells",
   "thickTunnelShare",
