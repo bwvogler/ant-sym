@@ -35,9 +35,11 @@ export const FLOOR_PER_ANT = 0.1;
 
 /** Chance an explorer touching its crowded chamber's wall widens it there; brood lying in it makes it likelier (× 1 + BROOD_PULL per brood, up to 10). */
 // tipAll + stall 60 is the default (owner, 2026-12-11, PRD §103, ja-ksqx.6.16): 0.3 -> 1, NEW_CHAMBER 0.04 -> 0.12, ROOMY_DIG 0.15 -> 0.03.
-export const WIDEN = 1;
+// Widening follows brood again (owner, 2026-12-20, PRD §103, ja-ksqx.6.31): at 1 the chance was 1 at any brood; 0.5 with
+// BROOD_PULL 0.1 is 0.5 with no brood and 1 at 10 (600 workers, seeds 1-80: carriers, tunnel, loops, food, workers within chance).
+export const WIDEN = 0.5;
 
-export const BROOD_PULL = 0.2;
+export const BROOD_PULL = 0.1;
 
 /** Widening falls off with a chamber's depth (rows) as exp(−depth / WIDEN_DEPTH). */
 export const WIDEN_DEPTH = 30;

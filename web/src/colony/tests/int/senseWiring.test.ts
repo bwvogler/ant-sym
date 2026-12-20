@@ -44,7 +44,7 @@ test("senseBrood on: the widening pull reads no chamber table, and the default d
 // ignoring `broodHere`'s return (the table's count or 0 used instead).
 test("senseBrood on: hug's widening follows the brood the ant reads", () => {
   const widens = (read: number) => {
-    // widen 0.3 (the pre-2026-12-11 default): at the default 1 the chance saturates at 1 and brood adds nothing (ja-ksqx.6.31).
+    // widen 0.3 (the default from before 2026-12-11), kept so the measured ~3x holds; the default's own pull is broodWiden.test.ts.
     // 150 workers, not 60: under the 2026-12-11 digging default 60 widen no chamber in 3 minutes.
     const colony = { senseBrood: { ...SENSE_BROOD, on: 1 }, digging: { ...DIGGING, widen: 0.3 } };
     const g = nestLabGame({ seed: 1, workers: 150, minutes: 3, colony });
@@ -58,24 +58,6 @@ test("senseBrood on: hug's widening follows the brood the ant reads", () => {
   const none = widens(0);
   const dense = widens(10);
   assert.ok(dense > none * 1.5, `reading 10 brood widens more than reading none: ${dense} against ${none}`);
-});
-
-// The default's widening follows brood too (ja-ksqx.6.31, Römer & Roces 2014: the cavity grows round brood). Widening's chance
-// is widen × (1 + broodPull × brood); a widen at which that is 1 with no brood saturates, and brood adds nothing. Mutation
-// to check: DIGGING.widen set back to 1, or broodPull to 0.
-test("default digging: hug's widening follows the brood the ant counts", () => {
-  const widens = (read: number) => {
-    const g = nestLabGame({ seed: 1, workers: 150, minutes: 3 });
-    g.colonies[0]!.broodHere = () => read;
-    for (let i = 0; i < 3 * 60 * 30; i++) {
-      g.tick(1 / 30);
-      if (g.flights.length) loseFlights(g);
-    }
-    return g.colonies[0]!.scriptedReads.widenDepth;
-  };
-  const none = widens(0);
-  const dense = widens(10);
-  assert.ok(dense > none * 1.5, `counting 10 brood widens more than counting none: ${dense} against ${none}`);
 });
 
 // Wiring of the sensed chamber start (S2b): ticking, no step reads the depth chance or the chamber table's gap (not in
