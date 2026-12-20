@@ -40,36 +40,36 @@
   {
    "t": 20,
    "food": [
-    "bff22544",
+    "829c8bd3",
     "2f1047f4"
    ],
    "colonies": [
     {
-     "stored": 4,
+     "stored": 3,
      "births": 0,
      "losses": 0,
-     "decisions": 2633,
+     "decisions": 2648,
      "population": 150,
-     "ants": "5100771f",
+     "ants": "f417e436",
      "fields": [
-      "37823174",
-      "4979d283"
+      "d5b9c281",
+      "b338fb5"
      ],
-     "crossedUp": 77,
+     "crossedUp": 75,
      "crossedDown": 8
     },
     {
      "stored": 7,
      "births": 0,
      "losses": 0,
-     "decisions": 4067,
+     "decisions": 4060,
      "population": 150,
-     "ants": "6c2f618d",
+     "ants": "9d980a",
      "fields": [
-      "84c7d599",
-      "c809c355"
+      "7aa2eede",
+      "d2fa4cc0"
      ],
-     "crossedUp": 96,
+     "crossedUp": 97,
      "crossedDown": 10
     }
    ]
@@ -77,259 +77,259 @@
   {
    "t": 30,
    "food": [
-    "c31b4ff3",
+    "1619c1b3",
     "2f1047f4"
    ],
    "colonies": [
     {
-     "stored": 20,
+     "stored": 18,
      "births": 0,
      "losses": 0,
-     "decisions": 5271,
+     "decisions": 4919,
      "population": 150,
-     "ants": "461d5001",
+     "ants": "45051ab4",
      "fields": [
-      "908c6ac4",
-      "b0cee9b7"
+      "f8d7e6b2",
+      "3523d7f5"
      ],
-     "crossedUp": 99,
-     "crossedDown": 23
+     "crossedUp": 98,
+     "crossedDown": 26
     },
     {
-     "stored": 30,
+     "stored": 26,
      "births": 0,
-     "losses": 2,
-     "decisions": 6403,
-     "population": 148,
-     "ants": "82093dc3",
+     "losses": 1,
+     "decisions": 6645,
+     "population": 149,
+     "ants": "154d5151",
      "fields": [
-      "fa1d7a59",
-      "de49624d"
+      "e0194266",
+      "7c20b88"
      ],
-     "crossedUp": 107,
-     "crossedDown": 42
+     "crossedUp": 114,
+     "crossedDown": 30
     }
    ]
   },
   {
    "t": 40,
    "food": [
-    "3150e0d4",
+    "23a55c59",
     "2f1047f4"
    ],
    "colonies": [
     {
-     "stored": 21,
+     "stored": 25,
      "births": 0,
      "losses": 0,
-     "decisions": 7453,
+     "decisions": 7239,
      "population": 150,
-     "ants": "7dfe36c5",
+     "ants": "5dad26fa",
      "fields": [
-      "327e12b0",
-      "b147f283"
+      "e1cef866",
+      "d29ce561"
      ],
-     "crossedUp": 108,
-     "crossedDown": 23
+     "crossedUp": 103,
+     "crossedDown": 27
     },
     {
-     "stored": 76,
+     "stored": 79,
      "births": 0,
-     "losses": 2,
-     "decisions": 8837,
-     "population": 148,
-     "ants": "947891d0",
+     "losses": 1,
+     "decisions": 9099,
+     "population": 149,
+     "ants": "d4b22799",
      "fields": [
-      "ec7aa4a9",
-      "83d23479"
+      "1ef84981",
+      "98228bfb"
      ],
-     "crossedUp": 146,
-     "crossedDown": 80
+     "crossedUp": 157,
+     "crossedDown": 82
     }
    ]
   },
   {
    "t": 50,
    "food": [
-    "7519fe48",
+    "c6fdb349",
     "2f1047f4"
    ],
    "colonies": [
     {
-     "stored": 21,
+     "stored": 25,
      "births": 0,
      "losses": 0,
-     "decisions": 9126,
+     "decisions": 8563,
      "population": 150,
-     "ants": "7da55a54",
+     "ants": "c0fd2d4c",
      "fields": [
-      "ddb925e",
-      "6becc915"
+      "432e3004",
+      "d1e72622"
      ],
-     "crossedUp": 111,
+     "crossedUp": 105,
      "crossedDown": 38
     },
     {
-     "stored": 126,
+     "stored": 124,
      "births": 0,
      "losses": 2,
-     "decisions": 11801,
+     "decisions": 11713,
      "population": 148,
-     "ants": "1e5b00b3",
+     "ants": "3e488444",
      "fields": [
-      "d520115b",
-      "52ae280d"
+      "b86b9545",
+      "5b443806"
      ],
-     "crossedUp": 192,
-     "crossedDown": 131
+     "crossedUp": 205,
+     "crossedDown": 130
     }
    ]
   },
   {
    "t": 60,
    "food": [
-    "4dab2043",
-    "2f1047f4"
-   ],
-   "colonies": [
-    {
-     "stored": 52,
-     "births": 0,
-     "losses": 0,
-     "decisions": 11370,
-     "population": 150,
-     "ants": "3e15c02",
-     "fields": [
-      "c7d4b062",
-      "87f9f327"
-     ],
-     "crossedUp": 136,
-     "crossedDown": 71
-    },
-    {
-     "stored": 168,
-     "births": 0,
-     "losses": 2,
-     "decisions": 14730,
-     "population": 148,
-     "ants": "248db7d2",
-     "fields": [
-      "5238de95",
-      "b5cb87d7"
-     ],
-     "crossedUp": 233,
-     "crossedDown": 174
-    }
-   ]
-  },
-  {
-   "t": 70,
-   "food": [
-    "1b7458e3",
+    "57336e04",
     "2f1047f4"
    ],
    "colonies": [
     {
      "stored": 63,
      "births": 0,
-     "losses": 1,
-     "decisions": 13432,
-     "population": 149,
-     "ants": "34a427ac",
+     "losses": 0,
+     "decisions": 10447,
+     "population": 150,
+     "ants": "7b08cc76",
      "fields": [
-      "112b2c93",
-      "35100e1d"
+      "4b7b171c",
+      "46df5517"
      ],
-     "crossedUp": 139,
-     "crossedDown": 81
+     "crossedUp": 131,
+     "crossedDown": 77
     },
     {
-     "stored": 206,
+     "stored": 171,
      "births": 0,
-     "losses": 3,
-     "decisions": 18113,
-     "population": 147,
-     "ants": "2bbf7c14",
+     "losses": 2,
+     "decisions": 14201,
+     "population": 148,
+     "ants": "5dcda983",
      "fields": [
-      "c69595a4",
-      "b9a2aeeb"
+      "4f82231c",
+      "2fec0332"
      ],
-     "crossedUp": 265,
-     "crossedDown": 213
+     "crossedUp": 255,
+     "crossedDown": 183
+    }
+   ]
+  },
+  {
+   "t": 70,
+   "food": [
+    "1fe1a2de",
+    "2f1047f4"
+   ],
+   "colonies": [
+    {
+     "stored": 69,
+     "births": 0,
+     "losses": 0,
+     "decisions": 12637,
+     "population": 150,
+     "ants": "6e2ced04",
+     "fields": [
+      "1b40ea32",
+      "bb56fee6"
+     ],
+     "crossedUp": 139,
+     "crossedDown": 87
+    },
+    {
+     "stored": 226,
+     "births": 0,
+     "losses": 2,
+     "decisions": 16944,
+     "population": 148,
+     "ants": "ae9f3b43",
+     "fields": [
+      "b31b5f4a",
+      "bd1efa2f"
+     ],
+     "crossedUp": 314,
+     "crossedDown": 237
     }
    ]
   },
   {
    "t": 80,
    "food": [
-    "3aba0599",
+    "d06e89f8",
     "2f1047f4"
    ],
    "colonies": [
     {
-     "stored": 74,
+     "stored": 85,
      "births": 2,
-     "losses": 1,
-     "decisions": 15153,
-     "population": 151,
-     "ants": "42bf21b4",
+     "losses": 0,
+     "decisions": 14858,
+     "population": 152,
+     "ants": "73ed771",
      "fields": [
-      "f980c8bd",
-      "ec66df20"
+      "718a1bc0",
+      "cff680c3"
      ],
-     "crossedUp": 147,
-     "crossedDown": 96
+     "crossedUp": 155,
+     "crossedDown": 105
     },
     {
-     "stored": 242,
+     "stored": 266,
      "births": 4,
-     "losses": 3,
-     "decisions": 21410,
-     "population": 151,
-     "ants": "15b1e63e",
+     "losses": 2,
+     "decisions": 20064,
+     "population": 152,
+     "ants": "b457d59d",
      "fields": [
-      "40aff742",
-      "16c4c787"
+      "53eb9cd5",
+      "71eeb491"
      ],
-     "crossedUp": 315,
-     "crossedDown": 246
+     "crossedUp": 353,
+     "crossedDown": 268
     }
    ]
   },
   {
    "t": 90,
    "food": [
-    "fb242686",
+    "3bee7fb7",
     "2f1047f4"
    ],
    "colonies": [
     {
-     "stored": 84,
-     "births": 5,
-     "losses": 1,
-     "decisions": 17444,
-     "population": 154,
-     "ants": "dc92fafb",
+     "stored": 103,
+     "births": 6,
+     "losses": 0,
+     "decisions": 17343,
+     "population": 156,
+     "ants": "19628cbb",
      "fields": [
-      "77117cd9",
-      "e6fd4690"
+      "1bbd0def",
+      "fd799926"
      ],
-     "crossedUp": 153,
-     "crossedDown": 115
+     "crossedUp": 165,
+     "crossedDown": 122
     },
     {
-     "stored": 279,
-     "births": 14,
-     "losses": 3,
-     "decisions": 24667,
-     "population": 161,
-     "ants": "adfd21a5",
+     "stored": 288,
+     "births": 12,
+     "losses": 2,
+     "decisions": 23314,
+     "population": 160,
+     "ants": "d98f47b",
      "fields": [
-      "ddb3f3e1",
-      "5a5a4e34"
+      "75b75e6a",
+      "54e18640"
      ],
-     "crossedUp": 358,
-     "crossedDown": 279
+     "crossedUp": 382,
+     "crossedDown": 290
     }
    ]
   }

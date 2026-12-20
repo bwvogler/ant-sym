@@ -254,6 +254,9 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
     const signs = mode === RETURN && col.entrance && !isSky(map, cx, cy) ? col.ph.fields[destMark(col, i)] : null;
     const signGain = SIGN_WEIGHT * col.gainHome[i] * col.gainMarks[i]; // the fungus's home and marks levers bend road signs
     const byVector = mode === RETURN && !delivering && col.stallT[i] > TUNNEL_STALL;
+    // An old forager following food scent back out, inside the nest: the scent runs both ways along the carriers' routes, so it
+    // weighs the ways up more (gravity: foragers leave by the shaft, climbing), as an outbound explorer climbs (followClimb).
+    const climb = mode === FOLLOW && ent && col.outbound(i) && !isSky(map, cx, cy) ? col.params.followClimb : 0;
     const hx = col.goalX - centreX(cx, cy);
     const hy = col.goalY - centreY(cy);
     let best = -1;
@@ -270,7 +273,7 @@ export function walkTunnel(col: Colony, i: number, mode: number, step: number): 
       if (!walkable(map, tx, ty)) continue;
       const v = byVector
         ? Math.cos(DIR_ANGLE[d]) * hx + Math.sin(DIR_ANGLE[d]) * hy
-        : (signs ? signs.get(tx, ty) * signGain : 0) + (delivering ? 0 : field.get(tx, ty));
+        : ((signs ? signs.get(tx, ty) * signGain : 0) + (delivering ? 0 : field.get(tx, ty))) * (1 - climb * Math.sin(DIR_ANGLE[d]));
       // A continuing route samples local cues rather than locking into a
       // deterministic three-cell maximum. Turn weighting favours continuing
       // forward but still permits sharp bends (design; docs/delivery-actions.md).
