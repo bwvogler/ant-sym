@@ -65,8 +65,9 @@ test("senseBrood on: hug's widening follows the brood the ant reads", () => {
 // in dig.ts made again when on, the depth read counted when on.
 test("senseStart on: chambers start with no read of the depth or of the chamber table, and the default reads both", () => {
   const run = (on: number) => {
-    // forks and tunnel starts at their rates of before 2026-12-12 (PRD §103): at a fifth, 60 ants start no second chamber in 8 minutes
-    const digging = { ...DIGGING, fork: 0.15, start: 0.05, startHug: 0.1 };
+    // forks and tunnel starts at their rates of before 2026-12-12 (PRD §103): at a fifth, 60 ants start no second chamber in 8 minutes;
+    // widen 1 as before 2026-12-20: at 0.5 the control starts no chamber in 4 minutes
+    const digging = { ...DIGGING, fork: 0.15, start: 0.05, startHug: 0.1, widen: 1 };
     const g = nestLabGame({ seed: 1, workers: 60, minutes: 4, colony: { digging, senseStart: { ...SENSE_START, on, chance: 1 } } });
     for (let i = 0; i < 4 * 60 * 30; i++) {
       g.tick(1 / 30);

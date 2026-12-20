@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loseFlights, nestLabGame } from "../../nestLab.ts";
 import { moundShape } from "../../nestMetrics.ts";
-import { PERTURB, SENSE_SPOIL } from "../../params.ts";
+import { DIGGING, PERTURB, SENSE_SPOIL } from "../../params.ts";
 
 // Wiring of the sensed spoil drop (PRD §103, S4): the mound-spread half of int/senseSpoilWiring.test.ts, moved to the soak tier on
 // 2026-12-11 when the new digging default took it to 150 workers and past the int tier's 60 s on CI.
@@ -15,7 +15,9 @@ test("senseSpoil on: carriers drop on bare ground, so the mound spreads wider th
   const spread = (deaf: number, perturb: Record<keyof typeof PERTURB, number> = PERTURB) => {
     // 150 workers, not 60, since the 2026-12-11 digging default (PRD §103): 60 heap only ~56 pellets in 4 minutes and the deaf heap barely
     // piles (0.95 cells a pellet); 150 heap 163-236 (read 0.99, deaf 0.80).
-    const g = nestLabGame({ seed: 1, workers: 150, minutes: 4, colony: { senseSpoil: { ...SENSE_SPOIL, on: 1, deaf }, perturb } });
+    // widen 1 as before 2026-12-20 (PRD §103): at 0.5 the deaf heap spreads 0.95 cells a pellet on seed 1
+    const digging = { ...DIGGING, widen: 1 };
+    const g = nestLabGame({ seed: 1, workers: 150, minutes: 4, colony: { digging, senseSpoil: { ...SENSE_SPOIL, on: 1, deaf }, perturb } });
     for (let i = 0; i < 4 * 60 * 30; i++) {
       g.tick(1 / 30);
       if (g.flights.length) loseFlights(g);
