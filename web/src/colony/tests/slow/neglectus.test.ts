@@ -42,7 +42,7 @@ test("N2 infected pupae are destroyed before they sporulate", () => {
   assert.ok(Math.max(...cull) <= 0.15, `with the cull, the worst seed: ${Math.max(...cull)}`);
 });
 
-// N2P: what the cull protects. Without it, 8 of seeds 1-20 end with most workers infected (65-84 of 60+ ants: the sporulating corpses and hatched carriers
+// N2P: what the cull protects. Before followers climbed out: without it, 8 of seeds 1-20 end with most workers infected (65-84 of 60+ ants: the sporulating corpses and hatched carriers
 // of an epidemic, Pull's 42 %); with it, 1. The outcome is two-valued, so the gate counts epidemic seeds rather than naming them (review of #538, N3).
 // Followers climbing out (followClimb, PRD §103): 9 without, 3 with (main 7 and 2, on other seeds). What the cull does is protect, so the gate is
 // that it at least halves the epidemic seeds, and leaves no more than 4 (a cull that stopped working would leave about as many as without).
