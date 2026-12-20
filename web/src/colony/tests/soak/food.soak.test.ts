@@ -36,7 +36,8 @@ function drift(over?: Partial<Responses>, seconds = 300): { worst: number; g: Ga
 test("food is conserved over a game: map + jaws + larder + brood (1 + fed each) + 4 a birth is what the map started with", () => {
   // Review of slice 4: the invariant held to 2e-10 in reviewers' runs, but nothing tested it. 150 s of the 300 it ran: a 1 % leak
   // on every stock into or out of a chamber drifts the books by 1.6 at either length (the bound is 1e-6), and by 150 s the brood is raised.
-  const { worst, g } = drift(undefined, 150);
+  // 240 s: with followers climbing out (followClimb, PRD §103) the nest is dug more slowly and no food is ported by 150 s (passes from 200 s).
+  const { worst, g } = drift(undefined, 240);
   // Measured (S2.3c): births 66 and 49; porter trips 329 and 0 (the rival's foragers put all of theirs where it is eaten).
   assert.ok(
     g.colonies.every((c) => c.births > 0),

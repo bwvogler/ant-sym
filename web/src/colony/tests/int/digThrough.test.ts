@@ -9,9 +9,10 @@ import { DIGGING } from "../../params.ts";
 // soilFace in move.ts). Both read sites are pinned, whatever the seed, by diggingReads.test.ts; that the default digs wide
 // tunnels is the nest lab's own reading (PRD §103), not re-run here.
 test("through 0: a lab colony digs no wide tunnel, and still digs", () => {
+  // 6 minutes, not 5: with followers climbing out (followClimb, PRD §103) seed 1 digs 97 nest cells in 5 (the check wants over 100).
   const run = (seed: number, through: number) => {
-    const g = nestLabGame({ seed, workers: 60, minutes: 5, colony: { digging: { ...DIGGING, through } } });
-    for (let i = 0; i < 5 * 60 * 30; i++) {
+    const g = nestLabGame({ seed, workers: 60, minutes: 6, colony: { digging: { ...DIGGING, through } } });
+    for (let i = 0; i < 6 * 60 * 30; i++) {
       g.tick(1 / 30);
       if (g.flights.length) loseFlights(g);
     }
