@@ -597,7 +597,7 @@ export interface ColonyParams {
   /**
    * How strongly an old forager following food scent inside its nest prefers the ways up (gravity, the cue an outbound explorer
    * climbs by: slice 6, foragers leave by the shaft). Each way's scent is weighted by 1 − followClimb · sin(its angle), so at 0.9 a way
-   * straight up counts 1.78×, level 1× and straight down 0.22×. A forager that has put its food down follows its trail back out
+   * up (60° off level, the steepest a hex way goes) counts 1.78×, level 1× and down 0.22×. A forager that has put its food down follows its trail back out
    * (decide.ts, ja-qnx), but underground the food trail runs both ways along every route the carriers use: without this the
    * followers circled the tunnel mesh under the hole (raidStop seeds 1, 7, 9 under widen 0.5: 150 old followers underground at
    * 15 min against 85, stored 0.3-0.4 of the control; ja-ksqx.6.42, PRD §103). Sensed: the scent and gravity, no map.

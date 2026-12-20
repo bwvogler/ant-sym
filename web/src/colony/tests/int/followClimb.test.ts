@@ -8,7 +8,7 @@ import { CURTAIN } from "../../colony.ts";
 import { walkTunnel } from "../../tunnel.ts";
 import { nx as stepX, ny as stepY } from "../../hex.ts";
 import { OPEN, SOIL, setRock } from "../../world.ts";
-import { FOLLOW } from "../../vocab.ts";
+import { FOLLOW, RETURN } from "../../vocab.ts";
 import { smallOne } from "../builders.ts";
 import { put } from "../hexmaps.ts";
 
@@ -49,6 +49,14 @@ test("an outbound follower underground takes the way up where the food scent is 
 test("followClimb 0 is the old rule (scent alone: the first way it tries, here down); an ant not outbound is not bent", () => {
   assert.equal(way(fork(0)), "down");
   assert.equal(way(fork(0.9, false)), "down");
+});
+
+test("a homing ant is not bent: with the same home scent up and down it takes the first way it tries, as before", () => {
+  const c = fork(0.9);
+  c.mode[0] = RETURN;
+  for (const d of [1, 5]) c.ph.fields.home.set(stepX(J[0], J[1], d), stepY(J[1], d), 10);
+  walkTunnel(c, 0, RETURN, 0.01);
+  assert.ok(c.gy[0] > J[1], "down, the first way it tries");
 });
 
 test("a much stronger scent down still wins over a faint one up", () => {

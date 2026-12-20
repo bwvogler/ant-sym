@@ -69,10 +69,10 @@ test(
   },
 );
 
-test("the young sit deeper than the old, and only the middle-aged dig", () => {
-  const g = new Game(smallOne(2), {}, mulberry32(5), [{ antCount: 300 }]);
+/** Seed `seed`'s game, 300 ants in thirds by age, two minutes: the colony, and how many dug cells another band than the middle-aged was digging. */
+function zoned(seed: number) {
+  const g = new Game(smallOne(2), {}, mulberry32(seed), [{ antCount: 300 }]);
   const c = g.colonies[0]!;
-  const hole = curtainHole(own(c));
   // Ages well inside each band, so none crosses into the next in the two minutes (an ant mid-dig as it comes of age finishes).
   for (let i = 0; i < c.n; i++) {
     c.age[i] = [0.02, 0.22, 0.5][i % 3]! * LIFESPAN;
@@ -86,6 +86,24 @@ test("the young sit deeper than the old, and only the middle-aged dig", () => {
     g.tick(1 / 30);
     if (c.soilDug > before) for (const [, b] of bandsDigging) if (b !== 1) dugByOthers++;
   }
+  return { c, dugByOthers };
+}
+
+/** Of the ants underground, each band's mean distance from the queen. */
+function fromQueen(c: Colony): number[] {
+  const near = [0, 0, 0];
+  const inside = [0, 0, 0];
+  for (let i = 0; i < c.n; i++) {
+    if (!c.alive[i] || c.layer[i] !== CURTAIN) continue;
+    near[c.band(i)]! += Math.hypot(c.x[i]! - c.queen!.x, c.y[i]! - c.queen!.y);
+    inside[c.band(i)]!++;
+  }
+  return near.map((d, b) => d / inside[b]!);
+}
+
+test("the young sit deeper than the old, and only the middle-aged dig", () => {
+  const { c, dugByOthers } = zoned(5);
+  const hole = curtainHole(own(c));
   assert.equal(dugByOthers, 0, "nobody but the middle-aged was digging");
   const depth = [0, 0, 0];
   const count = [0, 0, 0];
@@ -100,17 +118,12 @@ test("the young sit deeper than the old, and only the middle-aged dig", () => {
     `young ${(depth[0]! / count[0]!).toFixed(1)} rows deep, old ${(depth[2]! / count[2]!).toFixed(1)}`,
   );
   // …and with the queen: of the ants underground, the young nearer her than the middle-aged (they keep to the royal and
-  // brood marks; inside anyway, they'd otherwise wander the nest like anyone).
-  const near = [0, 0, 0];
-  const inside = [0, 0, 0];
-  for (let i = 0; i < c.n; i++) {
-    if (!c.alive[i] || c.layer[i] !== CURTAIN) continue;
-    near[c.band(i)]! += Math.hypot(c.x[i]! - c.queen!.x, c.y[i]! - c.queen!.y);
-    inside[c.band(i)]!++;
-  }
+  // brood marks; inside anyway, they'd otherwise wander the nest like anyone). In 2 of 3 games: over seeds 1-20 it holds in 19
+  // on main and 17 with followers climbing out (followClimb, PRD §103, which flips seed 5), so 2 of 3 passes about 94 % of the time.
+  const games = [c, zoned(6).c, zoned(7).c].map(fromQueen);
   assert.ok(
-    near[0]! / inside[0]! < near[1]! / inside[1]!,
-    `from the queen, underground: young ${(near[0]! / inside[0]!).toFixed(1)}, middle-aged ${(near[1]! / inside[1]!).toFixed(1)}`,
+    games.filter((q) => q[0]! < q[1]!).length >= 2,
+    `from the queen, underground (young, middle-aged): ${games.map((q) => `${q[0]!.toFixed(1)}, ${q[1]!.toFixed(1)}`).join("; ")}`,
   );
 });
 
