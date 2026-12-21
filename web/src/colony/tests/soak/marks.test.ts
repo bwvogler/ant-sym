@@ -93,10 +93,10 @@ test("ja-qnx: a policy that always says 'return' to a homing ant no longer parks
   // On one world (S2.3c): 734 food home in 150 s, 4 of 300 resting at home in return; with decide's reset off, 455 and 24
   // (review of #247), 0.62 of the colony's own. The food is judged against the same seed under the local rule, not a fixed 600:
   // with widen 0.5 (#564) seed 9 stores 435 under either policy (seeds 1-20: −34 a game against widen 1, −66 to −1).
-  // Not a mutation test any more (ja-ksqx.6.46): with decide's reset off, main stores 591 (the old > 600 caught it narrowly) and
-  // #564 578, more than with it, so this checks only that the cached answer does not cost the colony its food.
+  // Seed 5 (review of #564, ja-ksqx.6.46): over seeds 1-10 the stubborn policy stores 0.97-1.03 of the local rule's food, and with
+  // decide's reset off 0.59-0.88 on nine seeds (seed 9 1.33, where the local rule itself stores 435). Seed 5: 697 of 701; reset off 412.
   const run = (p: Policy) => {
-    const { c } = oneColony(300, { maxAnts: 300 }, p, 9);
+    const { c } = oneColony(300, { maxAnts: 300 }, p, 5);
     for (let k = 0; k < 30 * 150; k++) c.tick(1 / 30);
     return c;
   };

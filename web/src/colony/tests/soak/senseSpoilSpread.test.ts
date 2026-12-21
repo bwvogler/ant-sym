@@ -15,7 +15,7 @@ test("senseSpoil on: carriers drop on bare ground, so the mound spreads wider th
   const spread = (deaf: number, perturb: Record<keyof typeof PERTURB, number> = PERTURB) => {
     // 150 workers, not 60, since the 2026-12-11 digging default (PRD §103): 60 heap only ~56 pellets in 4 minutes and the deaf heap barely
     // piles (0.95 cells a pellet); 150 heap 163-236 (read 0.99, deaf 0.80).
-    // widen 1 as before 2026-12-20 (PRD §103): at 0.5 the deaf heap spreads 0.95 cells a pellet on seed 1
+    // widen 1 as before 2026-12-20 (PRD §103): at 0.5 the deaf heap spread 0.95 cells a pellet on seed 1 before followClimb (it passes at either now)
     const digging = { ...DIGGING, widen: 1 };
     const g = nestLabGame({ seed: 1, workers: 150, minutes: 4, colony: { digging, senseSpoil: { ...SENSE_SPOIL, on: 1, deaf }, perturb } });
     for (let i = 0; i < 4 * 60 * 30; i++) {

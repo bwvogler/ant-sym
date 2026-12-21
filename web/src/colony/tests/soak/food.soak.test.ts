@@ -38,6 +38,7 @@ test("food is conserved over a game: map + jaws + larder + brood (1 + fed each) 
   // out of a chamber drifts the books by 1.6 at 150 s or 300 s (the bound is 1e-6). 300 s, not 150: with widen 0.5 (2026-12-20,
   // PRD §103) the brood chamber the porters carry to is dug at about 210 s, and followers climbing out (followClimb) slow the first dig.
   const { worst, g } = drift();
+  // Measured (widen 0.5 with followClimb, 300 s): porter trips 27 and 53, births 123 and 116, worst drift 3.6e-11.
   assert.ok(
     g.colonies.every((c) => c.births > 0),
     "brood raised",
