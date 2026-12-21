@@ -116,7 +116,10 @@ test("a crowded nest digs chambers: new ones start off the tunnels, stacked, non
   // law (99 % under the odometer law); 3 held in 89 %. A design mark, no literature target.
   // ≥ 2 (owner, 2026-12-11, #548): over games 4-43 a game stacks 3.27 on main 82f5b31c and 3.33 with #548, but 2.5 held in
   // only 85 % of three-game sets on either; 2 holds in 97 % (the rule above). Seeds 4-6 gave 1, 3, 3 with #548 (PRD §103).
-  assert.ok(meanStacked >= 2, `stacked chambers, mean over three games ${meanStacked.toFixed(1)} (${stacked.join(", ")})`);
+  // ≥ 1.5 (2026-12-21, #564, the owner's rule above): with followers climbing out (#565), a game stacks 2.67 on main and 3.12 with
+  // widen 0.5 (games 4-43; paired +0.45, −0.08 to +0.98), but 2 fails in 3 of 38 three-game sets on main and 1 on #564 (seeds 4-6:
+  // 2, 1, 2); the lowest set on either is 1.67, so 1.5 holds in all 38.
+  assert.ok(meanStacked >= 1.5, `stacked chambers, mean over three games ${meanStacked.toFixed(1)} (${stacked.join(", ")})`);
   // ≥ 1 (owner, 2026-12-11, #548): with the royal chamber's spare food kept home, porter trips fall from 2,193 to 698 a game
   // and the freed ants widen the deep stores (2.3 -> 2.9 columns); a wider chamber overlaps one above at a smaller gap (deep
   // gaps 15.0 -> 13.4 rows, the rule's minimum 8.5-8.7, shallow 8.8 in both). A game shows the trend in 88 % on main, 68 %

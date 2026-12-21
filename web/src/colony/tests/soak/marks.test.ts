@@ -91,12 +91,20 @@ test("ja-qnx: a policy that always says 'return' to a homing ant no longer parks
   // still home in "return" rests REST seconds and is asked afresh as an explorer.
   const stubborn = (s: Situation) => (s.mode === "return" ? "return" : localPolicy(s));
   // On one world (S2.3c): 734 food home in 150 s, 4 of 300 resting at home in return; with decide's reset off, 455 and 24
-  // (review of #247), so the bounds are set close to one world's numbers.
-  const { c } = oneColony(300, { maxAnts: 300 }, stubborn, 9);
-  for (let k = 0; k < 30 * 150; k++) c.tick(1 / 30);
+  // (review of #247), 0.62 of the colony's own. The food is judged against the same seed under the local rule, not a fixed 600:
+  // with widen 0.5 (#564) seed 9 stores 435 under either policy (seeds 1-20: −34 a game against widen 1, −66 to −1).
+  // Not a mutation test any more (ja-ksqx.6.46): with decide's reset off, main stores 591 (the old > 600 caught it narrowly) and
+  // #564 578, more than with it, so this checks only that the cached answer does not cost the colony its food.
+  const run = (p: (s: Situation) => string) => {
+    const { c } = oneColony(300, { maxAnts: 300 }, p, 9);
+    for (let k = 0; k < 30 * 150; k++) c.tick(1 / 30);
+    return c;
+  };
+  const c = run(stubborn);
+  const own = run(localPolicy).stored;
   let parked = 0;
   for (let i = 0; i < c.n; i++) if (c.alive[i] && c.mode[i] === 2 && !c.carrying[i] && !c.pellet[i] && c.since[i] === 0) parked++;
-  assert.ok(c.stored > 600, `food home ${c.stored}`);
+  assert.ok(c.stored > 0.85 * own, `food home ${c.stored}, ${own} under the local rule`);
   assert.ok(parked < 30, `${parked} of 300 resting at home in return`);
   assert.ok(REST > 0);
 });
