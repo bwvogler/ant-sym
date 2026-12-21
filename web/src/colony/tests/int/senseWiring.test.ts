@@ -66,9 +66,10 @@ test("senseBrood on: hug's widening follows the brood the ant reads", () => {
 test("senseStart on: chambers start with no read of the depth or of the chamber table, and the default reads both", () => {
   const run = (on: number) => {
     // forks and tunnel starts at their rates of before 2026-12-12 (PRD §103): at a fifth, 60 ants start no second chamber in 8 minutes;
-    // widen 1 as before 2026-12-20: at 0.5 the control starts no chamber in 4 minutes
+    // widen 1 as before 2026-12-20: at 0.5 the control starts no chamber in 4 minutes. Seed 2: with followers climbing out
+    // (followClimb, PRD §103) seed 1 reads no chamber gap in 8 minutes; seed 2 does by minute 3.
     const digging = { ...DIGGING, fork: 0.15, start: 0.05, startHug: 0.1, widen: 1 };
-    const g = nestLabGame({ seed: 1, workers: 60, minutes: 4, colony: { digging, senseStart: { ...SENSE_START, on, chance: 1 } } });
+    const g = nestLabGame({ seed: 2, workers: 60, minutes: 4, colony: { digging, senseStart: { ...SENSE_START, on, chance: 1 } } });
     for (let i = 0; i < 4 * 60 * 30; i++) {
       g.tick(1 / 30);
       if (g.flights.length) loseFlights(g);

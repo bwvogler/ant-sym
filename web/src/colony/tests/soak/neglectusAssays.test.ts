@@ -85,7 +85,9 @@ test("N3 plays the seed's odour distance on its trial's world, on band centres: 
   // share of its width (45.7-58.2 = 52.7 x 0.867-1.105). Still a fingerprint of this one run.
   // Retune 5 (forks and tunnel starts at a fifth, 2026-12-12, PRD §103): seed 27 now meets 20.2, so the band is re-recorded on this run at the same
   // share of its width (17.5-22.3 = 20.2 x 0.867-1.105). Still a fingerprint of this one run.
-  assert.ok(near.meetings > 17.5 && near.meetings < 22.3, `meetings ${near.meetings}`);
+  // Retune 6 (followers climbing out, followClimb 0.9, PRD §103): seed 27 now meets 10.9, so the band is re-recorded on this run at the same
+  // share of its width (9.4-12.0 = 10.9 x 0.867-1.105). Still a fingerprint of this one run.
+  assert.ok(near.meetings > 9.4 && near.meetings < 12.0, `meetings ${near.meetings}`);
   for (const seed of [1, 9]) {
     const alike = runAssay(neglectusTolerance, seed).metrics;
     assert.ok(alike.meetings > N3_MIN_MEET, `seed ${seed}: meetings ${alike.meetings}`);
