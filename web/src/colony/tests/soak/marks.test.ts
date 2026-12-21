@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CURTAIN, localPolicy, PLANE, REST } from "../../colony.ts";
-import { type Situation } from "../../vocab.ts";
+import { type Policy, type Situation } from "../../vocab.ts";
 import { Game } from "../../game.ts";
 import { mulberry32, OPEN, rockAt } from "../../world.ts";
 import { oneColony, own, planeHole, smallOne } from "../builders.ts";
@@ -89,14 +89,22 @@ test("ja-qnx: a policy that always says 'return' to a homing ant no longer parks
   // The cached-answer trap: an ant just home with food, still in "return", asked and told "return" again, stayed home
   // for good (its time out resets at the nest): all 300 of 300. Its trip now ends when its load is down (decide), and one
   // still home in "return" rests REST seconds and is asked afresh as an explorer.
-  const stubborn = (s: Situation) => (s.mode === "return" ? "return" : localPolicy(s));
+  const stubborn: Policy = (s: Situation) => (s.mode === "return" ? "return" : localPolicy(s));
   // On one world (S2.3c): 734 food home in 150 s, 4 of 300 resting at home in return; with decide's reset off, 455 and 24
-  // (review of #247), so the bounds are set close to one world's numbers.
-  const { c } = oneColony(300, { maxAnts: 300 }, stubborn, 9);
-  for (let k = 0; k < 30 * 150; k++) c.tick(1 / 30);
+  // (review of #247), 0.62 of the colony's own. The food is judged against the same seed under the local rule, not a fixed 600:
+  // with widen 0.5 (#564) seed 9 stores 435 under either policy (seeds 1-20: −34 a game against widen 1, −66 to −1).
+  // Seed 5 (review of #564, ja-ksqx.6.46): over seeds 1-10 the stubborn policy stores 0.97-1.03 of the local rule's food, and with
+  // decide's reset off 0.59-0.88 on nine seeds (seed 9 1.33, where the local rule itself stores 435). Seed 5: 697 of 701; reset off 412.
+  const run = (p: Policy) => {
+    const { c } = oneColony(300, { maxAnts: 300 }, p, 5);
+    for (let k = 0; k < 30 * 150; k++) c.tick(1 / 30);
+    return c;
+  };
+  const c = run(stubborn);
+  const own = run(localPolicy).stored;
   let parked = 0;
   for (let i = 0; i < c.n; i++) if (c.alive[i] && c.mode[i] === 2 && !c.carrying[i] && !c.pellet[i] && c.since[i] === 0) parked++;
-  assert.ok(c.stored > 600, `food home ${c.stored}`);
+  assert.ok(c.stored > 0.85 * own, `food home ${c.stored}, ${own} under the local rule`);
   assert.ok(parked < 30, `${parked} of 300 resting at home in return`);
   assert.ok(REST > 0);
 });

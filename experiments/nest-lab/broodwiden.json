@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "big": { "world": { "fence": 52 } },
+    "bigWiden33": { "world": { "fence": 52 }, "colony": { "digging": { "widen": 0.33, "broodPull": 0.2 } } },
+    "bigWiden50": { "world": { "fence": 52 }, "colony": { "digging": { "widen": 0.5, "broodPull": 0.1 } } }
+  }
+}

@@ -3,7 +3,7 @@
   {
    "t": 10,
    "food": [
-    "67af9db2",
+    "17d0c4f2",
     "59a5f12c"
    ],
    "colonies": [
@@ -11,2212 +11,2212 @@
      "stored": 0,
      "births": 0,
      "losses": 0,
-     "decisions": 7342,
+     "decisions": 8180,
      "population": 600,
-     "ants": "a57f3c46",
+     "ants": "a1fb1491",
      "fields": [
-      "93563b1d",
-      "e3a5dd01"
+      "c195d2d8",
+      "3995da1b"
      ],
-     "crossedUp": 144,
+     "crossedUp": 157,
      "crossedDown": 0
     },
     {
      "stored": 0,
      "births": 0,
      "losses": 0,
-     "decisions": 7627,
+     "decisions": 7594,
      "population": 600,
-     "ants": "d231e56a",
+     "ants": "18573395",
      "fields": [
-      "6e42269b",
-      "97d779cd"
+      "61cdfe06",
+      "7a9c1c52"
      ],
-     "crossedUp": 151,
-     "crossedDown": 1
+     "crossedUp": 142,
+     "crossedDown": 0
     }
    ]
   },
   {
    "t": 20,
    "food": [
-    "3cfd9",
+    "e0e1000f",
     "59a5f12c"
    ],
    "colonies": [
     {
-     "stored": 9,
+     "stored": 6,
      "births": 0,
-     "losses": 0,
-     "decisions": 16719,
-     "population": 600,
-     "ants": "f62bb1b2",
+     "losses": 2,
+     "decisions": 16621,
+     "population": 598,
+     "ants": "713daadf",
      "fields": [
-      "f0774d28",
-      "c699c41a"
+      "122b44dd",
+      "3cae1de1"
      ],
-     "crossedUp": 377,
-     "crossedDown": 11
+     "crossedUp": 380,
+     "crossedDown": 17
     },
     {
      "stored": 2,
      "births": 0,
      "losses": 0,
-     "decisions": 14971,
+     "decisions": 14816,
      "population": 600,
-     "ants": "b31de034",
+     "ants": "6f1ef956",
      "fields": [
-      "2c4c7206",
-      "45e731db"
+      "f27451fd",
+      "c1600345"
      ],
-     "crossedUp": 338,
-     "crossedDown": 9
+     "crossedUp": 344,
+     "crossedDown": 7
     }
    ]
   },
   {
    "t": 30,
    "food": [
-    "b332248",
+    "da6438ec",
     "59a5f12c"
    ],
    "colonies": [
     {
-     "stored": 62,
+     "stored": 42,
      "births": 0,
-     "losses": 2,
-     "decisions": 26697,
-     "population": 598,
-     "ants": "3cedb3aa",
+     "losses": 4,
+     "decisions": 26748,
+     "population": 596,
+     "ants": "3c148742",
      "fields": [
-      "128bfcc7",
-      "172683b5"
+      "b9cd94b9",
+      "a091814a"
      ],
-     "crossedUp": 426,
-     "crossedDown": 74
+     "crossedUp": 425,
+     "crossedDown": 82
     },
     {
-     "stored": 26,
+     "stored": 6,
      "births": 0,
-     "losses": 1,
-     "decisions": 26954,
-     "population": 599,
-     "ants": "e47e0bf5",
+     "losses": 3,
+     "decisions": 24700,
+     "population": 597,
+     "ants": "b7b7d253",
      "fields": [
-      "3991fff1",
-      "4274958e"
+      "58d46445",
+      "e478ddbd"
      ],
-     "crossedUp": 397,
-     "crossedDown": 43
+     "crossedUp": 389,
+     "crossedDown": 34
     }
    ]
   },
   {
    "t": 40,
    "food": [
-    "a65c79e",
+    "aaaf57eb",
     "59a5f12c"
    ],
    "colonies": [
     {
-     "stored": 127,
+     "stored": 148,
      "births": 0,
-     "losses": 5,
-     "decisions": 36153,
-     "population": 595,
-     "ants": "b9f1713",
+     "losses": 8,
+     "decisions": 36219,
+     "population": 592,
+     "ants": "2fc99d1e",
      "fields": [
-      "a95eb5b1",
-      "339e0612"
+      "1619b256",
+      "d26d3d34"
      ],
-     "crossedUp": 517,
-     "crossedDown": 138
+     "crossedUp": 482,
+     "crossedDown": 174
     },
     {
-     "stored": 91,
+     "stored": 20,
      "births": 0,
-     "losses": 3,
-     "decisions": 36230,
-     "population": 597,
-     "ants": "86174f6",
+     "losses": 7,
+     "decisions": 36518,
+     "population": 593,
+     "ants": "49e6d40f",
      "fields": [
-      "eacf2a29",
-      "dce129f9"
+      "d1fbef9c",
+      "2c8be84c"
      ],
-     "crossedUp": 417,
-     "crossedDown": 109
+     "crossedUp": 418,
+     "crossedDown": 100
     }
    ]
   },
   {
    "t": 50,
    "food": [
-    "844525c7",
-    "59a5f12c"
-   ],
-   "colonies": [
-    {
-     "stored": 175,
-     "births": 0,
-     "losses": 11,
-     "decisions": 45696,
-     "population": 589,
-     "ants": "24dd1c32",
-     "fields": [
-      "33526eae",
-      "e0f8c041"
-     ],
-     "crossedUp": 582,
-     "crossedDown": 192
-    },
-    {
-     "stored": 138,
-     "births": 0,
-     "losses": 7,
-     "decisions": 45636,
-     "population": 593,
-     "ants": "bd866a2d",
-     "fields": [
-      "8da3257c",
-      "1641b49d"
-     ],
-     "crossedUp": 460,
-     "crossedDown": 159
-    }
-   ]
-  },
-  {
-   "t": 60,
-   "food": [
-    "593c2fbd",
+    "a423035d",
     "59a5f12c"
    ],
    "colonies": [
     {
      "stored": 223,
      "births": 0,
-     "losses": 15,
-     "decisions": 53074,
-     "population": 585,
-     "ants": "cfa9a0c6",
+     "losses": 9,
+     "decisions": 45580,
+     "population": 591,
+     "ants": "54d4af27",
      "fields": [
-      "a58187bb",
-      "11358647"
+      "a2b204dd",
+      "e89da0b6"
      ],
-     "crossedUp": 627,
-     "crossedDown": 255
+     "crossedUp": 550,
+     "crossedDown": 248
     },
     {
-     "stored": 193,
+     "stored": 47,
      "births": 0,
      "losses": 10,
-     "decisions": 55927,
+     "decisions": 49550,
      "population": 590,
-     "ants": "78e40fe3",
+     "ants": "64a215d1",
      "fields": [
-      "19835dc9",
-      "348e09a8"
+      "b918f787",
+      "521fa77a"
      ],
-     "crossedUp": 500,
-     "crossedDown": 217
+     "crossedUp": 463,
+     "crossedDown": 160
+    }
+   ]
+  },
+  {
+   "t": 60,
+   "food": [
+    "6de286b5",
+    "59a5f12c"
+   ],
+   "colonies": [
+    {
+     "stored": 273,
+     "births": 0,
+     "losses": 15,
+     "decisions": 54226,
+     "population": 585,
+     "ants": "f467ac82",
+     "fields": [
+      "de7aea9",
+      "54ef07a4"
+     ],
+     "crossedUp": 616,
+     "crossedDown": 288
+    },
+    {
+     "stored": 68,
+     "births": 0,
+     "losses": 12,
+     "decisions": 59855,
+     "population": 588,
+     "ants": "bfd6f6c6",
+     "fields": [
+      "960d3eff",
+      "43120f1f"
+     ],
+     "crossedUp": 495,
+     "crossedDown": 210
     }
    ]
   },
   {
    "t": 70,
    "food": [
-    "f7d4438c",
+    "29720e5c",
     "59a5f12c"
    ],
    "colonies": [
     {
-     "stored": 317,
-     "births": 1,
-     "losses": 19,
-     "decisions": 61314,
-     "population": 582,
-     "ants": "6141d8a5",
+     "stored": 312,
+     "births": 0,
+     "losses": 17,
+     "decisions": 61840,
+     "population": 583,
+     "ants": "e9a8b6c",
      "fields": [
-      "e89717ff",
-      "c894720a"
+      "24185540",
+      "976680cd"
      ],
-     "crossedUp": 715,
-     "crossedDown": 353
+     "crossedUp": 668,
+     "crossedDown": 338
     },
     {
-     "stored": 251,
+     "stored": 92,
      "births": 0,
-     "losses": 12,
-     "decisions": 67428,
-     "population": 588,
-     "ants": "3439fe97",
+     "losses": 15,
+     "decisions": 67429,
+     "population": 585,
+     "ants": "15e6eb12",
      "fields": [
-      "4e4a7cd7",
-      "6e213bd1"
+      "b386c7ea",
+      "7810bbdc"
      ],
-     "crossedUp": 556,
-     "crossedDown": 272
+     "crossedUp": 518,
+     "crossedDown": 285
     }
    ]
   },
   {
    "t": 80,
    "food": [
-    "c1f06c54",
+    "fa81d358",
     "59a5f12c"
    ],
    "colonies": [
     {
-     "stored": 412,
+     "stored": 381,
      "births": 5,
-     "losses": 22,
-     "decisions": 70645,
-     "population": 583,
-     "ants": "82845e3e",
+     "losses": 20,
+     "decisions": 68799,
+     "population": 585,
+     "ants": "e42f9cd3",
      "fields": [
-      "558f43a2",
-      "a92cef2e"
+      "991ad118",
+      "7ad7490b"
      ],
-     "crossedUp": 823,
-     "crossedDown": 448
+     "crossedUp": 715,
+     "crossedDown": 410
     },
     {
-     "stored": 307,
-     "births": 3,
-     "losses": 12,
-     "decisions": 78740,
-     "population": 591,
-     "ants": "cf212318",
+     "stored": 126,
+     "births": 1,
+     "losses": 17,
+     "decisions": 74498,
+     "population": 584,
+     "ants": "ec858819",
      "fields": [
-      "3b9027f5",
-      "813a96f4"
+      "b0b3dd1",
+      "2c654ebe"
      ],
-     "crossedUp": 613,
-     "crossedDown": 333
+     "crossedUp": 556,
+     "crossedDown": 343
     }
    ]
   },
   {
    "t": 90,
    "food": [
-    "176310d7",
+    "6b64665a",
     "59a5f12c"
    ],
    "colonies": [
     {
-     "stored": 485,
-     "births": 21,
-     "losses": 22,
-     "decisions": 79233,
+     "stored": 450,
+     "births": 19,
+     "losses": 20,
+     "decisions": 76074,
      "population": 599,
-     "ants": "cdadd893",
+     "ants": "fdd8bdae",
      "fields": [
-      "49b1d117",
-      "a3c28e14"
+      "1b18d336",
+      "cf5530fc"
      ],
-     "crossedUp": 891,
-     "crossedDown": 532
+     "crossedUp": 772,
+     "crossedDown": 490
     },
     {
-     "stored": 370,
-     "births": 12,
-     "losses": 13,
-     "decisions": 91395,
-     "population": 599,
-     "ants": "b79649b2",
+     "stored": 157,
+     "births": 2,
+     "losses": 17,
+     "decisions": 81273,
+     "population": 585,
+     "ants": "57bdfd31",
      "fields": [
-      "49f066f8",
-      "491a636a"
+      "d4ef0fef",
+      "f12698bd"
      ],
-     "crossedUp": 663,
-     "crossedDown": 415
+     "crossedUp": 589,
+     "crossedDown": 402
     }
    ]
   },
   {
    "t": 100,
    "food": [
-    "cd928313",
+    "f3862386",
     "59a5f12c"
    ],
    "colonies": [
     {
-     "stored": 556,
-     "births": 36,
-     "losses": 22,
-     "decisions": 88525,
-     "population": 614,
-     "ants": "2825f336",
+     "stored": 511,
+     "births": 39,
+     "losses": 21,
+     "decisions": 84374,
+     "population": 618,
+     "ants": "2237f6c6",
      "fields": [
-      "ef986b24",
-      "e7ba2ee9"
+      "83b99fe3",
+      "de347e7c"
      ],
-     "crossedUp": 970,
-     "crossedDown": 623
+     "crossedUp": 827,
+     "crossedDown": 570
     },
     {
-     "stored": 440,
-     "births": 28,
-     "losses": 13,
-     "decisions": 103776,
-     "population": 615,
-     "ants": "3cf6adc5",
+     "stored": 220,
+     "births": 5,
+     "losses": 19,
+     "decisions": 88685,
+     "population": 586,
+     "ants": "34e58742",
      "fields": [
-      "f228fffc",
-      "6d328b31"
+      "31851ce5",
+      "cd6663ae"
      ],
-     "crossedUp": 729,
-     "crossedDown": 492
+     "crossedUp": 631,
+     "crossedDown": 463
     }
    ]
   },
   {
    "t": 110,
    "food": [
-    "314ca17b",
-    "73459b7c"
+    "546a8c62",
+    "59a5f12c"
    ],
    "colonies": [
     {
-     "stored": 634,
-     "births": 48,
-     "losses": 25,
-     "decisions": 98327,
-     "population": 623,
-     "ants": "c17b73e8",
+     "stored": 585,
+     "births": 59,
+     "losses": 22,
+     "decisions": 92737,
+     "population": 637,
+     "ants": "23ee8ba",
      "fields": [
-      "42fe9cab",
-      "c3ae91b0"
+      "b953b8e9",
+      "15ec7d8b"
      ],
-     "crossedUp": 1052,
-     "crossedDown": 702
+     "crossedUp": 907,
+     "crossedDown": 649
     },
     {
-     "stored": 504,
-     "births": 40,
-     "losses": 14,
-     "decisions": 116400,
-     "population": 626,
-     "ants": "cf85a878",
+     "stored": 276,
+     "births": 7,
+     "losses": 20,
+     "decisions": 96493,
+     "population": 587,
+     "ants": "8277450",
      "fields": [
-      "cbbaf27f",
-      "5908ac8c"
+      "1e19ec18",
+      "46bfce48"
      ],
-     "crossedUp": 787,
-     "crossedDown": 571
+     "crossedUp": 685,
+     "crossedDown": 510
     }
    ]
   },
   {
    "t": 120,
    "food": [
-    "28e9917d",
-    "71d00977"
+    "e6d80902",
+    "59a5f12c"
    ],
    "colonies": [
     {
-     "stored": 691,
-     "births": 64,
-     "losses": 25,
-     "decisions": 108714,
-     "population": 639,
-     "ants": "2cae0db7",
+     "stored": 655,
+     "births": 72,
+     "losses": 22,
+     "decisions": 101412,
+     "population": 650,
+     "ants": "ce7569e9",
      "fields": [
-      "ad73ddec",
-      "cec715d9"
+      "a020e26b",
+      "831d00ab"
      ],
-     "crossedUp": 1137,
-     "crossedDown": 770
+     "crossedUp": 994,
+     "crossedDown": 717
     },
     {
-     "stored": 571,
-     "births": 55,
-     "losses": 14,
-     "decisions": 133723,
-     "population": 641,
-     "ants": "42325db",
+     "stored": 333,
+     "births": 12,
+     "losses": 20,
+     "decisions": 104761,
+     "population": 592,
+     "ants": "63675b49",
      "fields": [
-      "1d56e3a3",
-      "b0e9da24"
+      "87e1cb",
+      "876d4bb2"
      ],
-     "crossedUp": 845,
-     "crossedDown": 627
+     "crossedUp": 745,
+     "crossedDown": 566
     }
    ]
   },
   {
    "t": 130,
    "food": [
-    "72e6bf10",
-    "d33e7e6c"
+    "b060256d",
+    "59a5f12c"
    ],
    "colonies": [
     {
-     "stored": 750,
+     "stored": 699,
      "births": 84,
-     "losses": 26,
-     "decisions": 120054,
-     "population": 658,
-     "ants": "3b2c16ee",
+     "losses": 23,
+     "decisions": 110411,
+     "population": 661,
+     "ants": "20179b52",
      "fields": [
-      "e0d06c0c",
-      "2d8a2e4f"
+      "90292bc4",
+      "dfc7cce0"
      ],
-     "crossedUp": 1217,
-     "crossedDown": 828
+     "crossedUp": 1071,
+     "crossedDown": 778
     },
     {
-     "stored": 628,
-     "births": 67,
-     "losses": 17,
-     "decisions": 154214,
-     "population": 650,
-     "ants": "7c751c3c",
+     "stored": 381,
+     "births": 20,
+     "losses": 20,
+     "decisions": 113654,
+     "population": 600,
+     "ants": "d7732205",
      "fields": [
-      "d56238df",
-      "7b33806b"
+      "cfae26a2",
+      "a29ad4f9"
      ],
-     "crossedUp": 919,
-     "crossedDown": 675
+     "crossedUp": 807,
+     "crossedDown": 613
     }
    ]
   },
   {
    "t": 140,
    "food": [
-    "88066921",
-    "1ff49e4c"
+    "95a0641b",
+    "f9bc0fb3"
    ],
    "colonies": [
     {
-     "stored": 784,
-     "births": 104,
-     "losses": 28,
-     "decisions": 131151,
-     "population": 676,
-     "ants": "ad559f9b",
+     "stored": 759,
+     "births": 102,
+     "losses": 23,
+     "decisions": 120624,
+     "population": 679,
+     "ants": "293fdc9e",
      "fields": [
-      "2fde0d37",
-      "292fa8c6"
+      "9ce5140e",
+      "f432f8b7"
      ],
-     "crossedUp": 1265,
-     "crossedDown": 869
+     "crossedUp": 1124,
+     "crossedDown": 832
     },
     {
-     "stored": 668,
-     "births": 83,
-     "losses": 18,
-     "decisions": 175485,
-     "population": 665,
-     "ants": "3e05d926",
+     "stored": 419,
+     "births": 29,
+     "losses": 20,
+     "decisions": 122970,
+     "population": 609,
+     "ants": "7e877dbb",
      "fields": [
-      "78e3b55e",
-      "802107a5"
+      "1a5feed3",
+      "f8d42285"
      ],
-     "crossedUp": 973,
-     "crossedDown": 713
+     "crossedUp": 867,
+     "crossedDown": 642
     }
    ]
   },
   {
    "t": 150,
    "food": [
-    "f29281e1",
-    "3b8dc70c"
+    "7a076005",
+    "97129848"
    ],
    "colonies": [
     {
-     "stored": 830,
-     "births": 124,
-     "losses": 32,
-     "decisions": 143047,
-     "population": 692,
-     "ants": "e82e0776",
+     "stored": 799,
+     "births": 119,
+     "losses": 23,
+     "decisions": 131539,
+     "population": 696,
+     "ants": "8445ebda",
      "fields": [
-      "294b4f4",
-      "309cb808"
+      "73321945",
+      "2c057eaa"
      ],
-     "crossedUp": 1320,
-     "crossedDown": 930
+     "crossedUp": 1184,
+     "crossedDown": 872
     },
     {
-     "stored": 708,
-     "births": 101,
-     "losses": 18,
-     "decisions": 197268,
-     "population": 683,
-     "ants": "af805c3a",
+     "stored": 461,
+     "births": 42,
+     "losses": 20,
+     "decisions": 131868,
+     "population": 622,
+     "ants": "6880f189",
      "fields": [
-      "257d7be6",
-      "f2765349"
+      "b2fa8606",
+      "85af2d1"
      ],
-     "crossedUp": 1022,
-     "crossedDown": 748
+     "crossedUp": 915,
+     "crossedDown": 686
     }
    ]
   },
   {
    "t": 160,
    "food": [
-    "aae7fa7b",
-    "65aa4ecc"
+    "c956a1c6",
+    "120afa53"
    ],
    "colonies": [
     {
-     "stored": 873,
-     "births": 144,
-     "losses": 32,
-     "decisions": 155434,
-     "population": 712,
-     "ants": "55f24e74",
+     "stored": 835,
+     "births": 137,
+     "losses": 23,
+     "decisions": 143412,
+     "population": 714,
+     "ants": "a27821a1",
      "fields": [
-      "61c6d019",
-      "1ef5da94"
+      "1d7fd301",
+      "edff9784"
      ],
-     "crossedUp": 1379,
-     "crossedDown": 989
+     "crossedUp": 1237,
+     "crossedDown": 908
     },
     {
-     "stored": 768,
-     "births": 118,
-     "losses": 20,
-     "decisions": 218720,
-     "population": 698,
-     "ants": "fc15c7c",
+     "stored": 505,
+     "births": 53,
+     "losses": 22,
+     "decisions": 139530,
+     "population": 631,
+     "ants": "9f280717",
      "fields": [
-      "4ed4a952",
-      "9096fd60"
+      "42f8400a",
+      "b8031ea5"
      ],
-     "crossedUp": 1076,
-     "crossedDown": 812
+     "crossedUp": 950,
+     "crossedDown": 738
     }
    ]
   },
   {
    "t": 170,
    "food": [
-    "95709bde",
-    "27b3a875"
+    "b815991a",
+    "809b0b67"
    ],
    "colonies": [
     {
-     "stored": 924,
-     "births": 164,
-     "losses": 32,
-     "decisions": 166733,
-     "population": 732,
-     "ants": "306023e7",
+     "stored": 880,
+     "births": 155,
+     "losses": 25,
+     "decisions": 155817,
+     "population": 730,
+     "ants": "503c88b0",
      "fields": [
-      "650c8e23",
-      "41168eb8"
+      "ce3e5be8",
+      "d2ca89e9"
      ],
-     "crossedUp": 1428,
-     "crossedDown": 1049
+     "crossedUp": 1280,
+     "crossedDown": 943
     },
     {
-     "stored": 838,
-     "births": 133,
-     "losses": 21,
-     "decisions": 237475,
-     "population": 712,
-     "ants": "dab319b5",
+     "stored": 561,
+     "births": 65,
+     "losses": 22,
+     "decisions": 148860,
+     "population": 643,
+     "ants": "88a566d5",
      "fields": [
-      "64406329",
-      "f9a83963"
+      "a2db3e9d",
+      "679ea7b5"
      ],
-     "crossedUp": 1133,
-     "crossedDown": 877
+     "crossedUp": 992,
+     "crossedDown": 791
     }
    ]
   },
   {
    "t": 180,
    "food": [
-    "e26510ae",
-    "27b3a875"
+    "9f55704a",
+    "8ceafc47"
    ],
    "colonies": [
     {
-     "stored": 965,
-     "births": 179,
-     "losses": 33,
-     "decisions": 177228,
-     "population": 746,
-     "ants": "fb2aeadf",
+     "stored": 922,
+     "births": 168,
+     "losses": 28,
+     "decisions": 167803,
+     "population": 740,
+     "ants": "17dfb633",
      "fields": [
-      "12c57df1",
-      "8111f2aa"
+      "a5e1cb7a",
+      "752f9aeb"
      ],
-     "crossedUp": 1465,
-     "crossedDown": 1104
+     "crossedUp": 1324,
+     "crossedDown": 993
     },
     {
-     "stored": 902,
-     "births": 148,
-     "losses": 21,
-     "decisions": 254354,
-     "population": 727,
-     "ants": "6d89600a",
+     "stored": 607,
+     "births": 78,
+     "losses": 24,
+     "decisions": 159355,
+     "population": 654,
+     "ants": "57bccc3b",
      "fields": [
-      "9cc3f60c",
-      "9aec1acc"
+      "1b6bf8ae",
+      "ac8c2b39"
      ],
-     "crossedUp": 1195,
-     "crossedDown": 946
+     "crossedUp": 1048,
+     "crossedDown": 827
     }
    ]
   },
   {
    "t": 190,
    "food": [
-    "7f490bfc",
-    "ccdf78fc"
+    "33a6c639",
+    "c3a7a6d8"
    ],
    "colonies": [
     {
-     "stored": 994,
-     "births": 191,
-     "losses": 35,
-     "decisions": 187544,
-     "population": 756,
-     "ants": "9d201b37",
+     "stored": 943,
+     "births": 182,
+     "losses": 28,
+     "decisions": 181118,
+     "population": 754,
+     "ants": "18abbeca",
      "fields": [
-      "bbe25abe",
-      "a751f34f"
+      "9737c268",
+      "83b72375"
      ],
-     "crossedUp": 1499,
-     "crossedDown": 1152
+     "crossedUp": 1366,
+     "crossedDown": 1033
     },
     {
-     "stored": 972,
-     "births": 160,
-     "losses": 22,
-     "decisions": 270428,
-     "population": 738,
-     "ants": "718669fa",
+     "stored": 668,
+     "births": 90,
+     "losses": 24,
+     "decisions": 171242,
+     "population": 666,
+     "ants": "74e9ef84",
      "fields": [
-      "19f455ff",
-      "23ce0171"
+      "e2709a15",
+      "a623598"
      ],
-     "crossedUp": 1273,
-     "crossedDown": 1009
+     "crossedUp": 1090,
+     "crossedDown": 859
     }
    ]
   },
   {
    "t": 200,
    "food": [
-    "f6ea3c17",
-    "ccdf78fc"
+    "a0eaa23d",
+    "fa65bd7"
    ],
    "colonies": [
     {
-     "stored": 1026,
-     "births": 198,
-     "losses": 37,
-     "decisions": 197729,
-     "population": 761,
-     "ants": "20a22fc5",
+     "stored": 979,
+     "births": 193,
+     "losses": 29,
+     "decisions": 194464,
+     "population": 764,
+     "ants": "d2f8013e",
      "fields": [
-      "78de9d22",
-      "2a75d762"
+      "23939fe",
+      "41ce14f2"
      ],
-     "crossedUp": 1535,
-     "crossedDown": 1200
+     "crossedUp": 1394,
+     "crossedDown": 1079
     },
     {
-     "stored": 1011,
-     "births": 173,
-     "losses": 23,
-     "decisions": 285365,
-     "population": 750,
-     "ants": "dd349875",
+     "stored": 713,
+     "births": 100,
+     "losses": 24,
+     "decisions": 181533,
+     "population": 676,
+     "ants": "93209213",
      "fields": [
-      "2e0bd73",
-      "b7059c8a"
+      "fe3f6c63",
+      "7b02347c"
      ],
-     "crossedUp": 1332,
-     "crossedDown": 1039
+     "crossedUp": 1150,
+     "crossedDown": 912
     }
    ]
   },
   {
    "t": 210,
    "food": [
-    "7f5a21f6",
-    "6f33f843"
+    "a8081310",
+    "18985bc"
    ],
    "colonies": [
     {
-     "stored": 1048,
-     "births": 198,
-     "losses": 39,
-     "decisions": 210285,
-     "population": 759,
-     "ants": "760ddb5e",
+     "stored": 1017,
+     "births": 203,
+     "losses": 29,
+     "decisions": 208256,
+     "population": 774,
+     "ants": "9e94f464",
      "fields": [
-      "6da2c8e5",
-      "d96c93f2"
+      "f42cf969",
+      "60f0f96a"
      ],
-     "crossedUp": 1564,
-     "crossedDown": 1237
+     "crossedUp": 1437,
+     "crossedDown": 1122
     },
     {
-     "stored": 1083,
-     "births": 181,
-     "losses": 23,
-     "decisions": 302287,
-     "population": 758,
-     "ants": "1928c423",
+     "stored": 752,
+     "births": 108,
+     "losses": 25,
+     "decisions": 191791,
+     "population": 683,
+     "ants": "9a9588fb",
      "fields": [
-      "ec34fa9f",
-      "ac8c7f96"
+      "14d6c265",
+      "54b57c0b"
      ],
-     "crossedUp": 1386,
-     "crossedDown": 1136
+     "crossedUp": 1204,
+     "crossedDown": 971
     }
    ]
   },
   {
    "t": 220,
    "food": [
-    "e371252",
-    "24f74cc3"
+    "563b1eaf",
+    "b09085fc"
    ],
    "colonies": [
     {
-     "stored": 1082,
-     "births": 199,
-     "losses": 41,
-     "decisions": 227615,
-     "population": 758,
-     "ants": "bffa110a",
+     "stored": 1043,
+     "births": 213,
+     "losses": 31,
+     "decisions": 222686,
+     "population": 782,
+     "ants": "6dccdc64",
      "fields": [
-      "9117c3f1",
-      "f83ecc11"
+      "1a668a0",
+      "897d1efb"
      ],
-     "crossedUp": 1607,
-     "crossedDown": 1285
+     "crossedUp": 1474,
+     "crossedDown": 1167
     },
     {
-     "stored": 1174,
-     "births": 200,
-     "losses": 24,
-     "decisions": 320700,
-     "population": 776,
-     "ants": "ce83f751",
+     "stored": 839,
+     "births": 119,
+     "losses": 26,
+     "decisions": 202943,
+     "population": 693,
+     "ants": "24ecaf47",
      "fields": [
-      "6edd443c",
-      "8b45ec7c"
+      "8f1829be",
+      "d5e9e938"
      ],
-     "crossedUp": 1438,
-     "crossedDown": 1212
+     "crossedUp": 1268,
+     "crossedDown": 1034
     }
    ]
   },
   {
    "t": 230,
    "food": [
-    "6ff55c6f",
-    "576b55f7"
+    "a8c47522",
+    "c7c94da7"
    ],
    "colonies": [
     {
-     "stored": 1107,
-     "births": 206,
-     "losses": 41,
-     "decisions": 249354,
-     "population": 765,
-     "ants": "a5be438b",
+     "stored": 1066,
+     "births": 223,
+     "losses": 31,
+     "decisions": 237596,
+     "population": 792,
+     "ants": "92387796",
      "fields": [
-      "f0e3535d",
-      "fd1536e3"
+      "21294290",
+      "16534d5d"
      ],
-     "crossedUp": 1637,
-     "crossedDown": 1335
+     "crossedUp": 1512,
+     "crossedDown": 1201
     },
     {
-     "stored": 1224,
-     "births": 217,
-     "losses": 25,
-     "decisions": 336928,
-     "population": 792,
-     "ants": "2d2f56d9",
+     "stored": 922,
+     "births": 135,
+     "losses": 26,
+     "decisions": 214548,
+     "population": 709,
+     "ants": "a8beb11d",
      "fields": [
-      "8d2ab8a8",
-      "ee347cc7"
+      "2204aa6a",
+      "da2815b7"
      ],
-     "crossedUp": 1520,
-     "crossedDown": 1267
+     "crossedUp": 1326,
+     "crossedDown": 1090
     }
    ]
   },
   {
    "t": 240,
    "food": [
-    "adba4fd8",
-    "627b8727"
+    "7109183b",
+    "c85d8ba7"
    ],
    "colonies": [
     {
-     "stored": 1144,
-     "births": 208,
-     "losses": 42,
-     "decisions": 271548,
-     "population": 766,
-     "ants": "f2e6e12",
+     "stored": 1101,
+     "births": 233,
+     "losses": 31,
+     "decisions": 253404,
+     "population": 802,
+     "ants": "666bc383",
      "fields": [
-      "29df257d",
-      "abc626aa"
+      "9eb3996b",
+      "4530fbac"
      ],
-     "crossedUp": 1682,
-     "crossedDown": 1389
+     "crossedUp": 1553,
+     "crossedDown": 1246
     },
     {
-     "stored": 1272,
-     "births": 233,
-     "losses": 25,
-     "decisions": 353742,
-     "population": 808,
-     "ants": "ffae1314",
+     "stored": 996,
+     "births": 148,
+     "losses": 27,
+     "decisions": 227404,
+     "population": 721,
+     "ants": "d7ee1390",
      "fields": [
-      "8f7c9bdd",
-      "1b6ba346"
+      "fdeaa7e4",
+      "2f989946"
      ],
-     "crossedUp": 1563,
-     "crossedDown": 1310
+     "crossedUp": 1408,
+     "crossedDown": 1151
     }
    ]
   },
   {
    "t": 250,
    "food": [
-    "85ff6eaf",
-    "208b69d2"
+    "aa28e9c3",
+    "4eb5ae1c"
    ],
    "colonies": [
     {
-     "stored": 1185,
-     "births": 210,
-     "losses": 43,
-     "decisions": 295846,
-     "population": 767,
-     "ants": "583d2503",
+     "stored": 1129,
+     "births": 239,
+     "losses": 32,
+     "decisions": 268469,
+     "population": 807,
+     "ants": "3eb51f27",
      "fields": [
-      "d8c9dcea",
-      "92a1b8a3"
+      "bc22078f",
+      "154fcdbe"
      ],
-     "crossedUp": 1733,
-     "crossedDown": 1429
+     "crossedUp": 1594,
+     "crossedDown": 1286
     },
     {
-     "stored": 1331,
-     "births": 248,
-     "losses": 25,
-     "decisions": 371433,
-     "population": 823,
-     "ants": "10f12e4f",
+     "stored": 1057,
+     "births": 161,
+     "losses": 28,
+     "decisions": 241857,
+     "population": 733,
+     "ants": "931e6d0c",
      "fields": [
-      "c70e5317",
-      "6922ce43"
+      "ba9414d1",
+      "60fe9620"
      ],
-     "crossedUp": 1624,
-     "crossedDown": 1371
+     "crossedUp": 1477,
+     "crossedDown": 1210
     }
    ]
   },
   {
    "t": 260,
    "food": [
-    "6409c094",
-    "85b76f57"
+    "4afe1e12",
+    "10a2cd86"
    ],
    "colonies": [
     {
-     "stored": 1223,
-     "births": 224,
-     "losses": 43,
-     "decisions": 319171,
-     "population": 781,
-     "ants": "5ea88409",
+     "stored": 1168,
+     "births": 248,
+     "losses": 32,
+     "decisions": 283618,
+     "population": 816,
+     "ants": "76ef1ffb",
      "fields": [
-      "cd0bd051",
-      "14291aa8"
+      "448a9205",
+      "d40629f2"
      ],
-     "crossedUp": 1781,
-     "crossedDown": 1486
+     "crossedUp": 1640,
+     "crossedDown": 1333
     },
     {
-     "stored": 1392,
-     "births": 255,
-     "losses": 25,
-     "decisions": 388179,
-     "population": 830,
-     "ants": "38626a60",
+     "stored": 1141,
+     "births": 172,
+     "losses": 28,
+     "decisions": 257393,
+     "population": 744,
+     "ants": "c1766bb0",
      "fields": [
-      "a92c6d5c",
-      "11e02679"
+      "7d822393",
+      "c9e3e1d0"
      ],
-     "crossedUp": 1703,
-     "crossedDown": 1438
+     "crossedUp": 1566,
+     "crossedDown": 1282
     }
    ]
   },
   {
    "t": 270,
    "food": [
-    "b912c6f2",
-    "6fdfa18c"
+    "fdaa29fc",
+    "5933c1ac"
    ],
    "colonies": [
     {
-     "stored": 1291,
-     "births": 243,
-     "losses": 43,
-     "decisions": 344232,
-     "population": 800,
-     "ants": "aeb220b",
+     "stored": 1208,
+     "births": 257,
+     "losses": 33,
+     "decisions": 297754,
+     "population": 824,
+     "ants": "3907f0df",
      "fields": [
-      "8e543bdc",
-      "6fe09e16"
+      "17866d8",
+      "33d8c5ae"
      ],
-     "crossedUp": 1865,
-     "crossedDown": 1562
+     "crossedUp": 1680,
+     "crossedDown": 1393
     },
     {
-     "stored": 1450,
-     "births": 275,
-     "losses": 25,
-     "decisions": 406326,
-     "population": 850,
-     "ants": "3849810e",
+     "stored": 1220,
+     "births": 182,
+     "losses": 29,
+     "decisions": 273578,
+     "population": 753,
+     "ants": "936ea5a5",
      "fields": [
-      "90169361",
-      "fb183b60"
+      "133106d2",
+      "63234772"
      ],
-     "crossedUp": 1761,
-     "crossedDown": 1491
+     "crossedUp": 1634,
+     "crossedDown": 1346
     }
    ]
   },
   {
    "t": 280,
    "food": [
-    "bad431a2",
-    "db24298c"
+    "348d80c2",
+    "219696ca"
    ],
    "colonies": [
     {
-     "stored": 1327,
-     "births": 258,
-     "losses": 43,
-     "decisions": 372053,
-     "population": 815,
-     "ants": "aa3be2e6",
+     "stored": 1267,
+     "births": 264,
+     "losses": 33,
+     "decisions": 311837,
+     "population": 831,
+     "ants": "22ad09e1",
      "fields": [
-      "60dd3577",
-      "d3a69bd9"
+      "1d578358",
+      "99fd4b41"
      ],
-     "crossedUp": 1947,
-     "crossedDown": 1606
+     "crossedUp": 1739,
+     "crossedDown": 1450
     },
     {
-     "stored": 1501,
-     "births": 295,
-     "losses": 25,
-     "decisions": 425476,
-     "population": 870,
-     "ants": "8d8742b0",
+     "stored": 1305,
+     "births": 202,
+     "losses": 30,
+     "decisions": 291189,
+     "population": 772,
+     "ants": "179a204d",
      "fields": [
-      "b50b1ee5",
-      "417be9c0"
+      "b6e989e7",
+      "9543e662"
      ],
-     "crossedUp": 1815,
-     "crossedDown": 1552
+     "crossedUp": 1719,
+     "crossedDown": 1421
     }
    ]
   },
   {
    "t": 290,
    "food": [
-    "c1df5ff0",
-    "f451834c"
+    "345382fb",
+    "85c741bc"
    ],
    "colonies": [
     {
-     "stored": 1376,
-     "births": 269,
-     "losses": 45,
-     "decisions": 401261,
-     "population": 824,
-     "ants": "c31b410",
+     "stored": 1312,
+     "births": 270,
+     "losses": 33,
+     "decisions": 326251,
+     "population": 837,
+     "ants": "e6133ae4",
      "fields": [
-      "6ed46cf1",
-      "8fe99fe8"
+      "e9383960",
+      "b2638532"
      ],
-     "crossedUp": 2020,
-     "crossedDown": 1669
+     "crossedUp": 1804,
+     "crossedDown": 1508
     },
     {
-     "stored": 1573,
-     "births": 311,
-     "losses": 27,
-     "decisions": 446000,
-     "population": 884,
-     "ants": "d9029ed2",
+     "stored": 1383,
+     "births": 222,
+     "losses": 31,
+     "decisions": 309647,
+     "population": 791,
+     "ants": "70310b2b",
      "fields": [
-      "e7d24032",
-      "cbce4c65"
+      "d9f4e9b8",
+      "8f0307a0"
      ],
-     "crossedUp": 1886,
-     "crossedDown": 1606
+     "crossedUp": 1806,
+     "crossedDown": 1498
     }
    ]
   },
   {
    "t": 300,
    "food": [
-    "c4bf1b88",
-    "bc9e34c"
+    "7afcbfab",
+    "47a6c7dc"
    ],
    "colonies": [
     {
-     "stored": 1454,
-     "births": 276,
-     "losses": 45,
-     "decisions": 432430,
-     "population": 831,
-     "ants": "5a25fc67",
+     "stored": 1380,
+     "births": 278,
+     "losses": 36,
+     "decisions": 340876,
+     "population": 842,
+     "ants": "d9e7643b",
      "fields": [
-      "6ff36eaf",
-      "2f591eb3"
+      "7f2c92c4",
+      "570f8c78"
      ],
-     "crossedUp": 2103,
-     "crossedDown": 1740
+     "crossedUp": 1864,
+     "crossedDown": 1580
     },
     {
-     "stored": 1613,
-     "births": 322,
-     "losses": 27,
-     "decisions": 465621,
-     "population": 895,
-     "ants": "c1a9b9b0",
+     "stored": 1448,
+     "births": 240,
+     "losses": 34,
+     "decisions": 328542,
+     "population": 806,
+     "ants": "48f5fa6b",
      "fields": [
-      "7250da2c",
-      "4998d58d"
+      "4d1516bb",
+      "8241c20d"
      ],
-     "crossedUp": 1966,
-     "crossedDown": 1647
+     "crossedUp": 1885,
+     "crossedDown": 1563
     }
    ]
   },
   {
    "t": 310,
    "food": [
-    "d47a35fc",
-    "71f51d9c"
+    "8f3b6ce9",
+    "dc6c0783"
    ],
    "colonies": [
     {
-     "stored": 1512,
-     "births": 297,
-     "losses": 46,
-     "decisions": 467057,
-     "population": 851,
-     "ants": "42f8c9cb",
+     "stored": 1415,
+     "births": 285,
+     "losses": 36,
+     "decisions": 353871,
+     "population": 849,
+     "ants": "2173e992",
      "fields": [
-      "fe8b9d46",
-      "c22ad9ea"
+      "72ea5e5e",
+      "9bb75d70"
      ],
-     "crossedUp": 2162,
-     "crossedDown": 1798
+     "crossedUp": 1925,
+     "crossedDown": 1615
     },
     {
-     "stored": 1655,
-     "births": 325,
-     "losses": 27,
-     "decisions": 484730,
-     "population": 898,
-     "ants": "60739a9b",
+     "stored": 1530,
+     "births": 259,
+     "losses": 34,
+     "decisions": 346617,
+     "population": 825,
+     "ants": "16e32b3f",
      "fields": [
-      "f0941e52",
-      "c48aa42"
+      "274e4e32",
+      "82d7b4df"
      ],
-     "crossedUp": 2015,
-     "crossedDown": 1690
+     "crossedUp": 1960,
+     "crossedDown": 1645
     }
    ]
   },
   {
    "t": 320,
    "food": [
-    "8fc41435",
-    "ef071daa"
+    "6e98ad9e",
+    "9e5db903"
    ],
    "colonies": [
     {
-     "stored": 1547,
-     "births": 305,
-     "losses": 46,
-     "decisions": 501636,
-     "population": 859,
-     "ants": "6bd13789",
+     "stored": 1444,
+     "births": 295,
+     "losses": 37,
+     "decisions": 367352,
+     "population": 858,
+     "ants": "ed620d55",
      "fields": [
-      "53d8c709",
-      "c99bc2e7"
+      "30a05271",
+      "7dccb43c"
      ],
-     "crossedUp": 2223,
-     "crossedDown": 1838
+     "crossedUp": 1967,
+     "crossedDown": 1651
     },
     {
-     "stored": 1691,
-     "births": 325,
-     "losses": 29,
-     "decisions": 504152,
-     "population": 896,
-     "ants": "45b36ba2",
+     "stored": 1586,
+     "births": 279,
+     "losses": 35,
+     "decisions": 365939,
+     "population": 844,
+     "ants": "f1db7271",
      "fields": [
-      "cab4f623",
-      "f57ef508"
+      "81088051",
+      "943caab"
      ],
-     "crossedUp": 2053,
-     "crossedDown": 1720
+     "crossedUp": 2019,
+     "crossedDown": 1684
     }
    ]
   },
   {
    "t": 330,
    "food": [
-    "e9beb962",
-    "42b4182c"
+    "88f1e9db",
+    "3f354123"
    ],
    "colonies": [
     {
-     "stored": 1583,
-     "births": 312,
-     "losses": 48,
-     "decisions": 539495,
-     "population": 864,
-     "ants": "ede98f3a",
+     "stored": 1472,
+     "births": 311,
+     "losses": 38,
+     "decisions": 379879,
+     "population": 873,
+     "ants": "bf5d58fd",
      "fields": [
-      "c8d5670",
-      "5cd1835e"
+      "fcc8f544",
+      "4d8919f"
      ],
-     "crossedUp": 2278,
-     "crossedDown": 1868
+     "crossedUp": 2014,
+     "crossedDown": 1683
     },
     {
-     "stored": 1730,
-     "births": 325,
-     "losses": 29,
-     "decisions": 523405,
-     "population": 896,
-     "ants": "7f2b1bf8",
+     "stored": 1629,
+     "births": 299,
+     "losses": 35,
+     "decisions": 385664,
+     "population": 864,
+     "ants": "1196e356",
      "fields": [
-      "ca44a98e",
-      "7766cc58"
+      "e6b4c39",
+      "67479e04"
      ],
-     "crossedUp": 2095,
-     "crossedDown": 1758
+     "crossedUp": 2064,
+     "crossedDown": 1719
     }
    ]
   },
   {
    "t": 340,
    "food": [
-    "3521cfb9",
-    "559e911d"
+    "6fae9daf",
+    "11028758"
    ],
    "colonies": [
     {
-     "stored": 1601,
-     "births": 320,
-     "losses": 52,
-     "decisions": 576816,
-     "population": 868,
-     "ants": "e8860685",
+     "stored": 1515,
+     "births": 322,
+     "losses": 39,
+     "decisions": 393842,
+     "population": 883,
+     "ants": "ac4c7a68",
      "fields": [
-      "243f3819",
-      "3ca65bfa"
+      "9958422d",
+      "127d5caf"
      ],
-     "crossedUp": 2322,
-     "crossedDown": 1896
+     "crossedUp": 2064,
+     "crossedDown": 1730
     },
     {
-     "stored": 1794,
-     "births": 326,
-     "losses": 30,
-     "decisions": 545106,
-     "population": 896,
-     "ants": "2243464f",
+     "stored": 1672,
+     "births": 318,
+     "losses": 37,
+     "decisions": 406561,
+     "population": 881,
+     "ants": "c7b74cf8",
      "fields": [
-      "f58b60bd",
-      "91d0670d"
+      "abc30021",
+      "acb2ffa2"
      ],
-     "crossedUp": 2129,
-     "crossedDown": 1825
+     "crossedUp": 2109,
+     "crossedDown": 1759
     }
    ]
   },
   {
    "t": 350,
    "food": [
-    "a89a757",
-    "46854803"
+    "dcb24e62",
+    "861a887e"
    ],
    "colonies": [
     {
-     "stored": 1634,
-     "births": 323,
-     "losses": 52,
-     "decisions": 615941,
-     "population": 871,
-     "ants": "70f90060",
+     "stored": 1565,
+     "births": 333,
+     "losses": 39,
+     "decisions": 412731,
+     "population": 894,
+     "ants": "a610ab0d",
      "fields": [
-      "746910bf",
-      "72948336"
+      "94be79d9",
+      "fcf9324a"
      ],
-     "crossedUp": 2364,
-     "crossedDown": 1947
+     "crossedUp": 2118,
+     "crossedDown": 1768
     },
     {
-     "stored": 1843,
-     "births": 327,
-     "losses": 31,
-     "decisions": 566363,
-     "population": 896,
-     "ants": "3e912e5b",
+     "stored": 1738,
+     "births": 320,
+     "losses": 38,
+     "decisions": 428617,
+     "population": 882,
+     "ants": "641be72c",
      "fields": [
-      "96562103",
-      "88531259"
+      "f491e726",
+      "76d5b49c"
      ],
-     "crossedUp": 2179,
-     "crossedDown": 1871
+     "crossedUp": 2150,
+     "crossedDown": 1807
     }
    ]
   },
   {
    "t": 360,
    "food": [
-    "575273a7",
-    "6d63dcdc"
+    "dd0d5148",
+    "307e6eed"
    ],
    "colonies": [
     {
-     "stored": 1670,
-     "births": 329,
-     "losses": 53,
-     "decisions": 656249,
-     "population": 876,
-     "ants": "180cf8ef",
+     "stored": 1607,
+     "births": 336,
+     "losses": 40,
+     "decisions": 430685,
+     "population": 896,
+     "ants": "d0b4d22c",
      "fields": [
-      "63dae587",
-      "3cea299b"
+      "3d2752b6",
+      "a1b87c68"
      ],
-     "crossedUp": 2397,
-     "crossedDown": 1988
+     "crossedUp": 2160,
+     "crossedDown": 1802
     },
     {
-     "stored": 1870,
-     "births": 327,
-     "losses": 33,
-     "decisions": 587644,
-     "population": 894,
-     "ants": "9d3b9ef0",
+     "stored": 1800,
+     "births": 321,
+     "losses": 39,
+     "decisions": 449899,
+     "population": 882,
+     "ants": "374d1cdf",
      "fields": [
-      "86b982f6",
-      "c39404df"
+      "e2120daa",
+      "dee25575"
      ],
-     "crossedUp": 2219,
-     "crossedDown": 1905
+     "crossedUp": 2217,
+     "crossedDown": 1863
     }
    ]
   },
   {
    "t": 370,
    "food": [
-    "f9ff0056",
-    "17179465"
+    "f9f947a7",
+    "f83026e4"
    ],
    "colonies": [
     {
-     "stored": 1711,
-     "births": 342,
-     "losses": 54,
-     "decisions": 697518,
-     "population": 888,
-     "ants": "d572994f",
+     "stored": 1628,
+     "births": 336,
+     "losses": 43,
+     "decisions": 449359,
+     "population": 893,
+     "ants": "b6d0cc70",
      "fields": [
-      "ba87495f",
-      "4adc0413"
+      "6ac62ee8",
+      "e45cd5c2"
      ],
-     "crossedUp": 2451,
-     "crossedDown": 2042
+     "crossedUp": 2200,
+     "crossedDown": 1841
     },
     {
-     "stored": 1917,
-     "births": 328,
-     "losses": 35,
-     "decisions": 608806,
-     "population": 893,
-     "ants": "136d76f3",
+     "stored": 1860,
+     "births": 321,
+     "losses": 41,
+     "decisions": 470084,
+     "population": 880,
+     "ants": "2b146923",
      "fields": [
-      "db8b896",
-      "e7107556"
+      "c8c28498",
+      "e07fae95"
      ],
-     "crossedUp": 2257,
-     "crossedDown": 1954
+     "crossedUp": 2278,
+     "crossedDown": 1921
     }
    ]
   },
   {
    "t": 380,
    "food": [
-    "3a14488b",
-    "e45fee27"
+    "25dc2aee",
+    "315a96d4"
    ],
    "colonies": [
     {
-     "stored": 1742,
-     "births": 343,
-     "losses": 55,
-     "decisions": 739506,
-     "population": 888,
-     "ants": "12d931a6",
+     "stored": 1679,
+     "births": 337,
+     "losses": 43,
+     "decisions": 467810,
+     "population": 894,
+     "ants": "bd0a3299",
      "fields": [
-      "2182b6f0",
-      "bea878b6"
+      "e408df27",
+      "add56f5"
      ],
-     "crossedUp": 2508,
-     "crossedDown": 2096
+     "crossedUp": 2237,
+     "crossedDown": 1901
     },
     {
-     "stored": 1975,
-     "births": 329,
-     "losses": 36,
-     "decisions": 630034,
-     "population": 893,
-     "ants": "b7c54a0f",
+     "stored": 1904,
+     "births": 323,
+     "losses": 41,
+     "decisions": 489550,
+     "population": 882,
+     "ants": "3a97ff12",
      "fields": [
-      "d747eff1",
-      "cacefee6"
+      "89ab41f2",
+      "fb15aa0a"
      ],
-     "crossedUp": 2307,
-     "crossedDown": 2016
+     "crossedUp": 2336,
+     "crossedDown": 1968
     }
    ]
   },
   {
    "t": 390,
    "food": [
-    "9b6f08a9",
-    "a0a4bac7"
+    "9a20550f",
+    "bfb8f1fb"
    ],
    "colonies": [
     {
-     "stored": 1779,
-     "births": 345,
-     "losses": 56,
-     "decisions": 779504,
-     "population": 889,
-     "ants": "76239e1",
+     "stored": 1715,
+     "births": 339,
+     "losses": 43,
+     "decisions": 486487,
+     "population": 896,
+     "ants": "8c45a628",
      "fields": [
-      "d904b113",
-      "649a702"
+      "a321cbbf",
+      "8e02487b"
      ],
-     "crossedUp": 2563,
-     "crossedDown": 2145
+     "crossedUp": 2290,
+     "crossedDown": 1951
     },
     {
-     "stored": 2034,
-     "births": 330,
-     "losses": 37,
-     "decisions": 652709,
-     "population": 893,
-     "ants": "eca2dc0c",
+     "stored": 1957,
+     "births": 325,
+     "losses": 44,
+     "decisions": 511123,
+     "population": 881,
+     "ants": "34ed421",
      "fields": [
-      "a326f7dc",
-      "1c1233ac"
+      "d0f1b804",
+      "349688a4"
      ],
-     "crossedUp": 2372,
-     "crossedDown": 2082
+     "crossedUp": 2384,
+     "crossedDown": 2024
     }
    ]
   },
   {
    "t": 400,
    "food": [
-    "24779330",
-    "40570352"
+    "456f97c6",
+    "428f7fa0"
    ],
    "colonies": [
     {
-     "stored": 1814,
-     "births": 352,
-     "losses": 59,
-     "decisions": 811457,
-     "population": 893,
-     "ants": "3bcadd1",
+     "stored": 1760,
+     "births": 339,
+     "losses": 44,
+     "decisions": 505292,
+     "population": 895,
+     "ants": "396c27dc",
      "fields": [
-      "548352e5",
-      "8e37a027"
+      "630ba081",
+      "888c992f"
      ],
-     "crossedUp": 2616,
-     "crossedDown": 2209
+     "crossedUp": 2336,
+     "crossedDown": 2006
     },
     {
-     "stored": 2075,
-     "births": 330,
-     "losses": 38,
-     "decisions": 673999,
-     "population": 892,
-     "ants": "fac4b619",
+     "stored": 2014,
+     "births": 328,
+     "losses": 44,
+     "decisions": 533833,
+     "population": 884,
+     "ants": "a3f8edb4",
      "fields": [
-      "77823329",
-      "b5f95d76"
+      "d4711685",
+      "dba9901"
      ],
-     "crossedUp": 2436,
-     "crossedDown": 2116
+     "crossedUp": 2442,
+     "crossedDown": 2083
     }
    ]
   },
   {
    "t": 410,
    "food": [
-    "6ef8c8c3",
-    "f203b0ba"
+    "df8f75fd",
+    "91cdc131"
    ],
    "colonies": [
     {
-     "stored": 1855,
-     "births": 352,
-     "losses": 59,
-     "decisions": 841233,
-     "population": 893,
-     "ants": "ade218fd",
+     "stored": 1807,
+     "births": 340,
+     "losses": 45,
+     "decisions": 524760,
+     "population": 895,
+     "ants": "5e777b92",
      "fields": [
-      "8c5d52b0",
-      "a4fdb5a7"
+      "26b2f800",
+      "28804fa4"
      ],
-     "crossedUp": 2677,
-     "crossedDown": 2266
+     "crossedUp": 2389,
+     "crossedDown": 2049
     },
     {
-     "stored": 2108,
-     "births": 333,
-     "losses": 41,
-     "decisions": 693919,
-     "population": 892,
-     "ants": "74eb467f",
+     "stored": 2062,
+     "births": 328,
+     "losses": 44,
+     "decisions": 555935,
+     "population": 884,
+     "ants": "20edbbb0",
      "fields": [
-      "dc77ab37",
-      "6068e8d"
+      "677ac86d",
+      "8cfe075f"
      ],
-     "crossedUp": 2479,
-     "crossedDown": 2151
+     "crossedUp": 2509,
+     "crossedDown": 2124
     }
    ]
   },
   {
    "t": 420,
    "food": [
-    "c2b4cb4b",
-    "b28e6b37"
+    "821796cc",
+    "d4bf77fa"
    ],
    "colonies": [
     {
-     "stored": 1905,
-     "births": 354,
-     "losses": 61,
-     "decisions": 868650,
-     "population": 893,
-     "ants": "92cf6bdf",
+     "stored": 1870,
+     "births": 341,
+     "losses": 47,
+     "decisions": 544637,
+     "population": 894,
+     "ants": "a4a91e99",
      "fields": [
-      "d70e3513",
-      "df1e7c79"
+      "e4b5d703",
+      "8a36d0cd"
      ],
-     "crossedUp": 2751,
-     "crossedDown": 2326
+     "crossedUp": 2448,
+     "crossedDown": 2107
     },
     {
-     "stored": 2142,
-     "births": 334,
-     "losses": 41,
-     "decisions": 713800,
-     "population": 893,
-     "ants": "675019de",
+     "stored": 2095,
+     "births": 328,
+     "losses": 45,
+     "decisions": 579206,
+     "population": 883,
+     "ants": "52d98a6a",
      "fields": [
-      "3f7728b0",
-      "142c7539"
+      "ccbd45e4",
+      "7e0807d3"
      ],
-     "crossedUp": 2523,
-     "crossedDown": 2183
+     "crossedUp": 2555,
+     "crossedDown": 2154
     }
    ]
   },
   {
    "t": 430,
    "food": [
-    "aceecb35",
-    "4b4ae3c5"
+    "a514225f",
+    "44c5603f"
    ],
    "colonies": [
     {
-     "stored": 1959,
-     "births": 354,
-     "losses": 64,
-     "decisions": 895084,
-     "population": 890,
-     "ants": "85f4e61d",
+     "stored": 1910,
+     "births": 343,
+     "losses": 47,
+     "decisions": 564172,
+     "population": 896,
+     "ants": "c7f28464",
      "fields": [
-      "b397537b",
-      "cf13bf4a"
+      "72f3e44c",
+      "56b9933"
      ],
-     "crossedUp": 2814,
-     "crossedDown": 2394
+     "crossedUp": 2509,
+     "crossedDown": 2163
     },
     {
-     "stored": 2164,
-     "births": 336,
-     "losses": 42,
-     "decisions": 734600,
-     "population": 894,
-     "ants": "25f722b2",
+     "stored": 2122,
+     "births": 329,
+     "losses": 45,
+     "decisions": 603096,
+     "population": 884,
+     "ants": "9579ff18",
      "fields": [
-      "d3daffc1",
-      "c9690a4a"
+      "233f6ee5",
+      "77226278"
      ],
-     "crossedUp": 2558,
-     "crossedDown": 2207
+     "crossedUp": 2594,
+     "crossedDown": 2182
     }
    ]
   },
   {
    "t": 440,
    "food": [
-    "21da1bca",
-    "9a2d6722"
+    "b6f7e3f9",
+    "9e7c08bc"
    ],
    "colonies": [
     {
-     "stored": 2021,
-     "births": 356,
-     "losses": 65,
-     "decisions": 920797,
-     "population": 891,
-     "ants": "24fed11b",
+     "stored": 1983,
+     "births": 343,
+     "losses": 47,
+     "decisions": 582360,
+     "population": 896,
+     "ants": "3068ad11",
      "fields": [
-      "5e59f67",
-      "4eb6e215"
+      "9466cb1b",
+      "6b004675"
      ],
-     "crossedUp": 2905,
-     "crossedDown": 2478
+     "crossedUp": 2577,
+     "crossedDown": 2238
     },
     {
-     "stored": 2187,
-     "births": 336,
-     "losses": 46,
-     "decisions": 755548,
-     "population": 890,
-     "ants": "77837fc4",
+     "stored": 2149,
+     "births": 329,
+     "losses": 47,
+     "decisions": 626686,
+     "population": 882,
+     "ants": "280c694",
      "fields": [
-      "df5e8ba8",
-      "6bd9e82d"
+      "e959f085",
+      "dc36aa2b"
      ],
-     "crossedUp": 2600,
-     "crossedDown": 2233
+     "crossedUp": 2637,
+     "crossedDown": 2220
     }
    ]
   },
   {
    "t": 450,
    "food": [
-    "b66cc363",
-    "8b463ef2"
+    "ec159616",
+    "8906ca11"
    ],
    "colonies": [
     {
-     "stored": 2123,
-     "births": 359,
-     "losses": 66,
-     "decisions": 944393,
-     "population": 893,
-     "ants": "e952ce65",
+     "stored": 2074,
+     "births": 343,
+     "losses": 47,
+     "decisions": 599998,
+     "population": 896,
+     "ants": "ade31279",
      "fields": [
-      "f64dcc48",
-      "25a9a00f"
+      "ce62d557",
+      "5c5503ff"
      ],
-     "crossedUp": 3014,
-     "crossedDown": 2616
+     "crossedUp": 2646,
+     "crossedDown": 2323
     },
     {
-     "stored": 2223,
-     "births": 337,
-     "losses": 53,
-     "decisions": 774672,
-     "population": 884,
-     "ants": "1c6b6f89",
+     "stored": 2191,
+     "births": 331,
+     "losses": 48,
+     "decisions": 649989,
+     "population": 883,
+     "ants": "6d310752",
      "fields": [
-      "c8891295",
-      "f96a1ea0"
+      "9e7d049c",
+      "429efa9d"
      ],
-     "crossedUp": 2622,
-     "crossedDown": 2276
+     "crossedUp": 2671,
+     "crossedDown": 2264
     }
    ]
   },
   {
    "t": 460,
    "food": [
-    "2297fca4",
-    "236a9ea9"
+    "46550de9",
+    "40453462"
    ],
    "colonies": [
     {
-     "stored": 2246,
-     "births": 359,
-     "losses": 70,
-     "decisions": 966821,
-     "population": 889,
-     "ants": "98a007d4",
+     "stored": 2177,
+     "births": 344,
+     "losses": 50,
+     "decisions": 617514,
+     "population": 894,
+     "ants": "4509c0e0",
      "fields": [
-      "f5719f48",
-      "746ad53e"
+      "32a32407",
+      "a905625c"
      ],
-     "crossedUp": 3134,
-     "crossedDown": 2731
+     "crossedUp": 2733,
+     "crossedDown": 2433
     },
     {
-     "stored": 2261,
-     "births": 340,
-     "losses": 53,
-     "decisions": 793857,
-     "population": 887,
-     "ants": "3c58b2ce",
+     "stored": 2231,
+     "births": 332,
+     "losses": 49,
+     "decisions": 672295,
+     "population": 883,
+     "ants": "34328e96",
      "fields": [
-      "a16a18d",
-      "3b928ea"
+      "452f4673",
+      "d5d30976"
      ],
-     "crossedUp": 2654,
-     "crossedDown": 2317
+     "crossedUp": 2712,
+     "crossedDown": 2320
     }
    ]
   },
   {
    "t": 470,
    "food": [
-    "b5fd8a95",
-    "293555a9"
+    "3a642169",
+    "4c703f3"
    ],
    "colonies": [
     {
-     "stored": 2373,
-     "births": 360,
-     "losses": 73,
-     "decisions": 989645,
-     "population": 887,
-     "ants": "54ebc66e",
+     "stored": 2272,
+     "births": 345,
+     "losses": 54,
+     "decisions": 634482,
+     "population": 891,
+     "ants": "d7b68d56",
      "fields": [
-      "29f1b630",
-      "dab88288"
+      "5cbe0611",
+      "2c381851"
      ],
-     "crossedUp": 3288,
-     "crossedDown": 2875
+     "crossedUp": 2832,
+     "crossedDown": 2531
     },
     {
-     "stored": 2298,
-     "births": 341,
-     "losses": 54,
-     "decisions": 811744,
-     "population": 887,
-     "ants": "f9b567b0",
+     "stored": 2280,
+     "births": 335,
+     "losses": 50,
+     "decisions": 693744,
+     "population": 885,
+     "ants": "6cd1d609",
      "fields": [
-      "74c49903",
-      "73167ef0"
+      "7a93677e",
+      "2e6d66b4"
      ],
-     "crossedUp": 2684,
-     "crossedDown": 2358
+     "crossedUp": 2748,
+     "crossedDown": 2375
     }
    ]
   },
   {
    "t": 480,
    "food": [
-    "4e3fefe0",
-    "6f92dc"
+    "488b9823",
+    "cc30061b"
    ],
    "colonies": [
     {
-     "stored": 2475,
-     "births": 363,
-     "losses": 74,
-     "decisions": 1012753,
-     "population": 889,
-     "ants": "133be6d4",
+     "stored": 2392,
+     "births": 347,
+     "losses": 54,
+     "decisions": 650497,
+     "population": 893,
+     "ants": "c5f53802",
      "fields": [
-      "1002d996",
-      "a42e276c"
+      "94566ae0",
+      "bca2e57"
      ],
-     "crossedUp": 3427,
-     "crossedDown": 2995
+     "crossedUp": 2948,
+     "crossedDown": 2640
     },
     {
-     "stored": 2327,
-     "births": 342,
-     "losses": 54,
-     "decisions": 829534,
-     "population": 888,
-     "ants": "d433ea95",
+     "stored": 2332,
+     "births": 336,
+     "losses": 52,
+     "decisions": 714519,
+     "population": 884,
+     "ants": "5fd53947",
      "fields": [
-      "5888be63",
-      "34a4c948"
+      "bb85c183",
+      "d5e53c7c"
      ],
-     "crossedUp": 2723,
-     "crossedDown": 2401
+     "crossedUp": 2819,
+     "crossedDown": 2435
     }
    ]
   },
   {
    "t": 490,
    "food": [
-    "488a5fc6",
-    "a75daf62"
+    "1cdd6941",
+    "575cff86"
    ],
    "colonies": [
     {
-     "stored": 2583,
-     "births": 365,
-     "losses": 74,
-     "decisions": 1036682,
-     "population": 891,
-     "ants": "ed7c080e",
+     "stored": 2515,
+     "births": 347,
+     "losses": 54,
+     "decisions": 668767,
+     "population": 893,
+     "ants": "2cb6de06",
      "fields": [
-      "ebf213af",
-      "eee68ab1"
+      "542623d5",
+      "c82f7d1b"
      ],
-     "crossedUp": 3540,
-     "crossedDown": 3100
+     "crossedUp": 3063,
+     "crossedDown": 2746
     },
     {
-     "stored": 2367,
-     "births": 343,
-     "losses": 54,
-     "decisions": 847868,
-     "population": 889,
-     "ants": "a149a83d",
+     "stored": 2375,
+     "births": 336,
+     "losses": 52,
+     "decisions": 736091,
+     "population": 884,
+     "ants": "cc35b7d",
      "fields": [
-      "8e8f6057",
-      "5846a62e"
+      "8a07eb5f",
+      "aab57435"
      ],
-     "crossedUp": 2759,
-     "crossedDown": 2457
+     "crossedUp": 2870,
+     "crossedDown": 2500
     }
    ]
   },
   {
    "t": 500,
    "food": [
-    "c7a9cbd7",
-    "98db14d2"
+    "8221e1f6",
+    "60db67c3"
    ],
    "colonies": [
     {
-     "stored": 2644,
-     "births": 365,
-     "losses": 76,
-     "decisions": 1060304,
-     "population": 889,
-     "ants": "9ea2a505",
+     "stored": 2590,
+     "births": 347,
+     "losses": 54,
+     "decisions": 686793,
+     "population": 893,
+     "ants": "f7780dee",
      "fields": [
-      "df1e262e",
-      "996179d2"
+      "285b1bdf",
+      "36a636cd"
      ],
-     "crossedUp": 3640,
-     "crossedDown": 3164
+     "crossedUp": 3165,
+     "crossedDown": 2808
     },
     {
-     "stored": 2407,
-     "births": 349,
-     "losses": 55,
-     "decisions": 866779,
-     "population": 894,
-     "ants": "59361667",
+     "stored": 2427,
+     "births": 339,
+     "losses": 53,
+     "decisions": 757320,
+     "population": 886,
+     "ants": "5853c1a3",
      "fields": [
-      "bee13670",
-      "34564566"
+      "7f07957e",
+      "8eed0f7"
      ],
-     "crossedUp": 2804,
-     "crossedDown": 2494
+     "crossedUp": 2928,
+     "crossedDown": 2548
     }
    ]
   },
   {
    "t": 510,
    "food": [
-    "9c492595",
-    "677ffe9a"
+    "1d4150e3",
+    "f68d9bd1"
    ],
    "colonies": [
     {
-     "stored": 2699,
-     "births": 368,
-     "losses": 79,
-     "decisions": 1085610,
-     "population": 889,
-     "ants": "b509307",
+     "stored": 2659,
+     "births": 348,
+     "losses": 55,
+     "decisions": 704652,
+     "population": 893,
+     "ants": "1f72f442",
      "fields": [
-      "43ff0e7c",
-      "381072d1"
+      "e0982ed",
+      "2ec89b7a"
      ],
-     "crossedUp": 3697,
-     "crossedDown": 3224
+     "crossedUp": 3229,
+     "crossedDown": 2868
     },
     {
-     "stored": 2443,
-     "births": 353,
-     "losses": 56,
-     "decisions": 886666,
-     "population": 897,
-     "ants": "6f14fec9",
+     "stored": 2473,
+     "births": 340,
+     "losses": 53,
+     "decisions": 778404,
+     "population": 887,
+     "ants": "21d42ade",
      "fields": [
-      "f6c3836c",
-      "d19ebe7"
+      "3ea91bda",
+      "25e33c5d"
      ],
-     "crossedUp": 2851,
-     "crossedDown": 2544
+     "crossedUp": 2988,
+     "crossedDown": 2595
     }
    ]
   },
   {
    "t": 520,
    "food": [
-    "c814d5eb",
-    "dc33e5df"
+    "52734299",
+    "11ff0858"
    ],
    "colonies": [
     {
-     "stored": 2790,
-     "births": 372,
-     "losses": 81,
-     "decisions": 1109365,
-     "population": 891,
-     "ants": "1f0fb68f",
+     "stored": 2734,
+     "births": 353,
+     "losses": 57,
+     "decisions": 723189,
+     "population": 896,
+     "ants": "91c7ced0",
      "fields": [
-      "1cbc8a43",
-      "d3ba2e9e"
+      "d1f31823",
+      "5b5cce76"
      ],
-     "crossedUp": 3814,
-     "crossedDown": 3315
+     "crossedUp": 3294,
+     "crossedDown": 2922
     },
     {
-     "stored": 2482,
-     "births": 354,
-     "losses": 60,
-     "decisions": 906397,
-     "population": 894,
-     "ants": "e7eb7191",
+     "stored": 2533,
+     "births": 341,
+     "losses": 54,
+     "decisions": 799276,
+     "population": 887,
+     "ants": "fcb7157",
      "fields": [
-      "8830f274",
-      "46f9f574"
+      "eb9fcf8d",
+      "8f26b276"
      ],
-     "crossedUp": 2887,
-     "crossedDown": 2585
+     "crossedUp": 3062,
+     "crossedDown": 2668
     }
    ]
   },
   {
    "t": 530,
    "food": [
-    "4930f9f",
-    "8114192f"
+    "1809b37f",
+    "8f14d7ba"
    ],
    "colonies": [
     {
-     "stored": 2856,
-     "births": 374,
-     "losses": 81,
-     "decisions": 1131927,
-     "population": 893,
-     "ants": "bb5c0b0a",
+     "stored": 2781,
+     "births": 354,
+     "losses": 57,
+     "decisions": 741401,
+     "population": 897,
+     "ants": "343f16f6",
      "fields": [
-      "7f3a9881",
-      "b7d5b721"
+      "431b48ef",
+      "9e989a4e"
      ],
-     "crossedUp": 3889,
-     "crossedDown": 3379
+     "crossedUp": 3346,
+     "crossedDown": 2959
     },
     {
-     "stored": 2509,
-     "births": 354,
-     "losses": 62,
-     "decisions": 927468,
-     "population": 892,
-     "ants": "9749e731",
+     "stored": 2597,
+     "births": 341,
+     "losses": 55,
+     "decisions": 820041,
+     "population": 886,
+     "ants": "79a440a4",
      "fields": [
-      "4aebda60",
-      "ccf86122"
+      "41415bb7",
+      "4ccc7e38"
      ],
-     "crossedUp": 2936,
-     "crossedDown": 2617
+     "crossedUp": 3132,
+     "crossedDown": 2731
     }
    ]
   },
   {
    "t": 540,
    "food": [
-    "d0124e86",
-    "89cb3e4"
+    "1ec8208d",
+    "cd8fbf0f"
    ],
    "colonies": [
     {
-     "stored": 2940,
-     "births": 374,
-     "losses": 83,
-     "decisions": 1153665,
-     "population": 891,
-     "ants": "d6edfdbd",
+     "stored": 2851,
+     "births": 354,
+     "losses": 60,
+     "decisions": 759335,
+     "population": 894,
+     "ants": "72904683",
      "fields": [
-      "e45eb5ea",
-      "16b18bca"
+      "d7ea529d",
+      "ead8a282"
      ],
-     "crossedUp": 3975,
-     "crossedDown": 3480
+     "crossedUp": 3406,
+     "crossedDown": 3005
     },
     {
-     "stored": 2535,
-     "births": 354,
-     "losses": 64,
-     "decisions": 947675,
-     "population": 890,
-     "ants": "35baedb2",
+     "stored": 2655,
+     "births": 341,
+     "losses": 56,
+     "decisions": 839457,
+     "population": 885,
+     "ants": "b85a5c37",
      "fields": [
-      "da31c4ff",
-      "911ba003"
+      "c2ce17ed",
+      "1d4329e5"
      ],
-     "crossedUp": 2991,
-     "crossedDown": 2650
+     "crossedUp": 3194,
+     "crossedDown": 2784
     }
    ]
   },
   {
    "t": 550,
    "food": [
-    "281110ba",
-    "adae341d"
+    "e849a235",
+    "687189ca"
    ],
    "colonies": [
     {
-     "stored": 3047,
-     "births": 374,
-     "losses": 86,
-     "decisions": 1175085,
-     "population": 888,
-     "ants": "a2a4b9ef",
+     "stored": 2915,
+     "births": 354,
+     "losses": 62,
+     "decisions": 778552,
+     "population": 892,
+     "ants": "a4116029",
      "fields": [
-      "a49078e0",
-      "71d1e44e"
+      "18fafc63",
+      "8767c023"
      ],
-     "crossedUp": 4079,
-     "crossedDown": 3587
+     "crossedUp": 3461,
+     "crossedDown": 3076
     },
     {
-     "stored": 2570,
-     "births": 354,
-     "losses": 68,
-     "decisions": 966133,
-     "population": 886,
-     "ants": "e9d0319f",
+     "stored": 2717,
+     "births": 341,
+     "losses": 56,
+     "decisions": 859024,
+     "population": 885,
+     "ants": "5a9737b6",
      "fields": [
-      "d9259572",
-      "327d696"
+      "f0208a93",
+      "6c9411a7"
      ],
-     "crossedUp": 3027,
-     "crossedDown": 2686
+     "crossedUp": 3247,
+     "crossedDown": 2831
     }
    ]
   },
   {
    "t": 560,
    "food": [
-    "d665e637",
-    "6d0f0cee"
+    "133871c",
+    "e75c4fca"
    ],
    "colonies": [
     {
-     "stored": 3130,
-     "births": 376,
-     "losses": 88,
-     "decisions": 1198602,
-     "population": 888,
-     "ants": "15ea295",
+     "stored": 2978,
+     "births": 354,
+     "losses": 64,
+     "decisions": 796879,
+     "population": 890,
+     "ants": "2a146916",
      "fields": [
-      "ebf5acf2",
-      "891a48c4"
+      "52ebb377",
+      "b9447cd1"
      ],
-     "crossedUp": 4169,
-     "crossedDown": 3685
+     "crossedUp": 3515,
+     "crossedDown": 3124
     },
     {
-     "stored": 2612,
-     "births": 356,
-     "losses": 70,
-     "decisions": 986636,
-     "population": 886,
-     "ants": "33ee8292",
+     "stored": 2753,
+     "births": 342,
+     "losses": 61,
+     "decisions": 879509,
+     "population": 881,
+     "ants": "ab205c44",
      "fields": [
-      "7ba8169e",
-      "da11a6c7"
+      "3bf5d58c",
+      "6ba5f8c8"
      ],
-     "crossedUp": 3050,
-     "crossedDown": 2729
+     "crossedUp": 3301,
+     "crossedDown": 2872
     }
    ]
   },
   {
    "t": 570,
    "food": [
-    "91fef0ba",
-    "14a412ee"
+    "99e2e024",
+    "a25ea452"
    ],
    "colonies": [
     {
-     "stored": 3201,
-     "births": 380,
-     "losses": 90,
-     "decisions": 1222956,
-     "population": 890,
-     "ants": "a2dd94d0",
+     "stored": 3045,
+     "births": 356,
+     "losses": 69,
+     "decisions": 815491,
+     "population": 887,
+     "ants": "dfc60c3d",
      "fields": [
-      "36c7c792",
-      "aaa82c64"
+      "98f981ee",
+      "75fc7cfe"
      ],
-     "crossedUp": 4248,
-     "crossedDown": 3767
+     "crossedUp": 3563,
+     "crossedDown": 3199
     },
     {
-     "stored": 2639,
-     "births": 357,
-     "losses": 74,
-     "decisions": 1010745,
-     "population": 883,
-     "ants": "cabc0a5",
+     "stored": 2802,
+     "births": 342,
+     "losses": 65,
+     "decisions": 901391,
+     "population": 877,
+     "ants": "40d7eaa4",
      "fields": [
-      "459ca012",
-      "b9561124"
+      "aafe5219",
+      "10965367"
      ],
-     "crossedUp": 3086,
-     "crossedDown": 2753
+     "crossedUp": 3339,
+     "crossedDown": 2909
     }
    ]
   },
   {
    "t": 580,
    "food": [
-    "124123c6",
-    "b8a4a7b8"
+    "40c1ee70",
+    "4f2d34c5"
    ],
    "colonies": [
     {
-     "stored": 3266,
-     "births": 381,
-     "losses": 91,
-     "decisions": 1248525,
-     "population": 890,
-     "ants": "1ba438e0",
+     "stored": 3120,
+     "births": 357,
+     "losses": 73,
+     "decisions": 833357,
+     "population": 884,
+     "ants": "3aa5c148",
      "fields": [
-      "503e91a7",
-      "26106be3"
+      "df03c56f",
+      "e3bb1450"
      ],
-     "crossedUp": 4318,
-     "crossedDown": 3839
+     "crossedUp": 3629,
+     "crossedDown": 3269
     },
     {
-     "stored": 2674,
-     "births": 361,
-     "losses": 74,
-     "decisions": 1035123,
-     "population": 887,
-     "ants": "2524f612",
+     "stored": 2845,
+     "births": 342,
+     "losses": 70,
+     "decisions": 924909,
+     "population": 872,
+     "ants": "b3e01c8a",
      "fields": [
-      "77576c54",
-      "a7efcff3"
+      "bef61793",
+      "d34dc10f"
      ],
-     "crossedUp": 3132,
-     "crossedDown": 2801
+     "crossedUp": 3384,
+     "crossedDown": 2947
     }
    ]
   },
   {
    "t": 590,
    "food": [
-    "dc1d4ded",
-    "ff227137"
+    "fe0f2f67",
+    "898c9ed5"
    ],
    "colonies": [
     {
-     "stored": 3307,
-     "births": 382,
-     "losses": 95,
-     "decisions": 1274886,
-     "population": 887,
-     "ants": "6bb35600",
+     "stored": 3193,
+     "births": 358,
+     "losses": 77,
+     "decisions": 852167,
+     "population": 881,
+     "ants": "1971fc81",
      "fields": [
-      "aeb8fb27",
-      "9224bc36"
+      "2e0cd327",
+      "9ac6ffff"
      ],
-     "crossedUp": 4377,
-     "crossedDown": 3880
+     "crossedUp": 3713,
+     "crossedDown": 3353
     },
     {
-     "stored": 2697,
-     "births": 363,
-     "losses": 76,
-     "decisions": 1057903,
-     "population": 887,
-     "ants": "bf3b74cf",
+     "stored": 2873,
+     "births": 343,
+     "losses": 73,
+     "decisions": 951190,
+     "population": 870,
+     "ants": "201fc6a5",
      "fields": [
-      "460cb5b4",
-      "e2805df"
+      "f6788a39",
+      "b2789b7f"
      ],
-     "crossedUp": 3179,
-     "crossedDown": 2830
+     "crossedUp": 3413,
+     "crossedDown": 2980
     }
    ]
   },
   {
    "t": 600,
    "food": [
-    "393cd5ae",
-    "3dbc6b57"
+    "68559cf3",
+    "93c35f71"
    ],
    "colonies": [
     {
-     "stored": 3345,
-     "births": 385,
-     "losses": 96,
-     "decisions": 1300783,
-     "population": 889,
-     "ants": "d0b26565",
+     "stored": 3265,
+     "births": 361,
+     "losses": 82,
+     "decisions": 869770,
+     "population": 879,
+     "ants": "5db2a949",
      "fields": [
-      "7fa1ce49",
-      "78ab1d68"
+      "3ac776ab",
+      "21c08efb"
      ],
-     "crossedUp": 4427,
-     "crossedDown": 3926
+     "crossedUp": 3797,
+     "crossedDown": 3420
     },
     {
-     "stored": 2731,
-     "births": 366,
-     "losses": 79,
-     "decisions": 1079000,
-     "population": 887,
-     "ants": "941824a4",
+     "stored": 2916,
+     "births": 344,
+     "losses": 76,
+     "decisions": 977520,
+     "population": 868,
+     "ants": "f7347e1e",
      "fields": [
-      "bfd7eacf",
-      "1e69aebe"
+      "2fb83d59",
+      "779a47c2"
      ],
-     "crossedUp": 3221,
-     "crossedDown": 2872
+     "crossedUp": 3442,
+     "crossedDown": 3018
     }
    ]
   }

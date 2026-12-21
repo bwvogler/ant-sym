@@ -312,12 +312,18 @@ export function nestArchitecture(game: Game, c: Colony = game.colonies[0]!): Rec
   const receptions = mine.filter((k) => k.role === "reception").map(depthOf);
   const floor = mine.reduce((s, k) => s + k.floor, 0);
   const workers = c.population;
+  // Widening's brood pull (ja-ksqx.6.31): the mean size of the chambers that hold brood over that of those that hold none, the
+  // royal chamber left out of both.
+  const meanCells = (ks: typeof mine) => (ks.length ? ks.reduce((s, k) => s + k.cells, 0) / ks.length : NaN);
+  const others = mine.filter((k) => k.role !== "royal");
+  const broodAreaRatio = meanCells(others.filter((k) => k.brood > 0)) / meanCells(others.filter((k) => k.brood <= 0));
   return {
     nestCells: dist.size,
     tunnelCells,
     chamberCells,
     chambers: mine.length,
     largestChamber: areas.length ? Math.max(...areas) : 0,
+    broodAreaRatio,
     emptyChambers: empty.length,
     emptyChamberShare: chamberCells > 0 ? emptyCells / chamberCells : NaN,
     wideCells,
